@@ -1,0 +1,30 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    A table ListTable built (Foresi\Shared\Application\View\ListTables), whole: its toolbar with the
+    view tabs, the search, Filter and Settings, the filter bar, the table with widths a person drags,
+    and the dialogs of its views (docs/design/list-pages.md, rules 8 to 10). The same on every page,
+    a sub-table of a record's page as a settings table.
+    Takes:
+    - t: the table, as ListTablePage::with() gives it;
+    - caption: the table's accessible name, which names its views too;
+    - actionToken: the CSRF token of the rows' actions, if they have any;
+    - totals: the footer rows of Ui:DataTable, if any;
+    - empty: what the table shows while no record is there at all, rendered; a filter that keeps
+      none offers to clear it.
+#}
+{{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: t.tabs, toolbarMore: t.moreViews, toolbarLabel: 'ui.list_table.views'|trans({list: caption}), toolsFilter: t.id ~ '-filters', toolsSearch: t.search, toolsColumns: {id: t.id ~ '-columns', action: t.action}, picker: t.picker, pinnable: t.pinnable, manageViews: t.manageViews, viewBar: t.viewBar}) }}
+<twig:Ui:FilterBar :id="t.id ~ '-filters'" :search="t.search" :action="t.action" :keep="t.keep"
+    :conditions="t.chips" :quick="t.quick" :viewBar="t.viewBar" :builder="t.builder" :empty="t.rows is empty">
+</twig:Ui:FilterBar>
+<twig:Ui:DataTable :caption="caption" :columns="t.columns" :rows="t.rows" :resizable="true" :widthsParam="t.widthsParam" :actionToken="actionToken ?? null" :totals="totals ?? null">
+    <twig:block name="empty">
+        {% if t.filtered or t.view != '' %}
+            <twig:Ui:EmptyState icon="search" :title="'ui.list_table.filtered_title'|trans">
+                <twig:Ui:Button :href="t.resetHref">{{ 'ui.list_table.reset'|trans }}</twig:Ui:Button>
+            </twig:Ui:EmptyState>
+        {% else %}
+            {{ empty ?? '' }}
+        {% endif %}
+    </twig:block>
+</twig:Ui:DataTable>
+{{ include('@Ui/components/_view_dialogs.html.twig', {viewBar: t.viewBar, manageViews: t.manageViews}) }}

@@ -144,6 +144,9 @@ deals:
         submit: Vytvořit obchod
     line:
         title: Položky
+        search: Hledat položky
+        tab:
+            all: Vše
         new: Přidat položku
         add: Přidat položku
         edit: Upravit položku
@@ -168,6 +171,7 @@ deals:
             project: Projekt
             total: Částka
         field:
+            has_project: Má projekt
             product: Z katalogu
             product_help: Produkt se zkopíruje, jak je teď.
             quantity: Množství

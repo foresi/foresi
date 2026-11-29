@@ -47,6 +47,7 @@
             "bundle": "Foresi\\Meetings\\MeetingsBundle",
             "optional": [
                 "calendar",
+                "contacts",
                 "deals"
             ],
             "scopes": [
