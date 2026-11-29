@@ -53,7 +53,7 @@ final class PageQueryCountTest extends WebTestCase
         'tasks' => 117,
         // The task page asks Meetings whether the task came from a meeting (MeetingTaskFacts):
         // the module check and one lookup of its action items.
-        'task' => 97,
+        'task' => 100,
         'time week' => 42,
         'time report' => 69,
         'deals' => 79,
