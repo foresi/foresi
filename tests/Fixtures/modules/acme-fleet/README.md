@@ -22,6 +22,9 @@ another vendor fails there. It is not installed in the repository otherwise.
   end (a date that sorts the address book), an account code (a searched text),
   fleet services (a multi-select) and a fleet manager (a person of the firm), each
   a filter of the address book and in the contact's form and detail.
+- A payment code (`Infrastructure/Invoicing/FleetCardPaymentCode`, key
+  `acme_fleet_card`, module API 3.1): a document paid by card gets a code for the
+  fleet's card terminal, after the country's and the regional codes.
 
 Install it into a checkout of Foresi:
 

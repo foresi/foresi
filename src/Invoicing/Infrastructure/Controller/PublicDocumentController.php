@@ -19,6 +19,7 @@ use Foresi\Invoicing\Application\PublicDocument;
 use Foresi\Invoicing\Application\PublicDocuments;
 use Foresi\Invoicing\Application\SentFiles;
 use Foresi\Invoicing\Application\SentFileUnreadable;
+use Foresi\Invoicing\Contract\Output\PaymentCode;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Domain\LinkAudience;
 use Foresi\Invoicing\Infrastructure\Pdf\QrSvg;
@@ -148,7 +149,7 @@ final class PublicDocumentController extends AbstractController
             'iban' => null === $iban ? null : trim(chunk_split($iban, 4, ' ')),
             // The stored code asks for the whole amount and none other can be built
             // from what was sent, so after a part payment it would ask for too much.
-            'qr' => null !== $iban && !$partly && null !== $document->paymentCode ? $this->qr->svg($document->paymentCode) : null,
+            'codes' => null !== $iban && !$partly ? array_map(fn (PaymentCode $code): array => ['caption' => $code->caption, 'svg' => $this->qr->svg($code->payload)], $document->paymentCodes) : [],
         ]));
     }
 

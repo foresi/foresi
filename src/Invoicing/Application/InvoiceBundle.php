@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\DocumentKind;
-use Foresi\Invoicing\Contract\ElectronicFile;
 use Foresi\Invoicing\Contract\IssuedDocument;
 use Foresi\Party\Application\InstanceFirm;
 use Psr\Log\LoggerInterface;
@@ -43,6 +42,7 @@ final readonly class InvoiceBundle
         private DocumentExports $exports,
         private LoggerInterface $logger,
         private InstanceFirm $instanceFirm,
+        private DocumentOutputs $outputs,
     ) {
     }
 
@@ -110,7 +110,7 @@ final readonly class InvoiceBundle
                 $state = $this->store->get($id)->exportState();
                 try {
                     $rendered = $this->pdf->render($document);
-                    $electronic = $this->countries->for($document->issuer->address->countryCode)->electronicFile($document);
+                    $electronic = $this->outputs->electronicFiles($document);
                 } catch (\Exception $failure) {
                     $this->logger->error('A document of a bundle cannot be drawn.', ['id' => $id, 'exception' => $failure]);
                     $failed[] = $document->number;
@@ -120,8 +120,11 @@ final readonly class InvoiceBundle
                 $listed[] = new AccountantDocument($document, $state);
                 $name = $this->unique($this->format->folder($document->kind, $locale).'/'.$this->format->baseName($document, $locale), $document->number, $names);
                 $this->add($zip, $parts, $files, $rendered->bytes, $name.'.pdf');
-                if ($electronic instanceof ElectronicFile) {
-                    $this->add($zip, $parts, $files, $electronic->content, $name.'.isdoc');
+                // Each file beside the PDF by its own extension; a second one of an extension also names its format.
+                $taken = ['pdf'];
+                foreach ($electronic as $file) {
+                    $this->add($zip, $parts, $files, $file->content, $name.(\in_array($file->extension, $taken, true) ? '-'.$file->format : '').'.'.$file->extension);
+                    $taken[] = $file->extension;
                 }
             }
             if ([] !== $failed) {

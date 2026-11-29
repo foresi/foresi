@@ -11,6 +11,7 @@ namespace Foresi\Invoicing\Application;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Contract\StaffCheck;
+use Foresi\Invoicing\Contract\Output\PaymentCode;
 use Foresi\Invoicing\Domain\FirmMailServer;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceSend;
@@ -65,6 +66,7 @@ final readonly class SendInvoice
         private TransactionalWork $work,
         private ConflictRetry $retry,
         private ClockInterface $clock,
+        private DocumentOutputs $outputs,
     ) {
     }
 
@@ -108,7 +110,7 @@ final readonly class SendInvoice
                 throw new SendRefused(SendRefused::UNDRAWABLE);
             }
             // A credit note asks for no payment, so its link shows neither the account nor the QR code.
-            $payment = !$document->asksForPayment() || null === $document->bankAccount ? [null, null] : [$country->domesticAccount($document->bankAccount), $country->paymentCode($document)];
+            $payment = !$document->asksForPayment() || null === $document->bankAccount ? [null, []] : [$country->domesticAccount($document->bankAccount), $this->outputs->paymentCodes($document)];
             // On behalf of someone, the copy goes to them only while they still work here.
             $copyUser = $userId ?? (null !== $request->onBehalfOf && $this->staff->isStaffMember($request->onBehalfOf) ? $request->onBehalfOf : null);
             $user = null === $copyUser ? null : $this->users->findById($copyUser);
@@ -142,10 +144,10 @@ final readonly class SendInvoice
     }
 
     /**
-     * @param Money|null              $drawnOwed what the PDF of a reminder was drawn to ask for
-     * @param list<string>            $to
-     * @param list<string>            $cc
-     * @param array{?string, ?string} $payment   the domestic account and the payment code
+     * @param Money|null                        $drawnOwed what the PDF of a reminder was drawn to ask for
+     * @param list<string>                      $to
+     * @param list<string>                      $cc
+     * @param array{?string, list<PaymentCode>} $payment   the domestic account and the payment codes
      *
      * @return InvoiceSend|null null when the invoice, or what it owes, changed since it was drawn, so it is drawn again
      */
@@ -181,9 +183,9 @@ final readonly class SendInvoice
     }
 
     /**
-     * @param list<string>            $to
-     * @param list<string>            $cc
-     * @param array{?string, ?string} $payment
+     * @param list<string>                      $to
+     * @param list<string>                      $cc
+     * @param array{?string, list<PaymentCode>} $payment
      */
     private function queued(string $id, Invoice $invoice, array $to, array $cc, ?string $copyTo, string $subject, string $body, ?string $userId, string $key, string $sha256, array $payment, SendRequest $request): InvoiceSend
     {
