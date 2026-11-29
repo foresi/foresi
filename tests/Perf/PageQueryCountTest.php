@@ -53,8 +53,9 @@ final class PageQueryCountTest extends WebTestCase
         // one lookup by system key at a time (SavedViews).
         'tasks' => 227,
         // The task page asks Meetings whether the task came from a meeting (MeetingTaskFacts):
-        // the module check and one lookup of its action items.
-        'task' => 194,
+        // the module check and one lookup of its action items. Its subtasks are a list with
+        // views, which reads its views and the person's remembered display.
+        'task' => 198,
         'time week' => 136,
         'time report' => 170,
         'deals' => 186,

@@ -105,7 +105,8 @@ final readonly class ProjectBudgetFacts implements SlotProvider
             'editable' => $editable,
             'addHref' => $this->urls->generate(ProjectBudgetController::NEW_ROUTE, ['id' => $projectId]),
             'countingHref' => $this->urls->generate(ProjectBudgetController::COUNTING_ROUTE, ['id' => $projectId]),
-            'changes' => $this->changes($projectId, $budget->changes ?? [], $editable),
+            // The change log is shown on the Budget tab alone; the other tabs only name the section.
+            'changes' => self::KEY === $this->requests->getCurrentRequest()?->query->getString('tab') ? $this->changes($projectId, $budget->changes ?? [], $editable) : null,
         ], self::SECTION_WEIGHT)];
     }
 
