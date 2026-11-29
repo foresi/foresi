@@ -79,6 +79,8 @@ final class ColumnPicker
     public ?bool $weekends = null;
     /** Where the list keeps its state on a page of several tables (ListSlot); null for the page's one. */
     public ?ListSlot $slot = null;
+    /** @var array<string, string> what the page's address always carries, such as the tab of a record the list is on */
+    public array $fixed = [];
 
     /** @var list<array{key: string, label: string, visible: bool, locked: bool, id: string}> */
     private array $views = [];
@@ -170,8 +172,8 @@ final class ColumnPicker
             }
         }
 
-        // The other tables of the page keep their state.
-        return $hidden + ($this->slot?->kept() ?? []);
+        // The other tables of the page keep their state, and the page its own.
+        return $hidden + ($this->slot?->kept() ?? []) + $this->fixed;
     }
 
     /**

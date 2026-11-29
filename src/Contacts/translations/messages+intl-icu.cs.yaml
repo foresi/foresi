@@ -91,6 +91,7 @@ contacts:
     accounts: 'Zveřejněné účty plátce:'
     refresh: Zkontrolovat znovu
   contacts:
+    search: Hledat kontaktní osoby
     empty: Zatím tu není žádná kontaktní osoba.
     empty_text: Vyberte osobu z adresáře, nebo rovnou založte novou.
     empty_person: Tato osoba zatím není kontaktem žádné firmy.
@@ -117,6 +118,7 @@ contacts:
       unlink_text: Osoba zůstane v adresáři, zmizí jen z kontaktních osob této firmy.
       unlink_accept: Odebrat
   accounts:
+    search: Hledat bankovní účty
     empty: Zatím tu není žádný bankovní účet.
     empty_text: Přidejte účet, na který kontakt platí nebo kam mu posíláte peníze.
     add: Přidat účet
@@ -142,6 +144,7 @@ contacts:
       bic: BIC má 8 nebo 11 znaků, například GIBACZPX.
       duplicate: Kontakt už tento účet má.
   addresses:
+    search: Hledat adresy
     add: Přidat adresu
     edit: Upravit adresu
     submit: Přidat adresu

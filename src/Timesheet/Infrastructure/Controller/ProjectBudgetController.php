@@ -9,12 +9,16 @@ declare(strict_types=1);
 namespace Foresi\Timesheet\Infrastructure\Controller;
 
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Timesheet\Application\BudgetHours;
 use Foresi\Timesheet\Application\ProjectBudgetReads;
 use Foresi\Timesheet\Application\ProjectBudgets;
 use Foresi\Timesheet\Application\TimeRefused;
+use Foresi\Timesheet\Application\View\BudgetChangeLists;
 use Foresi\Timesheet\Domain\BudgetCounting;
 use Foresi\Timesheet\Infrastructure\Slot\ProjectBudgetFacts;
+use Foresi\Ui\Contract\WorkingState;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Application\WorkRefused;
@@ -40,6 +44,7 @@ final class ProjectBudgetController extends AbstractController
     public const string COUNTING_ROUTE = 'app_project_budget_counting';
     public const string REMOVE_ROUTE = 'app_project_budget_change_remove';
     public const string TOKEN = 'work_project_budget';
+    public const string LIST_ROUTE = 'app_project_budget_changes';
 
     public function __construct(
         private readonly ProjectBudgets $budgets,
@@ -48,7 +53,27 @@ final class ProjectBudgetController extends AbstractController
         private readonly WorkVisibility $visibility,
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
+        private readonly BudgetChangeLists $lists,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
     ) {
+    }
+
+    /**
+     * Where the forms of the change log go, its search, its columns and its builder's Apply: back
+     * to the project's Budget tab with the log's state under its list slot, the rows of an Apply
+     * read into its working filter (spec D11).
+     */
+    #[Route('/projects/{id}/budget/changes', name: self::LIST_ROUTE, requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
+    public function list(string $id, Request $request): RedirectResponse
+    {
+        if (!$this->visibility->canSeeInternal()) {
+            throw new NotFoundHttpException();
+        }
+        $page = $request->query->all();
+        $query = $this->listTable->built(ListSlot::named(ProjectBudgetFacts::SLOT, $page), $this->lists->list()) ?? $page;
+
+        return $this->redirectToRoute(ProjectController::PROJECT_ROUTE, ['id' => $id, 'tab' => ProjectBudgetFacts::KEY] + $query, Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/projects/{id}/budget/changes/new', name: self::NEW_ROUTE, requirements: ['id' => Requirement::UUID_V7], methods: ['GET', 'POST'])]

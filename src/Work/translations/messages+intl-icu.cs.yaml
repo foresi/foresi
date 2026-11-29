@@ -25,6 +25,7 @@ work:
     closed: Uzavřeno
   task:
     field:
+      done: Hotovo
       title: Název
       starred: Hvězdička
       description: Popis
@@ -40,6 +41,9 @@ work:
       estimate_help: Třeba 5 h nebo 2h 30m.
     no_description: Bez popisu.
     no_subtasks: Zatím žádné podúkoly.
+    subtask_search: Hledat podúkoly
+    subtask_tab:
+      all: Vše
     subtasks: 'Podúkoly'
     new: Nový úkol
     create: Přidat úkol

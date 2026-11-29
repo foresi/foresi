@@ -11,7 +11,10 @@ namespace Foresi\Contacts\Infrastructure\Controller;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Contacts\Application\ArchiveParty;
 use Foresi\Contacts\Contract\ContactTabs;
+use Foresi\Contacts\Infrastructure\Column\ContactPersonRow;
 use Foresi\Contacts\Infrastructure\Column\ContactSource;
+use Foresi\Contacts\Infrastructure\Column\PartyAddressRow;
+use Foresi\Contacts\Infrastructure\Column\PartyBankAccountRow;
 use Foresi\Contacts\Infrastructure\Http\WebsiteLink;
 use Foresi\Contacts\Infrastructure\View\ContactViews;
 use Foresi\Party\Application\ContactImports;
@@ -25,6 +28,7 @@ use Foresi\Party\Application\Query\ContactDetails;
 use Foresi\Party\Application\Query\ContactList;
 use Foresi\Party\Application\RefreshRegistryChecks;
 use Foresi\Party\Application\View\ContactLists;
+use Foresi\Party\Application\View\ContactPartLists;
 use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyAddress;
@@ -37,6 +41,9 @@ use Foresi\Shared\Application\Field\FieldProperties;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\FilterRows;
+use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -103,6 +110,9 @@ final class PartyController extends AbstractController
         private readonly ContactLists $contactLists,
         private readonly SlotRegistry $slots,
         private readonly FieldProperties $fieldProperties,
+        private readonly ContactPartLists $partLists,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
     ) {
     }
 
@@ -167,13 +177,54 @@ final class PartyController extends AbstractController
             $tab = 'overview';
         }
 
-        return $this->detail($party, $id, $tab, $contributed, $request->getLocale());
+        $list = $this->partList($tab);
+        $slot = ListSlot::first($request->query->all());
+        // The builder's rows (spec D11) become the tab's working filter, in its address.
+        $built = $list instanceof ListDefinition ? $this->listTable->built($slot, $list) : null;
+        if (null !== $built) {
+            return $this->redirectToRoute('app_contact_show', ['id' => $id, 'tab' => $tab] + $built, Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->detail($party, $id, $tab, $contributed, $request->getLocale(), $slot);
+    }
+
+    /**
+     * The list of a tab that shows a table of the contact's own records, or null for another tab.
+     */
+    private function partList(string $tab): ?ListDefinition
+    {
+        return match ($tab) {
+            'contacts' => $this->partLists->contactPeople(),
+            'addresses' => $this->partLists->addresses(),
+            'bank-accounts' => $this->partLists->bankAccounts(),
+            default => null,
+        };
+    }
+
+    /**
+     * A tab's table of the contact's own records as a list with views (docs/design/list-pages.md,
+     * rule 10), and whether the contact has any record there.
+     *
+     * @template T of object
+     *
+     * @param list<T>                                         $records
+     * @param \Closure(T, WorkingState): array<string, mixed> $row
+     * @param \Closure(T, string): mixed                      $valueOf
+     * @param \Closure(T): string                             $searched
+     *
+     * @return array{table: array<string, mixed>, hasRows: bool}
+     */
+    private function partTable(ListSlot $slot, ListDefinition $list, string $id, string $tab, string $search, array $records, \Closure $row, \Closure $valueOf, \Closure $searched): array
+    {
+        $page = $this->listTable->of($slot, $list, $list->key, 'app_contact_show', 'contact-'.$tab, $records, $row, $valueOf, $searched, $this->translator->trans($search), parameters: ['id' => $id, 'tab' => $tab]);
+
+        return ['table' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)), 'hasRows' => [] !== $records];
     }
 
     /**
      * @param array<string, array{label: string, href: string, weight: int}> $contributed
      */
-    private function detail(Party $party, string $id, string $tab, array $contributed, string $locale): Response
+    private function detail(Party $party, string $id, string $tab, array $contributed, string $locale, ListSlot $slot): Response
     {
         $vies = $party->viesCheck();
         $reliability = $party->unreliablePayerCheck();
@@ -200,9 +251,9 @@ final class PartyController extends AbstractController
 
         return $this->render('@Contacts/show.html.twig', $data + match ($tab) {
             'overview' => ['billing' => $this->details->billingAddress($party)?->address()],
-            'contacts' => $this->contactsTab($party),
-            'addresses' => ['addressRows' => $this->addressRows($party, $this->details->addresses($party))],
-            'bank-accounts' => ['accountRows' => $this->accountRows($party, $this->details->bankAccounts($party))],
+            'contacts' => $this->contactsTab($party, $slot),
+            'addresses' => $this->addressesTab($party, $slot),
+            'bank-accounts' => $this->accountsTab($party, $slot),
             'history' => ['timeline' => $this->timeline($party)],
             // A module's tab loads its own page into the contact (ContactTabs).
             default => [],
@@ -518,23 +569,28 @@ final class PartyController extends AbstractController
     }
 
     /**
+     * The contact persons of a company, or the companies a person is a contact of.
+     *
      * @return array<string, mixed>
      */
-    private function contactsTab(Party $party): array
+    private function contactsTab(Party $party, ListSlot $slot): array
     {
-        $rows = [];
         $linked = PartyKind::Person === $party->kind();
+        $records = [];
         foreach ($this->details->contactLinks($party) as $link) {
             $other = $linked ? $link->company() : $link->person();
-            $ids = ['id' => $party->id(), 'part' => $link->id()];
+            $records[] = new ContactPersonRow($link->id(), $other->id(), $other->displayName(), $link->position(), $link->isPrimary());
+        }
+        $row = function (ContactPersonRow $record, WorkingState $working) use ($party, $linked): array {
+            $ids = ['id' => $party->id(), 'part' => $record->id];
             $actions = [];
             // The company changes its contact persons; a person only shows where it is one.
             if (!$linked) {
-                if (!$link->isPrimary()) {
+                if (!$record->primary) {
                     $actions[] = ['label' => $this->translator->trans('contacts.contacts.action.primary'), 'href' => $this->generateUrl('app_contact_person_primary', $ids), 'method' => 'POST'];
                 }
                 $actions[] = ['label' => $this->translator->trans('contacts.contacts.action.unlink'), 'href' => $this->generateUrl('app_contact_person_unlink', $ids), 'method' => 'POST', 'confirm' => [
-                    'title' => $this->translator->trans('contacts.contacts.confirm.unlink', ['name' => $other->displayName()]),
+                    'title' => $this->translator->trans('contacts.contacts.confirm.unlink', ['name' => $record->name]),
                     'text' => $this->translator->trans('contacts.contacts.confirm.unlink_text'),
                     'accept' => $this->translator->trans('contacts.contacts.confirm.unlink_accept'),
                     'cancel' => $this->translator->trans('party.cancel'),
@@ -542,36 +598,46 @@ final class PartyController extends AbstractController
                     'overlay' => true,
                 ]];
             }
-            $rows[] = [
-                'id' => $link->id(),
-                'label' => $other->displayName(),
-                'href' => $this->generateUrl('app_contact_show', ['id' => $other->id()]),
-                'cells' => [
-                    'name' => $other->displayName(),
-                    'position' => $link->position(),
-                    'primary' => $link->isPrimary() ? ['label' => $this->translator->trans('contacts.primary'), 'tone' => 'green'] : null,
-                ],
+
+            return [
+                'id' => $record->id,
+                'label' => $record->name,
+                'href' => $this->generateUrl('app_contact_show', ['id' => $record->otherId]),
+                'cells' => $working->display->cells($record),
                 'actions' => $actions,
             ];
-        }
+        };
+        $valueOf = static fn (ContactPersonRow $record, string $field): mixed => match ($field) {
+            ContactPartLists::NAME => $record->name,
+            ContactPartLists::POSITION => $record->position,
+            ContactPartLists::PRIMARY => $record->primary,
+            default => null,
+        };
 
-        return ['contactRows' => $rows, 'isPerson' => $linked];
+        return $this->partTable($slot, $this->partLists->contactPeople(), $party->id(), 'contacts', 'contacts.contacts.search', $records, $row, $valueOf, static fn (ContactPersonRow $record): string => $record->name.' '.$record->position) + ['isPerson' => $linked];
     }
 
     /**
-     * @param list<PartyAddress> $addresses
-     *
-     * @return list<array<string, mixed>>
+     * @return array<string, mixed>
      */
-    private function addressRows(Party $party, array $addresses): array
+    private function addressesTab(Party $party, ListSlot $slot): array
     {
-        return array_map(function (PartyAddress $address) use ($party): array {
-            $ids = ['id' => $party->id(), 'part' => $address->id()];
-            $type = $this->translator->trans('contacts.address_type.'.$address->type()->value);
+        $records = array_map(function (PartyAddress $address): PartyAddressRow {
             $place = $address->address();
+
+            return new PartyAddressRow(
+                $address->id(),
+                $address->type(),
+                $this->translator->trans('contacts.address_type.'.$address->type()->value),
+                $address->label(),
+                implode(', ', array_filter([$place->street, trim($place->postalCode.' '.$place->city), $place->countryCode], static fn (string $part): bool => '' !== $part)),
+            );
+        }, $this->details->addresses($party));
+        $row = function (PartyAddressRow $record, WorkingState $working) use ($party): array {
+            $ids = ['id' => $party->id(), 'part' => $record->id];
             $actions = [['label' => $this->translator->trans('contacts.edit'), 'href' => $this->generateUrl('app_contact_address_edit', $ids), 'method' => 'GET', 'dialog' => true]];
             // The billing address is changed, never deleted.
-            if (AddressType::Billing !== $address->type()) {
+            if (AddressType::Billing !== $record->type) {
                 $actions[] = ['label' => $this->translator->trans('contacts.addresses.action.delete'), 'href' => $this->generateUrl('app_contact_address_delete', $ids), 'method' => 'POST', 'confirm' => [
                     'title' => $this->translator->trans('contacts.addresses.confirm.delete'),
                     'text' => $this->translator->trans('contacts.addresses.confirm.delete_text'),
@@ -583,37 +649,45 @@ final class PartyController extends AbstractController
             }
 
             return [
-                'id' => $address->id(),
-                'label' => $type,
+                'id' => $record->id,
+                'label' => $record->typeLabel,
                 // An address is a small record: it opens in a modal over the contact (docs/design/overlays.md).
                 'href' => $this->generateUrl('app_contact_address_edit', $ids),
                 'opens' => Opens::DIALOG,
-                'cells' => [
-                    'type' => $type,
-                    'label' => $address->label(),
-                    'address' => implode(', ', array_filter([$place->street, trim($place->postalCode.' '.$place->city), $place->countryCode], static fn (string $part): bool => '' !== $part)),
-                ],
+                'cells' => $working->display->cells($record),
                 'actions' => $actions,
             ];
-        }, $addresses);
+        };
+        $valueOf = static fn (PartyAddressRow $record, string $field): mixed => match ($field) {
+            ContactPartLists::TYPE => $record->type->value,
+            ContactPartLists::LABEL => $record->label,
+            ContactPartLists::ADDRESS => $record->address,
+            default => null,
+        };
+
+        return $this->partTable($slot, $this->partLists->addresses(), $party->id(), 'addresses', 'contacts.addresses.search', $records, $row, $valueOf, static fn (PartyAddressRow $record): string => $record->typeLabel.' '.$record->label.' '.$record->address);
     }
 
     /**
-     * @param list<PartyBankAccount> $accounts
-     *
-     * @return list<array<string, mixed>>
+     * @return array<string, mixed>
      */
-    private function accountRows(Party $party, array $accounts): array
+    private function accountsTab(Party $party, ListSlot $slot): array
     {
-        return array_map(function (PartyBankAccount $account) use ($party): array {
-            $ids = ['id' => $party->id(), 'part' => $account->id()];
-            $iban = trim(chunk_split($account->iban()->toString(), 4, ' '));
+        $records = array_map(static fn (PartyBankAccount $account): PartyBankAccountRow => new PartyBankAccountRow(
+            $account->id(),
+            trim(chunk_split($account->iban()->toString(), 4, ' ')),
+            $account->bic() ?? '',
+            $account->label(),
+            $account->isPrimary(),
+        ), $this->details->bankAccounts($party));
+        $row = function (PartyBankAccountRow $record, WorkingState $working) use ($party): array {
+            $ids = ['id' => $party->id(), 'part' => $record->id];
             $actions = [['label' => $this->translator->trans('contacts.edit'), 'href' => $this->generateUrl('app_contact_account_edit', $ids), 'method' => 'GET', 'dialog' => true]];
-            if (!$account->isPrimary()) {
+            if (!$record->primary) {
                 $actions[] = ['label' => $this->translator->trans('contacts.accounts.action.primary'), 'href' => $this->generateUrl('app_contact_account_primary', $ids), 'method' => 'POST'];
             }
             $actions[] = ['label' => $this->translator->trans('contacts.accounts.action.delete'), 'href' => $this->generateUrl('app_contact_account_delete', $ids), 'method' => 'POST', 'confirm' => [
-                'title' => $this->translator->trans('contacts.accounts.confirm.delete', ['iban' => $iban]),
+                'title' => $this->translator->trans('contacts.accounts.confirm.delete', ['iban' => $record->iban]),
                 'text' => $this->translator->trans('contacts.accounts.confirm.delete_text'),
                 'accept' => $this->translator->trans('contacts.accounts.confirm.delete_accept'),
                 'cancel' => $this->translator->trans('party.cancel'),
@@ -622,20 +696,24 @@ final class PartyController extends AbstractController
             ]];
 
             return [
-                'id' => $account->id(),
-                'label' => $iban,
+                'id' => $record->id,
+                'label' => $record->iban,
                 // A bank account is a small record: it opens in a modal over the contact (docs/design/overlays.md).
                 'href' => $this->generateUrl('app_contact_account_edit', $ids),
                 'opens' => Opens::DIALOG,
-                'cells' => [
-                    'iban' => $iban,
-                    'bic' => $account->bic(),
-                    'label' => $account->label(),
-                    'primary' => $account->isPrimary() ? ['label' => $this->translator->trans('contacts.primary'), 'tone' => 'green'] : null,
-                ],
+                'cells' => $working->display->cells($record),
                 'actions' => $actions,
             ];
-        }, $accounts);
+        };
+        $valueOf = static fn (PartyBankAccountRow $record, string $field): mixed => match ($field) {
+            ContactPartLists::IBAN => $record->iban,
+            ContactPartLists::BIC => $record->bic,
+            ContactPartLists::LABEL => $record->label,
+            ContactPartLists::PRIMARY => $record->primary,
+            default => null,
+        };
+
+        return $this->partTable($slot, $this->partLists->bankAccounts(), $party->id(), 'bank-accounts', 'contacts.accounts.search', $records, $row, $valueOf, static fn (PartyBankAccountRow $record): string => $record->iban.' '.$record->bic.' '.$record->label);
     }
 
     /**

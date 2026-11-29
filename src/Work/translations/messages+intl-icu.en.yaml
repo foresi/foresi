@@ -25,6 +25,7 @@ work:
     closed: Closed
   task:
     field:
+      done: Done
       title: Title
       starred: Star
       description: Description
@@ -40,6 +41,9 @@ work:
       estimate_help: For example 5 h or 2h 30m.
     no_description: No description.
     no_subtasks: No subtasks yet.
+    subtask_search: Search the subtasks
+    subtask_tab:
+      all: All
     subtasks: 'Subtasks'
     new: New task
     create: Add task

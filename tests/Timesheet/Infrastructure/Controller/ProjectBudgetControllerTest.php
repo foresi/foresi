@@ -11,6 +11,8 @@ namespace Foresi\Tests\Timesheet\Infrastructure\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Identity\Domain\Role;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
+use Foresi\Timesheet\Application\View\BudgetChangeLists;
 use Foresi\Timesheet\Domain\ProjectBudgetChange;
 use Foresi\Work\Domain\Project;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -22,6 +24,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class ProjectBudgetControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
@@ -55,6 +59,33 @@ final class ProjectBudgetControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-budget-changes]', 'Approved by the client');
         self::assertSelectorTextContains('[data-budget-changes]', '+8 h');
         self::assertSelectorTextContains('[data-budget-kpis]', 'Used (all time)');
+    }
+
+    public function testTheChangeLogIsAListWithViewsUnderItsSlot(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(BudgetChangeLists::class), 'timesheet.budget_changes', ['effective_on', 'note', 'from_activity', 'author'], ['all' => false]);
+        $id = $this->createProject('Website');
+        foreach (['8' => 'Approved by the client', '-2' => 'Moved to the next phase'] as $hours => $note) {
+            $form = $this->client->request('GET', '/projects/'.$id.'/budget/changes/new')->filter('#budget-change-form')->form();
+            $form['hours'] = (string) $hours;
+            $form['note'] = $note;
+            $this->client->submit($form);
+        }
+
+        $tab = $this->client->request('GET', '/projects/'.$id.'?tab=budget');
+        self::assertListTable($tab, '[data-budget-changes]', ['tab' => 'budget', 'budget' => ['widths' => '']], 'budget[widths]');
+        self::assertCount(2, $tab->filter('[data-budget-changes] tbody tr'));
+        // Its forms go through the log's own address, which leads back to the tab.
+        self::assertSame('/projects/'.$id.'/budget/changes', $tab->filter('[data-budget-changes] form[role="search"]')->attr('action'));
+        $this->client->request('GET', '/projects/'.$id.'/budget/changes?'.http_build_query(['tab' => 'budget', 'budget' => ['q' => 'phase']]));
+        self::assertResponseRedirects('/projects/'.$id.'?tab=budget&'.http_build_query(['budget' => ['q' => 'phase']]));
+        $tab = $this->client->followRedirect();
+        self::assertCount(1, $tab->filter('[data-budget-changes] tbody tr'));
+        self::assertSelectorTextContains('[data-budget-changes] tbody', 'Moved to the next phase');
+
+        $tab = self::applyBuilder($this->client, '/projects/'.$id.'/budget/changes', 'note', 'client', 'budget');
+        self::assertCount(1, $tab->filter('[data-budget-changes] tbody tr'));
+        self::assertSelectorTextContains('[data-budget-changes] tbody', 'Approved by the client');
     }
 
     public function testAWrongHoursValueIsShownOnTheFieldAndTheCountingIsChosen(): void

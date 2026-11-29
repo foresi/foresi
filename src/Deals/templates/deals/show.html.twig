@@ -23,7 +23,8 @@
     The billing plan follows the lines on a won deal (Productive's billing plan of a budget): each planned
     invoice with its kind, day or "No date", state and amount, edited, linked or removed from its row's
     menu; Plan invoice is in the header's menu. An open or lost deal shows its plan read-only with a note.
-    Variables: deal, badge, stageName, stages (id, name, current), details, lines, lineProjects (whether a line links a project), totals, billing, links, linkable,
+    Variables: deal, badge, stageName, stages (id, name, current), details, lines (the table ListTable gives: a list with views,
+    docs/design/list-pages.md, rule 10), totals, billing, links, linkable,
     slotActions, tabs, section, context.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
@@ -136,21 +137,8 @@
                             <twig:Ui:Button icon="plus" size="sm" :href="path('app_deal_line_new', {id: deal.id})" data-dialog aria-haspopup="dialog" data-deal-line-new>{{ 'deals.line.new'|trans }}</twig:Ui:Button>
                         {% endif %}
                     </div>
-                    {% set lineColumns = [
-                        {key: 'name', label: 'deals.line.column.name'|trans, truncate: true},
-                        {key: 'quantity', label: 'deals.line.column.quantity'|trans, phone: false},
-                        {key: 'billing', label: 'deals.line.column.billing'|trans, phone: false},
-                    ] %}
-                    {% if lineProjects %}
-                        {% set lineColumns = lineColumns|merge([{key: 'project', label: 'deals.line.column.project'|trans, phone: false}]) %}
-                    {% endif %}
-                    <twig:Ui:DataTable :caption="'deals.line.title'|trans" :actionToken="token" :rows="lines" :columns="lineColumns|merge([
-                        {key: 'total', label: 'deals.line.column.total'|trans, align: 'right'},
-                    ])" :totals="totals ?: null">
-                        <twig:block name="empty">
-                            <twig:Ui:EmptyState icon="tag" :title="'deals.line.empty_title'|trans" :text="'deals.line.empty_text'|trans" />
-                        </twig:block>
-                    </twig:Ui:DataTable>
+                    {% set emptyLines %}<twig:Ui:EmptyState icon="tag" :title="'deals.line.empty_title'|trans" :text="'deals.line.empty_text'|trans" />{% endset %}
+                    {{ include('@Ui/components/_list_table.html.twig', {t: lines, caption: 'deals.line.title'|trans, actionToken: token, totals: totals ?: null, empty: emptyLines}) }}
                 </section>
 
                 {% if billing %}
