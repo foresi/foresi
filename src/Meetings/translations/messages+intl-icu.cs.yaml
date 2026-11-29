@@ -161,6 +161,9 @@ meetings:
     empty: Koš je prázdný
     column:
       deleted_at: Přesunuto do koše
+  record:
+    empty_title: Zatím žádné schůzky
+    empty_text: Tady se ukážou schůzky k tomuto záznamu, nejdřív ty nadcházející.
   history:
     someone: Někdo
     created: "{who} vytvořil(a) schůzku"

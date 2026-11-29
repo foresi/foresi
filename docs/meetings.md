@@ -61,6 +61,7 @@ The person who created a meeting and the owners move it to the trash and restore
 - The page of a task made from a meeting shows **From meeting** with the meeting linked, to a person who sees the meeting.
 - **Series** (`/meetings/series`) lists the active and the archived series, with who sees each, its members, how many meetings it has and the day of the last one. **New series** in the page header opens a dialog; **Edit** and **Archive** are in the menu of a row.
 - **Trash** (`/meetings/trash`) lists the meetings in the trash, each with **Restore**.
+- **Meetings on other pages**: a project has a **Meetings** tab after its Activities, a contact has one after its Activities, and with Sales a deal has a **Meetings** section after its Activities. Each lists the meetings about the record that the person sees, the upcoming ones first, the soonest on top, then the past ones, the latest on top. **New meeting** there opens the dialog with the record linked, unless the record takes no new meetings, such as an archived project. A guest gets none of these tabs.
 
 ## Events
 
@@ -76,5 +77,5 @@ Changes record these events, version 1, with the id of the series or the meeting
 
 ## For other modules
 
-- `Foresi\Meetings\Contract\MeetingTarget` (tag `foresi.meetings.target`): the records of a kind a meeting can be about, the same shape as `ActivityTarget`. Meetings answers for `project` and `contact` itself; another module answers for its own records in its `Integration/Meetings`.
+- `Foresi\Meetings\Contract\MeetingTarget` (tag `foresi.meetings.target`): the records of a kind a meeting can be about, the same shape as `ActivityTarget`. Meetings answers for `project` and `contact` itself; another module answers for its own records in its `Integration/Meetings`, as Sales does for `deal`. An instance without Sales has no `deal` kind: a link to a deal is refused.
 - `Foresi\Meetings\Contract\Field\MeetingExtension` (record `meeting`): custom fields of a meeting.

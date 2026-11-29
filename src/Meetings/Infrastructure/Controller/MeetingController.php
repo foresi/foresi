@@ -22,6 +22,7 @@ use Foresi\Meetings\Application\MeetingsClock;
 use Foresi\Meetings\Application\MeetingSearch;
 use Foresi\Meetings\Application\MeetingsRefused;
 use Foresi\Meetings\Application\MeetingsStore;
+use Foresi\Meetings\Application\MeetingTargets;
 use Foresi\Meetings\Application\MeetingView;
 use Foresi\Meetings\Application\MeetingVisibility;
 use Foresi\Meetings\Application\MeetingWrites;
@@ -113,6 +114,7 @@ final class MeetingController extends AbstractController
         private readonly PartyQuery $parties,
         private readonly ActionItemReads $actionItems,
         private readonly TaskPills $pills,
+        private readonly MeetingTargets $targets,
     ) {
     }
 
@@ -230,6 +232,9 @@ final class MeetingController extends AbstractController
         $this->denyUnlessStaff();
         if (!$request->isMethod('POST')) {
             $series = $this->chosenSeries($request->query->getString('series'));
+            // Opened from a record's Meetings tab: the record is linked already.
+            $kind = $request->query->getString('link_kind');
+            $linkId = $request->query->getString('link_id');
 
             return $this->form(null, [
                 'seriesId' => $series?->id() ?? '',
@@ -237,7 +242,7 @@ final class MeetingController extends AbstractController
                 'heldOn' => $this->clock->today()->format('Y-m-d'),
                 'startsAt' => '',
                 'attendees' => $series instanceof MeetingSeries ? $this->defaults($series) : array_filter([$this->people->me()], static fn (?string $id): bool => null !== $id),
-                'links' => [],
+                'links' => $this->targets->canLink($kind, $linkId) ? [['kind' => $kind, 'id' => $linkId]] : [],
             ], [], Response::HTTP_OK);
         }
         $this->checkToken($request);
@@ -465,7 +470,7 @@ final class MeetingController extends AbstractController
                     $seen = $known;
                 }
             }
-            $label = $seen['label'] ?? (ProjectMeetingTarget::KIND === $link['kind'] ? ($projects[$link['id']] ?? null) : null);
+            $label = $seen['label'] ?? (ProjectMeetingTarget::KIND === $link['kind'] ? ($projects[$link['id']] ?? null) : $this->targets->view($link['kind'], $link['id'])['label'] ?? null);
             if (null !== $label) {
                 $linked[$link['kind'].':'.$link['id']] = $this->translator->trans('meetings.meeting.link.kind.'.$link['kind']).': '.$label;
             }

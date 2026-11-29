@@ -63,6 +63,10 @@ final class RecurringTaskApiTest extends WorkApiTestCase
     {
         $id = $this->recurring();
         $next = new \DateTimeImmutable('monday next week');
+        // On a Sunday the next Monday's task is made today, so the first one still ahead is a week later.
+        if ('7' === new \DateTimeImmutable('today')->format('N')) {
+            $next = $next->modify('+1 week');
+        }
 
         $this->send('PATCH', '/api/v1/recurring-tasks/'.$id, ['title' => 'Weekly slot', 'due_days_after' => 2, 'create_days_before' => 1]);
         self::assertResponseIsSuccessful();

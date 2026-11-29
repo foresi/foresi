@@ -47,8 +47,9 @@ final class SalesActivitiesIntegrationTest extends SalesScreenTestCase
         self::assertSame(['log-activity', 'plan-activity'], \array_slice($crawler->filter('[data-deal-action]')->each(static fn (Crawler $a): string => (string) $a->attr('data-deal-action')), 0, 2));
         $timeline = (string) $crawler->filter('[data-deal-section="activities"] turbo-frame#deal-section-activities')->attr('src');
         self::assertSame('/activities/for/deal/'.$deal->id().'?return=/deals/'.$deal->id(), $timeline);
-        // The timeline is the first tab, shown by default; the documents are the next one, loaded only when chosen.
-        self::assertSame([$page, $page.'?tab=documents'], $crawler->filter('[data-deal-tabs] nav a')->each(static fn (Crawler $tab): string => (string) $tab->attr('href')));
+        // The timeline is the first tab, shown by default; the meetings and the documents are the next ones, loaded only when chosen.
+        $meetings = class_exists(\Foresi\Meetings\MeetingsBundle::class) ? [$page.'?tab=meetings'] : [];
+        self::assertSame([$page, ...$meetings, $page.'?tab=documents'], $crawler->filter('[data-deal-tabs] nav a')->each(static fn (Crawler $tab): string => (string) $tab->attr('href')));
         self::assertSame(['Activities'], $crawler->filter('[data-deal-tabs] nav a[aria-current="page"]')->each(static fn (Crawler $tab): string => trim($tab->text())));
         self::assertSame(['activities'], $crawler->filter('[data-deal-section]')->each(static fn (Crawler $section): string => (string) $section->attr('data-deal-section')));
         // A tab that is not there shows the first one.
