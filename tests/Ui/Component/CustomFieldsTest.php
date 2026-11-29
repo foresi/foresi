@@ -115,6 +115,9 @@ final class CustomFieldsTest extends KernelTestCase
         self::assertSame(['', ['red']], [$inputs['test_fields_tags']['value'], $inputs['test_fields_tags']['values']]);
         self::assertSame(['c-1', 'Example Haulage'], [$inputs['test_fields_contact']['value'], $inputs['test_fields_contact']['text']]);
         self::assertSame('', $inputs['test_fields_code']['text']);
+        self::assertNull($inputs['test_fields_code']['help']);
+        self::assertSame($this->translator->trans('ui.custom_fields.amount_in', ['currency' => 'EUR']), $inputs['test_fields_price']['help']);
+        self::assertStringContainsString('EUR', $inputs['test_fields_price']['help']);
     }
 
     public function testOnlyADetailListsItsRows(): void

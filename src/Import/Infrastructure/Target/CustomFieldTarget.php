@@ -334,7 +334,7 @@ final readonly class CustomFieldTarget implements ImportTarget
      */
     private function amount(CustomFieldDefinition $definition, string $text): Money|RowError
     {
-        $currency = $definition->currency() ?? throw new \LogicException(\sprintf('The money field "%s" names no currency.', $definition->key));
+        $currency = $definition->moneyCurrency();
         $digits = $currency->minorUnits();
         $pattern = 0 === $digits ? '/^-?\d{1,15}$/D' : \sprintf('/^-?\d{1,13}(?:\.\d{1,%d})?$/D', $digits);
 

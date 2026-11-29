@@ -182,7 +182,7 @@ final class FieldRegistry implements Fields, ResetInterface
      */
     private function money(FieldDefinition $definition, mixed $value): Money
     {
-        $currency = $definition->currency() ?? throw new \LogicException(\sprintf('The money field "%s" names no currency.', $definition->key));
+        $currency = $definition->moneyCurrency();
         if (\is_int($value)) {
             return Money::ofMinor($value, $currency);
         }

@@ -127,7 +127,7 @@ final readonly class CustomFieldSchema
      */
     private function money(FieldDefinition $definition): array
     {
-        $currency = $definition->currency() ?? throw new \LogicException(\sprintf('The money field "%s" names no currency.', $definition->key));
+        $currency = $definition->moneyCurrency();
 
         return [
             'type' => ['object', 'null'],

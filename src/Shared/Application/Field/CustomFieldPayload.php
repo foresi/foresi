@@ -158,7 +158,7 @@ final readonly class CustomFieldPayload
     private function money(FieldDefinition $definition, mixed $value): Money
     {
         $key = $definition->key;
-        $currency = $definition->currency() ?? throw new \LogicException(\sprintf('The money field "%s" names no currency.', $key));
+        $currency = $definition->moneyCurrency();
         if (!\is_array($value) || array_is_list($value) || !\is_int($value['amount_minor'] ?? null) || [] !== array_diff(array_keys($value), ['amount_minor', 'currency', 'minor_units'])) {
             throw new FieldRefused($key, FieldRefused::INVALID, \sprintf('The custom field "%s" takes an amount as {"amount_minor": 125000, "currency": "%s"}, in minor units of %s.', $key, $currency->code(), $currency->code()));
         }

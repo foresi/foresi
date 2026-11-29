@@ -57,4 +57,14 @@ final readonly class FieldDefinition
     {
         return null === $this->currency ? null : Currency::of($this->currency);
     }
+
+    /**
+     * The currency of a money field, which every money field names.
+     *
+     * @throws \LogicException for a field of another kind
+     */
+    public function moneyCurrency(): Currency
+    {
+        return $this->currency() ?? throw new \LogicException(\sprintf('The field "%s" is no money field.', $this->key));
+    }
 }

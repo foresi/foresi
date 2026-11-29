@@ -249,7 +249,7 @@ final readonly class CustomFieldForm
      */
     private function amount(FieldDefinition $definition, string $text, string $locale): ?Money
     {
-        $currency = $definition->currency() ?? throw new \LogicException(\sprintf('The money field "%s" names no currency.', $definition->key));
+        $currency = $definition->moneyCurrency();
         $number = $this->number($text, $locale);
         $digits = $currency->minorUnits();
         $pattern = 0 === $digits ? '/^-?\d{1,15}$/D' : \sprintf('/^-?\d{1,13}(?:\.\d{1,%d})?$/D', $digits);

@@ -123,6 +123,15 @@ final class CustomFieldMoneyTest extends TestCase
         self::assertSame([null, null], [$text['currency'], $text['minor_units']], 'Only a money field has a currency.');
     }
 
+    public function testOnlyAMoneyFieldHasAMoneyCurrency(): void
+    {
+        self::assertSame(Currency::of('JPY'), $this->definition('yen', 'JPY')->moneyCurrency());
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The field "code" is no money field.');
+        new FieldDefinition('code', self::RECORD, FieldKind::Text, 'test.field.code', [], 'test-fields')->moneyCurrency();
+    }
+
     public function testADefinitionOfMoneyNamesItsCurrencyAndOnlyItDoes(): void
     {
         self::assertSame(Currency::of('EUR'), $this->definition('eur', 'EUR')->currency());
