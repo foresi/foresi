@@ -12,10 +12,13 @@
     - empty: what the table shows while no record is there at all, rendered; a filter that keeps
       none offers to clear it.
 #}
+{#- In a record shown in an overlay (a sheet or a dialog) the links of the toolbar and the filter bar load in the same overlay (data-in-place); the rows keep opening where they say. -#}
+<div class="contents" data-in-place>
 {{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: t.tabs, toolbarMore: t.moreViews, toolbarLabel: 'ui.list_table.views'|trans({list: caption}), toolsFilter: t.id ~ '-filters', toolsSearch: t.search, toolsColumns: {id: t.id ~ '-columns', action: t.action}, picker: t.picker, pinnable: t.pinnable, manageViews: t.manageViews, viewBar: t.viewBar}) }}
 <twig:Ui:FilterBar :id="t.id ~ '-filters'" :search="t.search" :action="t.action" :keep="t.keep"
     :conditions="t.chips" :quick="t.quick" :viewBar="t.viewBar" :builder="t.builder" :empty="t.rows is empty">
 </twig:Ui:FilterBar>
+</div>
 <twig:Ui:DataTable :caption="caption" :columns="t.columns" :rows="t.rows" :resizable="true" :widthsParam="t.widthsParam" :actionToken="actionToken ?? null" :totals="totals ?? null">
     <twig:block name="empty">
         {% if t.filtered or t.view != '' %}

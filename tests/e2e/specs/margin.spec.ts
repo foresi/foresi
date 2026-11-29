@@ -72,10 +72,10 @@ test.describe('the margin', () => {
 
     // The template opens in the sheet; its line shows the cost it rebills and offers the dialog from its row menu.
     await unrebilled.locator('[data-margin-unrebilled-template-link]').click();
-    const line = sheet.locator('[data-recurring-line]');
-    await expect(line.locator('[data-margin-rebill-link]')).toContainText('Přefakturovává Voice API');
-    await line.getByRole('button', { name: 'Akce' }).click();
-    await line.locator('[data-margin-rebill-open]').click();
+    const line = sheet.locator('[data-recurring-lines] tbody tr').first();
+    await expect(line.locator('[data-cell-flag]')).toContainText('Přefakturovává Voice API');
+    await line.getByRole('button', { name: /^Další akce pro / }).click();
+    await line.getByRole('menuitem', { name: 'Přefakturovává…' }).click();
     const dialog = page.getByRole('dialog', { name: 'Přefakturovává náklad' });
     await expect(dialog.locator('#margin-rebill-item')).toBeVisible();
   });

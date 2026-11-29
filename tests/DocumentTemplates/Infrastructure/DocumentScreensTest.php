@@ -10,6 +10,7 @@ namespace Foresi\Tests\DocumentTemplates\Infrastructure;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\DocumentTemplates\Application\LinkTargets;
+use Foresi\DocumentTemplates\Application\View\RecordDocumentLists;
 use Foresi\DocumentTemplates\Contract\RecordDocuments;
 use Foresi\DocumentTemplates\Domain\Document;
 use Foresi\DocumentTemplates\Domain\DocumentLink;
@@ -24,6 +25,7 @@ use Foresi\Identity\Domain\User;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\DocumentTemplates\Support\FakeLinkTarget;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -38,6 +40,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class DocumentScreensTest extends WebTestCase
 {
+    use ListPageAssertions;
     private KernelBrowser $client;
     private SignedInBrowser $browser;
     private User $user;
@@ -373,6 +376,31 @@ final class DocumentScreensTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('#sidebar'));
         self::assertCount(1, $crawler->filter('[data-record-documents]'));
+    }
+
+    public function testTheDocumentsOfARecordAreAListWithViewsInAFrameOfTheirOwn(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(RecordDocumentLists::class), 'document_templates.record_documents', ['title', 'type', 'status'], ['all' => false]);
+        $this->signedIn();
+        [$nda, $template] = $this->ndaWithTemplate('<h1>Mutual NDA</h1>');
+        $contactId = Id::generate();
+        $this->document($nda, $template, 'NDA with Example Ltd', $contactId);
+        $this->document($nda, $template, 'Offer for Example Ltd', $contactId);
+        $path = '/documents/for/contact/'.$contactId;
+
+        // In the contact's frame the list sits in a frame of its own, which its steps load in.
+        $crawler = $this->client->request('GET', $path, server: ['HTTP_TURBO_FRAME' => 'contact-tab']);
+        self::assertCount(1, $crawler->filter('turbo-frame#contact-tab turbo-frame#record-documents:not([target])'));
+        self::assertListTable($crawler, 'turbo-frame#record-documents', ['widths' => '']);
+        self::assertSame($path, $crawler->filter('turbo-frame#record-documents form[role="search"]')->attr('action'));
+
+        // A step of that frame answers the list alone, without the heading and New document.
+        $crawler = $this->client->request('GET', $path.'?q=offer', server: ['HTTP_TURBO_FRAME' => 'record-documents']);
+        self::assertCount(1, $crawler->filter('turbo-frame#record-documents'));
+        self::assertCount(0, $crawler->filter('[data-document-new]'));
+        self::assertSame(['Offer for Example Ltd'], $crawler->filter('tbody tr a[data-row-link]')->each(static fn (Crawler $link): string => trim($link->text())));
+
+        self::assertCount(1, self::applyBuilder($this->client, $path, 'title', 'NDA')->filter('turbo-frame#record-documents tbody tr'));
     }
 
     private function signedIn(): void

@@ -42,7 +42,9 @@ final class PageQueryCountTest extends WebTestCase
         'contacts search' => 46,
         'contact' => 40,
         'invoices' => 95,
-        'invoice' => 63,
+        // An invoice's lines are a list with views, which reads its views and the person's
+        // remembered display.
+        'invoice' => 65,
         'received documents' => 78,
         // The project rows count overdue tasks, so the pages that list projects read the
         // firm's timezone for today once (InstanceClock).
@@ -52,7 +54,8 @@ final class PageQueryCountTest extends WebTestCase
         // one lookup by system key at a time (SavedViews).
         'tasks' => 117,
         // The task page asks Meetings whether the task came from a meeting (MeetingTaskFacts):
-        // the module check and one lookup of its action items.
+        // the module check and one lookup of its action items. Its subtasks are a list with
+        // views, which reads its views and the person's remembered display.
         'task' => 100,
         'time week' => 42,
         'time report' => 69,
