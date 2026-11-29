@@ -62,11 +62,8 @@ final class RecurringTaskApiTest extends WorkApiTestCase
     public function testItIsChangedPausedResumedSkippedAndEnded(): void
     {
         $id = $this->recurring();
+        // No task is made by the API itself (the schedule's run makes them), so the first one ahead is the first date, on a Sunday too.
         $next = new \DateTimeImmutable('monday next week');
-        // On a Sunday the next Monday's task is made today, so the first one still ahead is a week later.
-        if ('7' === new \DateTimeImmutable('today')->format('N')) {
-            $next = $next->modify('+1 week');
-        }
 
         // Created on its day: a day before would be today on a Sunday, when next Monday's task is created already.
         $this->send('PATCH', '/api/v1/recurring-tasks/'.$id, ['title' => 'Weekly slot', 'due_days_after' => 2, 'create_days_before' => 0]);
