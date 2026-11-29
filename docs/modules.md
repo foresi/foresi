@@ -455,9 +455,36 @@ Each guide assumes a module with a manifest and a bundle, as in steps 1 and 2 of
 4. For a partial update, default each optional field to `new Omitted()`: a field left out keeps its value, and a field sent as `null` clears it (`public string|Omitted|null $phone = new Omitted()`).
 5. Write the `OperationHandler`: `input()` returns the input class, and `handle()` calls the use case and returns an `OperationOutput` with the data and one sentence that says what was done.
 
-Leave `response` out. It names a schema of the OpenAPI document, and a module cannot add schemas to the document yet; see [Not in the contract yet](#not-in-the-contract-yet).
+Set `response` to the name of the schema of the data it answers, such as `'AcmeFleetVehicle'`; see [Describe your API answers](#describe-your-api-answers). Left out, the endpoint works and the document shows its answer without a schema of its data.
 
 A tool that no operation describes, such as a write that only MCP offers, implements `WriteTool` instead. `ToolSchema` has the JSON Schema of the paging arguments and readers of plain arguments.
+
+### Describe your API answers
+
+Since module API 3.1, a module brings the OpenAPI schemas of its answers in `config/api/schemas.yaml` at its root ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). Foresi reads the file of every installed module into `/api/v1/openapi.json`; the schemas of a module that is not installed are not in the document.
+
+```yaml
+# config/api/schemas.yaml
+components:
+    schemas:
+        AcmeFleetVehicle:
+            type: object
+            required: [id, name, plate, driver_contact_id, created_at]
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                plate: { type: string }
+                driver_contact_id: { type: string, format: uuid, nullable: true }
+                created_at: { type: string, format: date-time }
+```
+
+1. Write one schema for each shape your presenters return, the way they return it.
+2. Start each name with your module's id in StudlyCase, such as `AcmeFleetVehicle`. Two modules naming one schema stop the container build.
+3. Refer only to your own schemas, to Shared's (`Money`, `Address`, `Reference`, `Problem`, `FieldDefinition`, `SavedView`, `ViewList`) and to those of the modules you require, with `$ref: '#/components/schemas/Money'`.
+4. Name the schema in the `response` of your operation, or in the `ref` of an `#[OA\Response]` of a read controller.
+5. Require `"foresi/module-api": "^3.1"`.
+
+The file holds `components.schemas` only. Paths come from your operations and controllers, and info and security from Foresi.
 
 ### Add a screen with a navigation item
 
@@ -667,6 +694,7 @@ The namespace gives a module its names. For `Acme\Fleet\` they are:
 | Doctrine mapping | the id in StudlyCase | `AcmeFleet` | yes |
 | Migrations namespace | `<namespace>Migrations` | `Acme\Fleet\Migrations` | yes |
 | Asset namespace | `@` and the id | `@acme-fleet` | yes |
+| OpenAPI schemas | start with the id in StudlyCase; Foresi's own keep their names | `AcmeFleetVehicle` | yes, and unique across all modules |
 | MCP tool prefix | the id in snake case and `_`; `foresi_` for Foresi's own | `acme_fleet_add_vehicle` | yes, and unique across all tools |
 | Event names | `<id>.<resource>.<action>`, lowercase | `acme-fleet.vehicle.added` | yes, by the event catalogue |
 | Scope resources | start with the id in snake case | `acme_fleet_vehicles` | no |
@@ -687,7 +715,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.0.0), and `"provide": {"foresi/module-api": "3.0.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.1.0), and `"provide": {"foresi/module-api": "3.1.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -707,6 +735,7 @@ What each version brought:
 | 1.10 | `Foresi\Shared\Contract\UnitOfWork`, the unit of work of a module's change: its records and its events are stored together, and the events reach listeners and webhooks right after the commit instead of with the relay's sweep. A module that uses it requires `^1.10`. |
 | 2.0 | The modules got the names they keep (a major version: every name below moved, and a module written for 1.x must change). Contacts: the address book is the module `contacts`; `ContactTabs`, `ContactListActions`, `ContactCards`, `ContactColumns`, `ContactImportColumns`, `ContactCreation`, `NewContact`, `ContactsByEmail`, `ContactPersonWrites` and `ContactPersonRefused` moved from `Foresi\Party\Contract` to `Foresi\Contacts\Contract`, the events `contacts.contact.*` (were `party.contact.*`) to `Foresi\Contacts\Contract\Event`, and `ContactKind` of the summaries to `Foresi\Party\Contract\ContactKind`; the scope `contacts` is the contacts module's, and the firm has its own scope `firm`. Deals, received documents and document templates: `Foresi\Sales\` is `Foresi\Deals\`, `Foresi\Purchasing\` is `Foresi\ReceivedDocuments\` and `Foresi\Documents\` is `Foresi\DocumentTemplates\`, with their tags (`foresi.deals.*`, `foresi.received_documents.*`, `foresi.document_templates.*`), slots (`deals.*`, `received_documents.*`), list keys and events (`deals.*`, `received-documents.*`, `document-templates.*`). Timesheet: time, the project budget and the time settings of a project are the module `timesheet`, apart from Work. Invoicing publishes what other modules bill and pay through (`BilledWork`, `BilledWorkOrigin`, `BilledWorkRelease`, `InvoiceNumbers`, `PayableInvoices`, `BankPayments`, `BankPaymentRelease`, `PartyInvoicingDefaults`, `DocumentLanguage`, `PaymentMethod`, `InvoicingDefaults`), and Webhooks is a module of its own, outside the core. Work's new project dialog has the slot `ProjectSlots::NEW_FORM` (`work.project.new_form`). Work's `InvoiceNumbers` (`foresi.work.invoice_numbers`, before that `app.invoice_numbers`) left the contract: the billing of time is Timesheet's own. A module written for 1.x moves to the new names, requires `^2.0` and, for a module it used through the old names, that module's package, such as `foresi/contacts`. |
 | 3.0 | A currency is any ISO 4217 code (a major version: `Foresi\Shared\Domain\Currency` is no longer an enum, [ADR 0050](adr/0050-currency-as-data.md)). `Currency` is a final value object, one instance per code, with `code()`, `minorUnits()`, `name()`, `numericCode()`, `isHistoric()` and `equals()`; `Currency::of()` throws `UnknownCurrency` for a code that is not in the list. `Foresi\Shared\Domain\Currencies` lists the codes (`current()`, `all()`, `isKnown()`, `choices()`), and `Foresi\Shared\Domain\MoneyFormat` formats an amount with its currency's minor units. A mapped column is `type: 'currency'`. A module written for 2.x replaces `Currency::CZK` with `Currency::of('CZK')`, `->value` with `->code()` (the property stays, deprecated), `Currency::cases()` with `Currencies::current()` and `enumType: Currency::class` with `type: 'currency'`, drops `match` arms on the cases and `instanceof \BackedEnum` checks of a currency, and requires `^3.0`. |
+| 3.1 | A module's OpenAPI schemas in `config/api/schemas.yaml` at its root ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)): `components.schemas` only, read for every installed module, the names of a module of another vendor starting with its id in StudlyCase. A module that brings schemas requires `^3.1`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
@@ -730,7 +759,7 @@ What the contract contains:
 
 - every class, interface, trait, enum and attribute in a `Contract\` namespace of an installed module;
 - the classes marked `@api`: `Foresi\Shared\Infrastructure\Module\ModuleBundle` with its protected hooks, and the `Foresi\Shared\Infrastructure\Kernel\ForesiKernel` trait;
-- the names: the manifest, the `foresi.*` tags of the interfaces in `Contract\` namespaces, the names and payloads of contract events, the Ui slots, and the `@Ui` layout and Twig components that screens use.
+- the names: the manifest, the file `config/api/schemas.yaml` of a module (since 3.1), the `foresi.*` tags of the interfaces in `Contract\` namespaces, the names and payloads of contract events, the Ui slots, and the `@Ui` layout and Twig components that screens use.
 
 Everything else is internal, even when PHP makes it `public`. See [What is public](#what-is-public).
 
@@ -739,6 +768,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | Extension point | What the core gives |
 | --- | --- |
 | `ModuleBundle` (`@api`) | Registered for every installed module. Loads `config/services.php`, maps the entities of `Domain/` and `Contract/`, registers `migrations/`, `templates/`, `translations/`, `assets/controllers/` and the loaded integrations. |
+| `config/api/schemas.yaml` (since 3.1) | The module's OpenAPI schemas in `/api/v1/openapi.json`, while it is installed; see [Describe your API answers](#describe-your-api-answers). |
 | `ModuleBundle::prepend()` | Configuration the module adds to other bundles, such as a Doctrine type or a Messenger middleware. |
 | `ModuleBundle::messageRouting()` | The Messenger transport of each message class of the module, such as `'async'`. |
 | `ModuleBundle::integrationLoaded()` | Whether an optional module is installed, for configuration that only an integration needs. |
@@ -848,7 +878,6 @@ Each interface carries its tag as the constant `TAG` with `#[AutoconfigureTag]`,
 These are known gaps. They will change, so do not build on them as if they were promises:
 
 - **`Money` and `Currency`** (`Foresi\Shared\Domain`) appear in some contracts of business modules, but are not part of the contract themselves. How Foresi models currencies is being settled, and these classes will change. Read them, but do not extend them or rely on their constructors.
-- **Response schemas in the OpenAPI document.** An operation's `response` names a schema of the document, and a module cannot add schemas to it yet. Leave `response` out: the endpoint works, and the document shows its answer without a schema of its data. A later module API version will let modules add schemas.
 - **No test kit.** The test support of acme/fleet (`ApiTestCase`, `SignedInBrowser`, `IdentityFixtures`) is part of this repository's tests, not a published package.
 - **Required modules' internals.** A module that requires a business module and uses its `Domain\` or `Application\` classes is not protected by the contract. Use only the other module's `Contract\` namespace.
 

@@ -45,6 +45,15 @@ final class FleetApiTest extends ApiTestCase
         self::assertNotEmpty($relay->getSent(), 'The unit of work hands the event to the relay at once, without waiting for the sweep.');
     }
 
+    public function testTheOpenApiDocumentDescribesTheVehicleWithTheModulesOwnSchema(): void
+    {
+        $this->client->request('GET', '/api/v1/openapi.json');
+        $document = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+
+        self::assertSame(['id', 'name', 'plate', 'driver_contact_id', 'created_at'], array_keys($document['components']['schemas']['AcmeFleetVehicle']['properties']));
+        self::assertSame('#/components/schemas/AcmeFleetVehicle', $document['paths']['/api/v1/acme-fleet/vehicles']['post']['responses']['201']['content']['application/json']['schema']['properties']['data']['$ref']);
+    }
+
     public function testARefusedAddLeavesTheEntityManagerUsable(): void
     {
         $this->send('POST', '/api/v1/acme-fleet/vehicles', ['name' => 'Delivery van', 'plate' => '1AB 2345']);

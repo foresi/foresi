@@ -42,7 +42,7 @@ final readonly class ListFieldsTool implements ReadTool
 
     public function description(): string
     {
-        return 'Returns the custom fields modules add to contacts, deals, tasks, projects and products, of every record kind the token may read, or of one with record: {items}. '
+        return \sprintf('Returns the custom fields modules add to the records (%s), of every record kind the token may read, or of one with record: {items}. ', implode(', ', $this->fields->kinds()))
             .'Each has its key, record, kind (text, long_text, number, date, datetime, boolean, url, select, multi_select, contact, user), label, options (key and label, for a select or a multi_select), module and whether it is required, filterable, sortable and searchable. '
             .'The get and search tools of a record return its values under custom_fields by key; its create and update tools take custom_fields with the keys to set, null clears one. '
             .'A select takes an option key, a multi_select a list of them, a date YYYY-MM-DD, a datetime ISO 8601 with an offset, a contact or a user its id. '

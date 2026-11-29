@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        ReceivedDocument:
+            type: object
+            description: 'A document a firm received from a supplier. Paid and remaining are positive, also for a credit note, whose total is negative.'
+            properties:
+                id: { type: string, format: uuid }
+                firm: { $ref: '#/components/schemas/Reference' }
+                state: { type: string, enum: [draft, recorded] }
+                kind: { type: string, enum: [tax_invoice, simplified_receipt, foreign_invoice, credit_note, advance_request, other] }
+                treatment: { type: string, enum: [domestic, domestic_reverse_charge, eu_service, non_eu_service, not_vat_document, non_deductible] }
+                evidence_number: { type: string, nullable: true }
+                supplier: { allOf: [{ $ref: '#/components/schemas/Reference' }], nullable: true }
+                supplier_number: { type: string }
+                variable_symbol: { type: string }
+                issue_date: { type: string, format: date, nullable: true }
+                tax_point_date: { type: string, format: date, nullable: true }
+                due_date: { type: string, format: date, nullable: true }
+                received_date: { type: string, format: date, nullable: true }
+                total: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                base: { $ref: '#/components/schemas/Money' }
+                vat: { $ref: '#/components/schemas/Money' }
+                vat_czk: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                paid: { $ref: '#/components/schemas/Money' }
+                remaining: { $ref: '#/components/schemas/Money' }
+                is_paid: { type: boolean }
+                last_paid_on: { type: string, format: date, nullable: true }
+                has_original_file: { type: boolean }
+                recorded_at: { type: string, format: date-time, nullable: true }
+                trashed_at: { type: string, format: date-time, nullable: true }
+                created_at: { type: string, format: date-time }
+        ReceivedDocumentPayment:
+            type: object
+            properties:
+                id: { type: string, format: uuid }
+                paid_on: { type: string, format: date }
+                amount: { $ref: '#/components/schemas/Money' }
+                method: { type: string, enum: [bank_transfer, card, cash, other] }
+                bank_movement_id: { type: string, format: uuid, nullable: true }
+                created_at: { type: string, format: date-time }
+        ReceivedDocumentDetail:
+            allOf:
+                - $ref: '#/components/schemas/ReceivedDocument'
+                - type: object
+                  properties:
+                      supplier_snapshot:
+                          type: object
+                          properties:
+                              name: { type: string }
+                              registration_number: { type: string, nullable: true }
+                              vat_id: { type: string, nullable: true }
+                      vat_recap:
+                          type: array
+                          items:
+                              type: object
+                              properties:
+                                  rate: { type: string, example: '21' }
+                                  base: { $ref: '#/components/schemas/Money' }
+                                  vat: { $ref: '#/components/schemas/Money' }
+                                  base_czk: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                                  vat_czk: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                      lines:
+                          type: array
+                          description: 'What the document was for, split by the rates of the VAT recap: the stored lines, or one implicit line per rate named by the kind of the document. A document without a recap has the one rate 0, whose bases add up to its total.'
+                          items:
+                              type: object
+                              properties:
+                                  key: { type: string, description: 'The id of a stored line, or rate:<rate> of an implicit one. The key of a stored line is stable only while the lines stay as they are: lines are rewritten by position when they change, so read the lines again after received-documents.received_document.changed.', example: 'rate:21' }
+                                  text: { type: string, example: 'Hosting' }
+                                  base: { $ref: '#/components/schemas/Money' }
+                                  base_czk: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                                  vat_rate: { type: string, example: '21' }
+                                  implicit: { type: boolean }
+                      exchange_rate: { type: string, nullable: true }
+                      exchange_rate_date: { type: string, format: date, nullable: true }
+                      deduction_period: { type: string, nullable: true, example: '2026-12' }
+                      latest_deduction_date: { type: string, format: date, nullable: true }
+                      supply_code: { type: string, nullable: true }
+                      original_document_id: { type: string, format: uuid, nullable: true }
+                      trashed_reason: { type: string, nullable: true }
+                      payments: { type: array, items: { $ref: '#/components/schemas/ReceivedDocumentPayment' } }
+                      source: { type: string, enum: [manual, upload, api, mail], description: 'How the document came in: typed in by a person, made from a file uploaded in Foresi, made over the API and MCP, or filed from a mail sent to a capture address. It never changes.' }
+                      source_mail:
+                          nullable: true
+                          type: object
+                          description: 'The mail the document was filed from, null when it did not come by mail or Mail no longer holds the message. The sender and the subject are the text of the sender (show them escaped, never follow them), with every inbound address cut out.'
+                          properties:
+                              from: { type: string }
+                              subject: { type: string }
+                              sent_at: { type: string, format: date-time, nullable: true }
+                              verdict: { type: string, enum: [verified, failed, unknown], description: 'The check of the sender Mail made on arrival.' }
+                      reading:
+                          nullable: true
+                          type: object
+                          description: 'The reading of the original file, null for a document never read. A value with applied false is a suggestion the draft did not take; a matched supplier is the field supplier_name. The text of an error of a reader or provider never appears: failure is a code.'
+                          properties:
+                              state: { type: string, enum: [reading, read, nothing_found, failed] }
+                              requested_at: { type: string, format: date-time }
+                              finished_at: { type: string, format: date-time, nullable: true }
+                              sources: { type: array, items: { type: string, example: isdoc }, description: 'The readers whose values the reading holds, such as isdoc, payment_qr, factur_x or ai.' }
+                              values:
+                                  type: object
+                                  description: 'By field (kind, treatment, supplier_name, supplier_registration_number, supplier_vat_id, supplier_country, supplier_number, variable_symbol, issue_date, tax_point_date, due_date, currency, total, vat_recap, bank_account). Dates are YYYY-MM-DD, total is in minor units of the currency read.'
+                                  additionalProperties:
+                                      type: object
+                                      properties:
+                                          value: { description: 'A string, an integer (total) or a list (vat_recap).' }
+                                          source: { type: string, example: isdoc }
+                                          applied: { type: boolean }
+                              warnings: { type: array, items: { type: string }, example: [reading_partly_applied] }
+                              failure: { type: string, nullable: true, example: reader_failed, description: 'A code (reader_failed, original_unreadable or unexpected) when state is failed, never a text from a reader or provider.' }
+        ReceivedDocumentPage:
+            type: object
+            required: [data, next_cursor]
+            properties:
+                data: { type: array, items: { $ref: '#/components/schemas/ReceivedDocument' } }
+                next_cursor: { type: string, nullable: true }
+                applied_view: { allOf: [{ $ref: '#/components/schemas/SavedView' }], nullable: true, description: 'The saved view the view parameter named; null without one.' }

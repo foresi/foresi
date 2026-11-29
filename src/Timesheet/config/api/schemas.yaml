@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        ProjectBudget:
+            type: object
+            required: [project_id, hours, used_hours, left_hours, counting, estimate_hours, minutes, used_minutes, left_minutes, over_budget, estimate_minutes, changes]
+            properties:
+                id: { type: string, format: uuid, description: 'The change made; only in the answer of an inbox action that adds one.' }
+                project_id: { type: string, format: uuid }
+                hours: { type: number, nullable: true, description: 'The budget, the sum of the changes; null without any.' }
+                used_hours: { type: number, description: 'Time logged on the project by anyone, not in the trash and not on a task in the trash; billable only when counting is billable.' }
+                left_hours: { type: number, nullable: true, description: Negative over budget. }
+                counting: { type: string, enum: [all, billable] }
+                estimate_hours: { type: number }
+                minutes: { type: integer, nullable: true }
+                used_minutes: { type: integer }
+                left_minutes: { type: integer, nullable: true }
+                over_budget: { type: boolean }
+                estimate_minutes: { type: integer }
+                changes:
+                    type: array
+                    nullable: true
+                    description: 'The latest first; null for a guest.'
+                    items:
+                        type: object
+                        properties:
+                            id: { type: string, format: uuid }
+                            effective_on: { type: string, format: date }
+                            hours: { type: number }
+                            minutes: { type: integer }
+                            note: { type: string }
+                            source_activity_id: { type: string, format: uuid, nullable: true }
+                            created_by:
+                                type: object
+                                description: 'Who entered it; the name is null for a person no longer known.'
+                                properties:
+                                    id: { type: string, format: uuid }
+                                    name: { type: string, nullable: true }
+                            created_at: { type: string, format: date-time }
+        TimeEntry:
+            type: object
+            required: [id, project, task, person, worked_on, minutes, started_at, ended_at, note, billable, running, invoiced]
+            properties:
+                id: { type: string, format: uuid }
+                project: { $ref: '#/components/schemas/Reference' }
+                task:
+                    type: object
+                    nullable: true
+                    properties:
+                        id: { type: string, format: uuid }
+                        title: { type: string }
+                person: { $ref: '#/components/schemas/Reference' }
+                worked_on: { type: string, format: date }
+                minutes: { type: integer, nullable: true, description: 'Null while the timer runs.' }
+                started_at: { type: string, format: date-time, nullable: true }
+                ended_at: { type: string, format: date-time, nullable: true }
+                note: { type: string }
+                billable: { type: boolean }
+                running: { type: boolean }
+                invoiced: { type: boolean }
+        TimeEntryPage:
+            type: object
+            required: [data, next_cursor]
+            properties:
+                data: { type: array, items: { $ref: '#/components/schemas/TimeEntry' } }
+                next_cursor: { type: string, nullable: true }

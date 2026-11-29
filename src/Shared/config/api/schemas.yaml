@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        Money:
+            type: object
+            required: [amount_minor, currency, minor_units]
+            properties:
+                amount_minor: { type: integer, description: "The amount in minor units of the currency: 121050 is 1210.50 EUR, 1210 JPY or 121.050 BHD." }
+                currency: { type: string, pattern: "^[A-Z]{3}$", description: An ISO 4217 code., example: CZK }
+                minor_units: { type: integer, description: "The decimals of the currency, as ISO 4217 gives them: 2 for EUR, 0 for JPY, 3 for BHD. amount_minor divided by 10 to this power is the amount.", example: 2 }
+        Address:
+            type: object
+            required: [street, city, postal_code, country_code]
+            properties:
+                street: { type: string }
+                city: { type: string }
+                postal_code: { type: string }
+                country_code: { type: string, description: ISO 3166-1 alpha-2. }
+        Reference:
+            type: object
+            required: [id, name]
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+        Problem:
+            type: object
+            description: An RFC 9457 problem document.
+            required: [type, title, status, detail, code]
+            properties:
+                type: { type: string, example: about:blank }
+                title: { type: string }
+                status: { type: integer }
+                detail: { type: string }
+                code: { type: string, description: 'A stable code, such as not_found, forbidden, invalid_parameter or rate_limited.' }
+                parameter: { type: string, description: 'The parameter that cannot be used, with invalid_parameter.' }
+        FieldDefinition:
+            type: object
+            description: 'A custom field a module adds to a record (ADR 0045). Records carry its value under custom_fields, by its key.'
+            required: [key, record, kind, label, options, module, required, filterable, sortable, searchable, guests]
+            properties:
+                key: { type: string, description: 'Never changes, such as acme_fleet_industry.' }
+                record: { type: string, description: 'The record kind, one of those the installed modules declare.' }
+                kind: { type: string, enum: [text, long_text, number, date, datetime, boolean, url, select, multi_select, contact, user] }
+                label: { type: string, description: 'In the language of the token''s person.' }
+                options:
+                    type: array
+                    nullable: true
+                    description: 'The options of a select or a multi-select, whose keys its value takes; null for the other kinds.'
+                    items:
+                        type: object
+                        required: [key, label]
+                        properties:
+                            key: { type: string }
+                            label: { type: string }
+                module: { type: string, description: 'The id of the module that adds it.' }
+                required: { type: boolean, description: 'A new record needs a value.' }
+                filterable: { type: boolean, description: 'A filter condition of the record''s list may use the key as its field.' }
+                sortable: { type: boolean }
+                searchable: { type: boolean, description: 'The text search of the record reads it.' }
+                guests: { type: boolean, description: 'Guests see and write it.' }
+        SavedView:
+            type: object
+            description: A saved view of a list (spec D2), private to its owner or shared with the staff; a view a module ships has a system key and no owner.
+            properties:
+                id: { type: string, format: uuid }
+                list: { type: string, description: 'The list, such as invoicing.invoices.' }
+                name: { type: string }
+                system_key: { type: string, nullable: true }
+                visibility: { type: string, enum: [private, shared] }
+                owner_id: { type: string, format: uuid, nullable: true }
+                filters:
+                    type: object
+                    properties:
+                        match: { type: string, enum: [all] }
+                        conditions:
+                            type: array
+                            items:
+                                type: object
+                                properties:
+                                    field: { type: string }
+                                    op: { type: string }
+                                    value: { description: 'A value of the field''s type; see GET /api/v1/lists.' }
+                sort: { type: array, items: { type: object, properties: { field: { type: string }, dir: { type: string, enum: [asc, desc] } } } }
+                display: { type: object, nullable: true }
+                show_count: { type: boolean }
+                placement: { type: string, enum: [primary, overflow] }
+                position: { type: integer }
+                hidden: { type: boolean }
+                may_edit: { type: boolean, description: 'Whether the token''s person may change or delete it.' }
+                created_at: { type: string, format: date-time }
+                updated_at: { type: string, format: date-time }
+        ViewList:
+            type: object
+            description: A list saved views filter, with what a filter on it may use.
+            properties:
+                key: { type: string }
+                fields:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            key: { type: string }
+                            type: { type: string, enum: [enum, reference, text, number, date, boolean] }
+                            label: { type: string }
+                            operators: { type: array, items: { type: string } }
+                            options: { type: array, items: { type: string } }
+                columns:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            key: { type: string }
+                            label: { type: string }
+                            sortable: { type: boolean }
+                            default: { type: boolean }
+                            locked: { type: boolean }
+                default_views: { type: array, items: { type: string } }

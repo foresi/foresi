@@ -145,6 +145,12 @@ jobs:
           bin/console doctrine:schema:validate
           bin/console app:migrations:owners
 
+      # Every $ref of the OpenAPI document names a schema that an installed module brings (ADR 0052).
+      - name: OpenAPI references
+        run: |
+          bin/console nelmio:apidoc:dump --format=json > openapi.json
+          php -r '$d = json_decode(file_get_contents("openapi.json"), true, 512, JSON_THROW_ON_ERROR); $s = $d["components"]["schemas"] ?? []; $m = []; array_walk_recursive($d, function ($v, $k) use (&$m, $s) { if ("\$ref" === $k && !isset($s[substr($v, 21)])) { $m[] = $v; } }); if ([] !== $m) { fwrite(STDERR, "Unresolved: ".implode(", ", array_unique($m))."\n"); exit(1); }'
+
       # A module that needs only the core installs no Ui (ADR 0038): the application has no
       # sign-in page, and answers the REST API and MCP with a token issued from the console.
       # The built-in server reads the environment of the job (variables_order), so it runs in
