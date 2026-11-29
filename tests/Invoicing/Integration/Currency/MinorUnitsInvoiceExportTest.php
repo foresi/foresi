@@ -12,8 +12,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechSupplyCodes;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechVatRates;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\QrPlatba;
 use Foresi\Identity\Domain\Role;
 use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\IssueInvoice;
@@ -207,7 +205,7 @@ final class MinorUnitsInvoiceExportTest extends WebTestCase
     {
         $container = self::getContainer();
         // The Czech rules with the currency under test as the home currency, set before anything has used the country.
-        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes(), $container->get(IsdocWriter::class), $container->get(QrPlatba::class));
+        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes());
         $container->set(CzechInvoicing::class, new HomeCurrencyCountry($czech, Currency::of($homeCurrency)));
         $this->browser->seed('en', Role::Owner);
         $firm = new LegalEntity('Example Firm s.r.o.', new RegistrationNumber('CZ', '12345695'), VatId::fromString('CZ12345695'), new Address('Example Street 1', 'Example City', '100 00', 'CZ'), VatStatus::Registered, 'Example register, entry C 1');

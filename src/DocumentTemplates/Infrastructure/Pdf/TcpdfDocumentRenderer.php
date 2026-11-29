@@ -33,7 +33,7 @@ final readonly class TcpdfDocumentRenderer implements PdfRenderer
             $title,
             $language,
             $html,
-            null,
+            [],
             footer: fn (int $number, int $pages): string => $this->translator->trans('document_templates.pdf.footer', ['page' => $number, 'pages' => $pages], 'messages', $language),
             layout: $layout,
         );

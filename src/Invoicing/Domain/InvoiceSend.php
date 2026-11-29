@@ -14,6 +14,7 @@ use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Audit\Domain\AuditRooted;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\Output\PaymentCode;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Shared\Domain\Currency;
 
@@ -181,20 +182,21 @@ class InvoiceSend implements Audited, AuditRooted
         private readonly ?string $domesticAccount,
         #[ORM\Column(name: 'variable_symbol', type: 'string', length: 10, options: ['default' => ''])]
         private readonly string $variableSymbol,
-        #[ORM\Column(name: 'payment_code', type: 'text', nullable: true)]
-        private readonly ?string $paymentCode,
+        /** @var list<array{format: string, payload: string, caption: string}> */
+        #[ORM\Column(name: 'payment_codes', type: 'json')]
+        private readonly array $paymentCodes,
     ) {
     }
 
     /**
      * A new send, waiting for the worker.
      *
-     * @param list<string> $to              the mail is addressed to them
-     * @param list<string> $cc
-     * @param string|null  $copyTo          where the firm's own copy goes, with a link of its own
-     * @param string|null  $domesticAccount the account as people of the issuer's country write it
-     * @param string|null  $paymentCode     the payment QR code of the PDF, as text
-     * @param int|null     $reminderStep    for a reminder, which one of the invoice, from 1
+     * @param list<string>      $to              the mail is addressed to them
+     * @param list<string>      $cc
+     * @param string|null       $copyTo          where the firm's own copy goes, with a link of its own
+     * @param string|null       $domesticAccount the account as people of the issuer's country write it
+     * @param list<PaymentCode> $paymentCodes    the payment codes of the PDF, the first one printed on it
+     * @param int|null          $reminderStep    for a reminder, which one of the invoice, from 1
      *
      * @throws \InvalidArgumentException without a recipient, past the limit, with a value that could start a header,
      *                                   or a reminder without its step
@@ -214,7 +216,7 @@ class InvoiceSend implements Audited, AuditRooted
         string $pdfKey,
         string $pdfSha256,
         ?string $domesticAccount = null,
-        ?string $paymentCode = null,
+        array $paymentCodes = [],
         SendPurpose $purpose = SendPurpose::Invoice,
         ?int $reminderStep = null,
     ): self {
@@ -265,7 +267,7 @@ class InvoiceSend implements Audited, AuditRooted
             $invoice->bankAccount(),
             $domesticAccount,
             $invoice->variableSymbol(),
-            $paymentCode,
+            array_map(static fn (PaymentCode $code): array => ['format' => $code->format, 'payload' => $code->payload, 'caption' => $code->caption], $paymentCodes),
         );
         $send->purpose = $purpose;
         $send->reminderStep = $reminderStep;
@@ -642,9 +644,14 @@ class InvoiceSend implements Audited, AuditRooted
         return $this->variableSymbol;
     }
 
-    public function paymentCode(): ?string
+    /**
+     * The payment codes the PDF was drawn with, the first one printed on it.
+     *
+     * @return list<PaymentCode>
+     */
+    public function paymentCodes(): array
     {
-        return $this->paymentCode;
+        return array_map(static fn (array $code): PaymentCode => new PaymentCode($code['format'], $code['payload'], $code['caption']), $this->paymentCodes);
     }
 
     public function requeuedAt(): ?\DateTimeImmutable

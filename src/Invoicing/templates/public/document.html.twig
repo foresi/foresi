@@ -111,11 +111,19 @@
                         <dd class="num m-0 mt-0.5 text-body font-medium text-ink">{{ remaining ?? amount }}</dd>
                     </div>
                 </dl>
-                {% if qr %}
-                    <figure class="m-0 grid w-40 justify-items-center gap-2 justify-self-center sm:justify-self-end">
-                        <div class="w-full rounded-control border border-container bg-white p-1">{{ qr|raw }}</div>
-                        <figcaption class="text-center text-small text-muted">{{ 'invoice.public.payment.qr'|trans({}, 'messages', locale) }}</figcaption>
-                    </figure>
+                {# The first code is the one the PDF prints; any other is another way to pay the same amount. #}
+                {% if codes %}
+                    <div class="grid w-40 gap-4 justify-self-center sm:justify-self-end" data-payment-codes>
+                        {% for code in codes %}
+                            {% if loop.index == 2 %}
+                                <p class="m-0 text-center text-small font-medium text-text">{{ 'invoice.public.payment.other_codes'|trans({}, 'messages', locale) }}</p>
+                            {% endif %}
+                            <figure class="m-0 grid justify-items-center gap-2" data-payment-code>
+                                <div class="w-full rounded-control border border-container bg-white p-1">{{ code.svg|raw }}</div>
+                                <figcaption class="text-center text-small text-muted">{{ 'invoice.public.payment.qr'|trans({code: code.caption}, 'messages', locale) }}</figcaption>
+                            </figure>
+                        {% endfor %}
+                    </div>
                 {% endif %}
             </div>
         </section>

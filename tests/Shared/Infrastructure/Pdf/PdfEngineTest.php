@@ -52,7 +52,7 @@ final class PdfEngineTest extends TestCase
     public function testAnInvoiceLikePageConformsToPdfA3a(): void
     {
         $this->writePng($this->logoDirectory.'/logo.png', alpha: false);
-        $pdf = $this->engine()->document('Invoice 20260001', 'cs', $this->tableHtml(), new EmbeddedFile('invoice.isdoc', self::XML, 'text/xml'));
+        $pdf = $this->engine()->document('Invoice 20260001', 'cs', $this->tableHtml(), [new EmbeddedFile('invoice.isdoc', self::XML, 'text/xml')]);
 
         self::assertStringStartsWith('%PDF-', $pdf);
         VeraPdf::assertConforms($pdf, '3a');
@@ -79,7 +79,7 @@ final class PdfEngineTest extends TestCase
 
     public function testTheEmbeddedFileIsListedAsTheStandardRequires(): void
     {
-        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', new EmbeddedFile('invoice.isdoc', self::XML, 'text/xml'));
+        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', [new EmbeddedFile('invoice.isdoc', self::XML, 'text/xml')]);
 
         self::assertStringContainsString('/AFRelationship /Alternative', $raw);
         self::assertStringContainsString('/EmbeddedFiles', $raw);
@@ -90,9 +90,30 @@ final class PdfEngineTest extends TestCase
         self::assertStringContainsString('/UF ('.$this->text('invoice.isdoc').')', $raw);
     }
 
+    /**
+     * PDF/A-3 lets a document carry several associated files: each is listed in the
+     * catalog's AF array and in the EmbeddedFiles tree, whose names stay in order.
+     */
+    public function testTwoEmbeddedFilesAreBothAssociatedWithTheDocument(): void
+    {
+        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', [new EmbeddedFile('invoice.xml', self::XML, 'text/xml'), new EmbeddedFile('invoice.isdoc', self::XML, 'text/xml')]);
+
+        self::assertMatchesRegularExpression('#/AF \[ (\d+) 0 R (\d+) 0 R \]#', $raw, 'the catalog associates both files');
+        self::assertMatchesRegularExpression('#/EmbeddedFiles << /Names \[ \(invoice\.isdoc\) \d+ 0 R \(invoice\.xml\) \d+ 0 R \]#', $raw, 'the name tree lists them in order');
+        self::assertSame(2, substr_count($raw, '/AFRelationship /Alternative'));
+        VeraPdf::assertConforms($raw, '3a');
+    }
+
+    public function testTwoEmbeddedFilesCannotShareAName(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->engine()->document('T', 'cs', '<p>x</p>', [new EmbeddedFile('invoice.xml', self::XML, 'text/xml'), new EmbeddedFile('invoice.xml', self::XML, 'text/xml')]);
+    }
+
     public function testADocumentWithoutAFileCarriesNone(): void
     {
-        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', null);
+        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', []);
 
         self::assertStringNotContainsString('/EmbeddedFiles', $raw);
         self::assertStringNotContainsString('/AFRelationship', $raw);
@@ -101,7 +122,7 @@ final class PdfEngineTest extends TestCase
 
     public function testTheDocumentDeclaresItsTitleAndLanguage(): void
     {
-        $raw = $this->engine()->document('Invoice 20260001', 'cs', '<p>x</p>', null);
+        $raw = $this->engine()->document('Invoice 20260001', 'cs', '<p>x</p>', []);
 
         self::assertStringContainsString('/Lang ('.$this->text('cs').')', $raw);
         self::assertStringContainsString('/DisplayDocTitle true', $raw);
@@ -112,7 +133,7 @@ final class PdfEngineTest extends TestCase
 
     public function testCzechGlyphsAreEmbedded(): void
     {
-        $raw = $this->engine()->document('T', 'cs', '<p>'.self::CZECH.'</p>', null);
+        $raw = $this->engine()->document('T', 'cs', '<p>'.self::CZECH.'</p>', []);
 
         // Every character is mapped back to text, or copying the invoice would break.
         self::assertStringContainsString('/ToUnicode', $raw);
@@ -124,7 +145,7 @@ final class PdfEngineTest extends TestCase
     {
         $this->writePng($this->logoDirectory.'/logo.png', alpha: true);
         $qr = new QrFigure(self::PAYLOAD, 'QR payment code', 150.0, 230.0, 30.0);
-        $pdf = $this->engine()->document('Invoice 20260001', 'cs', $this->tableHtml(), new EmbeddedFile('invoice.isdoc', self::XML, 'text/xml'), $qr);
+        $pdf = $this->engine()->document('Invoice 20260001', 'cs', $this->tableHtml(), [new EmbeddedFile('invoice.isdoc', self::XML, 'text/xml')], $qr);
 
         self::assertStringContainsString('/Figure', $pdf);
         self::assertStringContainsString('/Alt ('.$this->text('QR payment code').')', $pdf);
@@ -134,7 +155,7 @@ final class PdfEngineTest extends TestCase
 
     public function testAnInvoiceIsDrawnOnPortraitA4(): void
     {
-        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', null);
+        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', []);
 
         self::assertSame([595.3, 841.9], $this->pageSize($raw));
     }
@@ -142,7 +163,7 @@ final class PdfEngineTest extends TestCase
     public function testALayoutSetsThePageSizeAndOrientation(): void
     {
         $layout = new PageLayout(widthMm: 215.9, heightMm: 279.4, landscape: true, marginTopMm: 20.0, marginRightMm: 20.0, marginBottomMm: 20.0, marginLeftMm: 20.0);
-        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', null, layout: $layout);
+        $raw = $this->engine()->document('T', 'cs', '<p>x</p>', [], layout: $layout);
 
         self::assertSame([792.0, 612.0], $this->pageSize($raw));
         VeraPdf::assertConforms($raw, '3a');
@@ -161,8 +182,8 @@ final class PdfEngineTest extends TestCase
         $this->writePng($this->workDirectory.'/outside.png', alpha: false);
         $html = '<p>x</p><img src="%s" alt="a"><img src="%s" alt="b"><img src="http://example.com/remote.png" alt="c">';
 
-        $control = $this->engine()->document('T', 'cs', sprintf($html, $this->logoDirectory.'/inside.png', $this->logoDirectory.'/inside.png'), null);
-        $outside = $this->engine()->document('T', 'cs', sprintf($html, $this->workDirectory.'/outside.png', '/etc/hosts'), null);
+        $control = $this->engine()->document('T', 'cs', sprintf($html, $this->logoDirectory.'/inside.png', $this->logoDirectory.'/inside.png'), []);
+        $outside = $this->engine()->document('T', 'cs', sprintf($html, $this->workDirectory.'/outside.png', '/etc/hosts'), []);
 
         // The control proves the images load from the allowed directory at all.
         self::assertStringContainsString('/Subtype /Image', $control);

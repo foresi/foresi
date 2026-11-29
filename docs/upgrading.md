@@ -125,6 +125,11 @@ at the top of its minor version, with the same text (see
 
 ### 0.13
 
+#### [0.13.3](https://github.com/foresi/foresi/releases/tag/v0.13.3): several payment codes and electronic files per document (#381)
+
+- A migration moves the payment code stored with each send into a list (`invoice_send.payment_codes`); its down migration keeps the first code.
+- Module API 3.1: a module that gives a document a payment code or an electronic file implements `Foresi\Invoicing\Contract\Output\PaymentCodeFormat` or `ElectronicFileFormat` and requires `^3.1` (see `docs/modules.md`). `InvoicingCountry::paymentCode()` and `::electronicFile()` are deprecated and still asked until 4.0; return null from them once the formats exist. An `ElectronicFile` created without its format and extension is deprecated and means an embedded ISDOC file.
+
 #### [0.13.0](https://github.com/foresi/foresi/releases/tag/v0.13.0): any ISO 4217 currency (#373)
 
 - No migration: amounts and their currency codes are stored as before.
