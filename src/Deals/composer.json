@@ -54,7 +54,8 @@
                 "timesheet",
                 "work",
                 "inbox",
-                "contacts"
+                "contacts",
+                "meetings"
             ],
             "scopes": [
                 "deals"

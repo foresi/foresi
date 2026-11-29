@@ -161,6 +161,9 @@ meetings:
     empty: The trash is empty
     column:
       deleted_at: Moved to the trash
+  record:
+    empty_title: No meetings yet
+    empty_text: The meetings about this record show here, the upcoming ones first.
   history:
     someone: Someone
     created: "{who} created the meeting"

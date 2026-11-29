@@ -22,7 +22,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_create_meeting',
     scope: 'meetings:write',
     title: 'Create a meeting',
-    description: 'Creates a meeting of a series (series_id, from foresi_list_meeting_series) or a one-off meeting without one. A meeting of a series starts with its agenda template as the minutes, unless minutes are given, and with its default attendees unless attendee_ids are given; its title defaults to the series name and the day, such as "Production weekly – 2026-12-01". A one-off meeting is seen by its attendees and the person creating it; a meeting of a series by whoever sees the series, and its attendees. starts_at is the time of the day in the instance\'s zone. links are the records the meeting is about, each {"kind": "project" or "contact", "id": …}.',
+    description: 'Creates a meeting of a series (series_id, from foresi_list_meeting_series) or a one-off meeting without one. A meeting of a series starts with its agenda template as the minutes, unless minutes are given, and with its default attendees unless attendee_ids are given; its title defaults to the series name and the day, such as "Production weekly – 2026-12-01". A one-off meeting is seen by its attendees and the person creating it; a meeting of a series by whoever sees the series, and its attendees. starts_at is the time of the day in the instance\'s zone. links are the records the meeting is about, each {"kind": "project", "contact" or, with Sales, "deal", "id": …}.',
     status: 201,
     response: 'Meeting',
     staffOnly: true,
@@ -44,7 +44,7 @@ final readonly class CreateMeetingInput
         public ?string $startsAt = null,
         #[Field('The people of the firm who attend, by the ids under people of foresi_list_meeting_series; the default attendees of the series when left out.', items: 'string')]
         public ?array $attendeeIds = null,
-        #[Field('The records it is about, each {"kind": "project" or "contact", "id": the record\'s id}.', items: Field::OBJECTS)]
+        #[Field('The records it is about, each {"kind": "project", "contact" or, with Sales, "deal", "id": the record\'s id}.', items: Field::OBJECTS)]
         public array $links = [],
         #[Field('The minutes in Markdown; the agenda template of the series when left out.', maxLength: Meeting::MAX_MINUTES)]
         public ?string $minutes = null,
