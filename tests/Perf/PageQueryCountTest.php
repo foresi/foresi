@@ -44,7 +44,9 @@ final class PageQueryCountTest extends WebTestCase
         // A contact's and a project's Meetings tab checks the staff role once more.
         'contact' => 136,
         'invoices' => 204,
-        'invoice' => 164,
+        // An invoice's lines are a list with views, which reads its views and the person's
+        // remembered display.
+        'invoice' => 167,
         'received documents' => 185,
         // The project rows count overdue tasks, so the pages that list projects read the
         // firm's timezone for today once (InstanceClock).
