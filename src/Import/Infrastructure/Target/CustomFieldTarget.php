@@ -84,6 +84,7 @@ final readonly class CustomFieldTarget implements ImportTarget
                 choices: FieldKind::Select === $definition->kind ? array_keys($definition->options) : [],
                 group: self::GROUP,
                 choiceNames: FieldKind::Select === $definition->kind ? $this->optionNames($definition) : [],
+                choiceLabels: $definition->kind->selects() ? $definition->options : [],
             );
         }
 

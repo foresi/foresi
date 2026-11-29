@@ -80,6 +80,9 @@ final class ContactCustomFieldImportTest extends KernelTestCase
         self::assertSame('test.field.size', $fields['custom_test_fields_size']->labelKey);
         self::assertSame(['small', 'large'], $fields['custom_test_fields_size']->choices);
         self::assertSame('small', $fields['custom_test_fields_size']->choiceNames['test size small'] ?? null, 'a label names its option');
+        self::assertSame(['small' => 'test.size.small', 'large' => 'test.size.large'], $fields['custom_test_fields_size']->choiceLabels, 'the options are labelled as the definition labels them');
+        self::assertSame(['red' => 'test.tag.red', 'blue' => 'test.tag.blue'], $fields['custom_test_fields_tags']->choiceLabels);
+        self::assertSame([], $fields['custom_test_fields_price']->choiceLabels, 'an amount has no options');
         self::assertFalse($fields['custom_test_fields_code']->required, 'a required field does not hold up an import that updates');
         self::assertSame(['display_name'], array_keys(array_filter($fields, static fn (FieldDefinition $field): bool => $field->required)));
     }
