@@ -11,8 +11,6 @@ namespace Foresi\Tests\Invoicing\Integration\Currency;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechSupplyCodes;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechVatRates;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\QrPlatba;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
@@ -49,8 +47,8 @@ final class MinorUnitsInvoiceTest extends ApiTestCase
         parent::setUp();
         $this->writer = $this->issued([ApiScope::from('invoices:write')]);
         // The Czech rules with the currency under test as the home currency, set before anything has used the country.
-        $container = self::getContainer();
-        $this->czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes(), $container->get(IsdocWriter::class), $container->get(QrPlatba::class));
+        self::getContainer();
+        $this->czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes());
     }
 
     /**

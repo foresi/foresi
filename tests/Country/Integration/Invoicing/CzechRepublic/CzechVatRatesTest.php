@@ -11,8 +11,6 @@ namespace Foresi\Tests\Country\Integration\Invoicing\CzechRepublic;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechSupplyCodes;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechVatRates;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\QrPlatba;
 use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\UnsupportedCountry;
 use Foresi\Invoicing\Contract\SupplyCode;
@@ -101,7 +99,7 @@ final class CzechVatRatesTest extends TestCase
 
     public function testTheCountryAnswersForCzechia(): void
     {
-        $country = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes(), new IsdocWriter(), new QrPlatba(new CzechVatRates()));
+        $country = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes());
 
         self::assertTrue($country->supports('CZ'));
         self::assertFalse($country->supports('SK'));
@@ -116,7 +114,7 @@ final class CzechVatRatesTest extends TestCase
 
     public function testTheRegistryFindsTheCountryAndRefusesAnother(): void
     {
-        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes(), new IsdocWriter(), new QrPlatba(new CzechVatRates()));
+        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes());
         $countries = new InvoicingCountries([$czech]);
 
         self::assertSame($czech, $countries->for('CZ'));

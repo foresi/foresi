@@ -11,8 +11,6 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechSupplyCodes;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechVatRates;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\QrPlatba;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
@@ -422,7 +420,7 @@ final class IssueRecurringInvoicesTest extends SendingTestCase
     public function testARateKindGoneOnTheTaxPointIsRecorded(): void
     {
         $container = self::getContainer();
-        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes(), $container->get(IsdocWriter::class), $container->get(QrPlatba::class));
+        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes());
         $container->set(CzechInvoicing::class, new ReducedRateGoneCountry($czech));
         // Saved while the reduced rate still exists; the run issues on its tax point in 2027.
         $template = $this->template(lines: [$this->line(kind: VatRateKind::Reduced, text: 'Books')]);

@@ -18,9 +18,13 @@ use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\Field\VisibleFields;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Infrastructure\View\FilterSheet;
 use Foresi\Ui\Contract\Opens;
+use Foresi\Ui\Contract\WorkingState;
 use Foresi\Ui\Field\CustomFieldForm;
 use Foresi\Ui\Field\CustomFieldSubmission;
 use Foresi\Ui\FileSize;
@@ -40,6 +44,7 @@ use Foresi\Work\Application\MentionCandidate;
 use Foresi\Work\Application\TaskDetail;
 use Foresi\Work\Application\TaskHistoryEntry;
 use Foresi\Work\Application\TaskRow;
+use Foresi\Work\Application\View\SubtaskLists;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Application\WorkRefused;
 use Foresi\Work\Contract\Field\TaskExtension;
@@ -48,6 +53,8 @@ use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Infrastructure\Attachment\TaskAttachmentAccess;
+use Foresi\Work\Infrastructure\Column\SubtaskColumns;
+use Foresi\Work\Infrastructure\Column\SubtaskRow;
 use Foresi\Work\Infrastructure\Slot\TaskPageSlots;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -130,6 +137,10 @@ final class TaskController extends AbstractController
         private readonly VisibleFields $visibleFields,
         private readonly TaskPageSlots $pageSlots,
         private readonly ManageTaskStars $stars,
+        private readonly SubtaskLists $subtaskLists,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
+        private readonly FilterSheet $filterSheet,
     ) {
     }
 
@@ -142,6 +153,12 @@ final class TaskController extends AbstractController
         $read = 'prefetch' !== $request->headers->get('X-Sec-Purpose') && $this->notifications->markRead($id);
         $edit = $request->query->getString('edit');
         $editComment = $request->query->getString('edit_comment');
+        $slot = ListSlot::first($request->query->all());
+        // The builder's rows (spec D11) become the subtasks' working filter, in the task's address.
+        $built = $this->listTable->built($slot, $this->subtaskLists->list());
+        if (null !== $built) {
+            return $this->redirectToRoute(self::ROUTE, $this->taskParameters($id, $request) + $built, Response::HTTP_SEE_OTHER);
+        }
 
         return $this->page(
             $task,
@@ -151,7 +168,22 @@ final class TaskController extends AbstractController
             editComment: '' === $editComment ? null : $editComment,
             filter: DiscussionFilter::tryFrom($request->query->getString('activity')) ?? DiscussionFilter::All,
             read: $read,
+            slot: $slot,
+            parameters: $this->taskParameters($id, $request),
         );
+    }
+
+    /**
+     * The task's address as the page shows it: the activity the discussion is filtered by, kept
+     * by the links of its subtasks.
+     *
+     * @return array<string, string>
+     */
+    private function taskParameters(string $id, Request $request): array
+    {
+        $activity = DiscussionFilter::tryFrom($request->query->getString('activity'));
+
+        return ['id' => $id] + (null === $activity || DiscussionFilter::All === $activity ? [] : ['activity' => $activity->value]);
     }
 
     /**
@@ -658,8 +690,9 @@ final class TaskController extends AbstractController
     }
 
     /**
-     * @param array<string, string>      $values what was typed into the open form
-     * @param array<string, string|null> $errors by field
+     * @param array<string, string>      $values     what was typed into the open form
+     * @param array<string, string|null> $errors     by field
+     * @param array<string, string>      $parameters the task's address, which the subtasks' links keep
      */
     private function page(
         TaskDetail $task,
@@ -670,6 +703,8 @@ final class TaskController extends AbstractController
         ?string $editComment = null,
         DiscussionFilter $filter = DiscussionFilter::All,
         bool $read = false,
+        ?ListSlot $slot = null,
+        array $parameters = [],
     ): Response {
         $people = $this->people->all();
         $seeds = array_column(array_map(static fn (Person $person): array => [$person->membershipId, $person->userId], $people), 1, 0);
@@ -741,13 +776,8 @@ final class TaskController extends AbstractController
             'canCreateLabels' => $this->staff->isStaff(),
             // The custom fields the person sees, each a form of the sidebar (only those open to guests for a guest).
             'customFieldKeys' => array_map(static fn (FieldDefinition $definition): string => $definition->key, $this->visibleFields->definitions(TaskExtension::RECORD)),
-            'subtaskColumns' => [
-                ['key' => 'title', 'label' => $this->translator->trans('work.task.field.title'), 'truncate' => true],
-                ['key' => 'status', 'label' => $this->translator->trans('work.task.field.status')],
-                ['key' => 'responsible', 'label' => $this->translator->trans('work.task.field.responsible'), 'truncate' => true, 'phone' => false],
-                ['key' => 'due', 'label' => $this->translator->trans('work.task.field.due_on'), 'phone' => false],
-            ],
-            'subtasks' => array_map(fn (TaskRow $subtask): array => $this->subtaskRow($subtask, $seeds), $row->subtasks),
+            'subtasks' => null === $row->parentId ? $this->subtaskTable($row, $seeds, $slot ?? ListSlot::first([]), [] === $parameters ? ['id' => $row->id] : $parameters) : null,
+            'subtaskCount' => \count($row->subtasks),
             'filter' => $filter->value,
             'filters' => array_map(fn (DiscussionFilter $case): array => [
                 'label' => $this->translator->trans('work.discussion.filter.'.$case->value),
@@ -770,34 +800,48 @@ final class TaskController extends AbstractController
     }
 
     /**
-     * @param array<string, string> $seeds user ids by membership id, for the avatar colours
+     * The subtasks of a task as a list with views (docs/design/list-pages.md, rule 10).
+     *
+     * @param array<string, string> $seeds      user ids by membership id, for the avatar colours
+     * @param array<string, string> $parameters the task's address
      *
      * @return array<string, mixed>
      */
-    private function subtaskRow(TaskRow $task, array $seeds): array
+    private function subtaskTable(TaskRow $task, array $seeds, ListSlot $slot, array $parameters): array
     {
-        $due = null;
-        if ($task->dueOn instanceof \DateTimeImmutable) {
-            $date = $task->dueOn->format($this->translator->trans('format.date'));
-            $due = !$task->done && $task->dueOn->format('Y-m-d') < $this->clock->today()->format('Y-m-d')
-                ? ['text' => $this->translator->trans('work.list.overdue', ['date' => $date]), 'tone' => 'red']
-                : $date;
-        }
+        $today = $this->clock->today()->format('Y-m-d');
+        $records = array_map(function (TaskRow $subtask) use ($seeds, $today): SubtaskRow {
+            $due = null;
+            if ($subtask->dueOn instanceof \DateTimeImmutable) {
+                $date = $subtask->dueOn->format($this->translator->trans('format.date'));
+                $due = !$subtask->done && $subtask->dueOn->format('Y-m-d') < $today
+                    ? ['text' => $this->translator->trans('work.list.overdue', ['date' => $date]), 'tone' => 'red']
+                    : $date;
+            }
+            $responsible = $subtask->responsibleId;
 
-        return [
-            'id' => $task->id,
-            'href' => $this->generateUrl(self::ROUTE, ['id' => $task->id]),
+            return new SubtaskRow($subtask, self::STATUS_TONES[$subtask->statusType->value], null === $responsible ? null : $seeds[$responsible] ?? $responsible, null === $responsible ? null : $seeds[$responsible] ?? null, $due);
+        }, $task->subtasks);
+        $row = fn (SubtaskRow $record, WorkingState $working): array => [
+            'id' => $record->task->id,
+            'href' => $this->generateUrl(self::ROUTE, ['id' => $record->task->id]),
             'opens' => Opens::SHEET,
-            'label' => $task->title,
+            'label' => $record->task->title,
             // A phone hides the columns of who and when: the line under the title says them, and lets a long title wrap.
-            'secondary' => implode(' · ', array_filter([$task->responsibleName ?? $this->translator->trans('work.task.nobody'), \is_array($due) ? $due['text'] : $due], \is_string(...))),
-            'cells' => [
-                'title' => $task->title,
-                'status' => ['text' => $task->statusName, 'tone' => self::STATUS_TONES[$task->statusType->value]],
-                'responsible' => null === $task->responsibleId || null === $task->responsibleName ? null : ['avatar' => $seeds[$task->responsibleId] ?? $task->responsibleId, 'user' => $seeds[$task->responsibleId] ?? null, 'text' => $task->responsibleName],
-                'due' => $due,
-            ],
+            'secondary' => implode(' · ', array_filter([$record->task->responsibleName ?? $this->translator->trans('work.task.nobody'), \is_array($record->due) ? $record->due['text'] : $record->due], \is_string(...))),
+            'cells' => $working->display->cells($record),
         ];
+        $valueOf = static fn (SubtaskRow $record, string $field): mixed => match ($field) {
+            SubtaskLists::TITLE => $record->task->title,
+            SubtaskLists::DONE => $record->task->done,
+            SubtaskLists::RESPONSIBLE => $record->task->responsibleName ?? '',
+            SubtaskLists::DUE => $record->task->dueOn,
+            default => null,
+        };
+        $list = $this->subtaskLists->list();
+        $page = $this->listTable->of($slot, $list, SubtaskColumns::LIST, self::ROUTE, 'task-subtasks', $records, $row, $valueOf, static fn (SubtaskRow $record): string => $record->task->title, $this->translator->trans('work.task.subtask_search'), parameters: $parameters);
+
+        return $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot));
     }
 
     /**

@@ -10,6 +10,7 @@ namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\Output\PaymentCode;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Domain\LinkAudience;
 use Foresi\Shared\Domain\Currency;
@@ -41,7 +42,8 @@ final readonly class PublicDocument
         public ?string $bankAccount,
         public ?string $domesticAccount,
         public string $variableSymbol,
-        public ?string $paymentCode,
+        /** @var list<PaymentCode> the payment codes of the PDF, the first one printed on it */
+        public array $paymentCodes,
         public PaymentState $payment,
         /** What is still to pay in minor units after the corrections, never below zero. */
         public int $remainingMinor,

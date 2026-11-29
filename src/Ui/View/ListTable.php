@@ -73,18 +73,19 @@ final readonly class ListTable implements ListTables
     /**
      * @template T of object
      *
-     * @param string                                          $columns  the list's key in the column registry
-     * @param string                                          $route    the page's route, which has no parameters
-     * @param string                                          $id       the table's id among the page's, for its filter and columns sheets
-     * @param list<T>                                         $records  every record the table can show, in their order
-     * @param \Closure(T, WorkingState): array<string, mixed> $row      a row of Ui:DataTable
-     * @param \Closure(T, string): mixed                      $valueOf  the value of a field of the list on a record, as RowConditions compares it
-     * @param \Closure(T): string                             $searched the text the search looks in
-     * @param string|null                                     $hidden   a boolean field whose records show only while the filter names it, as a trash view does
-     * @param \Closure(ViewFilter): array<string, mixed>|null $context  the columns' context of the filter shown, such as the trash
-     * @param \Closure(ListView): bool|null                   $offered  which views the person gets as tabs, such as the invitations only the owner keeps
+     * @param string                                          $columns    the list's key in the column registry
+     * @param string                                          $route      the page's route
+     * @param string                                          $id         the table's id among the page's, for its filter and columns sheets
+     * @param list<T>                                         $records    every record the table can show, in their order
+     * @param \Closure(T, WorkingState): array<string, mixed> $row        a row of Ui:DataTable
+     * @param \Closure(T, string): mixed                      $valueOf    the value of a field of the list on a record, as RowConditions compares it
+     * @param \Closure(T): string                             $searched   the text the search looks in
+     * @param string|null                                     $hidden     a boolean field whose records show only while the filter names it, as a trash view does
+     * @param \Closure(ViewFilter): array<string, mixed>|null $context    the columns' context of the filter shown, such as the trash
+     * @param \Closure(ListView): bool|null                   $offered    which views the person gets as tabs, such as the invitations only the owner keeps
+     * @param array<string, string>                           $parameters the route's own parameters, such as the record a detail page shows the table of
      */
-    public function of(ListSlot $slot, ListDefinition $list, string $columns, string $route, string $id, array $records, \Closure $row, \Closure $valueOf, \Closure $searched, string $searchLabel, ?string $hidden = null, ?\Closure $context = null, ?\Closure $offered = null): ListTablePage
+    public function of(ListSlot $slot, ListDefinition $list, string $columns, string $route, string $id, array $records, \Closure $row, \Closure $valueOf, \Closure $searched, string $searchLabel, ?string $hidden = null, ?\Closure $context = null, ?\Closure $offered = null, array $parameters = []): ListTablePage
     {
         $input = $slot->input();
         $views = $this->listViews->of($list, $this->actorRole->userId());
@@ -99,8 +100,13 @@ final readonly class ListTable implements ListTables
         $query = array_filter(['view' => $view->isAll() ? null : $view->key, 'q' => '' === $text ? null : $text, WorkingFilter::PARAM => $filterParam], static fn (?string $value): bool => null !== $value);
         $working = $this->rememberedDisplay->read($columns, $context instanceof \Closure ? $context($shown) : [], $list->key, $view, $slot->query(), filters: $list);
         $query += $working->query;
-        $url = fn (array $own): string => $this->urls->generate($route, $slot->with($own));
-        $bar = $this->viewBar->of($list, $views, $view, $shown, $sort, $sort, $working, $route, '' === $text ? [] : ['q' => $text], $slot);
+        $url = fn (array $own): string => $this->urls->generate($route, $parameters + $slot->with($own));
+        // The parameters the route does not take in its path, such as the tab of a record, which the
+        // table's forms carry as fields, since a form's own fields replace the query of its action.
+        $action = $this->urls->generate($route, $parameters);
+        parse_str((string) parse_url($action, \PHP_URL_QUERY), $fixed);
+        $fixed = array_filter($fixed, \is_string(...));
+        $bar = $this->viewBar->of($list, $views, $view, $shown, $sort, $sort, $working, $route, '' === $text ? [] : ['q' => $text], $slot, $parameters);
         $state = array_diff_key($query, array_flip(WorkingDisplay::KEYS));
         $today = new \DateTimeImmutable('today');
         // The records a filter keeps: those of the hidden field only while it names it.
@@ -123,10 +129,12 @@ final readonly class ListTable implements ListTables
 
         return new ListTablePage([
             'id' => $id,
+            // Where the table's forms go: the page, the record it shows included.
+            'action' => explode('?', $action, 2)[0],
             'view' => $view->isAll() ? '' : $view->key,
             'search' => ['name' => $slot->field('q'), 'value' => $text, 'label' => $searchLabel],
             // What the filter bar's forms carry: this table's own state under its names, the other tables' as it is.
-            'keep' => $this->fields($slot, array_diff_key($query, ['q' => true])),
+            'keep' => $this->fields($slot, array_diff_key($query, ['q' => true])) + $fixed,
             ...$bar,
             'tabs' => array_map($tab, $primary),
             'moreViews' => array_map($tab, $overflow),
@@ -141,6 +149,7 @@ final readonly class ListTable implements ListTables
                 'resetHref' => $url($state + [WorkingDisplay::WIDTHS => '']),
                 'modified' => $working->modified,
                 'slot' => $slot,
+                'fixed' => $fixed,
             ],
             'filtered' => '' !== $text || null !== $filterParam,
             'resetHref' => $url(['view' => $view->isAll() ? null : $view->key]),

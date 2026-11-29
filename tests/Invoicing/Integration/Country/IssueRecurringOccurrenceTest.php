@@ -13,8 +13,6 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechSupplyCodes;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechVatRates;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\QrPlatba;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Invoicing\Application\InvoiceHistory;
 use Foresi\Invoicing\Application\InvoiceHistoryEntry;
@@ -61,7 +59,7 @@ final class IssueRecurringOccurrenceTest extends RecurringTestCase
         // The Czech rules with a base rate of 23 % from 2027, so a tax point can show
         // which rate a line takes. Set before anything has used the country.
         $container = self::getContainer();
-        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes(), $container->get(IsdocWriter::class), $container->get(QrPlatba::class));
+        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes());
         $container->set(CzechInvoicing::class, new RateChangingCountry($czech));
         $this->occurrences = $container->get(IssueRecurringOccurrence::class);
     }

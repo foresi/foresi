@@ -10,8 +10,8 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 
 use chillerlan\QRCode\QRCode;
 use Foresi\Invoicing\Application\CorrectionInput;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoicePdf;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\RenderedPdf;
@@ -325,8 +325,7 @@ final class InvoicePdfTest extends InvoiceTestCase
     public function testTheAttachmentEqualsTheIsdocOfTheDocument(): void
     {
         $document = $this->issued([$this->line('1260.00')]);
-        $country = self::getContainer()->get(InvoicingCountries::class)->for('CZ');
-        $expected = $country->electronicFile($document);
+        $expected = self::getContainer()->get(DocumentOutputs::class)->electronicFiles($document)[0] ?? null;
         self::assertNotNull($expected);
 
         $attachment = PdfTools::attachment($this->render($document)->bytes);
@@ -584,7 +583,7 @@ final class InvoicePdfTest extends InvoiceTestCase
     public function testTheQrOnThePageDecodesToThePaymentCode(): void
     {
         $document = $this->issued([$this->line('1260.00')], ['orderNumber' => 'PO-77']);
-        $code = self::getContainer()->get(InvoicingCountries::class)->for('CZ')->paymentCode($document);
+        $code = $this->firstCode($document);
         self::assertStringContainsString('AM:1525.00', (string) $code);
 
         $page = imagecreatefromstring(PdfTools::firstPagePng($this->render($document)->bytes));
@@ -604,7 +603,7 @@ final class InvoicePdfTest extends InvoiceTestCase
     {
         $id = $this->issue->issue($this->input([$this->line()]))->id();
         $document = self::getContainer()->get(IssuedDocumentFactory::class)->of($id, Money::of('500.00', Currency::of('CZK')));
-        $code = self::getContainer()->get(InvoicingCountries::class)->for('CZ')->paymentCode($document);
+        $code = $this->firstCode($document);
 
         $text = $this->textOf($document);
 
@@ -664,13 +663,13 @@ final class InvoicePdfTest extends InvoiceTestCase
             self::assertStringNotContainsString($absent, $text);
         }
         self::assertStringNotContainsString('/Figure', $rendered->bytes);
-        self::assertNull(self::getContainer()->get(InvoicingCountries::class)->for('CZ')->paymentCode($credit));
+        self::assertNull($this->firstCode($credit));
     }
 
     public function testACorrectionEmbedsItsIsdoc(): void
     {
         [, $credit] = $this->corrected([$this->credit('400.00')]);
-        $expected = self::getContainer()->get(InvoicingCountries::class)->for('CZ')->electronicFile($credit);
+        $expected = (self::getContainer()->get(DocumentOutputs::class)->electronicFiles($credit)[0] ?? null);
         self::assertNotNull($expected);
 
         $bytes = $this->render($credit)->bytes;
@@ -700,7 +699,7 @@ final class InvoicePdfTest extends InvoiceTestCase
         }
         self::assertStringNotContainsString('dobropis', $text);
         self::assertStringNotContainsString('K vrácení', $text);
-        self::assertStringContainsString('AM:242.00', (string) self::getContainer()->get(InvoicingCountries::class)->for('CZ')->paymentCode($debit));
+        self::assertStringContainsString('AM:242.00', (string) $this->firstCode($debit));
     }
 
     public function testAnEnglishCorrectionIsInEnglish(): void
@@ -859,5 +858,10 @@ final class InvoicePdfTest extends InvoiceTestCase
         }
 
         return null;
+    }
+
+    private function firstCode(IssuedDocument $document): ?string
+    {
+        return (self::getContainer()->get(DocumentOutputs::class)->paymentCodes($document)[0] ?? null)?->payload;
     }
 }

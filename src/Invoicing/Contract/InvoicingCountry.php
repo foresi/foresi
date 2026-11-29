@@ -14,7 +14,10 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 /**
  * What a country decides about a document: its home currency and time zone, its
  * VAT rates by date, how much it writes off on a payment, its legal notes, its
- * supply codes, its payment code and its electronic file. A country module implements this and is tagged automatically.
+ * supply codes. A country module implements this and is tagged automatically.
+ *
+ * The payment codes and electronic files of a document are formats of their own
+ * (Output\PaymentCodeFormat, Output\ElectronicFileFormat), which any module adds.
  */
 #[AutoconfigureTag(self::TAG)]
 interface InvoicingCountry
@@ -65,7 +68,13 @@ interface InvoicingCountry
      */
     public function domesticAccount(string $iban): ?string;
 
+    /**
+     * @deprecated since module API 3.1, removed in 4.0, implement Output\PaymentCodeFormat instead and return null here
+     */
     public function paymentCode(IssuedDocument $document): ?string;
 
+    /**
+     * @deprecated since module API 3.1, removed in 4.0, implement Output\ElectronicFileFormat instead and return null here
+     */
     public function electronicFile(IssuedDocument $document): ?ElectronicFile;
 }

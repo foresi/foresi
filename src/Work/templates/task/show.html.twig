@@ -133,12 +133,9 @@
 
             {% if not task.parent %}
                 <section class="grid gap-2" aria-labelledby="task-subtasks-title" data-task-subtasks data-in-place>
-                    <h2 id="task-subtasks-title" class="m-0 text-heading font-semibold text-ink">{{ 'work.task.subtasks'|trans }} <span class="num font-normal text-muted">({{ subtasks|length }})</span></h2>
-                    <twig:Ui:DataTable :caption="'work.task.subtasks'|trans" :columns="subtaskColumns" :rows="subtasks">
-                        <twig:block name="empty">
-                            <p class="m-0 rounded-panel border border-container bg-white px-4 py-3 text-small text-muted">{{ 'work.task.no_subtasks'|trans }}</p>
-                        </twig:block>
-                    </twig:Ui:DataTable>
+                    <h2 id="task-subtasks-title" class="m-0 text-heading font-semibold text-ink">{{ 'work.task.subtasks'|trans }} <span class="num font-normal text-muted">({{ subtaskCount }})</span></h2>
+                    {% set noSubtasks %}<p class="m-0 rounded-panel border border-container bg-white px-4 py-3 text-small text-muted">{{ 'work.task.no_subtasks'|trans }}</p>{% endset %}
+                    {{ include('@Ui/components/_list_table.html.twig', {t: subtasks, caption: 'work.task.subtasks'|trans, empty: noSubtasks}) }}
                 </section>
             {% endif %}
 

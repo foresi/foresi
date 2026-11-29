@@ -303,6 +303,10 @@ ui:
     resize: 'Změnit šířku sloupce {label}'
     total: Celkem
     unread: Nepřečteno
+  list_table:
+    views: 'Pohledy: {list}'
+    filtered_title: Filtru nic neodpovídá
+    reset: Zrušit filtr
   bulk:
     label: Hromadné akce
     selected:

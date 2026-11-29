@@ -44,16 +44,17 @@ final readonly class ViewBar
      * @param string                $defaultSort the list's own order, which a view without a sort shows
      * @param array<string, string> $keep        what Reset keeps of the address: the search
      * @param ListSlot|null         $slot        where the list keeps its state on a page of several tables; null for the page's one
+     * @param array<string, string> $parameters  the route's own parameters, such as the record a detail page shows
      *
      * @return array{viewBar: array{modified: bool, canSave: bool, resetHref: string, list: string, ref: string, filter: string, sort: string, display: string, displayChanged: bool, return: string, base: string}, manageViews: array<string, mixed>}
      */
-    public function of(ListDefinition $list, array $views, ListView $view, ViewFilter $working, string $sort, string $defaultSort, WorkingState $display, string $route, array $keep, ?ListSlot $slot = null): array
+    public function of(ListDefinition $list, array $views, ListView $view, ViewFilter $working, string $sort, string $defaultSort, WorkingState $display, string $route, array $keep, ?ListSlot $slot = null, array $parameters = []): array
     {
         $slot ??= ListSlot::first([]);
         $workingSort = $sort === ViewState::sortParam($view->sort, $defaultSort) ? $view->sort : ViewState::sortOf($sort === $defaultSort ? '' : $sort);
         $modified = ViewState::isModified($view, $working, $workingSort, $display->modified);
         $here = ['view' => $view->isAll() ? null : $view->key] + $keep;
-        $url = fn (array $own): string => $this->urls->generate($route, $slot->with($own));
+        $url = fn (array $own): string => $this->urls->generate($route, $parameters + $slot->with($own));
 
         return [
             'viewBar' => [

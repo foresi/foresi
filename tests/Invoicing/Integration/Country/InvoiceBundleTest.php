@@ -10,6 +10,8 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 
 use Foresi\Invoicing\Application\AccountantPackFormat;
 use Foresi\Invoicing\Application\DocumentExports;
+use Foresi\Invoicing\Application\DocumentFormat;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoiceBundle;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\InvoicingCountries;
@@ -17,13 +19,24 @@ use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Domain\ExportState;
+use Foresi\Invoicing\Infrastructure\Form\AmountText;
+use Foresi\Invoicing\Infrastructure\Pdf\PdfFont;
+use Foresi\Invoicing\Infrastructure\Pdf\TcpdfInvoicePdf;
+use Foresi\Party\Application\FirmImages;
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Shared\Application\ConflictRetry;
 use Foresi\Shared\Application\TransactionalWork;
+use Foresi\Shared\Infrastructure\Pdf\PdfEngine;
 use Foresi\Tests\Invoicing\Application\AdvanceTestCase;
+use Foresi\Tests\Invoicing\Support\FixedElectronicFile;
+use Foresi\Tests\Invoicing\Support\FixedPaymentCode;
+use Foresi\Tests\Support\PdfTools;
 use OpenSpout\Reader\XLSX\Reader;
 use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
+use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Environment;
 
 final class InvoiceBundleTest extends AdvanceTestCase
 {
@@ -148,6 +161,34 @@ final class InvoiceBundleTest extends AdvanceTestCase
         self::assertSame([$credit->number(), 'Corrective tax document', -100, -21, -121, -121], [$documents[2][0], $documents[2][1], $documents[2][10], $documents[2][11], $documents[2][12], $documents[2][13]]);
     }
 
+    /**
+     * Every file of a document goes beside its PDF by its own extension, a second
+     * one of an extension naming its format; the PDF embeds those that are embedded
+     * and prints the first payment code.
+     */
+    public function testEveryFileOfADocumentGoesBesideItsPdf(): void
+    {
+        $container = self::getContainer();
+        $outputs = new DocumentOutputs($container->get(InvoicingCountries::class), [new FixedPaymentCode('first'), new FixedPaymentCode('second')], [
+            new FixedElectronicFile('isdoc', 'isdoc'),
+            new FixedElectronicFile('peppol', 'xml', embed: false),
+            new FixedElectronicFile('cii', 'xml'),
+        ]);
+        $pdf = new TcpdfInvoicePdf($container->get(Environment::class), $container->get(PdfEngine::class), $container->get(InvoicingCountries::class), $container->get(FirmImages::class), $container->get(LocaleSwitcher::class), $container->get(TranslatorInterface::class), $container->get(AmountText::class), $container->get(PdfFont::class), $container->get(DocumentFormat::class), $outputs);
+        $this->bundle = new InvoiceBundle($this->store, $container->get(IssuedDocumentFactory::class), $pdf, $container->get(InvoicingCountries::class), $container->get(AccountantPackFormat::class), $container->get(DocumentExports::class), new NullLogger(), $container->get(InstanceFirm::class), $outputs);
+        $invoice = $this->issue->issue($this->input());
+
+        [, $files] = $this->pack('2026-11-15', true, 'en');
+
+        $base = 'invoices/2026-11-01_example-customer-a-s_1210CZK_VS20260001';
+        self::assertSame([$base.'.pdf', $base.'.isdoc', $base.'.xml', $base.'-cii.xml', 'list.xlsx'], array_keys($files));
+        self::assertSame('<cii>'.$invoice->number().'</cii>', $files[$base.'-cii.xml']);
+        $pdf = $files[$base.'.pdf'];
+        self::assertSame(['cii.xml', 'isdoc.isdoc'], PdfTools::attachmentNames($pdf), 'the PDF carries the embedded files only');
+        self::assertStringContainsString('Code first', PdfTools::text($pdf));
+        self::assertStringNotContainsString('Code second', PdfTools::text($pdf));
+    }
+
     public function testAPackThatCannotBeMarkedIsDeletedAndMarksNothing(): void
     {
         $invoice = $this->issue->issue($this->input());
@@ -159,7 +200,7 @@ final class InvoiceBundleTest extends AdvanceTestCase
         };
         $container = self::getContainer();
         $exports = new DocumentExports($this->store, $broken, $container->get(ConflictRetry::class), $container->get(ClockInterface::class));
-        $bundle = new InvoiceBundle($this->store, $container->get(IssuedDocumentFactory::class), $container->get(InvoicePdf::class), $container->get(InvoicingCountries::class), $container->get(AccountantPackFormat::class), $exports, new NullLogger(), $container->get(InstanceFirm::class));
+        $bundle = new InvoiceBundle($this->store, $container->get(IssuedDocumentFactory::class), $container->get(InvoicePdf::class), $container->get(InvoicingCountries::class), $container->get(AccountantPackFormat::class), $exports, new NullLogger(), $container->get(InstanceFirm::class), $container->get(DocumentOutputs::class));
         $path = (string) tempnam(sys_get_temp_dir(), 'foresi-test-');
 
         try {

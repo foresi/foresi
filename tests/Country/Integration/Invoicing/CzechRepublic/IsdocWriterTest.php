@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Country\Integration\Invoicing\CzechRepublic;
 
-use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Contract\IssuedDocument;
@@ -85,7 +85,7 @@ final class IsdocWriterTest extends InvoiceTestCase
     public function testTheCountryWritesItAsTheElectronicFile(): void
     {
         $document = $this->scenario('transfer21');
-        $file = self::getContainer()->get(CzechInvoicing::class)->electronicFile($document);
+        $file = self::getContainer()->get(DocumentOutputs::class)->electronicFiles($document)[0] ?? null;
         self::assertNotNull($file);
 
         self::assertSame('invoice.isdoc', $file->name);

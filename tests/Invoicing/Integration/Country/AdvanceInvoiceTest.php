@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Integration\Country;
 
-use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
@@ -151,10 +151,10 @@ final class AdvanceInvoiceTest extends InvoiceTestCase
     public function testAnAdvanceHasNoIsdocAndItsQrNoTaxFields(): void
     {
         $document = self::getContainer()->get(IssuedDocumentFactory::class)->of($this->issue->issue($this->advanceInput())->id());
-        $czech = self::getContainer()->get(CzechInvoicing::class);
+        $outputs = $this->outputs();
 
-        self::assertNull($czech->electronicFile($document));
-        $code = (string) $czech->paymentCode($document);
+        self::assertSame([], $outputs->electronicFiles($document));
+        $code = $outputs->paymentCodes($document)[0]->payload;
         self::assertStringContainsString('AM:1210.00', $code);
         self::assertStringContainsString('X-VS:920260001', $code);
         self::assertStringContainsString('TD:0', $code);
@@ -193,5 +193,10 @@ final class AdvanceInvoiceTest extends InvoiceTestCase
     private function advanceInput(array $overrides = [], ?array $lines = null): InvoiceInput
     {
         return $this->input($lines, [...['seriesId' => null, 'kind' => DocumentKind::Advance, 'variableSymbolFollowsNumber' => true, 'variableSymbol' => ''], ...$overrides]);
+    }
+
+    private function outputs(): DocumentOutputs
+    {
+        return self::getContainer()->get(DocumentOutputs::class);
     }
 }

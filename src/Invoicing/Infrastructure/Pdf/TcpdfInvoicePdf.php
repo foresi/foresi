@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure\Pdf;
 
 use Foresi\Invoicing\Application\DocumentFormat;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\RenderedPdf;
@@ -16,8 +17,10 @@ use Foresi\Invoicing\Application\UndrawableDocument;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLine;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\ElectronicFile;
 use Foresi\Invoicing\Contract\InvoicingCountry;
 use Foresi\Invoicing\Contract\IssuedDocument;
+use Foresi\Invoicing\Contract\Output\PaymentCode;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\RateSummary;
@@ -84,6 +87,7 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
         private AmountText $amounts,
         private PdfFont $font,
         private DocumentFormat $format,
+        private DocumentOutputs $outputs,
     ) {
     }
 
@@ -91,32 +95,35 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
     {
         $country = $this->countries->for($document->issuer->address->countryCode);
         // A document in the trash is no longer one to pay or to import, and a credit note asks for no payment.
-        $file = $document->trashed ? null : $country->electronicFile($document);
-        $payload = $document->trashed || $document->isCreditNote() ? null : $country->paymentCode($document);
+        $files = $this->outputs->embeddedFiles($document);
+        // The first payment code takes the one place the layout has for it.
+        $code = $this->outputs->paymentCodes($document)[0] ?? null;
 
-        return $this->locales->runWithLocale($document->language->value, function () use ($document, $country, $file, $payload): RenderedPdf {
-            $view = $this->view($document, $country, null !== $payload);
+        return $this->locales->runWithLocale($document->language->value, function () use ($document, $country, $files, $code): RenderedPdf {
+            $view = $this->view($document, $country, $code);
             $template = $this->twig->load(self::TEMPLATE);
 
             $bytes = $this->engine->document(
                 $this->trans('invoice.pdf.document_title', ['number' => $document->number, 'kind' => $document->kind->value]),
                 $document->language->value,
                 $template->renderBlock('body', ['doc' => $view]),
-                $file instanceof \Foresi\Invoicing\Contract\ElectronicFile ? new EmbeddedFile($file->name, $file->content, $file->mime) : null,
-                null === $payload ? null : new QrFigure($payload, $this->trans('invoice.pdf.qr_alt', ['number' => $document->number]), self::QR_X, self::QR_Y, self::QR_SIZE_MM),
+                array_map(static fn (ElectronicFile $file): EmbeddedFile => new EmbeddedFile($file->name, $file->content, $file->mime), $files),
+                $code instanceof PaymentCode ? new QrFigure($code->payload, $this->trans('invoice.pdf.qr_alt', ['code' => $code->caption, 'number' => $document->number]), self::QR_X, self::QR_Y, self::QR_SIZE_MM, $code->errorCorrection->value) : null,
                 trim($template->renderBlock('head', ['doc' => $view])),
                 fn (int $page, int $pages): string => $this->trans('invoice.pdf.footer', ['title' => $this->trans('invoice.pdf.document_title', ['number' => $document->number, 'kind' => $document->kind->value]), 'page' => (string) $page, 'pages' => (string) $pages]),
             );
 
-            return new RenderedPdf($bytes, NumberKey::of($document->number).($file instanceof \Foresi\Invoicing\Contract\ElectronicFile ? '-isdoc.pdf' : '.pdf'));
+            // Named after the first file it carries, as a Czech firm's "-isdoc.pdf".
+            return new RenderedPdf($bytes, NumberKey::of($document->number).(isset($files[0]) ? '-'.str_replace('_', '-', $files[0]->format).'.pdf' : '.pdf'));
         });
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function view(IssuedDocument $document, InvoicingCountry $country, bool $hasQr): array
+    private function view(IssuedDocument $document, InvoicingCountry $country, ?PaymentCode $code): array
     {
+        $hasQr = $code instanceof PaymentCode;
         $payer = VatRegime::Payer === $document->regime;
         $correction = DocumentKind::CorrectionDocument === $document->kind;
         $credit = $document->isCreditNote();
@@ -179,6 +186,7 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
             'textBefore' => $document->textBefore,
             'textAfter' => $document->textAfter,
             'hasQr' => $hasQr,
+            'qrLabel' => $code?->caption,
             'hasDiscount' => $hasDiscount,
             'lines' => $lines,
             'rounding' => $rounding,

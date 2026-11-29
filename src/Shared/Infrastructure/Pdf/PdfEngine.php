@@ -13,8 +13,8 @@ use Com\Tecnick\Pdf\PdfConformance;
 use Com\Tecnick\Pdf\Tcpdf;
 
 /**
- * Renders HTML into a tagged PDF/A-3a document, optionally carrying one
- * machine-readable file. The only class that talks to tc-lib-pdf.
+ * Renders HTML into a tagged PDF/A-3a document, optionally carrying
+ * machine-readable files. The only class that talks to tc-lib-pdf.
  *
  * The engine reads local files from two directories only, the bundled fonts and
  * the logos, and never from the network. The logo directories are resolved on each
@@ -53,6 +53,7 @@ final readonly class PdfEngine
     }
 
     /**
+     * @param list<EmbeddedFile>                $files    the files the document carries, each named once
      * @param string                            $language BCP 47 tag of the document, for example "cs"
      * @param string                            $htmlHead what comes before the body: the QR code keeps its place below it, however tall it grows
      * @param (\Closure(int, int): string)|null $footer   the footer of a page, from its number and the number of pages
@@ -64,13 +65,19 @@ final readonly class PdfEngine
         string $title,
         string $language,
         string $htmlBody,
-        ?EmbeddedFile $file,
+        array $files,
         ?QrFigure $qr = null,
         string $htmlHead = '',
         ?\Closure $footer = null,
         ?PageLayout $layout = null,
     ): string {
         $layout ??= PageLayout::invoice();
+        $names = array_map(static fn (EmbeddedFile $file): string => $file->name, $files);
+        if (\count($names) !== \count(array_unique($names))) {
+            throw new \InvalidArgumentException('Two embedded files cannot share a name.');
+        }
+        // The names of the EmbeddedFiles tree are kept in order (ISO 32000-1, 7.9.6), and the library writes them as added.
+        usort($files, static fn (EmbeddedFile $a, EmbeddedFile $b): int => strcmp($a->name, $b->name));
         $logos = $this->existingLogoDirectories();
         $pdf = new Tcpdf(
             unit: 'mm',
@@ -130,7 +137,7 @@ final readonly class PdfEngine
             $this->drawFooters($pdf, $footer, $layout);
         }
 
-        if ($file instanceof EmbeddedFile) {
+        foreach ($files as $file) {
             $pdf->addContentAsEmbeddedFile(
                 $file->name,
                 $file->content,
@@ -191,9 +198,9 @@ final readonly class PdfEngine
     {
         $top = $qr->y + $shift;
 
-        // Error correction level M; the size is a whole number of millimetres.
+        // The error correction level its standard asks; the size is a whole number of millimetres.
         $drawing = $pdf->getBarcode(
-            'QRCODE,M',
+            'QRCODE,'.$qr->errorCorrection,
             $qr->payload,
             $qr->x,
             $top,

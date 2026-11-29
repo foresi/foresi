@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Integration\Country;
 
-use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoiceFilter;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\InvoiceStatus;
@@ -238,8 +238,8 @@ final class PaymentTaxDocumentTest extends AdvanceTestCase
             self::assertStringContainsString($expected, $text);
         }
         self::assertStringNotContainsString('QR Platba', $text);
-        self::assertNull(self::getContainer()->get(CzechInvoicing::class)->paymentCode($document));
-        self::assertNull(self::getContainer()->get(CzechInvoicing::class)->electronicFile($document));
+        self::assertSame([], self::getContainer()->get(DocumentOutputs::class)->paymentCodes($document));
+        self::assertSame([], self::getContainer()->get(DocumentOutputs::class)->electronicFiles($document));
     }
 
     public function testATaxDocumentCannotBeEdited(): void
