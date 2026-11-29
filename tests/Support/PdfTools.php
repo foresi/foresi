@@ -33,6 +33,18 @@ final class PdfTools
     }
 
     /**
+     * The names of every attachment, in the order the PDF lists them.
+     *
+     * @return list<string>
+     */
+    public static function attachmentNames(string $pdf): array
+    {
+        preg_match_all('/^\d+: (.+)$/m', self::run($pdf, ['pdfdetach', '-list', '{pdf}']), $found);
+
+        return array_map(trim(...), $found[1]);
+    }
+
+    /**
      * @return array{name: string, content: string} the first attachment
      */
     public static function attachment(string $pdf): array

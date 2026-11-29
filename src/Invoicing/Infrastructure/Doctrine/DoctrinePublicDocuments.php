@@ -14,6 +14,7 @@ use Foresi\Invoicing\Application\PublicDocument;
 use Foresi\Invoicing\Application\PublicDocuments;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\Output\PaymentCode;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Domain\LinkAudience;
 use Foresi\Invoicing\Domain\SendStatus;
@@ -29,7 +30,7 @@ final readonly class DoctrinePublicDocuments implements PublicDocuments
 {
     private const string FIND = <<<'SQL'
         SELECT id, token_hash, issuer_name, document_number, customer_name, amount_minor, currency, due_date, language, pdf_key, pdf_sha256,
-            payment_method, bank_account, domestic_account, variable_symbol, payment_code,
+            payment_method, bank_account, domestic_account, variable_symbol, payment_codes,
             (SELECT i.payable_minor FROM invoice i WHERE i.id = s.invoice_id) AS payable_minor,
             (SELECT i.kind FROM invoice i WHERE i.id = s.invoice_id) AS kind,
             (SELECT i.deducts_advances FROM invoice i WHERE i.id = s.invoice_id) AS deducts_advances,
@@ -95,7 +96,7 @@ final readonly class DoctrinePublicDocuments implements PublicDocuments
             $this->optional($row, 'bank_account'),
             $this->optional($row, 'domestic_account'),
             trim($this->text($row, 'variable_symbol')),
-            $this->optional($row, 'payment_code'),
+            $this->paymentCodes($row),
             // The invoice in the currency it was sent in: a document keeps its currency.
             PaymentState::ofDocument($kind, Money::ofMinor($payable, $currency), Money::ofMinor($paid, $currency), Money::ofMinor($corrections, $currency)),
             $kind->isPayable() ? max(0, $payable + $corrections - $paid) : 0,
@@ -142,5 +143,24 @@ final readonly class DoctrinePublicDocuments implements PublicDocuments
     private function optional(array $row, string $column): ?string
     {
         return null === $row[$column] || '' === $row[$column] ? null : $this->text($row, $column);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return list<PaymentCode>
+     */
+    private function paymentCodes(array $row): array
+    {
+        $codes = json_decode($this->text($row, 'payment_codes'), true, 4, \JSON_THROW_ON_ERROR);
+        \assert(\is_array($codes));
+        $read = [];
+        foreach ($codes as $code) {
+            if (\is_array($code) && \is_string($code['format'] ?? null) && \is_string($code['payload'] ?? null) && \is_string($code['caption'] ?? null)) {
+                $read[] = new PaymentCode($code['format'], $code['payload'], $code['caption']);
+            }
+        }
+
+        return $read;
     }
 }
