@@ -2,7 +2,8 @@
 {#
     The attempts of one delivery: when, what asked for it, the status the receiver answered with, how
     long it took and a short error. A dialog over the endpoint; the same URL is a page of its own.
-    Variables: endpoint, title, event, columns, rows.
+    The attempts are a list with views (docs/design/list-pages.md, rule 10).
+    Variables: endpoint, title, event, attempts (the table ListTable gives).
 #}
 {% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
 
@@ -15,11 +16,8 @@
 
 {% block dialog_body %}
     <div data-webhook-attempts>
-        <twig:Ui:DataTable :caption="'webhooks.attempt.title'|trans" :columns="columns" :rows="rows">
-            <twig:block name="empty">
-                <p class="m-0 rounded-panel border border-container bg-white px-4 py-3 text-small text-muted">{{ 'webhooks.attempt.empty'|trans }}</p>
-            </twig:block>
-        </twig:Ui:DataTable>
+        {% set noAttempts %}<p class="m-0 rounded-panel border border-container bg-white px-4 py-3 text-small text-muted">{{ 'webhooks.attempt.empty'|trans }}</p>{% endset %}
+        {{ include('@Ui/components/_list_table.html.twig', {t: attempts, caption: 'webhooks.attempt.title'|trans, empty: noAttempts}) }}
     </div>
 {% endblock %}
 

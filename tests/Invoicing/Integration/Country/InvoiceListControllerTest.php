@@ -30,6 +30,7 @@ use Foresi\Invoicing\Application\SendInvoice;
 use Foresi\Invoicing\Application\SendMark;
 use Foresi\Invoicing\Application\SendRequest;
 use Foresi\Invoicing\Application\TrashInvoice;
+use Foresi\Invoicing\Application\View\InvoiceLineLists;
 use Foresi\Invoicing\Application\View\InvoiceLists;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
@@ -68,6 +69,7 @@ use Foresi\Shared\Domain\View\Visibility;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Support\Messenger\RunMessages;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -82,6 +84,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 final class InvoiceListControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private const string IBAN = 'CZ6508000000192000145399';
 
     private KernelBrowser $client;
@@ -343,7 +347,15 @@ final class InvoiceListControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('20260001', $page->filter('h1')->text());
         self::assertCount(1, $page->filter('[data-invoice-lines] tbody tr'));
-        self::assertCount(1, $page->filter('[data-invoice-lines-stacked] li'), 'a phone stacks the same line');
+        // The lines are a list with views, in the document's address.
+        self::assertListWithViews(self::getContainer()->get(InvoiceLineLists::class), 'invoicing.invoice_lines', ['text', 'rate'], ['all' => false]);
+        self::assertListTable($page, '[data-invoice-lines]', ['widths' => '']);
+        self::assertSame($href, $page->filter('[data-invoice-lines] form[role="search"]')->attr('action'));
+        self::assertCount(0, $this->client->request('GET', $href.'?q=nothing-like-it')->filter('[data-invoice-lines] tbody tr'));
+        self::assertCount(0, self::applyBuilder($this->client, $href, 'text', 'nothing-like-it')->filter('[data-invoice-lines] tbody tr'));
+        $page = $this->client->request('GET', $href);
+        // A phone shows the quantity and the price under the line's text.
+        self::assertStringContainsString('×', $page->filter('[data-invoice-lines] tbody tr [data-row-secondary]')->text());
         // Whom it bills and how much is due by when lead, the status next to the amount.
         self::assertSame('Example Customer a.s.', $page->filter('[data-invoice-summary] [data-invoice-customer]')->text());
         self::assertSame($this->nbsp('1,210.00 CZK'), $page->filter('[data-invoice-summary] [data-invoice-payable]')->text());

@@ -34,6 +34,8 @@ use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Tests\Webhooks\Support\DeliveryRows;
 use Foresi\Timesheet\Infrastructure\Events\TimesheetEventAccess;
 use Foresi\Vat\Infrastructure\Events\VatEventAccess;
+use Foresi\Webhooks\Application\View\WebhookAttemptLists;
+use Foresi\Webhooks\Application\View\WebhookDeliveryLists;
 use Foresi\Webhooks\Application\View\WebhookEndpointLists;
 use Foresi\Webhooks\Domain\DisabledReason;
 use Foresi\Webhooks\Domain\EndpointUrl;
@@ -301,6 +303,34 @@ final class WebhookEndpointControllerTest extends WebTestCase
         $attempts = $this->client->request('GET', '/settings/webhooks/'.$id.'/deliveries/'.$failed, server: [self::DIALOG => '1']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('500', $attempts->filter('[data-webhook-attempts]')->text());
+    }
+
+    public function testTheDeliveriesAndTheirAttemptsAreListsWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(WebhookDeliveryLists::class), 'webhooks.deliveries', ['event', 'status', 'ping'], ['all' => false]);
+        self::assertListWithViews(self::getContainer()->get(WebhookAttemptLists::class), 'webhooks.attempts', ['trigger', 'error'], ['all' => false]);
+
+        $this->signIn();
+        $id = $this->stored();
+        $rows = new DeliveryRows($this->em->getConnection());
+        $failed = $rows->insert($id, T::STATUS_FAILED, 10, null);
+        $rows->attempt($failed, '2026-11-13 10:00:00');
+        $rows->insert($id, T::STATUS_SUCCEEDED, 1, null, T::KIND_PING);
+        $path = '/settings/webhooks/'.$id;
+
+        $crawler = $this->client->request('GET', $path);
+        self::assertListTable($crawler, '[data-webhook-deliveries]', ['widths' => '']);
+        // The endpoint's address is in the table's forms.
+        self::assertSame($path, $crawler->filter('[data-webhook-deliveries] form[role="search"]')->attr('action'));
+        self::assertCount(1, $this->client->request('GET', $path.'?q=ping')->filter('[data-webhook-deliveries] tbody tr'));
+        self::assertCount(1, self::applyBuilder($this->client, $path, 'event', 'contact')->filter('[data-webhook-deliveries] tbody tr'));
+
+        $attempts = $path.'/deliveries/'.$failed;
+        $crawler = $this->client->request('GET', $attempts);
+        self::assertListTable($crawler, '[data-webhook-attempts]', ['widths' => '']);
+        self::assertSame($attempts, $crawler->filter('[data-webhook-attempts] form[role="search"]')->attr('action'));
+        self::assertCount(1, $crawler->filter('[data-webhook-attempts] tbody tr'));
+        self::assertCount(0, self::applyBuilder($this->client, $attempts, 'error', 'timeout')->filter('[data-webhook-attempts] tbody tr'));
     }
 
     public function testDeleteNeedsCsrf(): void

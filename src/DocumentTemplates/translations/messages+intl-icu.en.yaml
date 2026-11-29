@@ -125,6 +125,9 @@ document_templates:
         cancel_text: 'A cancelled document stays in the history and cannot be signed. Generate it again for a new one.'
         remove_signer_title: 'Remove {name} from the signers?'
     record:
+        search: Search the documents
+        tab:
+            all: All
         title: Documents
         empty_title: No documents yet
         empty_text: 'Create one for this record with New document.'

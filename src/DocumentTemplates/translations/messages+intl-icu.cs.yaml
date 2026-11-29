@@ -125,6 +125,9 @@ document_templates:
         cancel_text: 'Zrušený dokument zůstane v historii a nejde podepsat. Pro nový ho vygenerujte znovu.'
         remove_signer_title: 'Odebrat {name} z podepisujících?'
     record:
+        search: Hledat dokumenty
+        tab:
+            all: Vše
         title: Dokumenty
         empty_title: Zatím žádné dokumenty
         empty_text: 'Vytvořte dokument k tomuto záznamu tlačítkem Nový dokument.'

@@ -221,14 +221,18 @@ export default class extends Controller {
             .filter(([, width]) => width !== null)
             .map(([key, width]) => `${key}:${width}`)
             .join(',');
-        const url = new URL(window.location.href);
+        // A list in a frame of its own (the documents of a record on its tab) loads again in that
+        // frame, from the address it shows; any other list loads the page again.
+        const frame = this.element.closest('turbo-frame');
+        const own = frame !== null && frame.id !== '' && frame.getAttribute('target') !== '_top' && (frame.src || frame.dataset.url);
+        const url = new URL(own ? (frame.src || frame.dataset.url) : window.location.href, window.location.href);
         url.searchParams.set(this.paramValue, widths);
         const scroller = this.tableTarget.parentElement;
         const main = document.getElementById('main');
         const scope = `[data-column-resize-param-value="${CSS.escape(this.paramValue)}"]`;
         const kept = { x: scroller.scrollLeft, y: window.scrollY, main: main ? main.scrollTop : 0, key: grip.dataset.key, focused: document.activeElement === grip };
         // The list comes back where it was, the grip still focused for the next key.
-        document.addEventListener('turbo:load', () => {
+        document.addEventListener(own ? 'turbo:frame-load' : 'turbo:load', () => {
             const table = document.querySelector(`${scope} [data-column-resize-target="table"]`);
             if (table) {
                 table.parentElement.scrollLeft = kept.x;
@@ -243,7 +247,7 @@ export default class extends Controller {
             }
         }, { once: true });
         if (window.Turbo && typeof window.Turbo.visit === 'function') {
-            window.Turbo.visit(url.toString(), { action: 'replace' });
+            window.Turbo.visit(url.toString(), own ? { frame: frame.id } : { action: 'replace' });
         } else {
             window.location.replace(url.toString());
         }

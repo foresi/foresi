@@ -28,7 +28,9 @@ use Foresi\Invoicing\Application\RecurringOverview;
 use Foresi\Invoicing\Application\RecurringPage;
 use Foresi\Invoicing\Application\RecurringRefused;
 use Foresi\Invoicing\Application\UnknownRecurringInvoice;
+use Foresi\Invoicing\Application\View\InvoiceLineLists;
 use Foresi\Invoicing\Application\View\RecurringLists;
+use Foresi\Invoicing\Contract\InvoicingSlots;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Domain\DocumentTotals;
 use Foresi\Invoicing\Domain\Invoice;
@@ -37,11 +39,14 @@ use Foresi\Invoicing\Domain\RecurringState;
 use Foresi\Invoicing\Infrastructure\Column\RecurringColumns;
 use Foresi\Invoicing\Infrastructure\Column\RecurringRow;
 use Foresi\Invoicing\Infrastructure\Form\AmountText;
+use Foresi\Invoicing\Infrastructure\View\LineTable;
 use Foresi\Party\Contract\ContactPages;
 use Foresi\Shared\Application\ActorRole;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Application\View\FilterRows;
 use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -78,6 +83,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class RecurringListController extends AbstractController
 {
     public const string ACTION_TOKEN = 'recurring_action';
+    public const string SHOW_ROUTE = 'app_recurring_show';
     /** The parts of the list's query an action carries back to it. */
     /** The views the list ships, whose empty state has words of its own. */
     private const array SHIPPED = [ListDefinition::ALL, 'active', 'paused', 'ended', 'failing', RecurringLists::TRASH];
@@ -104,6 +110,10 @@ final class RecurringListController extends AbstractController
         private readonly ViewBar $viewBar,
         private readonly FilterSheet $filterSheet,
         private readonly UserRepository $users,
+        private readonly InvoiceLineLists $lineLists,
+        private readonly LineTable $lineTable,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
         private readonly ?ContactPages $contactPages = null,
     ) {
     }
@@ -168,11 +178,18 @@ final class RecurringListController extends AbstractController
      * and the same URL as a page. Edit loads the form in place; the other actions are the row's,
      * dialogs over this detail.
      */
-    #[Route('/invoices/recurring/{id}', name: 'app_recurring_show', requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
-    public function show(string $id): Response
+    #[Route('/invoices/recurring/{id}', name: self::SHOW_ROUTE, requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
+    public function show(string $id, Request $request): Response
     {
         $this->denyUnlessStaff();
         $template = $this->template($id);
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->lineLists->recurring();
+        // The builder's rows (spec D11) become the lines' working filter, in the recurring invoice's address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::SHOW_ROUTE, ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+        }
         $lines = $this->templates->lines($template);
         $today = $this->clock->today();
         $next = $template->nextOccurrence();
@@ -182,6 +199,15 @@ final class RecurringListController extends AbstractController
         $code = RecurringState::Ended !== $state ? $template->lastFailureCode() : null;
         $failure = null === $code ? null : $this->failureText($code);
         $description = $this->description($template, $next ?? $today);
+        // What other modules add to a line (InvoicingSlots); a recurring invoice in the trash offers no actions.
+        $rows = array_map(fn (PricedLine $line, int $position): \Foresi\Invoicing\Infrastructure\Column\LineRow => $this->lineTable->row([
+            'id' => $lines[$position]->id(),
+            'text' => $line->input->text,
+            'quantity' => trim($this->amountText->quantity($line->values->quantity->toDecimal()).' '.$line->input->unit),
+            'price' => $this->amountText->shown($line->input->price),
+            'rate' => $line->values->rate instanceof Percent ? $this->amountText->trimmed($line->values->rate->decimal()).' %' : '',
+            'total' => $this->amountText->shown($line->amounts->gross),
+        ], InvoicingSlots::RECURRING_LINE_BADGES, $template->isTrashed() ? null : InvoicingSlots::RECURRING_LINE_ACTIONS, ['templateId' => $template->id(), 'lineId' => $lines[$position]->id()]), $priced['lines'] ?? [], array_keys($priced['lines'] ?? []));
 
         $facts = [
             ['label' => $this->translator->trans('recurring.list.column.customer'), 'value' => $template->customer()->displayName()],
@@ -202,14 +228,8 @@ final class RecurringListController extends AbstractController
             'facts' => $facts,
             'description' => $description,
             'failure' => null === $code || null === $failure ? null : ['text' => $this->translator->trans('recurring.list.failed', ['reason' => $failure])] + $this->fix($template, $code),
-            'lines' => array_map(fn (PricedLine $line, int $position): array => [
-                'id' => $lines[$position]->id(),
-                'text' => $line->input->text,
-                'quantity' => trim($this->amountText->quantity($line->values->quantity->toDecimal()).' '.$line->input->unit),
-                'price' => $this->amountText->shown($line->input->price),
-                'rate' => $line->values->rate instanceof Percent ? $this->amountText->trimmed($line->values->rate->decimal()).' %' : '',
-                'total' => $this->amountText->shown($line->amounts->gross),
-            ], $priced['lines'] ?? [], array_keys($priced['lines'] ?? [])),
+            'lineCount' => \count($rows),
+            'lines' => $this->lineTable->of($slot, $list, self::SHOW_ROUTE, ['id' => $id], $rows),
             'totals' => $totals instanceof DocumentTotals ? [
                 'net' => $this->amountText->shown($totals->net),
                 'vat' => $totals->vat->isZero() ? null : $this->amountText->shown($totals->vat),
@@ -587,7 +607,7 @@ final class RecurringListController extends AbstractController
 
         return [
             'id' => $template->id(),
-            'href' => $this->generateUrl('app_recurring_show', ['id' => $template->id()]),
+            'href' => $this->generateUrl(self::SHOW_ROUTE, ['id' => $template->id()]),
             'opens' => 'sheet',
             'label' => $template->name(),
             'secondary' => implode(' · ', array_filter($template->isTrashed() ? [$customer, $description, ...$this->deletion($template, $names)] : [$customer, $description, $this->schedule($template), $nextText], static fn (string $part): bool => '' !== $part)),
