@@ -19,6 +19,7 @@ use Foresi\Identity\Application\People;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Application\Markdown;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -134,6 +135,8 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         private ProjectTaskLists $projectTaskLists,
         private Fields $fields,
         private MyTaskLists $myTaskLists,
+        // The searched custom fields are those the person sees (ADR 0045).
+        private VisibleFields $visibleFields,
         // The time logged on tasks, by the module that keeps time; none without it.
         private ?TaskTimes $taskTimes = null,
     ) {
@@ -160,7 +163,7 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         $archived = [] === $view->on(ProjectLists::ARCHIVED) ? 'p.archivedAt IS NULL AND ' : '';
         $text = trim(mb_substr($text, 0, self::MAX_TEXT));
         $found = '' === $text ? '' : " AND (LOWER(p.name) LIKE :text ESCAPE '!' OR LOWER(c.displayName) LIKE :text ESCAPE '!'"
-            .implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->fields->searched(ProjectExtension::RECORD, 'p', 'text'))).')';
+            .implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->visibleFields->searched(ProjectExtension::RECORD, 'p', 'text'))).')';
         $query = $seen->apply($this->entityManager
             ->createQuery('SELECT p, c FROM '.Project::class.' p LEFT JOIN p.client c WHERE '.$archived.$condition.$found.$seen->where.' ORDER BY p.name ASC, p.id ASC'));
         if ('' !== $text) {
@@ -375,11 +378,15 @@ final readonly class DoctrineWorkQueries implements WorkQueries
 
         $text = trim(mb_substr($text, 0, self::MAX_TEXT));
         if ('' !== $text) {
-            $where .= " AND (LOWER(t.title) LIKE :text ESCAPE '!' OR LOWER(p.name) LIKE :text ESCAPE '!')";
+            $where .= " AND (LOWER(t.title) LIKE :text ESCAPE '!' OR LOWER(p.name) LIKE :text ESCAPE '!'"
+                .implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->visibleFields->searched(TaskExtension::RECORD, 't', 'text'))).')';
             $parameters['text'] = ['%'.$this->like(mb_strtolower($text)).'%', null];
         }
+        $tasks = $this->openTasks('('.self::RESPONSIBLE.' OR '.self::watched('w').') AND '.$where, $membership, $parameters);
+        // The custom fields of the rows, read once for their columns (ADR 0045).
+        $this->fields->values(TaskExtension::RECORD, array_map(static fn (Task $task): string => $task->id(), $tasks));
 
-        return $this->sorted($this->flat($this->openTasks('('.self::RESPONSIBLE.' OR '.self::watched('w').') AND '.$where, $membership, $parameters)));
+        return $this->sorted($this->flat($tasks));
     }
 
     /**
@@ -1030,7 +1037,7 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         }
         $found = [];
         $text = mb_strtolower(trim(mb_substr($filter->text, 0, self::MAX_TEXT)));
-        $searched = $this->fields->searched(TaskExtension::RECORD, 't', 'text');
+        $searched = $this->visibleFields->searched(TaskExtension::RECORD, 't', 'text');
         if ('' !== $text && [] !== $searched) {
             $found = $this->taskIds($project, '('.implode(' OR ', $searched).')', ['text' => ['%'.$this->like($text).'%', null]]);
         }
