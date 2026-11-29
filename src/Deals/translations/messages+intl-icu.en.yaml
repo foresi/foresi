@@ -144,6 +144,9 @@ deals:
         submit: Create deal
     line:
         title: Lines
+        search: Search the lines
+        tab:
+            all: All
         new: Add line
         add: Add line
         edit: Edit line
@@ -168,6 +171,7 @@ deals:
             project: Project
             total: Amount
         field:
+            has_project: Has a project
             product: From the catalog
             product_help: A product is copied as it is now.
             quantity: Quantity

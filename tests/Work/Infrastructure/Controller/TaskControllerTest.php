@@ -15,7 +15,9 @@ use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
+use Foresi\Work\Application\View\SubtaskLists;
 use Foresi\Work\Domain\Label;
 use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
@@ -36,6 +38,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class TaskControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private KernelBrowser $client;
     private SignedInBrowser $browser;
     private EntityManagerInterface $em;
@@ -205,6 +209,24 @@ final class TaskControllerTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('main h1', 'Wireframes v2');
         self::assertSelectorTextContains('[data-task-history]', 'Changed Title');
+    }
+
+    public function testTheSubtasksAreAListWithViewsThatKeepsTheTasksAddress(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(SubtaskLists::class), 'work.subtasks', ['title', 'done', 'responsible', 'due'], ['all' => false]);
+        $this->signIn();
+        $this->seed();
+        $path = '/tasks/'.$this->taskId('Wireframes');
+
+        $crawler = $this->client->request('GET', $path.'?activity=comments');
+        self::assertListTable($crawler, '[data-task-subtasks]', ['activity' => 'comments', 'widths' => '']);
+        self::assertSame('comments', $crawler->filter('[data-task-subtasks] form[role="search"] input[name="activity"]')->attr('value'));
+
+        $subtasks = static fn (Crawler $page): array => $page->filter('[data-task-subtasks] tbody tr [data-row-link]')->each(static fn (Crawler $cell): string => trim($cell->text()));
+        self::assertSame(['Logo'], $subtasks(self::applyBuilder($this->client, $path.'?activity=comments', 'title', 'Log')));
+        self::assertSame('comments', self::queryOf($this->client->getRequest()->getUri())['activity']);
+        self::assertSame([], $subtasks($this->client->request('GET', $path.'?q=Nothing')));
+        self::assertSelectorTextContains('[data-task-subtasks]', 'Nothing matches the filter');
     }
 
     public function testARowOpensTheTaskInTheSheetWhereItsTitleAndPropertiesChangeInPlace(): void

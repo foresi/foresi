@@ -68,11 +68,12 @@ final class RecurringTaskApiTest extends WorkApiTestCase
             $next = $next->modify('+1 week');
         }
 
-        $this->send('PATCH', '/api/v1/recurring-tasks/'.$id, ['title' => 'Weekly slot', 'due_days_after' => 2, 'create_days_before' => 1]);
+        // Created on its day: a day before would be today on a Sunday, when next Monday's task is created already.
+        $this->send('PATCH', '/api/v1/recurring-tasks/'.$id, ['title' => 'Weekly slot', 'due_days_after' => 2, 'create_days_before' => 0]);
         self::assertResponseIsSuccessful();
         self::assertSame('Weekly slot', $this->at('data', 'title'));
         self::assertSame(2, $this->at('data', 'due_days_after'));
-        self::assertSame($next->modify('-1 day')->format('Y-m-d'), $this->at('data', 'next_tasks', 0, 'create_on'));
+        self::assertSame($next->format('Y-m-d'), $this->at('data', 'next_tasks', 0, 'create_on'));
 
         $this->send('POST', '/api/v1/recurring-tasks/'.$id.'/skip', ['on' => $next->format('Y-m-d')]);
         self::assertResponseIsSuccessful();

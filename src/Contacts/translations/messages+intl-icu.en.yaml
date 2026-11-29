@@ -91,6 +91,7 @@ contacts:
     accounts: 'Bank accounts published by the payer:'
     refresh: Check again
   contacts:
+    search: Search contact persons
     empty: There is no contact person yet.
     empty_text: Choose a person from the address book, or create a new one right here.
     empty_person: This person is not a contact of any company yet.
@@ -117,6 +118,7 @@ contacts:
       unlink_text: The person stays in the address book; only the link to this company goes.
       unlink_accept: Remove
   accounts:
+    search: Search bank accounts
     empty: There is no bank account yet.
     empty_text: Add the account the contact pays from or that you send money to.
     add: Add account
@@ -142,6 +144,7 @@ contacts:
       bic: A BIC has 8 or 11 characters, for example GIBACZPX.
       duplicate: The contact has this account already.
   addresses:
+    search: Search addresses
     add: Add address
     edit: Edit address
     submit: Add address

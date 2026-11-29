@@ -300,6 +300,10 @@ ui:
     resize: 'Resize the column {label}'
     total: Total
     unread: Unread
+  list_table:
+    views: 'Views of {list}'
+    filtered_title: Nothing matches the filter
+    reset: Clear the filter
   bulk:
     label: Bulk actions
     selected:
