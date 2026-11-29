@@ -55,6 +55,13 @@ final class MyTaskListsTest extends TestCase
         self::assertSame('contact', $fields['client']->source);
     }
 
+    public function testTheListIsBuiltOnceForTheSameAudience(): void
+    {
+        $lists = new MyTaskLists(new ListFields([]), $this->clients());
+
+        self::assertSame($lists->list(), $lists->list());
+    }
+
     public function testWithoutTheAddressBookItHasNoClient(): void
     {
         $list = new MyTaskLists(new ListFields([]))->list();
