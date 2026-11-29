@@ -12,13 +12,15 @@ use Foresi\Shared\Application\Field\FieldReferenceNames;
 use Foresi\Shared\Application\Field\ReferenceNames;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
+use Foresi\Shared\Domain\Money;
+use Foresi\Shared\Domain\MoneyFormat;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A custom field's value as plain text in the language of the person who reads it
  * (ADR 0045): a select and a multi-select by their labels, a number, a date and a
  * date and time as the screens write them, yes or no, a contact or a person by
- * name. The detail of a record and the document templates show values this way.
+ * name, an amount with its currency. The detail of a record and the document templates show values this way.
  */
 final readonly class CustomFieldText
 {
@@ -44,6 +46,7 @@ final readonly class CustomFieldText
             FieldKind::Select => \is_string($value) ? $this->option($definition, $value) : null,
             FieldKind::MultiSelect => \is_array($value) ? implode(', ', array_map(fn (mixed $option): string => \is_string($option) ? $this->option($definition, $option) : '', $value)) : null,
             FieldKind::Contact, FieldKind::User => \is_string($value) ? $this->name($definition, $value) : null,
+            FieldKind::Money => $value instanceof Money ? MoneyFormat::shown($value, $this->translator->getLocale()) : null,
         };
     }
 

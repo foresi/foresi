@@ -60,6 +60,9 @@ final class DoctrineFieldSourceRulesTest extends TestCase
         yield 'an option without a label' => [[Invalid\EmptyOptionLabel::class], $where(Invalid\EmptyOptionLabel::class).': an option has a key of lowercase letters, digits and underscores, and a label, not "big".'];
         yield 'a sortable long text' => [[Invalid\SortableLongText::class], $where(Invalid\SortableLongText::class).': a long_text field does not sort.'];
         yield 'a searchable number' => [[Invalid\SearchableNumber::class], $where(Invalid\SearchableNumber::class).': only a text, a long text or a URL is searchable.'];
+        yield 'a money field without its currency' => [[Invalid\MoneyWithoutCurrency::class], $where(Invalid\MoneyWithoutCurrency::class).': a money field names its currency, such as currency: \'EUR\', and only it does.'];
+        yield 'a currency of a text' => [[Invalid\TextWithCurrency::class], $where(Invalid\TextWithCurrency::class).': a money field names its currency, such as currency: \'EUR\', and only it does.'];
+        yield 'a currency ISO 4217 does not know' => [[Invalid\UnknownCurrency::class], $where(Invalid\UnknownCurrency::class).': "XYZ" is no ISO 4217 currency code.'];
         yield 'no label' => [[Invalid\EmptyLabel::class], $where(Invalid\EmptyLabel::class).' needs a label, a translation key.'];
         yield 'a column that is no field' => [[Invalid\UnmarkedColumn::class], $where(Invalid\UnmarkedColumn::class).' is mapped but no custom field'];
         yield 'a field that is no column' => [[Invalid\UnmappedField::class], $where(Invalid\UnmappedField::class).' has #[CustomField] but is no mapped column of its own.'];

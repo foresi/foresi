@@ -14,6 +14,10 @@ namespace Foresi\Shared\Contract\Field;
  *
  * The values of a record kind are remembered for the request: a list reads the
  * values of its page once (values()) and then each value without a query (value()).
+ *
+ * A value is what FieldSource describes, apart from a money field: it reads as a
+ * Money of the field's currency, and a write takes a Money of that currency or an
+ * int of its minor units.
  */
 interface Fields
 {
@@ -45,7 +49,7 @@ interface Fields
      *
      * @param array<string, mixed> $values by field key
      *
-     * @throws \InvalidArgumentException for a key the record has no field of, or a value its kind does not take
+     * @throws \InvalidArgumentException for a key the record has no field of, or a value its kind does not take, such as a Money of another currency
      */
     public function write(string $record, string $id, array $values): void;
 

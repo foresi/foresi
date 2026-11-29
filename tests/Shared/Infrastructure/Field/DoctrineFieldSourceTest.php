@@ -53,13 +53,14 @@ final class DoctrineFieldSourceTest extends KernelTestCase
 
         self::assertSame([
             'test_fields_code', 'test_fields_long_note', 'test_fields_seats', 'test_fields_weight', 'test_fields_ratio', 'test_fields_due', 'test_fields_seen_at',
-            'test_fields_flag', 'test_fields_site', 'test_fields_size', 'test_fields_tags', 'test_fields_contact', 'test_fields_owner',
+            'test_fields_flag', 'test_fields_site', 'test_fields_size', 'test_fields_tags', 'test_fields_contact', 'test_fields_owner', 'test_fields_price',
         ], array_keys($definitions));
         $code = $definitions['test_fields_code'];
         self::assertSame([self::RECORD, FieldKind::Text, 'test.field.code', [], FixtureModules::ID], [$code->record, $code->kind, $code->label, $code->options, $code->module]);
         self::assertSame([true, true, false, false, true, true, true, true], [$code->filterable, $code->sortable, $code->required, $code->guests, $code->api, $code->template, $code->import, $code->searchable]);
         self::assertSame(['small' => 'test.size.small', 'large' => 'test.size.large'], $definitions['test_fields_size']->options);
         self::assertTrue($definitions['test_fields_size']->guests);
+        self::assertSame([FieldKind::Money, 'EUR', null], [$definitions['test_fields_price']->kind, $definitions['test_fields_price']->currency, $code->currency]);
         self::assertSame([], $this->source->definitions('contact'), 'No module adds fields to a contact in the tests.');
     }
 
@@ -185,12 +186,12 @@ final class DoctrineFieldSourceTest extends KernelTestCase
 
         $definitions = $source->definitions(self::RECORD);
 
-        self::assertCount(13, $definitions);
+        self::assertCount(14, $definitions);
         self::assertTrue($cache->hasItem('foresi.shared.custom_fields'));
         $cache->clear();
-        self::assertCount(13, $source->definitions(self::RECORD), 'Read once a process.');
+        self::assertCount(14, $source->definitions(self::RECORD), 'Read once a process.');
         self::assertFalse($cache->hasItem('foresi.shared.custom_fields'));
-        self::assertCount(13, new DoctrineFieldSource($this->em, $records, $modules, $cache, true)->definitions(self::RECORD));
+        self::assertCount(14, new DoctrineFieldSource($this->em, $records, $modules, $cache, true)->definitions(self::RECORD));
         self::assertFalse($cache->hasItem('foresi.shared.custom_fields'), 'Debug reads the code every time.');
     }
 

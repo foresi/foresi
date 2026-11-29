@@ -16,6 +16,8 @@ use Foresi\Party\Domain\PartyKind;
 use Foresi\Shared\Application\Field\ReferenceNames;
 use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Domain\Currency;
+use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Foresi\Tests\Shared\Fixtures\Field\StoredFields;
 use Foresi\Tests\Shared\Support\FixedActor;
@@ -62,7 +64,7 @@ final class CustomFieldsTest extends KernelTestCase
         $fields = $this->stored(['n-1' => [
             'test_fields_code' => 12, 'test_fields_long_note' => 'First line', 'test_fields_seats' => '1234.5', 'test_fields_due' => $due, 'test_fields_seen_at' => $seen,
             'test_fields_flag' => true, 'test_fields_site' => 'https://example.com/a', 'test_fields_size' => 'small', 'test_fields_tags' => ['red', 'violet'],
-            'test_fields_contact' => $contact, 'test_fields_owner' => 'nobody',
+            'test_fields_contact' => $contact, 'test_fields_owner' => 'nobody', 'test_fields_price' => Money::ofMinor(125050, Currency::of('EUR')),
         ]]);
 
         $values = array_column($this->detail($fields, 'n-1')->items(), 'value');
@@ -72,7 +74,7 @@ final class CustomFieldsTest extends KernelTestCase
         self::assertSame([
             '12', 'First line', '1,234.5', null, null, $due->format($this->translator->trans('format.date')), $seen->format($this->translator->trans('format.datetime')),
             $this->translator->trans('ui.attribute.yes'), ['links' => [['text' => 'https://example.com/a', 'href' => 'https://example.com/a']]], 'test.size.small', 'test.tag.red, violet',
-            ['links' => [['text' => 'Example Haulage', 'href' => $url]]], $unknown,
+            ['links' => [['text' => 'Example Haulage', 'href' => $url]]], $unknown, "1,250.50\u{a0}€",
         ], $values);
     }
 
@@ -80,12 +82,12 @@ final class CustomFieldsTest extends KernelTestCase
     {
         $fields = $this->stored(['n-2' => [
             'test_fields_code' => '', 'test_fields_long_note' => ['a list'], 'test_fields_seats' => 'many', 'test_fields_due' => '2027-01-31', 'test_fields_seen_at' => '2026-11-25 10:30',
-            'test_fields_site' => 5, 'test_fields_size' => 5, 'test_fields_tags' => [], 'test_fields_contact' => 5,
+            'test_fields_site' => 5, 'test_fields_size' => 5, 'test_fields_tags' => [], 'test_fields_contact' => 5, 'test_fields_price' => 125050,
         ]]);
 
         $values = array_column($this->detail($fields, 'n-2')->items(), 'value');
 
-        self::assertSame(array_fill(0, 13, null), $values, 'Neither an empty value nor an unset box reads "no".');
+        self::assertSame(array_fill(0, 14, null), $values, 'Neither an empty value nor an unset box reads "no"; an amount is a Money.');
     }
 
     public function testAReferenceTheModuleCannotNameIsUnknown(): void

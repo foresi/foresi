@@ -18,7 +18,9 @@ use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Foresi\Tests\Shared\Fixtures\Field\StoredFields;
 use Foresi\Tests\Shared\Support\FixedActor;
@@ -202,6 +204,45 @@ final class CustomFieldFormTest extends KernelTestCase
         self::assertSame(['test_fields_tags' => ['red'], 'test_fields_flag' => ''], $form->values(self::RECORD, 'n-1'));
     }
 
+    #[DataProvider('amounts')]
+    public function testAnAmountIsReadInTheFieldsCurrency(string $key, string $typed, string $locale, ?int $minor): void
+    {
+        $submission = $this->moneyForm()->read(self::RECORD, $this->post([$key => $typed], locale: $locale), false);
+
+        if (null === $minor) {
+            self::assertSame([$key => 'ui.custom_fields.error.amount'], $submission->errors);
+            self::assertSame($typed, $submission->values[$key], 'The form shows what was typed again.');
+
+            return;
+        }
+        self::assertTrue($submission->valid(), implode(', ', $submission->errors));
+        $amount = $submission->parsed[$key];
+        self::assertInstanceOf(Money::class, $amount);
+        self::assertSame([$minor, strtoupper($key)], [$amount->minor(), $amount->currency()->code()]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, ?int}>
+     */
+    public static function amounts(): iterable
+    {
+        yield 'euros with a decimal comma, grouped' => ['eur', '1 250,5', 'cs', 125050];
+        yield 'euros below zero' => ['eur', '-12.50', 'en', -1250];
+        yield 'yen grouped by a comma' => ['jpy', '1,250', 'en', 1250];
+        yield 'yen have no decimals' => ['jpy', '12.5', 'en', null];
+        yield 'dinars with three decimals' => ['bhd', '12.345', 'en', 12345];
+        yield 'dinars with four decimals' => ['bhd', '12.3456', 'en', null];
+        yield 'a word' => ['eur', 'much', 'en', null];
+    }
+
+    public function testTheInputOfAnAmountShowsItWithItsCurrencysDecimals(): void
+    {
+        $form = $this->moneyForm(['n-1' => ['eur' => Money::ofMinor(125050, Currency::of('EUR')), 'jpy' => Money::ofMinor(1250, Currency::of('JPY'))]]);
+
+        self::assertSame(['eur' => '1250.50', 'jpy' => '1250', 'bhd' => ''], $form->values(self::RECORD, 'n-1'));
+        self::assertSame(['eur' => '', 'jpy' => '', 'bhd' => '12.345'], $form->valuesFrom(self::RECORD, ['bhd' => ['amount_minor' => 12345, 'currency' => 'BHD', 'minor_units' => 3]]), 'As the API keeps it, such as for a recurring task.');
+    }
+
     public function testAShortFormReadsOnlyTheRequiredFieldsAndAGuestOnlyItsOwn(): void
     {
         $post = $this->post(['test_fields_code' => 'A-1', 'test_fields_size' => 'small', 'test_fields_seats' => '3']);
@@ -209,6 +250,19 @@ final class CustomFieldFormTest extends KernelTestCase
         self::assertSame(['test_fields_code' => 'A-1'], $this->form(FixedActor::staff())->read(self::RECORD, $post, true, requiredOnly: true)->parsed);
         self::assertSame(['test_fields_size' => 'small'], $this->form(FixedActor::guest())->read(self::RECORD, $post, true)->parsed);
         self::assertSame(['test_fields_seats' => '3'], $this->form(FixedActor::staff())->read(self::RECORD, $post, false, key: 'test_fields_seats')->parsed);
+    }
+
+    /**
+     * A form of three money fields, one each in EUR, JPY and BHD.
+     *
+     * @param array<string, array<string, mixed>> $values
+     */
+    private function moneyForm(array $values = []): CustomFieldForm
+    {
+        $definitions = array_map(static fn (string $code): FieldDefinition => new FieldDefinition(strtolower($code), self::RECORD, FieldKind::Money, 'test.field.price', [], 'test-fields', currency: $code), ['EUR', 'JPY', 'BHD']);
+        $fields = new StoredFields($definitions, $values);
+
+        return new CustomFieldForm(new VisibleFields($fields, FixedActor::staff()), $fields, new ReferenceNames([]), new IdentityTranslator());
     }
 
     private function form(ActorRole $actor): CustomFieldForm

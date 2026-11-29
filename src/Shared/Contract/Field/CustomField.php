@@ -35,6 +35,7 @@ final readonly class CustomField
      * @param bool                     $template   readable in document templates
      * @param bool                     $import     offered by the import and the export
      * @param bool                     $searchable read by the record's text search; a text, a long text or a URL only
+     * @param string|null              $currency   of a money field, and only of it: the ISO 4217 code of its one currency, such as "EUR"
      */
     public function __construct(
         public FieldKind $kind,
@@ -48,6 +49,7 @@ final readonly class CustomField
         public bool $template = true,
         public bool $import = true,
         public bool $searchable = false,
+        public ?string $currency = null,
     ) {
     }
 }

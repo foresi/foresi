@@ -71,7 +71,7 @@ final class LentFields implements FieldSource
 
         return array_map(fn (FieldDefinition $field): FieldDefinition => new FieldDefinition(
             $field->key, $record, $field->kind, $field->label, $field->options, $field->module,
-            $field->filterable, $field->sortable, $field->required || \in_array($field->key, $this->required, true), $field->guests, $field->api && !\in_array($field->key, $this->offApi, true), $field->template && !\in_array($field->key, $this->offTemplate, true), $field->import && !\in_array($field->key, $this->offImport, true), $field->searchable,
+            $field->filterable, $field->sortable, $field->required || \in_array($field->key, $this->required, true), $field->guests, $field->api && !\in_array($field->key, $this->offApi, true), $field->template && !\in_array($field->key, $this->offTemplate, true), $field->import && !\in_array($field->key, $this->offImport, true), $field->searchable, $field->currency,
         ), $this->fields->definitions(FixtureNoteExtension::RECORD));
     }
 

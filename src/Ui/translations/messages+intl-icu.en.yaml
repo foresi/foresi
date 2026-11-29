@@ -252,9 +252,12 @@ ui:
     no_match: No match
     # A contact or a person a field points to who is no longer there.
     unknown: Unknown
+    # The help of a money field's input: the one currency it holds.
+    amount_in: 'Amount in {currency}'
     error:
       required: Fill this in.
       number: Enter a number.
+      amount: Enter an amount with no more decimals than its currency has.
       date: Enter a valid date.
       url: 'Enter a web address starting with http:// or https://.'
       option: Choose one of the options.

@@ -41,6 +41,8 @@ Each record module publishes an extension interface in its contract: `Foresi\Par
 
 Kinds: text, long text, number, money, date, date-time, boolean, URL, select, multi-select, contact reference, user reference. Select values are stored as option keys.
 
+A money field's currency is fixed per field: the attribute names it (`currency: 'EUR'`), and Foresi refuses a money field without a known ISO 4217 code and any other kind with one. The column keeps whole minor units of that currency in a nullable `bigint` (or `integer`), so a field stays one property and one column, and the value reads as a `Money` of the field's currency. One currency per field keeps a filter and a sort correct without a currency operand: a number in whole units is scaled by the currency's minor units (1 for JPY, 100 for EUR, 1000 for BHD). This is what Attio, Airtable and ClickUp do; a firm that keeps an amount in two currencies declares two fields. A currency chosen per value would need a second column, a currency in every filter condition and a sort that cannot order mixed currencies, and can come later as a kind of its own.
+
 A field's key is the module's id and the property's name in snake case, such as `acme_fleet_industry`. It never changes and contains no dot. A change of kind is a new field with a new key and a data migration.
 
 ### One registry for every consumer

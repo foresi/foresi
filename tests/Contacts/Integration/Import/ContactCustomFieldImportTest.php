@@ -25,7 +25,9 @@ use Foresi\Import\Domain\ValueNormaliser;
 use Foresi\Party\Contract\Field\ContactExtension;
 use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -58,7 +60,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
         $fields = $this->byKey();
         $custom = array_filter($fields, static fn (FieldDefinition $field): bool => 'custom' === $field->group);
 
-        self::assertCount(13, $custom);
+        self::assertCount(14, $custom);
         self::assertSame([
             'custom_test_fields_code' => FieldType::Text,
             'custom_test_fields_long_note' => FieldType::Text,
@@ -73,6 +75,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
             'custom_test_fields_tags' => FieldType::Text,
             'custom_test_fields_contact' => FieldType::Uuid,
             'custom_test_fields_owner' => FieldType::Uuid,
+            'custom_test_fields_price' => FieldType::Decimal,
         ], array_map(static fn (FieldDefinition $field): FieldType => $field->type, $custom));
         self::assertSame('test.field.size', $fields['custom_test_fields_size']->labelKey);
         self::assertSame(['small', 'large'], $fields['custom_test_fields_size']->choices);
@@ -96,6 +99,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
             'custom_test_fields_size' => 'Large',
             'custom_test_fields_tags' => 'blue; RED',
             'custom_test_fields_contact' => $other,
+            'custom_test_fields_price' => '1250,5',
         ]))->id;
         $this->em->flush();
         $this->em->clear();
@@ -115,6 +119,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
         self::assertSame(['blue', 'red'], $values['test_fields_tags']);
         self::assertSame($other, $values['test_fields_contact']);
         self::assertArrayNotHasKey('test_fields_owner', $values);
+        self::assertEquals(Money::ofMinor(125050, Currency::of('EUR')), $values['test_fields_price'], 'a decimal in the field\'s currency');
     }
 
     public function testCellsTheKindDoesNotTakeAreRowErrorsOfTheirColumn(): void
@@ -126,6 +131,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
             'custom_test_fields_tags' => 'red, green',
             'custom_test_fields_contact' => Id::generate(),
             'custom_test_fields_owner' => Id::generate(),
+            'custom_test_fields_price' => '12.345',
         ]);
 
         self::assertSame([
@@ -134,8 +140,10 @@ final class ContactCustomFieldImportTest extends KernelTestCase
             ['custom_test_fields_tags', 'import.error.unknown_value'],
             ['custom_test_fields_contact', 'import.error.unknown_contact'],
             ['custom_test_fields_owner', 'import.error.unknown_user'],
+            ['custom_test_fields_price', 'import.error.invalid_amount'],
         ], array_map(static fn (RowError $error): array => [$error->field, $error->messageKey], $errors));
         self::assertSame(['value' => 'green'], $errors[2]->parameters, 'the option no one knows');
+        self::assertSame(['value' => '12.345', 'currency' => 'EUR', 'decimals' => 2], $errors[5]->parameters, 'more decimals than the currency has');
         self::assertSame([], $this->target->validate(['display_name' => 'Example Company', 'custom_test_fields_seen_at' => '2026-11-26T14:30:00+01:00']));
     }
 
@@ -165,9 +173,9 @@ final class ContactCustomFieldImportTest extends KernelTestCase
 
     public function testAnUndoOfAnUpdatePutsBackADateAndAMomentToo(): void
     {
-        $id = $this->create(['display_name' => 'Example Company', 'custom_test_fields_due' => new \DateTimeImmutable('2027-01-31'), 'custom_test_fields_seen_at' => '2026-11-26 14:30'])->id;
+        $id = $this->create(['display_name' => 'Example Company', 'custom_test_fields_due' => new \DateTimeImmutable('2027-01-31'), 'custom_test_fields_seen_at' => '2026-11-26 14:30', 'custom_test_fields_price' => '10.00'])->id;
         $this->em->flush();
-        $result = $this->update($id, ['display_name' => 'Example Company', 'custom_test_fields_due' => new \DateTimeImmutable('2028-02-29'), 'custom_test_fields_seen_at' => '2027-01-01 08:00'], BlankCells::Keep);
+        $result = $this->update($id, ['display_name' => 'Example Company', 'custom_test_fields_due' => new \DateTimeImmutable('2028-02-29'), 'custom_test_fields_seen_at' => '2027-01-01 08:00', 'custom_test_fields_price' => '20.00'], BlankCells::Keep);
         $this->em->flush();
 
         $before = json_decode(json_encode($result->before->data, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
@@ -185,6 +193,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
         self::assertInstanceOf(\DateTimeImmutable::class, $due);
         self::assertInstanceOf(\DateTimeImmutable::class, $seen);
         self::assertSame(['2027-01-31', '2026-11-26 14:30'], [$due->format('Y-m-d'), $seen->format('Y-m-d H:i')]);
+        self::assertEquals(Money::ofMinor(1000, Currency::of('EUR')), $this->value($id, 'test_fields_price'), 'an amount comes back from its JSON');
     }
 
     public function testTheExportWritesTheFieldsAsTheImportReadsThem(): void
@@ -198,6 +207,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
             'custom_test_fields_flag' => 'no',
             'custom_test_fields_size' => 'large',
             'custom_test_fields_tags' => 'red, blue',
+            'custom_test_fields_price' => '1250,5',
         ]))->id;
         $this->em->flush();
         $this->em->clear();
@@ -212,6 +222,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
         self::assertSame('test.size.large', $row['custom_test_fields_size'], 'the label');
         self::assertSame('test.tag.red, test.tag.blue', $row['custom_test_fields_tags']);
         self::assertSame('', $row['custom_test_fields_owner']);
+        self::assertSame('1250.50', $row['custom_test_fields_price'], 'as many decimals as the currency has');
 
         // The check of an upload detects the point of the numbers from the file.
         $values = $this->read($row, new NormalisationOptions(decimalSeparator: DecimalSeparator::Point));
@@ -220,7 +231,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
         $this->em->flush();
         $before = $result->before->data['custom_fields'] ?? null;
         self::assertIsArray($before);
-        self::assertCount(13, $before, 'with Clear, every column of the export');
+        self::assertCount(14, $before, 'with Clear, every column of the export');
         foreach ($before as $key => $value) {
             self::assertIsString($key);
             self::assertEquals($value, CustomFieldPayload::encoded($this->definition($key), $this->value($id, $key)), $key.': the export imports again without a change');
