@@ -538,7 +538,7 @@ A module adds custom fields to a record of another module: a contact, a deal, a 
    | --- | --- | --- | --- |
    | Contact | `Foresi\Party\Contract\Field\ContactExtension` | `contactId()` | The address book, which also sorts by a sortable field |
    | Deal | `Foresi\Deals\Contract\Field\DealExtension` | `dealId()` | The deals |
-   | Task | `Foresi\Work\Contract\Field\TaskExtension` | `taskId()` | The task list of a project |
+   | Task | `Foresi\Work\Contract\Field\TaskExtension` | `taskId()` | The task list of a project, My tasks |
    | Project | `Foresi\Work\Contract\Field\ProjectExtension` | `projectId()` | The projects |
    | Product | `Foresi\Catalog\Contract\Field\ProductExtension` | `productId()` | The products |
    | Meeting | `Foresi\Meetings\Contract\Field\MeetingExtension` | `meetingId()` | The meetings |

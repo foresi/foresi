@@ -62,13 +62,8 @@ final class RecurringTaskApiTest extends WorkApiTestCase
     public function testItIsChangedPausedResumedSkippedAndEnded(): void
     {
         $id = $this->recurring();
-        $next = new \DateTimeImmutable('monday next week');
-        // On a Sunday the next Monday's task is made today, so the first one still ahead is a week later.
-        if ('7' === new \DateTimeImmutable('today')->format('N')) {
-            $next = $next->modify('+1 week');
-        }
+        $next = $this->firstOn();
 
-        // Created on its day: a day before would be today on a Sunday, when next Monday's task is created already.
         $this->send('PATCH', '/api/v1/recurring-tasks/'.$id, ['title' => 'Weekly slot', 'due_days_after' => 2, 'create_days_before' => 0]);
         self::assertResponseIsSuccessful();
         self::assertSame('Weekly slot', $this->at('data', 'title'));
@@ -164,10 +159,19 @@ final class RecurringTaskApiTest extends WorkApiTestCase
         self::assertSame('ended', self::in($ended, 'structuredContent', 'data', 'state'));
     }
 
+    /**
+     * A Monday more than a week away, so its task is still ahead on any day the test runs,
+     * a Sunday too, whatever days before its day the task is created.
+     */
+    private function firstOn(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('monday next week +1 week');
+    }
+
     private function recurring(): string
     {
         $project = $this->project();
-        $this->send('POST', '/api/v1/recurring-tasks', ['project_id' => $project->id(), 'title' => 'Slot', 'first_on' => new \DateTimeImmutable('monday next week')->format('Y-m-d')]);
+        $this->send('POST', '/api/v1/recurring-tasks', ['project_id' => $project->id(), 'title' => 'Slot', 'first_on' => $this->firstOn()->format('Y-m-d')]);
         self::assertResponseStatusCodeSame(201);
         $id = $this->at('data', 'id');
         self::assertIsString($id);

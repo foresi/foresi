@@ -51,6 +51,26 @@ final readonly class VisibleFields
     }
 
     /**
+     * The DQL conditions that match a text in the searchable fields the current actor sees,
+     * as Fields::searched() does for every field, so a guest finds no record by a field
+     * closed to guests.
+     *
+     * @return list<string>
+     */
+    public function searched(string $record, string $root, string $parameter): array
+    {
+        $conditions = [];
+        foreach ($this->definitions($record) as $definition) {
+            if ($definition->searchable) {
+                $expression = $this->fields->expression($record, $definition->key, $root, 'cfs_'.$definition->key);
+                $conditions[] = 'EXISTS (SELECT 1 FROM '.$expression->within().' AND LOWER('.$expression->column.') LIKE :'.$parameter.' ESCAPE \'!\')';
+            }
+        }
+
+        return $conditions;
+    }
+
+    /**
      * A key of the actor that sees the same fields for as long as it stays the same:
      * the signed-in user, nobody for the application's own work, and whether an API
      * token signed in. What remembers something built of the visible fields, such as a

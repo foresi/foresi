@@ -96,6 +96,17 @@ final class CustomFieldWritesTest extends KernelTestCase
         self::assertSame([0 => 'test_fields_size'], array_map(static fn (FieldDefinition $definition): string => $definition->key, $definitions));
     }
 
+    public function testTheStaffSearchEveryFieldAndAGuestOnlyThoseOpenToGuests(): void
+    {
+        $staff = new VisibleFields($this->fields, FixedActor::staff())->searched(self::RECORD, 'r', 'text');
+        $guest = new VisibleFields($this->fields, FixedActor::guest())->searched(self::RECORD, 'r', 'text');
+
+        self::assertCount(2, $staff, 'The code and the note are searchable.');
+        self::assertSame($this->fields->searched(self::RECORD, 'r', 'text'), $staff);
+        self::assertStringContainsString(' cfs_test_fields_code ', $staff[0]);
+        self::assertSame([], $guest, 'Neither is open to guests.');
+    }
+
     public function testANewRecordNeedsItsRequiredFields(): void
     {
         $writes = $this->writes(FixedActor::staff());
