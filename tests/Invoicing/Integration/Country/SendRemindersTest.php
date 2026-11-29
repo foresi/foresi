@@ -36,6 +36,7 @@ use Foresi\Tests\Invoicing\Application\SendingTestCase;
 use Foresi\Tests\Invoicing\Infrastructure\Support\InvoiceCopies;
 use Foresi\Tests\Invoicing\Infrastructure\Support\SettledBalances;
 use Foresi\Tests\Invoicing\Infrastructure\Support\UnauthoritativeBalances;
+use Foresi\Tests\Invoicing\Support\SentPaymentCodes;
 use Foresi\Tests\Support\PdfTools;
 
 /**
@@ -242,7 +243,7 @@ final class SendRemindersTest extends SendingTestCase
         $body = self::text($reminder, 'body');
         self::assertStringContainsString("Zbývá uhradit: **1\u{a0}000,00\u{a0}Kč**", $body);
         self::assertStringNotContainsString("1\u{a0}210,00", $body);
-        self::assertStringContainsString('*AM:1000.00*', self::text($reminder, 'payment_code'), 'the QR code asks for what is left');
+        self::assertStringContainsString('*AM:1000.00*', SentPaymentCodes::first($reminder['payment_codes']), 'the QR code asks for what is left');
         $pdf = PdfTools::text((string) file_get_contents($this->sentDocumentsDir().'/'.self::text($reminder, 'pdf_key')));
         self::assertStringContainsString('Zbývá uhradit', $pdf);
         self::assertStringContainsString('1 000,00 Kč', $pdf);
@@ -256,7 +257,7 @@ final class SendRemindersTest extends SendingTestCase
 
         $send = $this->sent($invoice);
 
-        self::assertStringContainsString('*AM:1210.00*', self::text($this->row($send->id()), 'payment_code'));
+        self::assertStringContainsString('*AM:1210.00*', SentPaymentCodes::first($this->row($send->id())['payment_codes']));
     }
 
     public function testHundredsOfSkippedInvoicesAheadDoNotHoldBackOneThatIsDue(): void

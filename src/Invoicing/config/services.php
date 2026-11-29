@@ -14,6 +14,7 @@ use Foresi\Invoicing\Application\CancelPayment;
 use Foresi\Invoicing\Application\CustomerCopies;
 use Foresi\Invoicing\Application\CustomerPicker;
 use Foresi\Invoicing\Application\DocumentLinks;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\DocumentTitles;
 use Foresi\Invoicing\Application\EditInvoice;
 use Foresi\Invoicing\Application\FirmInvoicingSettings;
@@ -63,6 +64,8 @@ use Foresi\Invoicing\Application\UndoImportedDocuments;
 use Foresi\Invoicing\Contract\BankPayments;
 use Foresi\Invoicing\Contract\InvoiceNumbers;
 use Foresi\Invoicing\Contract\InvoicingCountry;
+use Foresi\Invoicing\Contract\Output\ElectronicFileFormat;
+use Foresi\Invoicing\Contract\Output\PaymentCodeFormat;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Invoicing\Contract\PayableInvoices;
 use Foresi\Invoicing\Infrastructure\CollectedBilledWork;
@@ -136,6 +139,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
     $services->set(InvoicingCountries::class)
         ->arg('$countries', tagged_iterator(InvoicingCountry::TAG));
+    $services->set(DocumentOutputs::class)
+        ->arg('$paymentCodes', tagged_iterator(PaymentCodeFormat::TAG))
+        ->arg('$electronicFiles', tagged_iterator(ElectronicFileFormat::TAG));
     $services->set(PdfEngine::class)
         ->arg('$logoDirectories', [param('app.firm_image_dir')]);
 

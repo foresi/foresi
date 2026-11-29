@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Country\Integration\Invoicing\CzechRepublic;
 
-use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
 use Foresi\Invoicing\Application\CorrectionInput;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Contract\DocumentKind;
@@ -224,7 +224,7 @@ final class CorrectionIsdocTest extends AdvanceTestCase
     {
         $credit = $this->issued($this->correctionOf($this->invoice(), '-400.00'));
 
-        $file = self::getContainer()->get(CzechInvoicing::class)->electronicFile($credit);
+        $file = self::getContainer()->get(DocumentOutputs::class)->electronicFiles($credit)[0] ?? null;
 
         self::assertNotNull($file);
         self::assertSame('invoice.isdoc', $file->name);

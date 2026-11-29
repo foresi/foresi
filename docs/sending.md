@@ -139,7 +139,7 @@ The send log holds the recipients' addresses, the subject, the text, the PDF as 
 These were decided while sending was built and replace the plan where they differ:
 
 - **Read** counts only an open or a download the user started (a click, or a request the browser marks as user-initiated). The PDF embedded in the page never counts. An honest read state was preferred to a higher count.
-- The link page shows the payment details and the QR code of the document, and drops the repeated document number, since customers pay from it.
+- The link page shows the payment details and every payment code of the document, the first one large and the others under "Other ways to pay", and drops the repeated document number, since customers pay from it. The codes are the ones the document was sent with ([ADR 51](adr/0051-payment-codes-and-electronic-files-as-formats.md)).
 - Amounts in Czech crowns read `Kč` on a Czech document (PDF, link page, mail) and `CZK` on an English one. ISDOC keeps the ISO code.
 - The send dialog's text is filled in before it is shown, so only the link is a placeholder there; braces in a customer's name or a description stay text.
 - A refused send puts the keyboard focus on the first field to fix, as Foresi's other forms do; the error summary takes the focus only for a refusal that names no field.
