@@ -81,6 +81,18 @@ final class MeetingWriteRulesTest extends MeetingsTestCase
         }
     }
 
+    public function testTheDefaultTitleTakesTheDayInTheFormatOfTheScreenAndIsoOtherwise(): void
+    {
+        $series = $this->seriesWrites()->create(new CreateSeriesInput('Production weekly', 'organisation'));
+        $day = new \DateTimeImmutable('2026-11-20');
+
+        self::assertSame('Production weekly – 2026-11-20', MeetingWrites::defaultTitle($series, $day));
+        self::assertSame('Production weekly – 20. 11. 2026', MeetingWrites::defaultTitle($series, $day, 'j. n. Y'));
+        self::assertSame('Production weekly – 20. 11. 2026', $this->meetingWrites()->create(new CreateMeetingInput('2026-11-20', $series->id()), null, 'j. n. Y')->title());
+        self::assertSame('Production weekly – 2026-11-27', $this->meetingWrites()->create(new CreateMeetingInput('2026-11-27', $series->id()))->title());
+        self::assertSame('Own title', $this->meetingWrites()->create(new CreateMeetingInput('2026-11-20', $series->id(), title: 'Own title'), null, 'j. n. Y')->title());
+    }
+
     public function testTheDefaultTitleIsCutByCharactersNotBytes(): void
     {
         $name = str_repeat('é', MeetingSeries::MAX_NAME);
