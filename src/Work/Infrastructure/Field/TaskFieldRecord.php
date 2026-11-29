@@ -10,12 +10,15 @@ namespace Foresi\Work\Infrastructure\Field;
 
 use Foresi\Shared\Application\Field\FieldRecord;
 use Foresi\Work\Application\TaskRow;
+use Foresi\Work\Application\View\MyTaskLists;
 use Foresi\Work\Application\View\ProjectTaskLists;
 use Foresi\Work\Contract\Field\TaskExtension;
 use Foresi\Work\Domain\Task;
+use Foresi\Work\Infrastructure\Column\MyTaskLine;
 
 /**
- * Tasks take custom fields (ADR 0045) through TaskExtension.
+ * Tasks take custom fields (ADR 0045) through TaskExtension, in the task list of a project
+ * and in My tasks, whose rows are MyTaskLines.
  */
 final readonly class TaskFieldRecord implements FieldRecord
 {
@@ -41,7 +44,7 @@ final readonly class TaskFieldRecord implements FieldRecord
 
     public function lists(): array
     {
-        return [ProjectTaskLists::KEY => 't'];
+        return [ProjectTaskLists::KEY => 't', MyTaskLists::KEY => 't'];
     }
 
     public function sorted(): array
@@ -51,8 +54,9 @@ final readonly class TaskFieldRecord implements FieldRecord
 
     public function id(mixed $row): string
     {
-        \assert($row instanceof TaskRow);
+        $task = $row instanceof MyTaskLine ? $row->task : $row;
+        \assert($task instanceof TaskRow);
 
-        return $row->id;
+        return $task->id;
     }
 }
