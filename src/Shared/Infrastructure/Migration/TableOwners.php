@@ -44,7 +44,8 @@ final readonly class TableOwners
     {
         $schema = new Schema();
         $owners = [];
-        foreach ($this->migrations->getMigrationRepository()->getMigrations()->getItems() as $available) {
+        // The plan calculator sorts by ModuleVersionComparator; the repository lists in the order PHP declared the classes.
+        foreach ($this->migrations->getMigrationPlanCalculator()->getMigrations()->getItems() as $available) {
             $module = $this->moduleOf((string) $available->getVersion());
             $migration = $available->getMigration();
             $before = $this->tableNames($schema);
