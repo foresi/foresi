@@ -12,13 +12,15 @@ use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Contract\Operation\Omitted;
+use Foresi\Shared\Domain\Money;
 
 /**
  * The custom fields of a record as the REST API and the MCP tools carry them
  * (ADR 0045): an object "custom_fields" by field key, with every field the actor
  * sees (VisibleFields) and null for one without a value. A select is an option
  * key, a multi-select a list of them, a date YYYY-MM-DD, a date-time ISO 8601
- * with an offset, a contact or a user its id.
+ * with an offset, a contact or a user its id, and money the object every amount of
+ * the API is, {amount_minor, currency, minor_units}, in the field's one currency.
  */
 final readonly class CustomFieldPayload
 {
@@ -110,8 +112,19 @@ final readonly class CustomFieldPayload
             FieldKind::DateTime === $definition->kind && $value instanceof \DateTimeInterface => $value->format(\DATE_ATOM),
             FieldKind::Number === $definition->kind && \is_string($value) && is_numeric($value) => str_contains($value, '.') || str_contains(strtolower($value), 'e') ? (float) $value : (int) $value,
             FieldKind::MultiSelect === $definition->kind && \is_array($value) => array_values($value),
+            // The shape of JsonValues::money(), which the application layer does not reach.
+            FieldKind::Money === $definition->kind && $value instanceof Money => ['amount_minor' => $value->minor(), 'currency' => $value->currency()->code(), 'minor_units' => $value->currency()->minorUnits()],
             default => $value,
         };
+    }
+
+    /**
+     * An amount as encoded() writes it, as Fields::write() takes it: its minor units.
+     * Anything else is left as it is.
+     */
+    public static function minorUnits(mixed $value): mixed
+    {
+        return \is_array($value) && \is_int($value['amount_minor'] ?? null) ? $value['amount_minor'] : $value;
     }
 
     /**
@@ -131,9 +144,32 @@ final readonly class CustomFieldPayload
             FieldKind::Url => \is_string($value) && ('' === $value || $this->isUrl($value)) ? $value : throw new FieldRefused($key, FieldRefused::INVALID, \sprintf('The custom field "%s" takes an http or https address.', $key)),
             FieldKind::Contact, FieldKind::User => $this->reference($definition, $value),
             FieldKind::MultiSelect => \is_array($value) && array_is_list($value) ? $value : throw new FieldRefused($key, FieldRefused::INVALID, \sprintf('The custom field "%s" takes a list of option keys.', $key)),
+            FieldKind::Money => $this->money($definition, $value),
             // The registry checks the rest by kind: a text, one of the options, true or false.
             default => $value,
         };
+    }
+
+    /**
+     * An object {amount_minor, currency?, minor_units?} in the field's currency.
+     *
+     * @throws FieldRefused
+     */
+    private function money(FieldDefinition $definition, mixed $value): Money
+    {
+        $key = $definition->key;
+        $currency = $definition->moneyCurrency();
+        if (!\is_array($value) || array_is_list($value) || !\is_int($value['amount_minor'] ?? null) || [] !== array_diff(array_keys($value), ['amount_minor', 'currency', 'minor_units'])) {
+            throw new FieldRefused($key, FieldRefused::INVALID, \sprintf('The custom field "%s" takes an amount as {"amount_minor": 125000, "currency": "%s"}, in minor units of %s.', $key, $currency->code(), $currency->code()));
+        }
+        if (isset($value['currency']) && $value['currency'] !== $currency->code()) {
+            throw new FieldRefused($key, FieldRefused::INVALID, \sprintf('The custom field "%s" holds amounts in %s only, not in %s.', $key, $currency->code(), \is_string($value['currency']) ? $value['currency'] : get_debug_type($value['currency'])));
+        }
+        if (isset($value['minor_units']) && $value['minor_units'] !== $currency->minorUnits()) {
+            throw new FieldRefused($key, FieldRefused::INVALID, \sprintf('The custom field "%s" holds amounts in %s, which has %d minor units.', $key, $currency->code(), $currency->minorUnits()));
+        }
+
+        return Money::ofMinor($value['amount_minor'], $currency);
     }
 
     /**

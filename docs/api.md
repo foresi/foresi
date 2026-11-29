@@ -322,7 +322,7 @@ A guest's agent reads the same answers over MCP, as the guest's screens show the
 
 ## Custom fields
 
-Modules add fields to contacts, deals, tasks, projects and products (ADR 0045). Every contact, deal, task, project and product the API returns carries `custom_fields`: an object with each field the token's person sees by its key, null for a field without a value. A select is its option key, a multi-select a list of option keys, a date `YYYY-MM-DD`, a date and time ISO 8601 with an offset, a number a JSON number, a yes/no field `true` or `false`, a contact or a user its id.
+Modules add fields to contacts, deals, tasks, projects and products (ADR 0045). Every contact, deal, task, project and product the API returns carries `custom_fields`: an object with each field the token's person sees by its key, null for a field without a value. A select is its option key, a multi-select a list of option keys, a date `YYYY-MM-DD`, a date and time ISO 8601 with an offset, a number a JSON number, a yes/no field `true` or `false`, a contact or a user its id, and an amount the object every amount is, `{"amount_minor": 125050, "currency": "EUR", "minor_units": 2}`, in the one currency of its field.
 
 ```json
 "custom_fields": { "acme_fleet_industry": "logistics", "acme_fleet_contract_until": "2027-06-30", "acme_fleet_services": ["leasing"] }
@@ -330,7 +330,7 @@ Modules add fields to contacts, deals, tasks, projects and products (ADR 0045). 
 
 The create and update writes of the five records take `custom_fields` with the keys to set. In an update, a key left out keeps its value and null clears it. A create needs a value for each required field. A refusal is `400 invalid_parameter` with `parameter` `custom_fields.<key>` and `reason` `unknown_field`, `invalid_value` or `field_required`.
 
-`GET /api/v1/fields` lists the definitions: `key`, `record`, `kind`, `label` in the person's language, `options` (key and label) of a select, `module`, and `required`, `filterable`, `sortable`, `searchable` and `guests`. A filterable field is a field of the record list's `filter`, by its key. The OpenAPI document describes `custom_fields` of each record from these definitions (`ContactCustomFields` and the like). A field a module keeps off the API (`api: false`) is in none of these, and a guest's token sees only the fields open to guests. Fields are declared by modules in code; the API never creates or changes one.
+`GET /api/v1/fields` lists the definitions: `key`, `record`, `kind`, `label` in the person's language, `options` (key and label) of a select, `module`, `required`, `filterable`, `sortable`, `searchable` and `guests`, and `currency` and `minor_units` of a money field (null for the other kinds). A filterable field is a field of the record list's `filter`, by its key; a money field is filtered as a number in whole units of its currency. A write of an amount may leave out `currency` and `minor_units`; one in another currency is refused as `invalid_value`. The OpenAPI document describes `custom_fields` of each record from these definitions (`ContactCustomFields` and the like). A field a module keeps off the API (`api: false`) is in none of these, and a guest's token sees only the fields open to guests. Fields are declared by modules in code; the API never creates or changes one.
 
 ## Saved views
 

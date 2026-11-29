@@ -36,6 +36,7 @@ final class CustomFieldCatalogTest extends KernelTestCase
         self::assertSame([
             'test_fields_code' => FieldType::Text, 'test_fields_seats' => FieldType::Number, 'test_fields_due' => FieldType::Date, 'test_fields_flag' => FieldType::Boolean,
             'test_fields_size' => FieldType::Enum, 'test_fields_tags' => FieldType::MultiEnum, 'test_fields_contact' => FieldType::Reference,
+            'test_fields_price' => FieldType::Number,
         ], array_map(static fn (Field $field): FieldType => $field->type, $fields));
         $size = $fields['test_fields_size'];
         self::assertSame('test.field.size', $size->label);
@@ -47,6 +48,8 @@ final class CustomFieldCatalogTest extends KernelTestCase
         self::assertSame([], $fields['test_fields_code']->optionLabels);
         self::assertSame(FieldReferenceNames::CONTACT_SOURCE, $fields['test_fields_contact']->source, 'A reference is picked from the contacts.');
         self::assertSame(QuickPick::Lookup, $fields['test_fields_contact']->quickPick, 'Its quick filter searches the contacts.');
+        self::assertSame([1, 100], [$fields['test_fields_seats']->scale, $fields['test_fields_price']->scale], 'An amount is filtered in whole euros and compared in cents.');
+        self::assertSame('cf_test_fields_price.price', $fields['test_fields_price']->expression);
         self::assertSame([], $catalog->fields('fixture.none'));
     }
 }

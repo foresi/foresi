@@ -32,7 +32,7 @@
                         {% elseif input.kind == 'contact' or input.kind == 'user' %}
                             <twig:Ui:Combobox :name="input.name" :id="input.id" :textName="input.textName" :label="input.label" :value="input.value" :text="input.text" :url="input.url" :minLength="1" :emptyText="'ui.custom_fields.no_match'|trans" :error="input.error" :required="input.required" />
                         {% elseif input.inputmode %}
-                            <twig:Ui:TextInput :name="input.name" :id="input.id" :type="input.type" :label="input.label" :value="input.value" :error="input.error" :required="input.required" :inputmode="input.inputmode" />
+                            <twig:Ui:TextInput :name="input.name" :id="input.id" :type="input.type" :label="input.label" :help="input.help" :value="input.value" :error="input.error" :required="input.required" :inputmode="input.inputmode" autocomplete="off" />
                         {% else %}
                             <twig:Ui:TextInput :name="input.name" :id="input.id" :type="input.type" :label="input.label" :value="input.value" :error="input.error" :required="input.required" />
                         {% endif %}

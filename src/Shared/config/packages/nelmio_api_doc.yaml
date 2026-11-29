@@ -56,7 +56,7 @@ nelmio_api_doc:
                     properties:
                         key: { type: string, description: 'Never changes, such as acme_fleet_industry.' }
                         record: { type: string, enum: [contact, deal, task, project, product] }
-                        kind: { type: string, enum: [text, long_text, number, date, datetime, boolean, url, select, multi_select, contact, user] }
+                        kind: { type: string, enum: [text, long_text, number, date, datetime, boolean, url, select, multi_select, contact, user, money] }
                         label: { type: string, description: 'In the language of the token''s person.' }
                         options:
                             type: array
@@ -74,6 +74,8 @@ nelmio_api_doc:
                         sortable: { type: boolean }
                         searchable: { type: boolean, description: 'The text search of the record reads it.' }
                         guests: { type: boolean, description: 'Guests see and write it.' }
+                        currency: { type: string, nullable: true, description: 'The ISO 4217 code of the one currency of a money field, such as EUR; null for the other kinds.' }
+                        minor_units: { type: integer, nullable: true, description: 'The decimals of a money field''s currency, 0 for JPY and 3 for BHD; null for the other kinds.' }
                 Me:
                     type: object
                     required: [user, token]

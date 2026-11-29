@@ -18,7 +18,9 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  *
  * A value is a string (a text, a long text, a URL, a select's option key, a decimal
  * number, the id of a contact or a user), an int or a float, a bool, a
- * DateTimeImmutable, a list of option keys (a multi-select) or null.
+ * DateTimeImmutable, a list of option keys (a multi-select) or null. A money field's
+ * value is an int, its whole minor units in the field's currency; Fields turns it
+ * into a Money.
  */
 #[AutoconfigureTag(self::TAG)]
 interface FieldSource

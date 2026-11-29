@@ -12,6 +12,8 @@ use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldExpression;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\FieldSource;
+use Foresi\Shared\Domain\Currency;
+use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Infrastructure\Field\FieldRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -110,6 +112,8 @@ final class FieldRegistryTest extends TestCase
         yield 'options, each once' => [FieldKind::MultiSelect, ['blue', 'red', 'blue'], ['blue', 'red'], $options];
         yield 'no options is none' => [FieldKind::MultiSelect, [], null, $options];
         yield 'null' => [FieldKind::Number, null, null];
+        yield 'an amount in minor units' => [FieldKind::Money, 1250, 1250];
+        yield 'a Money of its currency, kept in minor units' => [FieldKind::Money, Money::of('1250', Currency::of('JPY')), 1250];
     }
 
     /**
@@ -144,6 +148,21 @@ final class FieldRegistryTest extends TestCase
         yield 'one option for a set' => [FieldKind::MultiSelect, 'red', 'The field "a_field" takes a list of red, blue.', $options];
         yield 'a map for a set' => [FieldKind::MultiSelect, ['a' => 'red'], 'The field "a_field" takes a list of red, blue.', $options];
         yield 'a number in a set' => [FieldKind::MultiSelect, [1], 'The field "a_field" takes a list of red, blue.', $options];
+        yield 'a Money of another currency' => [FieldKind::Money, Money::ofMinor(1250, Currency::of('EUR')), 'The field "a_field" takes an amount in JPY, as a Money or in minor units.'];
+        yield 'a decimal text for an amount' => [FieldKind::Money, '12.50', 'The field "a_field" takes an amount in JPY, as a Money or in minor units.'];
+    }
+
+    public function testAnAmountIsReadAsAMoneyOfItsFieldsCurrencyAndKeptAsOne(): void
+    {
+        $source = $this->source(['a_price' => FieldKind::Money, 'b_seats' => FieldKind::Number], [self::ID => ['a_price' => 1250, 'b_seats' => 3]]);
+        $registry = new FieldRegistry([$source]);
+
+        self::assertEquals(Money::ofMinor(1250, Currency::of('JPY')), $registry->value('note', self::ID, 'a_price'));
+        self::assertSame(3, $registry->value('note', self::ID, 'b_seats'), 'Only an amount is made a Money.');
+
+        $registry->write('note', self::ID, ['a_price' => 990]);
+        self::assertSame([['note', self::ID, ['a_price' => 990]]], $source->writes, 'The source keeps minor units.');
+        self::assertEquals(Money::ofMinor(990, Currency::of('JPY')), $registry->value('note', self::ID, 'a_price'), 'What was written reads as a Money too.');
     }
 
     public function testAKeyOfNoFieldIsRefused(): void
@@ -214,7 +233,7 @@ final class FieldRegistryTest extends TestCase
                     return [];
                 }
 
-                return array_map(fn (FieldKind $kind, string $key): FieldDefinition => new FieldDefinition($key, 'note', $kind, 'test.'.$key, $kind->selects() ? $this->options : [], 'test', searchable: \in_array($key, $this->searchable, true)), $this->kinds, array_keys($this->kinds));
+                return array_map(fn (FieldKind $kind, string $key): FieldDefinition => new FieldDefinition($key, 'note', $kind, 'test.'.$key, $kind->selects() ? $this->options : [], 'test', searchable: \in_array($key, $this->searchable, true), currency: FieldKind::Money === $kind ? 'JPY' : null), $this->kinds, array_keys($this->kinds));
             }
 
             public function read(string $record, array $ids): array

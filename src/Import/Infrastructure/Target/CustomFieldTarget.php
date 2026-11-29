@@ -22,6 +22,8 @@ use Foresi\Shared\Application\Field\ReferenceNames;
 use Foresi\Shared\Contract\Field\FieldDefinition as CustomFieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Domain\Money;
+use Foresi\Shared\Domain\MoneyFormat;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -222,7 +224,7 @@ final readonly class CustomFieldTarget implements ImportTarget
     private function type(CustomFieldDefinition $definition): FieldType
     {
         return match ($definition->kind) {
-            FieldKind::Number => FieldType::Decimal,
+            FieldKind::Number, FieldKind::Money => FieldType::Decimal,
             FieldKind::Date => FieldType::Date,
             FieldKind::Boolean => FieldType::Boolean,
             FieldKind::Select => FieldType::Choice,
@@ -322,8 +324,23 @@ final readonly class CustomFieldTarget implements ImportTarget
             FieldKind::Url => $this->isUrl($text) ? $text : new RowError($field, 'import.error.invalid_url', ['value' => $text]),
             FieldKind::MultiSelect => $this->options($definition, $text),
             FieldKind::Contact, FieldKind::User => $this->reference($definition, $text),
+            FieldKind::Money => $this->amount($definition, $text),
             default => $value,
         };
+    }
+
+    /**
+     * A decimal in the field's currency, with at most as many decimals as it has.
+     */
+    private function amount(CustomFieldDefinition $definition, string $text): Money|RowError
+    {
+        $currency = $definition->moneyCurrency();
+        $digits = $currency->minorUnits();
+        $pattern = 0 === $digits ? '/^-?\d{1,15}$/D' : \sprintf('/^-?\d{1,13}(?:\.\d{1,%d})?$/D', $digits);
+
+        return 1 === preg_match($pattern, $text)
+            ? Money::of($text, $currency)
+            : new RowError(self::PREFIX.$definition->key, 'import.error.invalid_amount', ['value' => $text, 'currency' => $currency->code(), 'decimals' => $digits]);
     }
 
     /**
@@ -399,6 +416,7 @@ final readonly class CustomFieldTarget implements ImportTarget
                 ? $value->format('Y-m-d')
                 : \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i'),
             \is_bool($value) => $this->translator->trans($value ? 'import.value.yes' : 'import.value.no'),
+            $value instanceof Money => MoneyFormat::decimal($value),
             FieldKind::Select === $definition->kind && \is_string($value) => $this->optionLabel($definition, $value),
             FieldKind::MultiSelect === $definition->kind && \is_array($value) => implode(', ', array_map(fn (mixed $key): string => $this->optionLabel($definition, \is_scalar($key) ? (string) $key : ''), $value)),
             \is_scalar($value) => (string) $value,
@@ -418,6 +436,9 @@ final readonly class CustomFieldTarget implements ImportTarget
      */
     private function decoded(CustomFieldDefinition $definition, mixed $value): mixed
     {
+        if (FieldKind::Money === $definition->kind) {
+            return CustomFieldPayload::minorUnits($value);
+        }
         if (!\is_string($value)) {
             return $value;
         }

@@ -11,7 +11,9 @@ namespace Foresi\Shared\Contract\Field;
 /**
  * The kind of a custom field (ADR 0045): what it holds and the Doctrine column type
  * its property maps to. A select keeps the key of one of its options, a multi-select
- * a JSON list of them; a contact or a user reference keeps the record's id.
+ * a JSON list of them; a contact or a user reference keeps the record's id. A money
+ * field keeps whole minor units of the one currency its declaration names
+ * (CustomField::$currency).
  */
 enum FieldKind: string
 {
@@ -26,6 +28,7 @@ enum FieldKind: string
     case MultiSelect = 'multi_select';
     case Contact = 'contact';
     case User = 'user';
+    case Money = 'money';
 
     /**
      * The Doctrine column types a property of this kind may map to.
@@ -43,6 +46,7 @@ enum FieldKind: string
             self::Boolean => ['boolean'],
             self::MultiSelect => ['json'],
             self::Contact, self::User => ['guid'],
+            self::Money => ['bigint', 'integer'],
         };
     }
 

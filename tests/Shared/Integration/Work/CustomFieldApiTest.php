@@ -69,6 +69,7 @@ final class CustomFieldApiTest extends WorkApiTestCase
         'test_fields_tags' => null,
         'test_fields_contact' => null,
         'test_fields_owner' => null,
+        'test_fields_price' => null,
     ];
 
     protected function setUp(): void
@@ -211,8 +212,37 @@ final class CustomFieldApiTest extends WorkApiTestCase
         $documented = $this->at('components', 'schemas', 'ContactCustomFields', 'properties');
         self::assertSame(['string', true], [self::in($documented, 'test_fields_code', 'type'), self::in($documented, 'test_fields_code', 'nullable')]);
         self::assertSame(['array', true], [self::in($documented, 'test_fields_tags', 'type'), self::in($documented, 'test_fields_tags', 'nullable')]);
+        self::assertSame(['object', true, ['EUR']], [self::in($documented, 'test_fields_price', 'type'), self::in($documented, 'test_fields_price', 'nullable'), self::in($documented, 'test_fields_price', 'properties', 'currency', 'enum')]);
+        self::assertSame(['object', 'null'], self::in($property, 'properties', 'test_fields_price', 'type'));
         self::assertSame('#/components/schemas/ContactCustomFields', $this->at('paths', '/api/v1/contacts', 'post', 'requestBody', 'content', 'application/json', 'schema', 'properties', 'custom_fields', '$ref'));
         self::assertSame('#/components/schemas/ContactCustomFields', $this->at('components', 'schemas', 'Contact', 'properties', 'custom_fields', '$ref'));
+    }
+
+    public function testAMoneyFieldTakesAnAmountInItsOneCurrency(): void
+    {
+        $this->lend(ContactExtension::RECORD);
+        $id = $this->createdContact(['test_fields_price' => ['amount_minor' => 125050]]);
+
+        $this->get('/api/v1/contacts/'.$id, secret: $this->writer);
+        self::assertSame(['amount_minor' => 125050, 'currency' => 'EUR', 'minor_units' => 2], $this->at('data', 'custom_fields', 'test_fields_price'));
+
+        $call = $this->mcpTool('foresi_update_contact', ['contact_id' => $id, 'custom_fields' => ['test_fields_price' => ['amount_minor' => 990, 'currency' => 'EUR', 'minor_units' => 2]]]);
+        self::assertFalse($call['isError'] ?? false, json_encode($call, \JSON_THROW_ON_ERROR));
+        self::assertSame(['amount_minor' => 990, 'currency' => 'EUR', 'minor_units' => 2], self::in($call, 'structuredContent', 'data', 'custom_fields', 'test_fields_price'));
+
+        $this->send('PATCH', '/api/v1/contacts/'.$id, ['custom_fields' => ['test_fields_price' => ['amount_minor' => 990, 'currency' => 'CZK']]]);
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'custom_fields.test_fields_price', 'reason' => 'invalid_value']);
+        self::assertStringContainsString('in EUR only, not in CZK', (string) $this->client->getResponse()->getContent());
+
+        // A filter is in whole euros, compared with the cents kept.
+        $other = $this->createdContact(['test_fields_price' => ['amount_minor' => 125050, 'currency' => 'EUR']]);
+        $this->get('/api/v1/contacts', ['filter' => json_encode(['conditions' => [['field' => 'test_fields_price', 'op' => 'gt', 'value' => 1250]]], \JSON_THROW_ON_ERROR)], $this->writer);
+        self::assertResponseIsSuccessful();
+        self::assertSame([$other], $this->column('id', 'data'));
+
+        $this->send('PATCH', '/api/v1/contacts/'.$id, ['custom_fields' => ['test_fields_price' => null]]);
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->at('data', 'custom_fields', 'test_fields_price'));
     }
 
     public function testTheDefinitionsAreListedByRecordAndScope(): void
@@ -222,7 +252,7 @@ final class CustomFieldApiTest extends WorkApiTestCase
         $this->get('/api/v1/fields', [], $this->writer);
         self::assertResponseIsSuccessful();
         // The fields of every record kind the token reads: the contacts', those of the test-only record, and the one Timesheet gives a project.
-        self::assertSame([...array_fill(0, 13, 'contact'), ...array_fill(0, 13, 'fixture_note'), 'project'], $this->column('record', 'data'));
+        self::assertSame([...array_fill(0, 14, 'contact'), ...array_fill(0, 14, 'fixture_note'), 'project'], $this->column('record', 'data'));
         self::assertSame([
             'key' => 'test_fields_size',
             'record' => 'contact',
@@ -235,7 +265,10 @@ final class CustomFieldApiTest extends WorkApiTestCase
             'sortable' => false,
             'searchable' => false,
             'guests' => true,
+            'currency' => null,
+            'minor_units' => null,
         ], $this->at('data', 9));
+        self::assertSame(['money', 'EUR', 2], [$this->at('data', 13, 'kind'), $this->at('data', 13, 'currency'), $this->at('data', 13, 'minor_units')]);
         $this->get('/api/v1/fields', ['record' => 'contact'], $this->writer);
         self::assertSame(array_keys(self::EMPTY), $this->column('key', 'data'));
         $this->get('/api/v1/fields', ['record' => 'deal'], $this->writer);

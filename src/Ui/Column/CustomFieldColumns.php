@@ -82,6 +82,8 @@ final readonly class CustomFieldColumns implements DataSource
             FieldKind::Select => AttributeType::Enum,
             FieldKind::MultiSelect => AttributeType::MultiEnum,
             FieldKind::Contact, FieldKind::User => AttributeType::Reference,
+            // The registry reads it as a Money of the field's currency, which the cell prints.
+            FieldKind::Money => AttributeType::Money,
         };
     }
 
