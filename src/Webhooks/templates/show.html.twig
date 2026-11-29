@@ -5,7 +5,8 @@
     swaps to the form in place; the same URL is a page, where Edit is a dialog. The header also sends
     a ping, rotates or reveals the secret (dialogs), disables or enables it and deletes it after
     asking. A delivery's row opens its attempts in a modal; its menu redelivers a finished delivery.
-    Variables: endpoint, title, disabledReason, details, deliveryColumns, deliveryRows, moreDeliveries.
+    The deliveries are a list with views (docs/design/list-pages.md, rule 10).
+    Variables: endpoint, title, disabledReason, details, deliveries (the table ListTable gives), moreDeliveries.
 #}
 {% extends '@Ui/layout/record.html.twig' %}
 
@@ -78,11 +79,8 @@
 
         <section class="grid gap-2" aria-labelledby="webhook-deliveries-title" data-webhook-deliveries>
             <h2 id="webhook-deliveries-title" class="m-0 text-heading font-semibold text-ink">{{ 'webhooks.delivery.title'|trans }}</h2>
-            <twig:Ui:DataTable :caption="'webhooks.delivery.title'|trans" :columns="deliveryColumns" :rows="deliveryRows" :actionToken="token">
-                <twig:block name="empty">
-                    <twig:Ui:EmptyState icon="inbox" :title="'webhooks.delivery.empty.title'|trans" :text="'webhooks.delivery.empty.text'|trans" />
-                </twig:block>
-            </twig:Ui:DataTable>
+            {% set noDeliveries %}<twig:Ui:EmptyState icon="inbox" :title="'webhooks.delivery.empty.title'|trans" :text="'webhooks.delivery.empty.text'|trans" />{% endset %}
+            {{ include('@Ui/components/_list_table.html.twig', {t: deliveries, caption: 'webhooks.delivery.title'|trans, actionToken: token, empty: noDeliveries}) }}
             {% if moreDeliveries %}<p class="m-0 text-caption text-muted">{{ 'webhooks.delivery.more'|trans }}</p>{% endif %}
         </section>
     </div>

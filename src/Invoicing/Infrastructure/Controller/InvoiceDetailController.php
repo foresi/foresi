@@ -18,11 +18,18 @@ use Foresi\Invoicing\Application\PaymentState;
 use Foresi\Invoicing\Application\Query\InvoiceDetail;
 use Foresi\Invoicing\Application\Query\InvoiceDetails;
 use Foresi\Invoicing\Application\UnknownInvoice;
+use Foresi\Invoicing\Application\View\InvoiceLineLists;
+use Foresi\Invoicing\Contract\InvoicingSlots;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Invoicing\Infrastructure\Form\AmountText;
 use Foresi\Invoicing\Infrastructure\Form\PaymentPanel;
+use Foresi\Invoicing\Infrastructure\View\LineTable;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
+use Foresi\Ui\Contract\WorkingState;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -37,6 +44,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class InvoiceDetailController extends AbstractController
 {
+    public const string ROUTE = 'app_invoice_show';
     /** The title of each kind of document, with its number, as the form's. */
     private const array TITLES = ['invoice' => 'invoice.title', 'advance' => 'advance.title', 'payment_tax_document' => 'tax_document.title', 'correction_document' => 'correction.title'];
 
@@ -47,11 +55,15 @@ final class InvoiceDetailController extends AbstractController
         private readonly AmountText $amounts,
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
+        private readonly InvoiceLineLists $lineLists,
+        private readonly LineTable $lineTable,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
     ) {
     }
 
-    #[Route('/invoices/{id}', name: 'app_invoice_show', requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
-    public function show(string $id): Response
+    #[Route('/invoices/{id}', name: self::ROUTE, requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
+    public function show(string $id, Request $request): Response
     {
         try {
             $detail = $this->details->of($id);
@@ -61,6 +73,15 @@ final class InvoiceDetailController extends AbstractController
             throw new NotFoundHttpException();
         }
         $invoice = $detail->invoice;
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->lineLists->invoice();
+        // The builder's rows (spec D11) become the lines' working filter, in the document's address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::ROUTE, ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+        }
+        // What other modules add to a line (InvoicingSlots); a document in the trash offers no actions.
+        $lines = array_map(fn (InvoiceLine $line): \Foresi\Invoicing\Infrastructure\Column\LineRow => $this->lineTable->row($this->line($line), InvoicingSlots::INVOICE_LINE_BADGES, $invoice->isTrashed() ? null : InvoicingSlots::INVOICE_LINE_ACTIONS, ['invoiceId' => $invoice->id(), 'lineId' => $line->id(), 'kind' => $invoice->kind()->value]), $detail->lines);
         // Overdue by the instance's day, as the reminders count it (ADR 0017).
         $status = InvoiceStatus::ofInvoice($invoice, $this->clock->today(), $detail->paid, $detail->corrections);
 
@@ -70,7 +91,8 @@ final class InvoiceDetailController extends AbstractController
             'status' => ['label' => $this->translator->trans($status->labelKey($invoice->kind())), 'tone' => $status->tone()],
             'summary' => $this->summary($invoice),
             'details' => $this->details($detail),
-            'lines' => array_map($this->line(...), $detail->lines),
+            'lineCount' => \count($lines),
+            'lines' => $this->lineTable->of($slot, $list, self::ROUTE, ['id' => $id], $lines),
             'totals' => [
                 'net' => $this->amounts->shown($invoice->net()),
                 'vat' => $invoice->vat()->isZero() ? null : $this->amounts->shown($invoice->vat()),

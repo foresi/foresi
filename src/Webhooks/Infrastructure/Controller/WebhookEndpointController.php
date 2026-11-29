@@ -24,6 +24,8 @@ use Foresi\Webhooks\Application\Query\WebhookEndpointList;
 use Foresi\Webhooks\Application\SubscribableEvents;
 use Foresi\Webhooks\Application\UnknownWebhookDelivery;
 use Foresi\Webhooks\Application\UnknownWebhookEndpoint;
+use Foresi\Webhooks\Application\View\WebhookAttemptLists;
+use Foresi\Webhooks\Application\View\WebhookDeliveryLists;
 use Foresi\Webhooks\Application\View\WebhookEndpointLists;
 use Foresi\Webhooks\Application\WebhookAccess;
 use Foresi\Webhooks\Application\WebhookEndpointDisabled;
@@ -31,6 +33,8 @@ use Foresi\Webhooks\Application\WebhookNotAllowed;
 use Foresi\Webhooks\Application\WebhookSecretsUnavailable;
 use Foresi\Webhooks\Domain\WebhookEndpoint;
 use Foresi\Webhooks\Domain\WebhookSecret;
+use Foresi\Webhooks\Infrastructure\Column\WebhookAttemptColumns;
+use Foresi\Webhooks\Infrastructure\Column\WebhookDeliveryColumns;
 use Foresi\Webhooks\Infrastructure\Column\WebhookEndpointColumns;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -83,6 +87,8 @@ final class WebhookEndpointController extends AbstractController
         private readonly WebhookEndpointLists $lists,
         private readonly ListTable $listTable,
         private readonly FilterSheet $filterSheet,
+        private readonly WebhookDeliveryLists $deliveryLists,
+        private readonly WebhookAttemptLists $attemptLists,
     ) {
     }
 
@@ -145,12 +151,20 @@ final class WebhookEndpointController extends AbstractController
     }
 
     #[Route('/settings/webhooks/{id}', name: self::SHOW_ROUTE, requirements: ['id' => Requirement::UUID], methods: ['GET'])]
-    public function show(string $id): Response
+    public function show(string $id, Request $request): Response
     {
         $this->denyUnlessAnyModule();
         $endpoint = $this->endpoint($id);
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->deliveryLists->list();
+        // The builder's rows (spec D11) become the deliveries' working filter, in the endpoint's address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::SHOW_ROUTE, ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+        }
         $slice = $this->deliveries->slice($id, null, WebhookDeliveryLog::MAX_LIMIT);
         $previous = $endpoint->previousExpiresAt();
+        $page = $this->listTable->of($slot, $list, WebhookDeliveryColumns::LIST, self::SHOW_ROUTE, 'webhook-deliveries', $slice->rows, fn (DeliveryRow $row, WorkingState $working): array => $this->deliveryRow($endpoint, $row, $working), $this->deliveryValue(...), $this->eventLabel(...), $this->translator->trans('webhooks.delivery.search'), parameters: ['id' => $id]);
 
         return $this->render('@Webhooks/show.html.twig', [
             'endpoint' => $endpoint,
@@ -167,15 +181,7 @@ final class WebhookEndpointController extends AbstractController
                     ? ['label' => $this->translator->trans('webhooks.detail.previous_secret'), 'value' => $this->dateTime($previous)]
                     : null,
             ]),
-            'deliveryColumns' => [
-                ['key' => 'event', 'label' => $this->translator->trans('webhooks.delivery.column.event'), 'truncate' => true],
-                ['key' => 'status', 'label' => $this->translator->trans('webhooks.column.status')],
-                ['key' => 'attempts', 'label' => $this->translator->trans('webhooks.delivery.column.attempts'), 'align' => 'right', 'phone' => false],
-                ['key' => 'code', 'label' => $this->translator->trans('webhooks.delivery.column.code'), 'align' => 'right', 'phone' => false],
-                ['key' => 'created', 'label' => $this->translator->trans('webhooks.column.created')],
-                ['key' => 'next', 'label' => $this->translator->trans('webhooks.delivery.column.next'), 'phone' => false],
-            ],
-            'deliveryRows' => array_map(fn (DeliveryRow $row): array => $this->deliveryRow($endpoint, $row), $slice->rows),
+            'deliveries' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
             'moreDeliveries' => $slice->hasMore,
         ]);
     }
@@ -311,7 +317,7 @@ final class WebhookEndpointController extends AbstractController
      * The attempts of one delivery, in a dialog over the endpoint.
      */
     #[Route('/settings/webhooks/{id}/deliveries/{deliveryId}', name: self::DELIVERY_ROUTE, requirements: ['id' => Requirement::UUID, 'deliveryId' => Requirement::UUID], methods: ['GET'])]
-    public function delivery(string $id, string $deliveryId): Response
+    public function delivery(string $id, string $deliveryId, Request $request): Response
     {
         $this->denyUnlessAnyModule();
         $endpoint = $this->endpoint($id);
@@ -320,28 +326,29 @@ final class WebhookEndpointController extends AbstractController
         } catch (UnknownWebhookDelivery $unknown) {
             throw new NotFoundHttpException($unknown->getMessage(), $unknown);
         }
+        $ids = ['id' => $id, 'deliveryId' => $deliveryId];
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->attemptLists->list();
+        // The builder's rows (spec D11) become the attempts' working filter, in the delivery's address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::DELIVERY_ROUTE, $ids + $built, Response::HTTP_SEE_OTHER);
+        }
+        $page = $this->listTable->of($slot, $list, WebhookAttemptColumns::LIST, self::DELIVERY_ROUTE, 'webhook-attempts', $detail->attempts, static fn (AttemptRow $attempt, WorkingState $working): array => [
+            'id' => $attempt->id,
+            'label' => $attempt->attemptedAt->format(\DATE_ATOM),
+            'cells' => $working->display->cells($attempt),
+        ], static fn (AttemptRow $attempt, string $field): mixed => match ($field) {
+            WebhookAttemptLists::TRIGGER => $attempt->trigger,
+            WebhookAttemptLists::ERROR => $attempt->error ?? '',
+            default => null,
+        }, fn (AttemptRow $attempt): string => $this->translator->trans('webhooks.attempt.trigger.'.$attempt->trigger).' '.($attempt->statusCode ?? '').' '.($attempt->error ?? ''), $this->translator->trans('webhooks.attempt.search'), parameters: $ids);
 
         return $this->render('@Webhooks/attempts.html.twig', [
             'endpoint' => $endpoint,
             'title' => $this->title($endpoint),
             'event' => $this->eventLabel($detail->delivery),
-            'columns' => [
-                ['key' => 'at', 'label' => $this->translator->trans('webhooks.attempt.column.at')],
-                ['key' => 'trigger', 'label' => $this->translator->trans('webhooks.attempt.column.trigger'), 'phone' => false],
-                ['key' => 'code', 'label' => $this->translator->trans('webhooks.delivery.column.code'), 'align' => 'right'],
-                ['key' => 'duration', 'label' => $this->translator->trans('webhooks.attempt.column.duration'), 'align' => 'right', 'phone' => false],
-                ['key' => 'error', 'label' => $this->translator->trans('webhooks.attempt.column.error'), 'truncate' => true],
-            ],
-            'rows' => array_map(fn (AttemptRow $attempt): array => [
-                'id' => $attempt->id,
-                'cells' => [
-                    'at' => $this->dateTime($attempt->attemptedAt),
-                    'trigger' => $this->translator->trans('webhooks.attempt.trigger.'.$attempt->trigger),
-                    'code' => null === $attempt->statusCode ? ['empty' => $this->translator->trans('webhooks.none.response')] : (string) $attempt->statusCode,
-                    'duration' => $this->translator->trans('webhooks.attempt.duration', ['ms' => $attempt->durationMs]),
-                    'error' => $attempt->error ?? ['empty' => $this->translator->trans('webhooks.none.error')],
-                ],
-            ], $detail->attempts),
+            'attempts' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
         ]);
     }
 
@@ -512,14 +519,13 @@ final class WebhookEndpointController extends AbstractController
     /**
      * @return array<string, mixed>
      */
-    private function deliveryRow(WebhookEndpoint $endpoint, DeliveryRow $row): array
+    private function deliveryRow(WebhookEndpoint $endpoint, DeliveryRow $row, WorkingState $working): array
     {
         $ids = ['id' => $endpoint->id(), 'deliveryId' => $row->id];
         $actions = [['label' => $this->translator->trans('webhooks.action.attempts'), 'href' => $this->generateUrl(self::DELIVERY_ROUTE, $ids), 'method' => 'GET', 'dialog' => true]];
         if ($endpoint->isActive() && !$row->isPending() && !$row->isPing()) {
             $actions[] = ['label' => $this->translator->trans('webhooks.action.redeliver'), 'href' => $this->generateUrl(self::REDELIVER_ROUTE, $ids), 'method' => 'POST'];
         }
-        $next = $row->isPending() ? $row->nextAttemptAt : $row->finishedAt;
 
         return [
             'id' => $row->id,
@@ -527,21 +533,7 @@ final class WebhookEndpointController extends AbstractController
             'href' => $this->generateUrl(self::DELIVERY_ROUTE, $ids),
             'opens' => Opens::DIALOG,
             'label' => $this->eventLabel($row),
-            'cells' => [
-                'event' => $this->eventLabel($row),
-                'status' => ['badges' => [[
-                    'label' => $this->translator->trans('webhooks.delivery.status.'.$row->status),
-                    'tone' => match ($row->status) {
-                        DeliveryRow::SUCCEEDED => 'green',
-                        DeliveryRow::FAILED => 'red',
-                        default => 'amber',
-                    },
-                ]]],
-                'attempts' => (string) $row->attempts,
-                'code' => null === $row->lastStatusCode ? ['empty' => $this->translator->trans('webhooks.none.response')] : (string) $row->lastStatusCode,
-                'created' => $this->dateTime($row->createdAt),
-                'next' => $next instanceof \DateTimeImmutable ? $this->dateTime($next) : ['empty' => $this->translator->trans('webhooks.none.retry')],
-            ],
+            'cells' => $working->display->cells($row),
             'actions' => $actions,
         ];
     }
@@ -549,6 +541,19 @@ final class WebhookEndpointController extends AbstractController
     private function eventLabel(DeliveryRow $row): string
     {
         return $row->isPing() ? $this->translator->trans('webhooks.delivery.ping') : $row->eventType;
+    }
+
+    /**
+     * The value of a field of the deliveries on a delivery, as RowConditions compares it.
+     */
+    private function deliveryValue(DeliveryRow $row, string $field): mixed
+    {
+        return match ($field) {
+            WebhookDeliveryLists::EVENT => $this->eventLabel($row),
+            WebhookDeliveryLists::STATUS => $row->status,
+            WebhookDeliveryLists::PING => $row->isPing(),
+            default => null,
+        };
     }
 
     /**

@@ -1030,6 +1030,27 @@ final class DataTableTest extends KernelTestCase
         self::assertCount(0, $cells->eq(1)->filter('svg'));
     }
 
+    public function testACellShowsTheBadgesOtherModulesAddAfterItsText(): void
+    {
+        $rows = [['id' => 'a1', 'cells' => ['name' => ['text' => 'Hosting', 'flags' => [['label' => 'Rebills Cloud Host', 'tone' => 'gray'], ['label' => 'Late', 'tone' => 'amber']]]]]];
+
+        $crawler = new Crawler($this->render(['rows' => $rows]));
+
+        $cell = $crawler->filter('[data-flags-cell]');
+        self::assertSame('Hosting', $cell->filter('span.truncate')->first()->text());
+        self::assertSame(['Rebills Cloud Host', 'Late'], $cell->filter('[data-cell-flag]')->each(static fn (Crawler $badge): string => trim($badge->text())));
+        self::assertSame('Rebills Cloud Host', $cell->filter('[data-cell-flag]')->first()->attr('title'));
+        self::assertStringContainsString('bg-badge-amber', (string) $cell->filter('[data-cell-flag]')->last()->attr('class'));
+
+        foreach ([['flags' => [['label' => 'x', 'tone' => 'gray']]], ['text' => 'T', 'flags' => []], ['text' => 'T', 'flags' => [['label' => 'x', 'tone' => 'pink']]]] as $wrong) {
+            try {
+                $this->mountTwigComponent('Ui:DataTable', ['columns' => self::COLUMNS, 'rows' => [['id' => 'a1', 'cells' => ['name' => $wrong]]]]);
+                self::fail('A cell with badges after it needs a text and known badges.');
+            } catch (\InvalidArgumentException) {
+            }
+        }
+    }
+
     #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testAFlaggedCellNeedsATextAndAKnownBadge(): void
     {

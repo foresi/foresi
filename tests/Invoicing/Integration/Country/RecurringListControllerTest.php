@@ -20,6 +20,7 @@ use Foresi\Invoicing\Application\RecurringInvoices;
 use Foresi\Invoicing\Application\RecurringLifecycle;
 use Foresi\Invoicing\Application\RecurringOverview;
 use Foresi\Invoicing\Application\SaveRecurringInvoice;
+use Foresi\Invoicing\Application\View\InvoiceLineLists;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\PaymentMethod;
@@ -54,6 +55,7 @@ use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Domain\Schedule\RecurrenceUnit;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Party\Support\FirmAccounts;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -64,6 +66,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 final class RecurringListControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private const string IBAN = 'CZ6508000000192000145399';
     private const array DIALOG = ['HTTP_X_FORESI_DIALOG' => '1'];
     private const array ACTIONS = ['pause', 'resume', 'end', 'delete', 'issue_now'];
@@ -294,6 +298,13 @@ final class RecurringListControllerTest extends WebTestCase
         self::assertStringContainsString('Hosting 12/2026', $text);
         self::assertStringContainsString($this->nbsp('1,210.00 CZK'), $crawler->filter('[data-recurring-totals]')->text(), 'the total the next invoice comes to');
         self::assertCount(1, $crawler->filter('[data-recurring-lines] tbody tr'));
+        // The lines are a list with views, in the recurring invoice's address.
+        $path = '/invoices/recurring/'.$template->id();
+        self::assertListWithViews(self::getContainer()->get(InvoiceLineLists::class), 'invoicing.recurring_lines', ['text', 'rate'], ['all' => false]);
+        self::assertListTable($crawler, '[data-recurring-lines]', ['widths' => '']);
+        self::assertSame($path, $crawler->filter('[data-recurring-lines] form[role="search"]')->attr('action'));
+        self::assertCount(1, self::applyBuilder($this->client, $path, 'text', 'Hosting')->filter('[data-recurring-lines] tbody tr'));
+        $crawler = $this->client->request('GET', $path);
         $edit = $crawler->filter('a[data-recurring-edit]');
         self::assertSame('/invoices/recurring/'.$template->id().'/edit', $edit->attr('href'));
         self::assertInstanceOf(\DOMAttr::class, $edit->getNode(0)?->attributes?->getNamedItem('data-in-place'), 'Edit loads the form in place');

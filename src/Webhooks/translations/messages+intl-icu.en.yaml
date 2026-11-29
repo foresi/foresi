@@ -62,6 +62,7 @@ webhooks:
     error: No error
     retry: No further attempt
   delivery:
+    search: Search the deliveries
     title: Deliveries
     ping: Ping
     more: Only the newest 100 deliveries are shown.
@@ -78,6 +79,7 @@ webhooks:
       succeeded: Succeeded
       failed: Failed
   attempt:
+    search: Search the attempts
     title: Attempts
     empty: No attempts yet.
     column:

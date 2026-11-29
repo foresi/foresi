@@ -466,6 +466,15 @@ export default class extends Controller {
         if (!this.remoteValue || !(form instanceof HTMLFormElement) || event.defaultPrevented) {
             return;
         }
+        if (form.method === 'get') {
+            // A form that only asks (a list's search or its Settings sheet) loads its answer in the
+            // same host, as a link in place does; it never posts.
+            event.preventDefault();
+            const url = new URL(form.action, window.location.href);
+            url.search = new URLSearchParams(new FormData(form, event.submitter || null)).toString();
+            await this.swap(url.toString());
+            return;
+        }
         event.preventDefault();
         if (this.submitting) {
             return;

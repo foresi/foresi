@@ -71,6 +71,12 @@ same controls in the same places. A person who learns one list knows them all.
    every record of that type, as a HubSpot association table card and a Salesforce dynamic related
    list are set up once for the object. The record the table belongs to is a fixed condition the
    query adds, never a condition of a view, as `work.project_tasks` on the project page does.
+   A sub-table steps where it is shown: in a record open in a sheet or a dialog, its toolbar's
+   links and its search load in that overlay (`data-in-place`); a sub-table another module's
+   screen loads in a frame (the documents of a contact) sits in a `<turbo-frame>` of its own,
+   which its links, forms and dragged widths load in. What other modules add to a row (the rebill
+   of an invoice line) is data the row shows, badges under its text and entries of its menu,
+   never a template of theirs.
 
 ## Why
 

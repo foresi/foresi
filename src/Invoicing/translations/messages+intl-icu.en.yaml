@@ -696,6 +696,9 @@ invoice:
     bankAccount: Bank account
     lines: Lines
   line:
+    search: Search the lines
+    tab:
+      all: All
     label: 'Line {number}'
     text: Item
     price: Price

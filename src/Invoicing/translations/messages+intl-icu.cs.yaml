@@ -696,6 +696,9 @@ invoice:
     bankAccount: Bankovní účet
     lines: Položky
   line:
+    search: Hledat položky
+    tab:
+      all: Vše
     label: 'Řádek {number}'
     text: Položka
     price: Cena

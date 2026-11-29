@@ -284,7 +284,7 @@ final readonly class DocumentScreen
     /**
      * @return array<string, string> the names of all types, archived ones too, by id
      */
-    private function typeNames(): array
+    public function typeNames(): array
     {
         $names = [];
         foreach ($this->store->types(true) as $type) {

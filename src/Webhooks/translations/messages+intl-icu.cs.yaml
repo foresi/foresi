@@ -62,6 +62,7 @@ webhooks:
     error: Bez chyby
     retry: Žádný další pokus
   delivery:
+    search: Hledat doručení
     title: Doručení
     ping: Ping
     more: Zobrazuje se jen 100 nejnovějších doručení.
@@ -78,6 +79,7 @@ webhooks:
       succeeded: Doručeno
       failed: Selhalo
   attempt:
+    search: Hledat pokusy
     title: Pokusy
     empty: Zatím žádné pokusy.
     column:
