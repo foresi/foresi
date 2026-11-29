@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Country\Integration\Invoicing\CzechRepublic;
 
 use Foresi\Country\CzechRepublic\Party\CzechBankAccount;
-use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\ElectronicFile;
 use Foresi\Invoicing\Contract\InvoicingCountry;
 use Foresi\Invoicing\Contract\IssuedDocument;
@@ -23,7 +22,7 @@ use Foresi\Shared\Domain\Currency;
  */
 final readonly class CzechInvoicing implements InvoicingCountry
 {
-    public function __construct(private CzechVatRates $rates, private CzechSupplyCodes $supplyCodes, private IsdocWriter $isdoc, private QrPlatba $qr)
+    public function __construct(private CzechVatRates $rates, private CzechSupplyCodes $supplyCodes)
     {
     }
 
@@ -91,20 +90,18 @@ final readonly class CzechInvoicing implements InvoicingCountry
     }
 
     /**
-     * None on a document that asks for nothing: a tax document on payment is paid,
-     * and a credit note lowers what is owed. A debit note asks for what it adds.
+     * The QR Platba+F code is a format of its own, SpaydPaymentCode.
      */
     public function paymentCode(IssuedDocument $document): ?string
     {
-        return $document->asksForPayment() ? $this->qr->for($document) : null;
+        return null;
     }
 
     /**
-     * An invoice and a corrective tax document carry ISDOC: an advance invoice and a
-     * tax document on payment go without, as iDoklad sends them.
+     * The ISDOC file is a format of its own, IsdocFile.
      */
     public function electronicFile(IssuedDocument $document): ?ElectronicFile
     {
-        return \in_array($document->kind, [DocumentKind::Invoice, DocumentKind::CorrectionDocument], true) ? new ElectronicFile('invoice.isdoc', $this->isdoc->write($document), 'text/xml') : null;
+        return null;
     }
 }

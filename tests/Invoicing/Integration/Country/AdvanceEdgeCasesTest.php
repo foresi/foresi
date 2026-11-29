@@ -10,13 +10,13 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Banking\Application\Candidates;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Invoicing\Application\AdvanceDocuments;
 use Foresi\Invoicing\Application\AdvanceTaxation;
 use Foresi\Invoicing\Application\CancelPayment;
 use Foresi\Invoicing\Application\CorrectPaymentTaxDocument;
 use Foresi\Invoicing\Application\DeductibleAdvances;
 use Foresi\Invoicing\Application\DocumentChain;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoiceStatus;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Application\IssuePaymentTaxDocument;
@@ -85,7 +85,7 @@ final class AdvanceEdgeCasesTest extends AdvanceTestCase
 
         $deduction = self::getContainer()->get(DeductibleAdvances::class)->for($advance->customerParty()->id(), null, DocumentLanguage::English)[0]->lines;
         $final = $this->issue->issue($this->input([$this->line('3000.00', treatment: TaxTreatment::ReverseCharge, kind: null), $this->line('500.00', treatment: TaxTreatment::Exempt, kind: null), ...$deduction], ['customerId' => $advance->customerParty()->id()]));
-        $file = $this->czech()->electronicFile(self::getContainer()->get(IssuedDocumentFactory::class)->of($final->id()));
+        $file = $this->outputs()->electronicFiles(self::getContainer()->get(IssuedDocumentFactory::class)->of($final->id()))[0] ?? null;
         self::assertNotNull($file);
 
         IsdocSchema::assertValid($file->content);
@@ -102,7 +102,7 @@ final class AdvanceEdgeCasesTest extends AdvanceTestCase
         $deduction = self::getContainer()->get(DeductibleAdvances::class)->for($this->customer->id(), null, DocumentLanguage::Czech)[0]->lines;
         $final = $this->issue->issue($this->input([$this->line('5000.00'), $this->line('5000.00', kind: VatRateKind::Reduced), ...$deduction]));
 
-        $file = $this->czech()->electronicFile(self::getContainer()->get(IssuedDocumentFactory::class)->of($final->id()));
+        $file = self::getContainer()->get(DocumentOutputs::class)->electronicFiles(self::getContainer()->get(IssuedDocumentFactory::class)->of($final->id()))[0] ?? null;
 
         self::assertNotNull($file);
         self::assertSame(2, substr_count($file->content, '<TaxedDeposit>'));
@@ -297,11 +297,6 @@ final class AdvanceEdgeCasesTest extends AdvanceTestCase
         self::assertSame(['lock:'.$advance->id(), 'lock:'.$document->id()], $log->entries);
     }
 
-    private function czech(): CzechInvoicing
-    {
-        return self::getContainer()->get(CzechInvoicing::class);
-    }
-
     private function taxDocuments(): IssuePaymentTaxDocument
     {
         $service = new \ReflectionProperty(RecordPayment::class, 'taxDocuments')->getValue($this->record);
@@ -328,5 +323,10 @@ final class AdvanceEdgeCasesTest extends AdvanceTestCase
         $this->em->flush();
 
         return $person;
+    }
+
+    private function outputs(): DocumentOutputs
+    {
+        return self::getContainer()->get(DocumentOutputs::class);
     }
 }

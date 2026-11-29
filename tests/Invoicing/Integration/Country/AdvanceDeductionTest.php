@@ -8,12 +8,12 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Integration\Country;
 
-use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Invoicing\Application\AdvanceDocuments;
 use Foresi\Invoicing\Application\AllocationRequest;
 use Foresi\Invoicing\Application\CorrectInvoice;
 use Foresi\Invoicing\Application\Deductible;
 use Foresi\Invoicing\Application\DeductibleAdvances;
+use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoiceFilter;
 use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\InvoicePage;
@@ -88,7 +88,7 @@ final class AdvanceDeductionTest extends AdvanceTestCase
         self::assertSame(0, $final->payable()->minor());
         self::assertSame(InvoiceStatus::SettledByAdvances, InvoiceStatus::ofInvoice($final, new \DateTimeImmutable('2027-01-01'), $this->payments->paidOf($final)));
         $issued = self::getContainer()->get(IssuedDocumentFactory::class)->of($final->id());
-        self::assertNull(self::getContainer()->get(CzechInvoicing::class)->paymentCode($issued));
+        self::assertSame([], self::getContainer()->get(DocumentOutputs::class)->paymentCodes($issued));
         self::assertStringContainsString('Uhrazeno zálohami, nic nehraďte', PdfTools::text(self::getContainer()->get(InvoicePdf::class)->render($issued)->bytes));
     }
 
@@ -367,7 +367,7 @@ final class AdvanceDeductionTest extends AdvanceTestCase
 
     private function isdocOf(Invoice $invoice): string
     {
-        $file = self::getContainer()->get(CzechInvoicing::class)->electronicFile(self::getContainer()->get(IssuedDocumentFactory::class)->of($invoice->id()));
+        $file = self::getContainer()->get(DocumentOutputs::class)->electronicFiles(self::getContainer()->get(IssuedDocumentFactory::class)->of($invoice->id()))[0] ?? null;
         self::assertNotNull($file);
 
         return $file->content;
