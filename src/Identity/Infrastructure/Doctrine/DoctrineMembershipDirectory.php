@@ -18,6 +18,10 @@ use Foresi\Party\Application\InstanceFirm;
 /**
  * The organisation is named after the firm of the instance (ADR 0039); before
  * the first-run setup, after the product.
+ *
+ * A role is read once per user and request: a page checks it many times. The
+ * answers are dropped when a membership is saved and between requests, so a
+ * worker never carries one request's roles into the next.
  */
 final readonly class DoctrineMembershipDirectory implements MembershipDirectory
 {
@@ -26,6 +30,7 @@ final readonly class DoctrineMembershipDirectory implements MembershipDirectory
     public function __construct(
         private EntityManagerInterface $entityManager,
         private InstanceFirm $firm,
+        private MembershipRoles $cache,
     ) {
     }
 
@@ -33,6 +38,15 @@ final readonly class DoctrineMembershipDirectory implements MembershipDirectory
      * Deactivated memberships are left out: they no longer let the person in.
      */
     public function roleOf(string $userId): ?Role
+    {
+        if (!$this->cache->has($userId)) {
+            $this->cache->remember($userId, $this->read($userId));
+        }
+
+        return $this->cache->get($userId);
+    }
+
+    private function read(string $userId): ?Role
     {
         /** @var list<Role|string> $roles */
         $roles = $this->entityManager
