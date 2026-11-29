@@ -11,6 +11,7 @@ namespace Foresi\Tests\Work\Application\View;
 use Foresi\Shared\Application\View\DefaultView;
 use Foresi\Shared\Application\View\Field;
 use Foresi\Shared\Application\View\FieldType;
+use Foresi\Shared\Application\View\ListFields;
 use Foresi\Shared\Domain\View\Placement;
 use Foresi\Work\Application\View\MyTaskLists;
 use Foresi\Work\Contract\ProjectClients;
@@ -24,9 +25,9 @@ final class MyTaskListsTest extends TestCase
 {
     public function testItShipsAllAndTheTabsItHadInTheirOrderWithoutCounts(): void
     {
-        $list = new MyTaskLists($this->clients())->list();
+        $list = new MyTaskLists(new ListFields([]), $this->clients())->list();
 
-        self::assertEquals([$list], iterator_to_array(new MyTaskLists($this->clients())->lists()));
+        self::assertEquals([$list], iterator_to_array(new MyTaskLists(new ListFields([]), $this->clients())->lists()));
         self::assertSame('work.my_tasks', $list->key);
         self::assertSame(
             [
@@ -44,7 +45,7 @@ final class MyTaskListsTest extends TestCase
 
     public function testItsFieldsAreHowTheTaskIsMineAndTheClient(): void
     {
-        $fields = new MyTaskLists($this->clients())->list()->fields;
+        $fields = new MyTaskLists(new ListFields([]), $this->clients())->list()->fields;
 
         self::assertSame(['involvement' => 'work.my_tasks.involvement', 'client' => 'work.my_tasks.client'], array_map(static fn (Field $field): string => $field->label, $fields));
         self::assertSame(FieldType::Enum, $fields['involvement']->type);
@@ -54,9 +55,16 @@ final class MyTaskListsTest extends TestCase
         self::assertSame('contact', $fields['client']->source);
     }
 
+    public function testTheListIsBuiltOnceForTheSameAudience(): void
+    {
+        $lists = new MyTaskLists(new ListFields([]), $this->clients());
+
+        self::assertSame($lists->list(), $lists->list());
+    }
+
     public function testWithoutTheAddressBookItHasNoClient(): void
     {
-        $list = new MyTaskLists()->list();
+        $list = new MyTaskLists(new ListFields([]))->list();
 
         self::assertSame(['involvement'], array_keys($list->fields));
         self::assertSame([], $list->pinned);
