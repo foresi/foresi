@@ -175,6 +175,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Deals\\Integration\\Invoicing\\.*
+    - name: deals_integration_meetings
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Meetings\\.*
     - name: deals_integration_timesheet
       collectors:
         - type: classLike
@@ -331,6 +335,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Meetings\\Integration\\Calendar\\.*
+    - name: meetings_integration_contacts
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Meetings\\Integration\\Contacts\\.*
     - name: meetings_integration_deals
       collectors:
         - type: classLike
@@ -1015,6 +1023,25 @@ deptrac:
       - shared_contract
       - ui
       - ui_contract
+    deals_integration_meetings:
+      - audit
+      - audit_contract
+      - catalog
+      - catalog_contract
+      - deals
+      - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - meetings_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui
+      - ui_contract
+      - work_contract
     deals_integration_timesheet:
       - audit
       - audit_contract
@@ -1526,6 +1553,24 @@ deptrac:
       - audit
       - audit_contract
       - calendar_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - meetings
+      - meetings_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui
+      - ui_contract
+      - work
+      - work_contract
+    meetings_integration_contacts:
+      - audit
+      - audit_contract
+      - contacts_contract
       - identity
       - identity_contract
       - instance

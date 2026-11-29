@@ -41,14 +41,15 @@ final class PageQueryCountTest extends WebTestCase
         'dashboard' => 162,
         'contacts' => 176,
         'contacts search' => 150,
-        'contact' => 135,
+        // A contact's and a project's Meetings tab checks the staff role once more.
+        'contact' => 136,
         'invoices' => 204,
         'invoice' => 164,
         'received documents' => 185,
         // The project rows count overdue tasks, so the pages that list projects read the
         // firm's timezone for today once (InstanceClock).
         'projects' => 152,
-        'project' => 232,
+        'project' => 233,
         // My priorities is a seventh shipped view of the task list, which a first visit stores
         // one lookup by system key at a time (SavedViews).
         'tasks' => 227,
