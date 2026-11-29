@@ -86,7 +86,7 @@ final class MeetingsContactTabTest extends ApiTestCase
     {
         $tokens = self::getContainer()->get(TokenStorageInterface::class);
         $translator = self::getContainer()->get(TranslatorInterface::class);
-        $tab = new MeetingsContactTab(self::getContainer()->get(UrlGeneratorInterface::class), $translator, self::getContainer()->get(MeetingVisibility::class));
+        $tab = new MeetingsContactTab(self::getContainer()->get(UrlGeneratorInterface::class), $translator, self::getContainer()->get(\Foresi\Identity\Contract\StaffCheck::class));
         $context = ['contactId' => $this->customerId];
         $label = $translator->trans('meetings.meetings.title');
         self::assertNotSame('meetings.meetings.title', $label);

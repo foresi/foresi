@@ -222,7 +222,7 @@ final class RecordMeetingsTest extends ApiTestCase
     {
         $tokens = self::getContainer()->get(TokenStorageInterface::class);
         $translator = self::getContainer()->get(TranslatorInterface::class);
-        $section = new ProjectMeetingsSection(self::getContainer()->get(UrlGeneratorInterface::class), $translator, self::getContainer()->get(MeetingVisibility::class));
+        $section = new ProjectMeetingsSection(self::getContainer()->get(UrlGeneratorInterface::class), $translator, self::getContainer()->get(\Foresi\Identity\Contract\StaffCheck::class));
         $label = $translator->trans('meetings.meetings.title');
         self::assertNotSame('meetings.meetings.title', $label);
         $context = ['projectId' => $this->project];

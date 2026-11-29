@@ -182,6 +182,6 @@ final class DealMeetingsTest extends ApiTestCase
 
     private function section(): DealMeetingsSection
     {
-        return new DealMeetingsSection(self::getContainer()->get(UrlGeneratorInterface::class), self::getContainer()->get(TranslatorInterface::class), self::getContainer()->get(MeetingVisibility::class));
+        return new DealMeetingsSection(self::getContainer()->get(UrlGeneratorInterface::class), self::getContainer()->get(TranslatorInterface::class), self::getContainer()->get(\Foresi\Identity\Contract\StaffCheck::class));
     }
 }

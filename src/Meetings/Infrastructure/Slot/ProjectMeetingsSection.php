@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Meetings\Infrastructure\Slot;
 
-use Foresi\Meetings\Application\MeetingVisibility;
+use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Meetings\Infrastructure\Controller\RecordMeetingsController;
 use Foresi\Meetings\Infrastructure\Target\ProjectMeetingTarget;
 use Foresi\Ui\Contract\Slot\SlotItem;
@@ -29,14 +29,14 @@ final readonly class ProjectMeetingsSection implements SlotProvider
     /** After the activities at 10, before the budget at 20. */
     private const int WEIGHT = 15;
 
-    public function __construct(private UrlGeneratorInterface $urls, private TranslatorInterface $translator, private MeetingVisibility $visibility)
+    public function __construct(private UrlGeneratorInterface $urls, private TranslatorInterface $translator, private StaffCheck $staff)
     {
     }
 
     public function items(string $slot, array $context): iterable
     {
         $projectId = $context['projectId'] ?? null;
-        if (ProjectSlots::SECTIONS !== $slot || !\is_string($projectId) || !$this->visibility->mayUse()) {
+        if (ProjectSlots::SECTIONS !== $slot || !\is_string($projectId) || !$this->staff->isStaff()) {
             return [];
         }
 

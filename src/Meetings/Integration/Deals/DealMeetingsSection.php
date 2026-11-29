@@ -10,7 +10,7 @@ namespace Foresi\Meetings\Integration\Deals;
 
 use Foresi\Deals\Contract\SalesRecords;
 use Foresi\Deals\Contract\SalesSlots;
-use Foresi\Meetings\Application\MeetingVisibility;
+use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Meetings\Infrastructure\Controller\RecordMeetingsController;
 use Foresi\Ui\Contract\Slot\SlotItem;
 use Foresi\Ui\Contract\Slot\SlotProvider;
@@ -29,14 +29,14 @@ final readonly class DealMeetingsSection implements SlotProvider
     /** After the activities at 10, before the documents at 20. */
     private const int WEIGHT = 15;
 
-    public function __construct(private UrlGeneratorInterface $urls, private TranslatorInterface $translator, private MeetingVisibility $visibility)
+    public function __construct(private UrlGeneratorInterface $urls, private TranslatorInterface $translator, private StaffCheck $staff)
     {
     }
 
     public function items(string $slot, array $context): iterable
     {
         $dealId = $context['dealId'] ?? null;
-        if (SalesSlots::DEAL_SECTIONS !== $slot || !\is_string($dealId) || !$this->visibility->mayUse()) {
+        if (SalesSlots::DEAL_SECTIONS !== $slot || !\is_string($dealId) || !$this->staff->isStaff()) {
             return [];
         }
 

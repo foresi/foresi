@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Meetings\Integration\Contacts;
 
 use Foresi\Contacts\Contract\ContactTabs;
-use Foresi\Meetings\Application\MeetingVisibility;
+use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Meetings\Infrastructure\Controller\RecordMeetingsController;
 use Foresi\Meetings\Infrastructure\Target\ContactMeetingTarget;
 use Foresi\Ui\Contract\Slot\SlotItem;
@@ -29,14 +29,14 @@ final readonly class MeetingsContactTab implements SlotProvider
     /** After the activities at 105, before the documents at 110. */
     private const int WEIGHT = 107;
 
-    public function __construct(private UrlGeneratorInterface $urls, private TranslatorInterface $translator, private MeetingVisibility $visibility)
+    public function __construct(private UrlGeneratorInterface $urls, private TranslatorInterface $translator, private StaffCheck $staff)
     {
     }
 
     public function items(string $slot, array $context): iterable
     {
         $contactId = $context['contactId'] ?? null;
-        if (ContactTabs::SLOT !== $slot || !\is_string($contactId) || !$this->visibility->mayUse()) {
+        if (ContactTabs::SLOT !== $slot || !\is_string($contactId) || !$this->staff->isStaff()) {
             return [];
         }
 
