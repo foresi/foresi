@@ -30,6 +30,8 @@ final class SendRaceTest extends KernelTestCase
 
     private ?string $sqliteFile = null;
 
+    private ?string $slots = null;
+
     protected function setUp(): void
     {
         self::bootKernel();
@@ -43,6 +45,10 @@ final class SendRaceTest extends KernelTestCase
                     unlink($this->sqliteFile.$suffix);
                 }
             }
+        }
+        if (null !== $this->slots) {
+            array_map(unlink(...), $this->slotFiles());
+            rmdir($this->slots);
         }
         parent::tearDown();
     }
@@ -149,7 +155,8 @@ final class SendRaceTest extends KernelTestCase
     private function race(string $url, string $ids, array $jobs): array
     {
         $startAt = \sprintf('%.6F', microtime(true) + self::START_DELAY);
-        $processes = array_map(fn (string $job): Process => $this->process($url, ['run', $ids, $job, $startAt]), $jobs);
+        $slots = $this->slotsDirectory();
+        $processes = array_map(fn (string $job): Process => $this->process($url, ['run', $ids, $job, $startAt, $slots, (string) \count($jobs)]), $jobs);
         foreach ($processes as $process) {
             $process->start();
         }
@@ -172,6 +179,31 @@ final class SendRaceTest extends KernelTestCase
         self::assertGreaterThanOrEqual((int) ceil(\count($results[0]) / 2), $met, 'the processes did not meet on the invoices');
 
         return $results;
+    }
+
+    /**
+     * Where the processes of one race tell each other that they ended a slot.
+     */
+    private function slotsDirectory(): string
+    {
+        if (null !== $this->slots) {
+            array_map(unlink(...), $this->slotFiles());
+        } else {
+            $this->slots = sys_get_temp_dir().'/foresi-send-race-slots-'.bin2hex(random_bytes(4));
+            mkdir($this->slots);
+        }
+
+        return $this->slots;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function slotFiles(): array
+    {
+        $files = null === $this->slots ? false : glob($this->slots.'/*');
+
+        return false === $files ? [] : $files;
     }
 
     /**
