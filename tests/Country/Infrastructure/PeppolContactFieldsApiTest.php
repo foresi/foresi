@@ -50,8 +50,9 @@ final class PeppolContactFieldsApiTest extends ApiTestCase
         self::assertCount(83, $keys);
         self::assertContains('0088', $keys);
         self::assertContains('9929', $keys);
-        $labels = array_column($scheme['options'], 'label', 'key');
-        self::assertStringEndsWith('(9929)', (string) ($labels['9929'] ?? ''));
+        $label = array_column($scheme['options'], 'label', 'key')['9929'] ?? null;
+        self::assertIsString($label);
+        self::assertStringEndsWith('(9929)', $label);
     }
 
     public function testTheAddressIsWrittenAndReadOverRestAndMcp(): void

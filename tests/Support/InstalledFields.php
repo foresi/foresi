@@ -10,7 +10,7 @@ namespace Foresi\Tests\Support;
 
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\Fields;
-use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * The custom fields the installed modules add to a record. A test of a record reads
@@ -33,8 +33,7 @@ final class InstalledFields
      */
     public static function keys(ContainerInterface $container, string $record): array
     {
-        $fields = $container->get(Fields::class);
-        \assert($fields instanceof Fields);
+        $fields = $container->get(Fields::class); // @phpstan-ignore symfonyContainer.privateService (the test container of a KernelTestCase holds the private services)
 
         return array_map(static fn (FieldDefinition $field): string => $field->key, $fields->definitions($record));
     }
@@ -44,12 +43,12 @@ final class InstalledFields
      *
      * @template T
      *
-     * @param array<string, T> $values by field key
+     * @param array<T> $values by field key
      *
-     * @return array<string, T>
+     * @return array<T>
      */
     public static function lent(array $values): array
     {
-        return array_filter($values, static fn (string $key): bool => str_starts_with($key, 'test_fields_'), \ARRAY_FILTER_USE_KEY);
+        return array_filter($values, static fn (int|string $key): bool => str_starts_with((string) $key, 'test_fields_'), \ARRAY_FILTER_USE_KEY);
     }
 }

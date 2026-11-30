@@ -57,7 +57,6 @@ final class PeppolContactScreenTest extends WebTestCase
 
         self::assertResponseRedirects('/contacts/'.$contact->id());
         $fields = self::getContainer()->get(Fields::class);
-        self::assertInstanceOf(Fields::class, $fields);
         self::assertSame($scheme, $fields->value(ContactExtension::RECORD, $contact->id(), 'country_peppol_scheme'));
 
         $crawler = $client->request('GET', '/contacts/'.$contact->id());

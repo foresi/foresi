@@ -20,7 +20,9 @@ final class PeppolSchemeTest extends TestCase
 
     public function testTheSchemesAreTheOnesBisAccepts(): void
     {
-        self::assertSame(explode(' ', self::CODES), array_map(strval(...), array_keys(PeppolScheme::OPTIONS)));
+        $options = new \ReflectionClassConstant(PeppolScheme::class, 'OPTIONS')->getValue();
+        self::assertIsArray($options);
+        self::assertSame(explode(' ', self::CODES), array_map(strval(...), array_keys($options)));
     }
 
     public function testEverySchemeHasALabelWithItsCodeInBothLanguages(): void
@@ -28,9 +30,12 @@ final class PeppolSchemeTest extends TestCase
         foreach (['en', 'cs'] as $locale) {
             $messages = Yaml::parseFile(__DIR__.'/../../../src/Country/translations/messages+intl-icu.'.$locale.'.yaml');
             self::assertIsArray($messages);
-            $labels = $messages['country']['peppol']['scheme'] ?? null; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-            self::assertIsArray($labels);
-            self::assertCount(\count(PeppolScheme::OPTIONS), array_unique($labels));
+            $labels = $messages;
+            foreach (['country', 'peppol', 'scheme'] as $key) {
+                $labels = $labels[$key] ?? null;
+                self::assertIsArray($labels);
+            }
+            self::assertCount(\count(PeppolScheme::OPTIONS), array_unique(array_filter($labels, \is_string(...))));
             foreach (PeppolScheme::OPTIONS as $code => $key) {
                 self::assertSame('country.peppol.scheme.eas_'.$code, $key);
                 $label = $labels['eas_'.$code] ?? null;
@@ -73,7 +78,7 @@ final class PeppolSchemeTest extends TestCase
         foreach ($schemes as $country => $scheme) {
             self::assertIsString($scheme);
             self::assertTrue(PeppolScheme::isKnown($scheme));
-            $label = PeppolScheme::OPTIONS[$scheme]; // @phpstan-ignore offsetAccess.notFound
+            $label = PeppolScheme::OPTIONS[$scheme];
             self::assertSame($scheme, PeppolScheme::ofVatNumber((string) $country), $label);
         }
     }

@@ -126,7 +126,7 @@ final class CustomFieldApiTest extends WorkApiTestCase
         $empty = $this->at('data', 'custom_fields');
         self::assertIsArray($empty);
         self::assertSame(self::EMPTY, InstalledFields::lent($empty));
-        self::assertSame([null], array_values(array_unique($empty)));
+        self::assertSame([], array_filter($empty, static fn (mixed $value): bool => null !== $value));
     }
 
     public function testAnUpdateChangesTheKeysItSendsAndNullClearsOne(): void

@@ -63,7 +63,7 @@ final class PeppolBisWriterTest extends TestCase
         self::assertEqualsWithDelta($this->number($path, self::TOTAL.'TaxExclusiveAmount') + $vat, $inclusive, 0.001, 'BR-CO-15');
         $payable = $inclusive - $this->number($path, self::TOTAL.'PrepaidAmount') + $this->number($path, self::TOTAL.'PayableRoundingAmount');
         self::assertEqualsWithDelta($payable, $this->number($path, self::TOTAL.'PayableAmount'), 0.001, 'BR-CO-16');
-        foreach ($path->query('/*/cac:InvoiceLine | /*/cac:CreditNoteLine') ?: [] as $line) {
+        foreach ($this->nodes($path, '/*/cac:InvoiceLine | /*/cac:CreditNoteLine') as $line) {
             self::assertEqualsWithDelta(
                 $this->number($path, 'cbc:InvoicedQuantity | cbc:CreditedQuantity', $line) * $this->number($path, 'cac:Price/cbc:PriceAmount', $line),
                 $this->number($path, 'cbc:LineExtensionAmount', $line), 0.006, 'PEPPOL-EN16931-R120 allows 0.02',
@@ -513,7 +513,9 @@ final class PeppolBisWriterTest extends TestCase
         $nodes = $path->query($query, $context);
         self::assertInstanceOf(\DOMNodeList::class, $nodes);
 
-        return (float) ($nodes->item(0)->textContent ?? '0');
+        $node = $nodes->item(0);
+
+        return $node instanceof \DOMNode ? (float) $node->textContent : 0.0;
     }
 
     /**

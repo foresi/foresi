@@ -42,7 +42,7 @@ final class UnitCodesTest extends TestCase
             'C62' => ['', ' ', '.', 'bottle'],
         ] as $code => $units) {
             foreach ($units as $unit) {
-                yield $code.' '.$unit => [$unit, (string) $code];
+                yield $code.' '.$unit => [$unit, $code];
             }
         }
     }

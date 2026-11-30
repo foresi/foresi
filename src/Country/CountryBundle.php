@@ -38,7 +38,7 @@ final class CountryBundle extends ModuleBundle
                             ->info('The Peppol electronic address of the firm. Left out, it is the VAT number of the firm in the scheme of its country\'s VAT numbers.')
                             ->addDefaultsIfNotSet()
                             ->validate()
-                                ->ifTrue(static fn (array $seller): bool => ('' === (string) $seller['scheme']) !== ('' === (string) $seller['id']))
+                                ->ifTrue(static fn (array $seller): bool => \in_array($seller['scheme'], [null, ''], true) !== \in_array($seller['id'], [null, ''], true))
                                 ->thenInvalid('A Peppol address needs both its scheme and its id.')
                             ->end()
                             ->children()
@@ -66,12 +66,14 @@ final class CountryBundle extends ModuleBundle
     }
 
     /**
-     * @param array{peppol: array{seller: array{scheme: string|null, id: string|null}}} $config
+     * @param array<mixed> $config
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         parent::loadExtension($config, $container, $builder);
-        $container->parameters()->set('country.peppol_seller_scheme', $config['peppol']['seller']['scheme'] ?? '');
-        $container->parameters()->set('country.peppol_seller_id', $config['peppol']['seller']['id'] ?? '');
+        /** @var array{peppol: array{seller: array{scheme: string|null, id: string|null}}} $config */
+        $seller = $config['peppol']['seller'];
+        $container->parameters()->set('country.peppol_seller_scheme', $seller['scheme'] ?? '');
+        $container->parameters()->set('country.peppol_seller_id', $seller['id'] ?? '');
     }
 }

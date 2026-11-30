@@ -29,10 +29,6 @@ class ContactPeppolAddress implements ContactExtension
     /** The longest value of a participant identifier (Peppol Policy for use of identifiers 4.4.0, POLICY 1). */
     public const int MAX_ID = 130;
 
-    #[ORM\Id]
-    #[ORM\Column(type: 'guid')]
-    private string $id;
-
     /** country_peppol_scheme */
     #[ORM\Column(name: 'peppol_scheme', type: 'string', length: 4, nullable: true)]
     #[CustomField(FieldKind::Select, 'country.peppol.field.scheme', options: PeppolScheme::OPTIONS)]
@@ -42,6 +38,13 @@ class ContactPeppolAddress implements ContactExtension
     #[ORM\Column(name: 'peppol_id', type: 'string', length: self::MAX_ID, nullable: true)]
     #[CustomField(FieldKind::Text, 'country.peppol.field.id')]
     private ?string $peppolId = null;
+
+    public function __construct(
+        #[ORM\Id]
+        #[ORM\Column(type: 'guid')]
+        private readonly string $id,
+    ) {
+    }
 
     public function contactId(): string
     {
