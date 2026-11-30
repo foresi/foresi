@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Deals\Infrastructure;
 
+use Doctrine\DBAL\Schema\Schema;
 use Foresi\Audit\Domain\ActorKind;
 use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditEntry;
@@ -18,17 +19,16 @@ use Foresi\Deals\Application\Api\TrashDealInput;
 use Foresi\Deals\Application\Api\UpdateDealInput;
 use Foresi\Deals\Application\Api\WinDealInput;
 use Foresi\Deals\Application\DealWrites;
-use Foresi\Deals\Migrations\Version20261130200000;
-use Psr\Log\NullLogger;
-use Doctrine\DBAL\Schema\Schema;
 use Foresi\Deals\Contract\Field\DealExtension;
 use Foresi\Deals\Domain\Deal;
+use Foresi\Deals\Migrations\Version20261130200000;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Tests\Deals\Support\SalesScreenTestCase;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Shared\Fixtures\Field\FixtureNoteFields;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
+use Psr\Log\NullLogger;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**

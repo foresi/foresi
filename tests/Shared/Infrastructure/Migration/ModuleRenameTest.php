@@ -115,28 +115,28 @@ final class ModuleRenameTest extends TestCase
     public function testTheAuditedClassesTakeTheNewNamespaceAndNoOtherDoes(): void
     {
         $entries = [
-            ['Foresi\Sales\Domain\Deal', 'Foresi\Sales\Domain\Deal'],
-            ['Foresi\Sales\Domain\DealLine', 'Foresi\Sales\Domain\Deal'],
-            ['Foresi\Sales\Domain\Stage', ''],
-            ['Acme\Fleet\Domain\DealFields', 'Foresi\Sales\Domain\Deal'],
-            ['Foresi\Work\Domain\Task', 'Foresi\Work\Domain\Task'],
+            ['Acme\Old\Domain\Deal', 'Acme\Old\Domain\Deal'],
+            ['Acme\Old\Domain\DealLine', 'Acme\Old\Domain\Deal'],
+            ['Acme\Old\Domain\Stage', ''],
+            ['Acme\Fleet\Domain\DealFields', 'Acme\Old\Domain\Deal'],
+            ['Acme\Work\Domain\Task', 'Acme\Work\Domain\Task'],
         ];
         $this->connection->executeStatement('CREATE TABLE audit_entry (id INTEGER, entity_class TEXT, root_class TEXT)');
         foreach ($entries as $id => [$entity, $root]) {
             $this->connection->insert('audit_entry', ['id' => $id, 'entity_class' => $entity, 'root_class' => $root]);
         }
 
-        $this->rename()->renameAuditedClasses('Foresi\Sales\Domain', 'Foresi\Deals\Domain', ['Deal', 'Stage']);
+        $this->rename()->renameAuditedClasses('Acme\Old\Domain', 'Acme\New\Domain', ['Deal', 'Stage']);
 
         self::assertSame([
-            ['Foresi\Deals\Domain\Deal', 'Foresi\Deals\Domain\Deal'],
-            ['Foresi\Sales\Domain\DealLine', 'Foresi\Deals\Domain\Deal'],
-            ['Foresi\Deals\Domain\Stage', ''],
-            ['Acme\Fleet\Domain\DealFields', 'Foresi\Deals\Domain\Deal'],
-            ['Foresi\Work\Domain\Task', 'Foresi\Work\Domain\Task'],
+            ['Acme\New\Domain\Deal', 'Acme\New\Domain\Deal'],
+            ['Acme\Old\Domain\DealLine', 'Acme\New\Domain\Deal'],
+            ['Acme\New\Domain\Stage', ''],
+            ['Acme\Fleet\Domain\DealFields', 'Acme\New\Domain\Deal'],
+            ['Acme\Work\Domain\Task', 'Acme\Work\Domain\Task'],
         ], $this->auditEntries());
 
-        $this->rename()->renameAuditedClasses('Foresi\Deals\Domain', 'Foresi\Sales\Domain', ['Deal', 'Stage']);
+        $this->rename()->renameAuditedClasses('Acme\New\Domain', 'Acme\Old\Domain', ['Deal', 'Stage']);
 
         self::assertSame($entries, $this->auditEntries());
     }

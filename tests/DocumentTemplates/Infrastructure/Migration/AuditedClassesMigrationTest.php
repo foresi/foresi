@@ -42,14 +42,14 @@ final class AuditedClassesMigrationTest extends TestCase
     #[DataProvider('classes')]
     public function testTheEntriesTakeTheNewClassAndGoBack(string $old, string $new): void
     {
-        $entries = [[$old, $old], [$old, 'Foresi\Work\Domain\Project'], ['Foresi\Example\Domain\Part', $old], ['Foresi\Work\Domain\Task', 'Foresi\Work\Domain\Task']];
+        $entries = [[$old, $old], [$old, 'Acme\Example\Domain\Root'], ['Acme\Example\Domain\Part', $old], ['Acme\Example\Domain\Other', 'Acme\Example\Domain\Other']];
         $this->connection->executeStatement('CREATE TABLE audit_entry (id INTEGER, entity_class TEXT, root_class TEXT)');
         foreach ($entries as $id => [$entity, $root]) {
             $this->connection->insert('audit_entry', ['id' => $id, 'entity_class' => $entity, 'root_class' => $root]);
         }
 
         $this->migration()->postUp(new Schema());
-        self::assertSame([[$new, $new], [$new, 'Foresi\Work\Domain\Project'], ['Foresi\Example\Domain\Part', $new], ['Foresi\Work\Domain\Task', 'Foresi\Work\Domain\Task']], $this->entries());
+        self::assertSame([[$new, $new], [$new, 'Acme\Example\Domain\Root'], ['Acme\Example\Domain\Part', $new], ['Acme\Example\Domain\Other', 'Acme\Example\Domain\Other']], $this->entries());
 
         $this->migration()->postDown(new Schema());
         self::assertSame($entries, $this->entries());
