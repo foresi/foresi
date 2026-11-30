@@ -692,6 +692,11 @@ final readonly class ImportScreens
             return $options;
         }
         foreach ($field->choices as $choice) {
+            $own = $field->choiceLabels[$choice] ?? null;
+            if (null !== $own && '' !== $own) {
+                $options[$choice] = $this->trans($own);
+                continue;
+            }
             $key = 'import.value.'.$targetKey.'.'.$field->key.'.'.$choice;
             $label = $this->trans($key);
             $options[$choice] = $label === $key ? $choice : $label;
