@@ -739,7 +739,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.5.0), and `"provide": {"foresi/module-api": "3.5.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.6.0), and `"provide": {"foresi/module-api": "3.6.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -764,11 +764,12 @@ What each version brought:
 | 3.3 | `FieldDefinition::$choiceLabels` of Import, the label of each choice of a Choice field (a translation key or plain text, by choice), which the import's value mapping shows instead of the choice; a custom select's options arrive there by their labels. A target that leaves it out keeps the labels `import.value.<target>.<field>.<choice>`, or the choice itself. A module whose target passes it requires `^3.3`. |
 | 3.4 | A module's OpenAPI schemas in `config/api/schemas.yaml` at its root ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)): `components.schemas` only, read for every installed module, the names of a module of another vendor starting with its id in StudlyCase. A module that brings schemas requires `^3.4`. |
 | 3.5 | `Foresi\Invoicing\Contract\IssuedDocument::$customerId`, the id of the contact a document was issued to, so a payment code or an electronic file reads what is kept on the contact today, such as its custom fields through `Fields`. The document's `customer` stays the frozen copy of the day of issue. It is null where a document was built without it. A module that reads it requires `^3.5`. |
+| 3.6 | `Foresi\Shared\Contract\Mcp\ServerInstructions` (tag `foresi.shared.mcp_instructions`): one paragraph of the MCP server's instructions about the module's tools ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). A module that instructs MCP clients requires `^3.6`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.5.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.6.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
