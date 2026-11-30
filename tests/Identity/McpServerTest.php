@@ -10,6 +10,7 @@ namespace Foresi\Tests\Identity;
 
 use Foresi\Contacts\ContactsBundle;
 use Foresi\Identity\Domain\ApiScope;
+use Foresi\Shared\Contract\Mcp\ServerInstructions;
 use Foresi\Shared\Infrastructure\Mcp\ReadToolCall;
 use Foresi\Shared\Infrastructure\Module\InstalledModules;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
@@ -264,7 +265,7 @@ final class McpServerTest extends ApiTestCase
         self::assertSame('foresi', $this->in($initialized, 'result', 'serverInfo', 'name'));
         self::assertSame(self::getContainer()->getParameter('app.version'), $this->in($initialized, 'result', 'serverInfo', 'version'));
         self::assertSame($this->protocol, $this->in($initialized, 'result', 'protocolVersion'));
-        self::assertStringContainsString('The read tools only read', $this->text($initialized, 'result', 'instructions'));
+        self::assertSame($this->installedInstructions(), $this->text($initialized, 'result', 'instructions'));
         self::assertNotNull($this->session);
         $this->notify('notifications/initialized');
 
@@ -291,6 +292,38 @@ final class McpServerTest extends ApiTestCase
         $text = $this->text($call, 'content', '0', 'text');
         self::assertStringStartsWith(ReadToolCall::UNTRUSTED_TEXT_NOTICE, $text);
         self::assertStringContainsString('"email":"testing@example.com"', $text);
+    }
+
+    /**
+     * The stateless protocol has no initialize: a client asks what the server is.
+     */
+    public function testTheStatelessHandshakeCarriesTheSameInstructions(): void
+    {
+        $this->protocol = '2026-07-28';
+        $this->secret = $this->issued([ApiScope::read()]);
+
+        $this->client->setServerParameter('HTTP_MCP_METHOD', 'server/discover');
+        $discovered = $this->rpc('server/discover', ['_meta' => [
+            'io.modelcontextprotocol/protocolVersion' => $this->protocol,
+            'io.modelcontextprotocol/clientInfo' => ['name' => 'test', 'version' => '1.0'],
+            'io.modelcontextprotocol/clientCapabilities' => new \stdClass(),
+        ]]);
+
+        self::assertNull($this->session);
+        self::assertSame($this->installedInstructions(), $this->text($discovered, 'result', 'instructions'));
+    }
+
+    public function testEachModuleInstructsInOneShortParagraph(): void
+    {
+        $paragraphs = $this->installedParagraphs();
+
+        self::assertSame('shared', array_key_first($paragraphs));
+        foreach ($paragraphs as $module => $paragraph) {
+            self::assertNotSame('', $paragraph, $module);
+            self::assertLessThanOrEqual(400, mb_strlen($paragraph), $module);
+            self::assertSame(trim($paragraph), $paragraph, $module);
+            self::assertDoesNotMatchRegularExpression('/\R/u', $paragraph, $module);
+        }
     }
 
     public function testASearchAnswersTheRestDataMarkedAsData(): void
@@ -531,6 +564,32 @@ final class McpServerTest extends ApiTestCase
         sort($tools);
 
         return $tools;
+    }
+
+    private function installedInstructions(): string
+    {
+        return implode("\n\n", $this->installedParagraphs());
+    }
+
+    /**
+     * Shared's paragraph, then those of the other installed modules in
+     * dependency order; one module is one class, named after it.
+     *
+     * @return array<string, string> by module id
+     */
+    private function installedParagraphs(): array
+    {
+        $graph = new InstalledModules(\dirname(__DIR__, 2))->graph();
+        $paragraphs = ['shared' => ''];
+        foreach ($graph->dependencyOrder() as $id) {
+            $namespace = $graph->get($id)->namespace;
+            $class = $namespace.'Infrastructure\\Mcp\\'.basename(str_replace('\\', '/', $namespace)).'McpInstructions';
+            if (is_a($class, ServerInstructions::class, true)) {
+                $paragraphs[$id->value] = new $class()->instructions();
+            }
+        }
+
+        return $paragraphs;
     }
 
     /**

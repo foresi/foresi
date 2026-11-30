@@ -11,7 +11,7 @@ namespace Foresi\Work\Contract;
 /**
  * A section of a project's trash: a titled table, each row with its restore
  * action, posted with a CSRF token of the id given. It is a list with views when
- * the section gives its table as one (since module API 3.6), else a plain table
+ * the section gives its table as one (since module API 3.7), else a plain table
  * of its columns and rows.
  */
 final readonly class ProjectTrashSection

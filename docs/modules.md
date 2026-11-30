@@ -486,6 +486,27 @@ components:
 
 The file holds `components.schemas` only. Paths come from your operations and controllers, and info and security from Foresi.
 
+### Advise the MCP client
+
+An MCP client reads the server's instructions when it connects. Since module API 3.6, a module adds a paragraph about its own tools ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). It is for advice that spans tools, such as which to call first; what one tool does belongs in its description.
+
+```php
+final readonly class FleetMcpInstructions implements ServerInstructions
+{
+    public function instructions(): string
+    {
+        return 'Fleet: list the vehicles before you add one. A plate is in the fleet once.';
+    }
+}
+```
+
+1. Implement `Foresi\Shared\Contract\Mcp\ServerInstructions` in one class; the interface tags it.
+2. Write plain English, one paragraph on one line, at most 400 characters, with no markup. The instructions are part of the prompt of every client, so keep to what changes how it acts.
+3. Name your module's subject first. The paragraphs follow each other: Shared's, then those of the modules in dependency order.
+4. Require `"foresi/module-api": "^3.6"`.
+
+See [`Infrastructure/Mcp/FleetMcpInstructions.php`](../tests/Fixtures/modules/acme-fleet/Infrastructure/Mcp/FleetMcpInstructions.php).
+
 ### Add a screen with a navigation item
 
 1. Write a controller with `#[Route]`. The route name starts with `<id_snake>_` and the path with `/<id>/`. Controllers are found by their `#[Route]` attributes, so there is nothing to register.
@@ -718,7 +739,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.6.0), and `"provide": {"foresi/module-api": "3.6.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.7.0), and `"provide": {"foresi/module-api": "3.7.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -743,12 +764,13 @@ What each version brought:
 | 3.3 | `FieldDefinition::$choiceLabels` of Import, the label of each choice of a Choice field (a translation key or plain text, by choice), which the import's value mapping shows instead of the choice; a custom select's options arrive there by their labels. A target that leaves it out keeps the labels `import.value.<target>.<field>.<choice>`, or the choice itself. A module whose target passes it requires `^3.3`. |
 | 3.4 | A module's OpenAPI schemas in `config/api/schemas.yaml` at its root ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)): `components.schemas` only, read for every installed module, the names of a module of another vendor starting with its id in StudlyCase. A module that brings schemas requires `^3.4`. |
 | 3.5 | `Foresi\Invoicing\Contract\IssuedDocument::$customerId`, the id of the contact a document was issued to, so a payment code or an electronic file reads what is kept on the contact today, such as its custom fields through `Fields`. The document's `customer` stays the frozen copy of the day of issue. It is null where a document was built without it. A module that reads it requires `^3.5`. |
-| 3.6 | `ProjectTrashSection::$table` of Work: a section of a project's trash as a list with views, its state under the list slot named as the section's key. A section without one keeps its columns and rows as a plain table. A module that passes it requires `^3.6`. |
+| 3.6 | `Foresi\Shared\Contract\Mcp\ServerInstructions` (tag `foresi.shared.mcp_instructions`): one paragraph of the MCP server's instructions about the module's tools ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). A module that instructs MCP clients requires `^3.6`. |
+| 3.7 | `ProjectTrashSection::$table` of Work: a section of a project's trash as a list with views, its state under the list slot named as the section's key. A section without one keeps its columns and rows as a plain table. A module that passes it requires `^3.7`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.6.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.7.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
@@ -793,6 +815,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `Operation\Omitted` | — | A field that a partial update did not send. |
 | `Mcp\ReadTool` | `foresi.shared.mcp_read_tool` | A read-only MCP tool, listed to the tokens that hold its scope. |
 | `Mcp\WriteTool` | `foresi.shared.mcp_write_tool` | An MCP tool that changes data, for a write that no operation describes. |
+| `Mcp\ServerInstructions` (since 3.6) | `foresi.shared.mcp_instructions` | One paragraph of the MCP server's instructions, about the module's tools; see [Advise the MCP client](#advise-the-mcp-client). |
 | `Mcp\StaffOnlyTool` | — | Hides a tool from a guest's token and refuses it to a guest. |
 | `Mcp\ToolOutput`, `Mcp\ToolRefusal` | — | The answer of a tool, and its refusal, such as `ToolRefusal::of($refused)`. |
 | `Mcp\ToolSchema` | — | The JSON Schema of the paging arguments, and readers of plain arguments. |

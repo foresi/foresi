@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Acme\Fleet\Tests;
 
 use Acme\Fleet\Domain\Vehicle;
+use Acme\Fleet\Infrastructure\Mcp\FleetMcpInstructions;
 use Doctrine\DBAL\Connection;
 use Foresi\Events\Application\RelayEvents;
 use Foresi\Identity\Domain\ApiScope;
@@ -78,6 +79,17 @@ final class FleetApiTest extends ApiTestCase
         $items = $this->in($listing, 'structuredContent', 'data', 'items');
         self::assertIsArray($items);
         self::assertSame(['2CD 3456'], array_column($items, 'plate'));
+    }
+
+    public function testTheInstructionsOfTheServerCarryTheParagraphOfTheModule(): void
+    {
+        $initialized = $this->mcp('initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => new \stdClass(), 'clientInfo' => ['name' => 'test', 'version' => '1.0']]);
+
+        $instructions = $this->in($initialized, 'result', 'instructions');
+        self::assertIsString($instructions);
+        $paragraphs = explode("\n\n", $instructions);
+        self::assertStringStartsWith('Foresi is a business system', $paragraphs[0]);
+        self::assertContains(new FleetMcpInstructions()->instructions(), $paragraphs);
     }
 
     public function testAPlateIsInTheFleetOnce(): void

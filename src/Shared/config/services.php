@@ -16,6 +16,7 @@ use Foresi\Shared\Infrastructure\Crypto\SodiumSealer;
 use Foresi\Shared\Infrastructure\Doctrine\DoctrineTransactionalWork;
 use Foresi\Shared\Infrastructure\Field\DoctrineFieldSource;
 use Foresi\Shared\Infrastructure\Http\ContentSecurityPolicy;
+use Foresi\Shared\Infrastructure\Mcp\McpInstructions;
 use Foresi\Shared\Infrastructure\Mcp\ReadToolLoader;
 use Foresi\Shared\Infrastructure\Migration\ModuleVersionComparator;
 use Foresi\Shared\Infrastructure\Module\InstalledModules;
@@ -68,6 +69,10 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
     // The MCP tools are named after the module each belongs to.
     $services->set(ReadToolLoader::class)
+        ->arg('$modules', inline_service(ModuleGraph::class)->factory([service(InstalledModules::class), 'graph']));
+
+    // The instructions of the MCP server follow the dependency order of the modules (ADR 0052).
+    $services->set(McpInstructions::class)
         ->arg('$modules', inline_service(ModuleGraph::class)->factory([service(InstalledModules::class), 'graph']));
 
     // The custom fields are keyed by the module that declares them (ADR 0045).

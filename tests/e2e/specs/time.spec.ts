@@ -255,7 +255,7 @@ test.describe('the report', () => {
     // Totals by task instead of by project, a change of the view's display.
     await page.locator('[data-time-report-group]').getByRole('button').click();
     await page.locator('[data-time-report-group] a', { hasText: 'Úkol' }).click();
-    await expect(page.locator('[data-time-report-totals] h3')).toHaveText('Součty po úkolech');
+    await expect(page.locator('#report-totals-title')).toHaveText('Součty po úkolech');
     await expect(page.locator('[data-time-report-totals] tbody tr')).toHaveCount(2);
 
     const [download] = await Promise.all([
