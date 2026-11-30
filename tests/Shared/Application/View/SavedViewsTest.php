@@ -238,7 +238,10 @@ final class SavedViewsTest extends TestCase
         self::assertSame($this->store->bySystemKey('test.items.paid')?->id(), $id);
         self::assertSame($id, $this->views->idOf($paid, 'test.items'));
         self::assertSame(1, $this->store->flushes, 'It is stored once.');
-        self::assertSame('view-1', $this->views->idOf(new ListView('view-1', 'Mine', false, ViewFilter::all(), false, Placement::Primary, id: 'view-1'), 'test.items'));
+        // A stored view is told by its id as it is, not looked up, not even one that reads as a system key.
+        foreach (['view-1', 'test.items.paid'] as $stored) {
+            self::assertSame($stored, $this->views->idOf(new ListView($stored, 'Mine', false, ViewFilter::all(), false, Placement::Primary, id: $stored), 'test.items'));
+        }
         $this->assertRefused(RefusalKind::NotFound, fn (): string => $this->views->idOf(new ListView('gone', 'Gone', true, ViewFilter::all(), false, Placement::Primary, slug: 'gone'), 'test.items'));
     }
 
