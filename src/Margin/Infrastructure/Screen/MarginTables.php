@@ -57,7 +57,7 @@ final readonly class MarginTables
         $list = $this->lists->list();
         $lines = $this->screen->lines($table);
         $records = function (ViewFilter $filter, string $text) use ($list, $lines): array {
-            $kept = RowConditions::filter($lines, $filter, $list, self::valueOf(...), new \DateTimeImmutable('today'));
+            $kept = RowConditions::filter($lines, $filter, $list, $this->valueOf(...), new \DateTimeImmutable('today'));
             if ('' !== $text) {
                 $kept = array_values(array_filter($kept, static fn (MarginLine $line): bool => false !== mb_stripos($line->label, $text)));
             }
@@ -71,7 +71,7 @@ final readonly class MarginTables
         return $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot));
     }
 
-    private static function valueOf(MarginLine $line, string $field): ?string
+    private function valueOf(MarginLine $line, string $field): ?string
     {
         return match ($field) {
             MarginClientLists::CLIENT => 'client' === $line->kind ? $line->label : null,

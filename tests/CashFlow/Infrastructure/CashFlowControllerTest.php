@@ -8,11 +8,10 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\CashFlow\Infrastructure;
 
-use Foresi\CashFlow\Application\View\ForecastLists;
-use Foresi\CashFlow\Contract\FlowCertainty;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Foresi\CashFlow\Application\CreatePlannedItemInput;
 use Foresi\CashFlow\Application\PlannedItemWrites;
+use Foresi\CashFlow\Application\View\ForecastLists;
+use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\ExchangeRate\Contract\RateSource;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
@@ -29,6 +28,7 @@ use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -260,6 +260,7 @@ final class CashFlowControllerTest extends WebTestCase
     public function testTheForecastIsAListWithViews(): void
     {
         self::assertListWithViews(self::getContainer()->get(ForecastLists::class), 'cash_flow.forecast', ['certainty', 'period'], ['all' => false, 'weeks' => false]);
+        self::assertSame(['certainty'], self::getContainer()->get(ForecastLists::class)->list()->pinned);
         $this->signedIn();
         $this->dialogPost('/cash-flow/balance', ['amount' => '60000'] + $this->dialogForm('/cash-flow/balance', '#cash-flow-balance-form'));
         $this->plan('2026-12-15', '20000.00');
@@ -280,7 +281,7 @@ final class CashFlowControllerTest extends WebTestCase
         $link = $crawler->filter('[data-cash-flow-table] tr[data-row-kind="detail"] a[data-sheet]');
         self::assertSame('/cash-flow/items?period=2026-12&direction=out&category=rent&q=office', $link->attr('href'));
         self::assertSame('/cash-flow?view=weeks&q=office', $crawler->filter('[data-cash-flow-views] a')->last()->attr('href'));
-        self::assertCount(1, $this->client->request('GET', (string) $link->attr('href'))->filter('[data-cash-flow-item]'));
+        self::assertCount(1, $this->client->request('GET', $link->attr('href'))->filter('[data-cash-flow-item]'));
         self::assertCount(0, $this->client->request('GET', '/cash-flow/items?period=2026-12&direction=out&category=rent&q=nothing')->filter('[data-cash-flow-item]'));
         $crawler = $this->client->request('GET', '/cash-flow?q=nothing');
         self::assertCount(1, $crawler->filter('[data-cash-flow-table-empty]'));
@@ -306,8 +307,8 @@ final class CashFlowControllerTest extends WebTestCase
     }
 
     /**
-     * @param list<Condition>    $conditions
-     * @param list<string>|null  $certainties
+     * @param list<Condition>   $conditions
+     * @param list<string>|null $certainties
      */
     #[DataProvider('filters')]
     public function testAFilterSaysWhatIsForecast(array $conditions, ?array $certainties, string $periods): void

@@ -10,6 +10,7 @@ namespace Foresi\Tests\Margin\Infrastructure\Screen;
 
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
+use Foresi\Margin\Application\View\MarginClientLists;
 use Foresi\Margin\Domain\CostShare;
 use Foresi\Margin\Domain\CostShareSource;
 use Foresi\Margin\Infrastructure\Navigation\MarginNavigation;
@@ -19,14 +20,13 @@ use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatStatus;
-use Foresi\Tests\Identity\Support\SignedInBrowser;
-use Foresi\Tests\Instance\Support\InstanceZone;
-use Foresi\Ui\Contract\Navigation\CoreNavigationAreas;
-use Foresi\Margin\Application\View\MarginClientLists;
-use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\WorkingFilter;
+use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Instance\Support\InstanceZone;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
+use Foresi\Ui\Contract\Navigation\CoreNavigationAreas;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -222,7 +222,7 @@ final class MarginPageTest extends WebTestCase
         $heads = $this->heads($this->client->request('GET', '/margin?from=2026-01&to=2026-12'));
         self::assertCount(12, $heads);
         self::assertSame(['Client and line', 'Mar 2026', 'Apr 2026'], \array_slice($heads, 0, 3));
-        self::assertSame(['Dec 2026', 'Total'], \array_slice($heads, -2));
+        self::assertSame(['Dec 2026', 'Total'], [$heads[10], $heads[11]]);
     }
 
     public function testTheWholeRangeIsShownWithoutAColumnChosen(): void
@@ -273,7 +273,7 @@ final class MarginPageTest extends WebTestCase
         self::assertSame(['own.costs', 'total.costs'], $this->ids($page));
         self::assertStringContainsString('Own use', $page->filter('[data-margin-table] [data-list-toolbar]')->text());
         self::assertSame(['Client and line', 'Nov 2026', 'Dec 2026', 'Total'], $this->heads($page));
-        $view = (string) self::queryOf($this->client->getRequest()->getUri())['view'];
+        $view = self::queryOf($this->client->getRequest()->getUri())['view'];
         self::assertSame(['own.costs', 'total.costs'], $this->ids($this->client->request('GET', '/margin', ['view' => $view, 'from' => '2026-12', 'to' => '2026-12'])));
     }
 
@@ -354,7 +354,7 @@ final class MarginPageTest extends WebTestCase
      */
     private function heads(Crawler $page): array
     {
-        return array_values($page->filter('[data-margin-table] thead th')->each(static fn (Crawler $head): string => trim($head->text())));
+        return $page->filter('[data-margin-table] thead th')->each(static fn (Crawler $head): string => trim($head->text()));
     }
 
     /**
@@ -362,7 +362,7 @@ final class MarginPageTest extends WebTestCase
      */
     private function ids(Crawler $rows): array
     {
-        return array_values($rows->filter('tr[data-id]')->each(static fn (Crawler $row): string => (string) $row->attr('data-id')));
+        return $rows->filter('tr[data-id]')->each(static fn (Crawler $row): string => (string) $row->attr('data-id'));
     }
 
     private function row(Crawler $page, string $id): string
