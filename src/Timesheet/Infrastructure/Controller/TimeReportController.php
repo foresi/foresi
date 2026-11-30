@@ -19,6 +19,8 @@ use Foresi\Shared\Application\View\DateRange;
 use Foresi\Shared\Application\View\FilterRows;
 use Foresi\Shared\Application\View\InvalidFilter;
 use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -30,8 +32,10 @@ use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeReportFilter;
 use Foresi\Timesheet\Application\TimeTotal;
 use Foresi\Timesheet\Application\View\TimeReportLists;
+use Foresi\Timesheet\Application\View\TimeTotalLists;
 use Foresi\Timesheet\Infrastructure\Column\TimeReportColumns;
 use Foresi\Timesheet\Infrastructure\Column\TimeReportEntryRow;
+use Foresi\Timesheet\Infrastructure\Column\TimeTotalColumns;
 use Foresi\Timesheet\Infrastructure\Export\TimeReportCsv;
 use Foresi\Ui\Column\RememberedDisplay;
 use Foresi\Ui\Contract\Opens;
@@ -60,7 +64,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * month, the person's own views, the filter sheet (the day, the project, the client, the
  * person, billable, invoiced) and the Settings sheet of its entries. What the totals add
  * up by (project, person or task) is the view's display, kept with it as its columns
- * are (D-display-2). Its sums, its totals and its entries, newest first (Freelo reports,
+ * are (D-display-2); the totals are a list of their own beside the entries, under their
+ * own slot (docs/design/list-pages.md, rule 8). Its sums, its totals and its entries, newest first (Freelo reports,
  * Productive "invoiced = no"); the header downloads the entries as CSV with the same
  * filter. It holds only the time the person sees: with its task, or with the whole
  * project for time without one. Guests have no time: the page is closed to them.
@@ -76,6 +81,8 @@ final class TimeReportController extends AbstractController
     private const array GROUPS = ['project', 'person', 'task'];
     /** The fields of the report's address before saved views. */
     private const array LEGACY = ['period', 'from', 'until', 'project', 'client', 'person', 'billable', 'invoiced'];
+    /** The list slot of the totals, whose view, filter and columns are apart from the entries'. */
+    private const string TOTALS = 'totals';
     private const int MAX_QUERY = 100;
     private const int MAX_SEARCH = 100;
 
@@ -94,6 +101,10 @@ final class TimeReportController extends AbstractController
         private readonly RememberedDisplay $rememberedDisplay,
         private readonly ViewBar $viewBar,
         private readonly FilterSheet $filterSheet,
+        private readonly TimeTotalLists $totalLists,
+        private readonly TimeTotalColumns $totalColumns,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
         private readonly ?ProjectClients $clients = null,
     ) {
     }
@@ -101,14 +112,19 @@ final class TimeReportController extends AbstractController
     #[Route('/time/report', name: self::ROUTE, methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $input = $request->query;
-        // The builder's rows (spec D11) become the report's working filter, in its address.
-        if ($input->has(FilterRows::MARKER)) {
-            return $this->redirectToRoute(self::ROUTE, $this->builtQuery($input), Response::HTTP_SEE_OTHER);
+        // The entries are the page's first list; the totals keep their state under their own slot.
+        $page = $request->query->all();
+        $slot = ListSlot::first($page, self::TOTALS);
+        $totalSlot = ListSlot::named(self::TOTALS, $page);
+        $input = $slot->input();
+        // The builder's rows (spec D11) become the working filter of their table, in the address.
+        $built = $input->has(FilterRows::MARKER) ? $slot->with($this->builtQuery($input)) : $this->listTable->built($totalSlot, $this->totalLists->list());
+        if (null !== $built) {
+            return $this->redirectToRoute(self::ROUTE, $built, Response::HTTP_SEE_OTHER);
         }
         $legacy = $this->legacyQuery($input);
         if (null !== $legacy) {
-            return $this->redirectToRoute(self::ROUTE, $legacy, Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute(self::ROUTE, $slot->with($legacy), Response::HTTP_SEE_OTHER);
         }
         [$views, $view, $shown] = $this->reportViews($input);
         $list = TimeReportLists::list();
@@ -118,18 +134,21 @@ final class TimeReportController extends AbstractController
         $working = $this->rememberedDisplay->read(TimeReportColumns::LIST, [], $list->key, $view, $input->all(), self::GROUPS, filters: $list);
         $grouping = TimeGrouping::tryFrom($working->display->groupBy ?? '') ?? TimeGrouping::Project;
         $query = array_filter(['view' => $view->key, 'q' => '' === $text ? null : $text, WorkingFilter::PARAM => $filterParam], static fn (?string $value): bool => null !== $value) + $working->query;
-        $bar = $this->viewBar->of($list, $views, $view, $shown, '', '', $working, self::ROUTE, '' === $text ? [] : ['q' => $text]);
+        $bar = $this->viewBar->of($list, $views, $view, $shown, '', '', $working, self::ROUTE, '' === $text ? [] : ['q' => $text], $slot);
         $report = $this->time->report(TimeReportFilter::ofView($shown, $text), $grouping, max(1, $input->getInt('page', 1)));
         $options = $this->options();
+        $url = fn (array $own): string => $this->generateUrl(self::ROUTE, $slot->with($own));
+        $totals = 0 === $report->entryCount ? null : $this->totals($totalSlot, $grouping, $report->totals);
 
         return $this->render('@Timesheet/time/report.html.twig', [
             'query' => $query,
+            'slotKept' => $slot->kept(),
             'text' => $text,
             'view' => $view->key,
             'working' => $filterParam ?? '',
-            ...$this->filterSheet->of($list, $shown, fn (ViewFilter $next): string => $this->generateUrl(self::ROUTE, [WorkingFilter::PARAM => WorkingFilter::param($next, $view->filter)] + array_diff_key($query, [WorkingFilter::PARAM => true])), $this->references($options), pinned: $working->pinned),
+            ...$this->filterSheet->of($list, $shown, fn (ViewFilter $next): string => $url([WorkingFilter::PARAM => WorkingFilter::param($next, $view->filter)] + array_diff_key($query, [WorkingFilter::PARAM => true])), $this->references($options), pinned: $working->pinned, slot: $slot),
             ...$bar,
-            ...$this->viewTabs($views, $view->key, $query, $bar['viewBar']['modified']),
+            ...$this->viewTabs($views, $view->key, $query, $bar['viewBar']['modified'], $url),
             'range' => $this->range($shown, $view),
             'kpis' => [
                 ['label' => $this->translator->trans('timesheet.time.report.total'), 'value' => $this->format->shown($report->totalMinutes)],
@@ -138,23 +157,22 @@ final class TimeReportController extends AbstractController
                 ['label' => $this->translator->trans('timesheet.time.report.entries'), 'value' => (string) $report->entryCount],
             ],
             'empty' => 0 === $report->entryCount,
-            'totalColumns' => $this->totalColumns($grouping),
-            'totalRows' => array_map($this->totalRow(...), $report->totals),
-            'totalSums' => ['minutes' => $this->format->shown($report->totalMinutes), 'billable' => $this->format->shown($report->billableMinutes), 'entries' => (string) $report->entryCount],
+            'totals' => $totals,
+            'totalSums' => null === $totals ? [] : $this->totalSums($report->totals, $totals['rows']),
             'grouping' => $grouping->value,
             'groupings' => array_map(fn (TimeGrouping $group): array => [
                 'label' => $this->translator->trans('timesheet.time.report.by.'.$group->value),
-                'href' => $this->generateUrl(self::ROUTE, [WorkingDisplay::GROUP => $group->value] + array_diff_key($query, [WorkingDisplay::GROUP => true])),
+                'href' => $url([WorkingDisplay::GROUP => $group->value] + array_diff_key($query, [WorkingDisplay::GROUP => true])),
                 'checked' => $group === $grouping,
             ], TimeGrouping::cases()),
             'entryColumns' => $working->display->table(),
             'entryRows' => array_map(fn (TimeEntryRow $entry): array => $this->entryRow($entry, $working), $report->entries),
-            'picker' => $this->picker($working, $query),
+            'picker' => $this->picker($working, $query, $slot),
             'workingQuery' => $working->query,
             'entryCount' => $report->entryCount,
             'page' => $report->page,
             'pages' => $report->pages,
-            'baseUrl' => $this->generateUrl(self::ROUTE, $query),
+            'baseUrl' => $url($query),
             // Only an owner sees rates, so only an owner sees the actions that bill time; the client of the filter comes along.
             'billing' => $this->owner->isOwner() ? ['clientId' => $this->client($shown)] : null,
         ]);
@@ -226,7 +244,7 @@ final class TimeReportController extends AbstractController
      * the view's own unless f= changed it. Reset of All names no view but the view's own
      * display (empty widths=), and opens All again.
      *
-     * @param InputBag<string> $input
+     * @param InputBag<string>|InputBag<bool|float|int|string|null> $input
      *
      * @return array{list<ListView>, ListView, ViewFilter}
      */
@@ -244,7 +262,7 @@ final class TimeReportController extends AbstractController
      * The report's address after the builder's Apply: what the sheet sent, its rows read
      * into the working filter, which is left out when it is the view's own.
      *
-     * @param InputBag<string> $input
+     * @param InputBag<string>|InputBag<bool|float|int|string|null> $input
      *
      * @return array<string, mixed>
      */
@@ -262,7 +280,7 @@ final class TimeReportController extends AbstractController
      * custom one as a range, and each filter it had as a condition. Null for an address
      * that names none of them.
      *
-     * @param InputBag<string> $input
+     * @param InputBag<string>|InputBag<bool|float|int|string|null> $input
      *
      * @return array<string, string>|null
      */
@@ -383,18 +401,19 @@ final class TimeReportController extends AbstractController
      * views as tabs, the other views in the menu. The report counts none (D9). Every link
      * names its view, as the report's address without one opens This month.
      *
-     * @param list<ListView>        $views
-     * @param array<string, string> $query
+     * @param list<ListView>                          $views
+     * @param array<string, string>                   $query
+     * @param \Closure(array<string, string>): string $url   the report with a state of its own
      *
      * @return array{tabs: list<array<string, mixed>>, moreViews: list<array<string, mixed>>}
      */
-    private function viewTabs(array $views, string $active, array $query, bool $modified): array
+    private function viewTabs(array $views, string $active, array $query, bool $modified, \Closure $url): array
     {
         [$primary, $overflow] = ListViews::placed($views);
         $link = fn (ListView $view): array => [
             'label' => $view->translated ? $this->translator->trans($view->name) : $view->name,
             // A view opens with its own filter and display: the changed ones belong to the view they were changed on (spec D10).
-            'href' => $this->generateUrl(self::ROUTE, ['view' => $view->key] + array_diff_key($query, ['view' => true, WorkingFilter::PARAM => true] + array_flip(WorkingDisplay::KEYS))),
+            'href' => $url(['view' => $view->key] + array_diff_key($query, ['view' => true, WorkingFilter::PARAM => true] + array_flip(WorkingDisplay::KEYS))),
             'active' => $view->key === $active,
             'modified' => $modified && $view->key === $active,
             'private' => $view->private,
@@ -410,7 +429,7 @@ final class TimeReportController extends AbstractController
      *
      * @return array<string, mixed>
      */
-    private function picker(WorkingState $working, array $query): array
+    private function picker(WorkingState $working, array $query, ListSlot $slot): array
     {
         $kept = array_diff_key($query, array_flip([WorkingDisplay::COLUMNS]));
 
@@ -418,8 +437,9 @@ final class TimeReportController extends AbstractController
             'keep' => $kept,
             'columns' => $working->picker(),
             // Empty widths name the view's own display, which forgets the one remembered (D-display-3).
-            'resetHref' => $this->generateUrl(self::ROUTE, $kept + [WorkingDisplay::WIDTHS => '']),
+            'resetHref' => $this->generateUrl(self::ROUTE, $slot->with($kept + [WorkingDisplay::WIDTHS => ''])),
             'modified' => $working->modified,
+            'slot' => $slot,
         ];
     }
 
@@ -448,42 +468,57 @@ final class TimeReportController extends AbstractController
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * The totals as a list with views, whatever they add up by (TimeTotalLists).
+     *
+     * @param list<TimeTotal> $records
+     *
+     * @return array{rows: list<array<string, mixed>>, ...}
      */
-    private function totalColumns(TimeGrouping $grouping): array
+    private function totals(ListSlot $slot, TimeGrouping $grouping, array $records): array
     {
-        $columns = [['key' => 'name', 'label' => $this->translator->trans('timesheet.time.report.by.'.$grouping->value), 'truncate' => true]];
-        if (TimeGrouping::Task === $grouping) {
-            $columns[] = ['key' => 'project', 'label' => $this->translator->trans('work.task.field.project'), 'truncate' => true, 'phone' => false];
-        }
+        $list = $this->totalLists->list();
+        $valueOf = fn (TimeTotal $total, string $field): string|int => TimeTotalLists::NAME === $field ? $this->totalColumns->name($total) : $total->entries;
+        $page = $this->listTable->of($slot, $list, TimeTotalColumns::LIST, self::ROUTE, 'report-totals', $records, $this->totalRow(...), $valueOf, fn (TimeTotal $total): string => $this->totalColumns->name($total).' '.$total->detail, $this->translator->trans('timesheet.time.report.search_totals'), context: static fn (): array => [TimeTotalColumns::GROUP => $grouping->value]);
+        /** @var list<array<string, mixed>> $rows */
+        $rows = $page->table['rows'];
 
-        return [
-            ...$columns,
-            ['key' => 'entries', 'label' => $this->translator->trans('timesheet.time.report.entries'), 'align' => 'right', 'phone' => false],
-            ['key' => 'billable', 'label' => $this->translator->trans('timesheet.time.report.billable_total'), 'align' => 'right', 'phone' => false],
-            ['key' => 'minutes', 'label' => $this->translator->trans('timesheet.time.report.column.time'), 'align' => 'right'],
-        ];
+        return ['rows' => $rows] + $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot));
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function totalRow(TimeTotal $total): array
+    private function totalRow(TimeTotal $total, WorkingState $working): array
     {
-        $name = $total->label ?? $this->translator->trans('timesheet.time.no_task');
-
         return [
             'id' => $total->key,
-            'label' => $name,
+            'label' => $this->totalColumns->name($total),
             'secondary' => $total->detail,
-            'cells' => [
-                'name' => $name,
-                'project' => $total->detail,
-                'entries' => (string) $total->entries,
-                'billable' => $this->format->shown($total->billableMinutes),
-                'minutes' => $this->format->shown($total->minutes),
-            ],
+            'cells' => $working->display->cells($total),
         ];
+    }
+
+    /**
+     * What the totals shown add up to, under their columns.
+     *
+     * @param list<TimeTotal>            $records
+     * @param list<array<string, mixed>> $rows    those the list shows
+     *
+     * @return array<string, string>
+     */
+    private function totalSums(array $records, array $rows): array
+    {
+        $shown = array_column($rows, 'id', 'id');
+        $sums = ['minutes' => 0, 'billable' => 0, 'entries' => 0];
+        foreach ($records as $total) {
+            if (isset($shown[$total->key])) {
+                $sums['minutes'] += $total->minutes;
+                $sums['billable'] += $total->billableMinutes;
+                $sums['entries'] += $total->entries;
+            }
+        }
+
+        return ['minutes' => $this->format->shown($sums['minutes']), 'billable' => $this->format->shown($sums['billable']), 'entries' => (string) $sums['entries']];
     }
 
     /**

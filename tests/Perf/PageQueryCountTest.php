@@ -58,7 +58,8 @@ final class PageQueryCountTest extends WebTestCase
         // views, which reads its views and the person's remembered display.
         'task' => 100,
         'time week' => 42,
-        'time report' => 69,
+        // The totals of the report are a list with views beside the entries, whose views are read.
+        'time report' => 71,
         'deals' => 79,
         'cash flow' => 66,
         'api contacts' => 10,

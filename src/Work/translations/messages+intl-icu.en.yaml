@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 shared_with_me:
+  view_all: All
+  search_projects: Search the projects
+  search_tasks: Search the tasks
   title: Shared with me
   projects: Projects
   tasks: Single tasks
@@ -268,6 +271,8 @@ work:
       done: Done
       closed: Closed
   trash:
+    view_all: All
+    search: Search the trash
     title: Trash
     link: '{count, plural, =0 {Trash} other {Trash (#)}}'
     delete: Delete task

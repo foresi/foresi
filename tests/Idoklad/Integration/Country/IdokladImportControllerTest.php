@@ -13,6 +13,10 @@ use Foresi\Idoklad\Application\ConnectIdoklad;
 use Foresi\Idoklad\Application\Import\IdokladImportRuns;
 use Foresi\Idoklad\Application\Import\IdokladLinks;
 use Foresi\Idoklad\Application\Import\UndoIdokladImport;
+use Foresi\Idoklad\Application\View\IdokladHistoryLists;
+use Foresi\Idoklad\Application\View\IdokladPullLists;
+use Foresi\Idoklad\Application\View\IdokladStageLists;
+use Foresi\Idoklad\Application\View\IdokladYearLists;
 use Foresi\Idoklad\Domain\IdokladImportRun;
 use Foresi\Idoklad\Domain\IdokladJob;
 use Foresi\Idoklad\Domain\IdokladJobKind;
@@ -44,18 +48,23 @@ use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatStatus;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Domain\Schedule\RecurrenceUnit;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Support\Messenger\RunMessages;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -64,6 +73,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class IdokladImportControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private const string SECRET = 'example-client-secret-0123456789';
     private const int CZECHIA = 2;
     private const int CZK = 1;
@@ -167,6 +178,145 @@ final class IdokladImportControllerTest extends WebTestCase
 
         $years = $this->client->getCrawler()->filter('tr[data-id="y2026"] td')->each(static fn ($cell): string => trim($cell->text()));
         self::assertSame(['2026', '1', "2,420.00\u{a0}CZK", '1', "2,419.00\u{a0}CZK", "1.00\u{a0}CZK", '0', '1'], $years, 'Foresi\'s own total; the euro invoice is only counted.');
+    }
+
+    public function testTheSectionsAndTheYearsOfAReportAreListsWithViewsOnTheCheckAndTheRun(): void
+    {
+        $outcomes = ['created', 'matched', 'already_linked', 'refused', 'mismatch', 'skipped'];
+        self::assertListWithViews(self::getContainer()->get(IdokladStageLists::class), 'idoklad.report_stages', ['stage', ...$outcomes], ['all' => false]);
+        self::assertListWithViews(self::getContainer()->get(IdokladYearLists::class), 'idoklad.report_years', ['year', 'differs', 'unexplained', 'foreign'], ['all' => false]);
+        $this->connectedFirm();
+        $pull = $this->pull();
+        $this->record(IdokladResource::Currencies, self::EUR, ['Id' => self::EUR, 'Code' => 'EUR']);
+        $this->record(IdokladResource::IssuedInvoices, 101, ['DocumentNumber' => '20260001', 'DateOfIssue' => '2026-10-01', 'Prices' => ['TotalWithVat' => 2420.0]]);
+        $this->record(IdokladResource::IssuedInvoices, 102, ['DocumentNumber' => '20250002', 'DateOfIssue' => '2025-10-03', 'Prices' => ['TotalWithVat' => 560.0]]);
+        $this->record(IdokladResource::IssuedInvoices, 103, ['DocumentNumber' => '20250003', 'DateOfIssue' => '2025-10-03', 'CurrencyId' => self::EUR, 'Prices' => ['TotalWithVat' => 5.0]]);
+        $report = new ImportReport();
+        $report->add('documents', 101, ImportOutcome::Created, values: ['resource' => 'IssuedInvoices', 'document_number' => '20260001', 'computed_payable' => 242000]);
+        $report->add('documents', 102, ImportOutcome::Refused, reasons: ['idoklad.import.documents.currency_not_home'], values: ['resource' => 'IssuedInvoices', 'document_number' => '20250002']);
+        $report->add('series', 4, ImportOutcome::Skipped, values: ['document_type' => 5]);
+        $report->add('series', 5, ImportOutcome::Skipped, values: ['document_type' => 2]);
+        $this->storeRun(ImportMode::Check, $report, $pull);
+        $this->storeRun(ImportMode::Run, $report, $pull);
+        $run = $this->fresh(fn (): ?IdokladImportRun => $this->em()->getRepository(IdokladImportRun::class)->findOneBy(['mode' => ImportMode::Run]));
+        self::assertInstanceOf(IdokladImportRun::class, $run);
+        $ids = static fn (Crawler $crawler, string $scope): array => $crawler->filter($scope.' tbody tr')->each(static fn (Crawler $row): string => (string) $row->attr('data-id'));
+        $heads = static fn (Crawler $crawler, string $scope): array => $crawler->filter($scope.' thead th')->each(static fn (Crawler $head): string => $head->text());
+        $filter = static fn (string $field, string $op, mixed $value): string => WorkingFilter::encode(ViewFilter::all(new Condition($field, $op, $value)));
+        $stages = ['contacts', 'series', 'documents', 'payments', 'recurring'];
+
+        foreach (['/check', '/runs/'.$run->id()] as $path) {
+            $path = $this->url($path);
+            $page = fn (array $query): Crawler => $this->client->request('GET', $path.'?'.http_build_query($query));
+            $crawler = $page([]);
+            self::assertListTable($crawler, '[data-report-stages]', ['widths' => '']);
+            self::assertListTable($crawler, '[data-report-years]', ['years' => ['widths' => '']], 'years[widths]');
+            self::assertSame(['Section', 'Created', 'Matched', 'Linked before', 'Refused', 'Differs', 'Skipped'], $heads($crawler, '[data-report-stages]'));
+            self::assertSame(['Year', 'In iDoklad', 'Total in iDoklad', 'Imported', 'Total imported', 'Difference', 'Refused or differing', 'Other currency'], $heads($crawler, '[data-report-years]'));
+            self::assertSame($stages, $ids($crawler, '[data-report-stages]'));
+            self::assertSame(['y2026', 'y2025'], $ids($crawler, '[data-report-years]'));
+
+            $crawler = $page(['q' => 'SERIES']);
+            self::assertSame(['series'], $ids($crawler, '[data-report-stages]'));
+            self::assertSame(['y2026', 'y2025'], $ids($crawler, '[data-report-years]'));
+            self::assertSame(['series'], $ids($page(['f' => $filter('skipped', 'eq', 2)]), '[data-report-stages]'));
+            self::assertSame(['documents'], $ids($page(['f' => $filter('created', 'gt', 0)]), '[data-report-stages]'));
+            self::assertSame(['payments'], $ids($page(['f' => $filter('stage', 'is', 'Payments')]), '[data-report-stages]'));
+            self::assertSame(['series'], $ids(self::applyBuilder($this->client, $path, 'stage', 'series'), '[data-report-stages]'));
+            self::assertSame($path, (string) parse_url($this->client->getRequest()->getUri(), \PHP_URL_PATH));
+
+            $crawler = $page(['years' => ['q' => '2025']]);
+            self::assertSame($stages, $ids($crawler, '[data-report-stages]'));
+            self::assertSame(['y2025'], $ids($crawler, '[data-report-years]'));
+            self::assertSame([], $ids($page(['years' => ['q' => 'nothing']]), '[data-report-years]'));
+            self::assertSame(['y2026'], $ids($page(['years' => ['f' => $filter('year', 'is', '2026')]]), '[data-report-years]'));
+            self::assertSame(['y2025'], $ids($page(['years' => ['f' => $filter('unexplained', 'eq', 1)]]), '[data-report-years]'));
+            self::assertSame(['y2025'], $ids($page(['years' => ['f' => $filter('foreign', 'eq', 1)]]), '[data-report-years]'));
+            self::assertSame(['y2025'], $ids(self::applyBuilder($this->client, $path, 'year', '2025', 'years'), '[data-report-years]'));
+        }
+        // The check sums what Foresi computed, so only the refused year differs.
+        $path = $this->url('/check');
+        self::assertSame(['y2025'], $ids($this->client->request('GET', $path.'?'.http_build_query(['years' => ['f' => $filter('differs', 'is', true)]])), '[data-report-years]'));
+        // The columns picked are kept for the next report.
+        $this->client->request('GET', $path.'?'.http_build_query(['years' => ['cols' => 'year,difference']]));
+        self::assertSame(['Year', 'Difference'], $heads($this->client->request('GET', $this->url('/runs/'.$run->id())), '[data-report-years]'));
+    }
+
+    public function testTheLatestPullAndTheHistoryAreListsWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(IdokladPullLists::class), 'idoklad.latest_pull', ['list', 'records'], ['all' => false]);
+        self::assertListWithViews(self::getContainer()->get(IdokladHistoryLists::class), 'idoklad.history', ['when', 'what', 'records', 'state'], ['all' => false]);
+        $this->connectedFirm();
+        $this->client->request('GET', $this->url('/history'));
+        self::assertSelectorTextContains('main', 'Nothing yet');
+        $pull = $this->fresh(function (): IdokladPull {
+            $pull = new IdokladPull(new \DateTimeImmutable('2026-11-06 09:00:00'));
+            $pull->counted(IdokladResource::Contacts, 1);
+            $pull->counted(IdokladResource::NumericSequences, 1200);
+            $pull->finish(new \DateTimeImmutable('2026-11-06 09:05:00'), 3);
+            $changes = new IdokladPull(new \DateTimeImmutable('2026-11-04 09:00:00'), '2026-11-01T00:00:00');
+            foreach ([$pull, $changes] as $one) {
+                $this->em()->persist($one);
+            }
+            $this->em()->flush();
+
+            return $pull;
+        });
+        $report = new ImportReport();
+        $report->add('contacts', 1, ImportOutcome::Created);
+        $report->add('contacts', 2, ImportOutcome::Created);
+        $report->add('series', 2, ImportOutcome::Skipped);
+        $this->storeRun(ImportMode::Check, $report, $pull);
+        $this->fresh(function () use ($pull): void {
+            $failed = new IdokladImportRun(ImportMode::Run, new \DateTimeImmutable('2026-11-07 10:00:00'));
+            $failed->readFrom($pull);
+            $failed->finish(new \DateTimeImmutable('2026-11-07 10:01:00'), new ImportReport(), 'idoklad.error.unexpected');
+            $undone = new IdokladImportRun(ImportMode::Run, new \DateTimeImmutable('2026-11-08 10:00:00'));
+            $undone->readFrom($pull);
+            $undone->finish(new \DateTimeImmutable('2026-11-08 10:01:00'), new ImportReport());
+            $undone->markUndone(new \DateTimeImmutable('2026-11-08 11:00:00'));
+            $this->em()->persist($failed);
+            $this->em()->persist($undone);
+            $this->em()->flush();
+        });
+        $cells = static fn (Crawler $crawler, string $scope): array => $crawler->filter($scope.' tbody tr')->each(static fn (Crawler $row): array => $row->filter('td')->each(static fn (Crawler $cell): string => trim($cell->filter('[data-row-link]')->count() > 0 ? $cell->filter('[data-row-link]')->text() : $cell->text())));
+        $filter = static fn (string $field, string $op, mixed $value): string => '?f='.WorkingFilter::encode(ViewFilter::all(new Condition($field, $op, $value)));
+
+        $path = $this->url('/pull');
+        $crawler = $this->client->request('GET', $path);
+        self::assertListTable($crawler, '[data-idoklad-pull]', ['widths' => '']);
+        self::assertSame(['List', 'Records'], $crawler->filter('[data-idoklad-pull] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        $contacts = ['Contacts', '1'];
+        $series = ['Number series', '1,200'];
+        self::assertSame([$contacts, $series], $cells($crawler, '[data-idoklad-pull]'));
+        self::assertSame([$series], $cells($this->client->request('GET', $path.'?q=SERIES'), '[data-idoklad-pull]'));
+        self::assertSame([$series], $cells($this->client->request('GET', $path.$filter('records', 'gt', 1)), '[data-idoklad-pull]'));
+        self::assertSame([$contacts], $cells($this->client->request('GET', $path.$filter('list', 'is', 'Contacts')), '[data-idoklad-pull]'));
+        self::assertSame([$contacts], $cells(self::applyBuilder($this->client, $path, 'list', 'contacts'), '[data-idoklad-pull]'));
+
+        $path = $this->url('/history');
+        $states = static fn (Crawler $crawler): array => array_map(static fn (array $row): array => [$row[1], explode(' · ', $row[4])[0]], $cells($crawler, '[data-idoklad-history]'));
+        $crawler = $this->client->request('GET', $path);
+        self::assertListTable($crawler, '[data-idoklad-history]', ['widths' => '']);
+        self::assertSame(['When', 'What', 'Records', 'Requests', 'State'], $crawler->filter('[data-idoklad-history] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        [$undone, $failed, $checked, $full, $changes] = [['Import', 'Undone'], ['Import', 'Failed'], ['Check', 'Done'], ['Whole account', 'Done'], ['Changes', 'Running']];
+        self::assertSame([$undone, $failed, $checked, $full, $changes], $states($crawler));
+        self::assertSame(['2026-11-06 10:00', 'Check', '3', 'Not set', 'Done'], $cells($crawler, '[data-idoklad-history]')[2]);
+        self::assertSame(['2026-11-06 09:00', 'Whole account', '1,201', '3', 'Done'], $cells($crawler, '[data-idoklad-history]')[3]);
+        // A run opens its report in a modal; a pull has none.
+        self::assertCount(3, $crawler->filter('[data-idoklad-history] tbody [data-row-link]'));
+        self::assertSame([$undone], $states($this->client->request('GET', $path.$filter('state', 'is', 'undone'))));
+        self::assertSame([$changes], $states($this->client->request('GET', $path.$filter('state', 'is', 'running'))));
+        self::assertSame([$full], $states($this->client->request('GET', $path.$filter('what', 'is', 'full'))));
+        self::assertSame([$changes], $states($this->client->request('GET', $path.$filter('what', 'is', 'changes'))));
+        self::assertSame([$undone, $failed], $states($this->client->request('GET', $path.$filter('what', 'is', 'run'))));
+        self::assertSame([$full], $states($this->client->request('GET', $path.$filter('records', 'gt', 3))));
+        self::assertSame([$undone], $states($this->client->request('GET', $path.$filter('when', 'after', '2026-11-07'))));
+        self::assertSame([$undone, $failed], $states($this->client->request('GET', $path.'?q=IMPORT')));
+        self::assertSame([$failed], $states($this->client->request('GET', $path.'?q=failed')));
+        $this->client->request('GET', $path.'?'.http_build_query(['conditions' => '1', 'c' => [['field' => 'state', 'op' => 'is', 'values' => ['failed']]]]));
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame([$failed], $states($this->client->followRedirect()));
     }
 
     public function testACheckIsABackgroundJobOfThePulledSnapshot(): void

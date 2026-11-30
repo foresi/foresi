@@ -39,7 +39,9 @@
             <div class="grid gap-3">
                 {% if pull.error %}<twig:Ui:Alert tone="error">{{ pull.error|trans }}</twig:Ui:Alert>{% endif %}
                 <twig:Ui:DescriptionList :items="pull.items" />
-                <twig:Ui:DataTable :caption="'idoklad.pull.latest'|trans" :columns="pull.columns" :rows="pull.rows" />
+                <div class="grid grid-cols-1 gap-3" data-idoklad-pull>
+                    {{ include('@Ui/components/_list_table.html.twig', {t: pull.table, caption: 'idoklad.pull.latest'|trans}) }}
+                </div>
             </div>
         </twig:Ui:Card>
     {% else %}

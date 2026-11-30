@@ -18,6 +18,8 @@ timesheet:
     edited: Čas je upravený.
     stopped: 'Časovač je zastavený, zapsáno {duration} na „{title}“.'
     trash:
+      view_all: Vše
+      search: Hledat čas
       deleted: Čas je v koši.
       restored: Čas je obnovený.
       section: Čas
@@ -53,6 +55,9 @@ timesheet:
     person_me: Já
     person_inactive: '{name} (neaktivní)'
     report:
+      search_totals: Hledat v součtech
+      field:
+        name: Název
       title: Výkaz
       view:
         all: Vše

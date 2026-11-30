@@ -69,6 +69,7 @@ final class IdokladImportController extends AbstractController
         private readonly IdokladImportRuns $runs,
         private readonly UndoIdokladImport $undo,
         private readonly IdokladScreens $screens,
+        private readonly IdokladTables $tables,
         private readonly OwnerCheck $owner,
         private readonly InstanceClock $instanceClock,
         private readonly ClockInterface $clock,
@@ -179,19 +180,25 @@ final class IdokladImportController extends AbstractController
     }
 
     #[Route('/import/idoklad/{id}/pull', name: 'app_idoklad_pull', requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
-    public function pull(string $id): Response
+    public function pull(string $id, Request $request): Response
     {
         $firm = $this->firm($id);
         if ($this->isBusy()) {
             return $this->toFirm($id);
         }
+        // The builder's rows (spec D11) become the list's working filter, in its address.
+        $built = $this->tables->pullBuilt($request);
+        if (null !== $built) {
+            return $this->redirectToRoute('app_idoklad_pull', ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+        }
         $connection = $this->connections->get();
         $job = $this->jobs->latest();
+        $pull = $this->screens->pull($this->snapshot->pulls(), $this->now());
 
         return $this->render('@Idoklad/pull.html.twig', [
             'firm' => $firm,
             'connection' => $connection,
-            'pull' => $this->screens->pull($this->snapshot->pulls(), $this->now()),
+            'pull' => null === $pull ? null : ['table' => $this->tables->pull($request, $id, $pull['rows'])] + $pull,
             'canCheck' => $this->snapshot->lastSucceededPull() instanceof IdokladPull,
             'jobError' => $job instanceof IdokladJob && $job->kind()->pulls() && IdokladJobState::Failed === $job->state() ? $this->translator->trans((string) $job->error()) : null,
             'quota' => self::MONTHLY_REQUESTS,
@@ -225,8 +232,13 @@ final class IdokladImportController extends AbstractController
         if (!$check instanceof IdokladImportRun) {
             return $this->redirectToRoute('app_idoklad_pull', ['id' => $id]);
         }
+        // The builder's rows (spec D11) become the working filter of their table, in the address.
+        $built = $this->tables->reportBuilt($request);
+        if (null !== $built) {
+            return $this->redirectToRoute('app_idoklad_check', ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+        }
 
-        return $this->checkScreen($firm, $check, $request->getLocale(), $this->instanceClock->today());
+        return $this->checkScreen($firm, $check, $request, $this->instanceClock->today());
     }
 
     #[Route('/import/idoklad/{id}/check', name: 'app_idoklad_check_start', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
@@ -265,7 +277,7 @@ final class IdokladImportController extends AbstractController
             $typed['vat_payer_from'] = $payer;
         }
         if ([] !== $errors || !$remindFrom instanceof \DateTimeImmutable) {
-            return $this->checkScreen($firm, $check, $request->getLocale(), $this->instanceClock->today(), $typed, $errors, Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->checkScreen($firm, $check, $request, $this->instanceClock->today(), $typed, $errors, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         $this->start->start(IdokladJobKind::Run, $remindFrom, $chosen ? new ImportOptions($payerFrom) : null);
 
@@ -276,8 +288,14 @@ final class IdokladImportController extends AbstractController
     public function run(string $id, string $run, Request $request): Response
     {
         $firm = $this->firm($id);
+        $stored = $this->runOf($run);
+        // The builder's rows (spec D11) become the working filter of their table, in the address.
+        $built = $this->tables->reportBuilt($request);
+        if (null !== $built) {
+            return $this->redirectToRoute('app_idoklad_run', ['id' => $id, 'run' => $run] + $built, Response::HTTP_SEE_OTHER);
+        }
 
-        return $this->runScreen($firm, $this->runOf($run), $request->getLocale());
+        return $this->runScreen($firm, $stored, $request);
     }
 
     #[Route('/import/idoklad/{id}/runs/{run}/undo', name: 'app_idoklad_undo', requirements: ['id' => Requirement::UUID_V7, 'run' => Requirement::UUID_V7], methods: ['POST'])]
@@ -293,7 +311,7 @@ final class IdokladImportController extends AbstractController
         }
         $blockers = $this->undo->undo($stored);
         if ([] !== $blockers) {
-            return $this->runScreen($firm, $this->runOf($run), $request->getLocale(), $blockers, Response::HTTP_CONFLICT);
+            return $this->runScreen($firm, $this->runOf($run), $request, $blockers, Response::HTTP_CONFLICT);
         }
         $this->addFlash('success', $this->translator->trans('idoklad.undo.flash.done'));
 
@@ -301,14 +319,18 @@ final class IdokladImportController extends AbstractController
     }
 
     #[Route('/import/idoklad/{id}/history', name: 'app_idoklad_history', requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
-    public function history(string $id): Response
+    public function history(string $id, Request $request): Response
     {
         $firm = $this->firm($id);
+        // The builder's rows (spec D11) become the list's working filter, in its address.
+        $built = $this->tables->historyBuilt($request);
+        if (null !== $built) {
+            return $this->redirectToRoute('app_idoklad_history', ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+        }
 
         return $this->render('@Idoklad/history.html.twig', [
             'firm' => $firm,
-            'columns' => $this->screens->historyColumns(),
-            'rows' => $this->screens->history($this->snapshot->pulls(), $this->runs->all()),
+            'history' => $this->tables->history($request, $id, $this->screens->history($this->snapshot->pulls(), $this->runs->all())),
             'crumbs' => $this->screens->crumbs($this->translator->trans('idoklad.history.title')),
         ]);
     }
@@ -340,15 +362,16 @@ final class IdokladImportController extends AbstractController
      * @param array<string, string> $typed  what the form sent, by field
      * @param array<string, string> $errors field => translation key
      */
-    private function checkScreen(LegalEntity $firm, IdokladImportRun $check, string $locale, \DateTimeImmutable $today, array $typed = [], array $errors = [], int $status = Response::HTTP_OK): Response
+    private function checkScreen(LegalEntity $firm, IdokladImportRun $check, Request $request, \DateTimeImmutable $today, array $typed = [], array $errors = [], int $status = Response::HTTP_OK): Response
     {
         $job = $this->jobs->latest();
+        $report = $this->screens->report($check, $request->getLocale(), $today);
         $error = fn (string $field): ?string => isset($errors[$field]) ? $this->translator->trans($errors[$field]) : null;
 
         return $this->render('@Idoklad/check.html.twig', [
             'firm' => $firm,
             'run' => $check,
-            'report' => $this->screens->report($check, $locale, $today),
+            'report' => $this->tables->report($request, 'app_idoklad_check', ['id' => $firm->id()], $report['stageRows'], $report['yearRows']) + $report,
             'remindFrom' => $typed['remind_from'] ?? $today->format('Y-m-d'),
             'remindError' => $error('remind_from'),
             // The day the check ran with, which the snapshot gave unless the person chose it.
@@ -364,12 +387,14 @@ final class IdokladImportController extends AbstractController
     /**
      * @param list<UndoBlocker> $blockers
      */
-    private function runScreen(LegalEntity $firm, IdokladImportRun $run, string $locale, array $blockers = [], int $status = Response::HTTP_OK): Response
+    private function runScreen(LegalEntity $firm, IdokladImportRun $run, Request $request, array $blockers = [], int $status = Response::HTTP_OK): Response
     {
+        $report = $this->screens->report($run, $request->getLocale(), $this->instanceClock->today());
+
         return $this->render('@Idoklad/run.html.twig', [
             'firm' => $firm,
             'run' => $run,
-            'report' => $this->screens->report($run, $locale, $this->instanceClock->today()),
+            'report' => $this->tables->report($request, 'app_idoklad_run', ['id' => $firm->id(), 'run' => $run->id()], $report['stageRows'], $report['yearRows']) + $report,
             'undoable' => UndoIdokladImport::isUndoable($run, $this->now()),
             'undoDeadline' => $run->startedAt()->modify('+30 days')->format($this->translator->trans('format.date')),
             'blockers' => array_map(fn (UndoBlocker $blocker): array => [

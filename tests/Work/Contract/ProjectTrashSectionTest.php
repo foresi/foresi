@@ -13,6 +13,11 @@ use PHPUnit\Framework\TestCase;
 
 final class ProjectTrashSectionTest extends TestCase
 {
+    public function testASectionIsAPlainTableUnlessGivenAListWithViews(): void
+    {
+        self::assertNull(new ProjectTrashSection('time', 'Time', [], [], 'token')->table);
+    }
+
     public function testASectionWeighsNothingUnlessGivenAWeight(): void
     {
         self::assertSame(0, new ProjectTrashSection('time', 'Time', [], [], 'token')->weight);

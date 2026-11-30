@@ -16,8 +16,13 @@ use Foresi\Identity\Domain\User;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
+use Foresi\Timesheet\Application\View\TimeTotalLists;
 use Foresi\Timesheet\Domain\TimeEntry;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Work\Domain\Project;
@@ -37,6 +42,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class TimePagesControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private const string GUEST = 'guest@example.com';
     private const string JANA = 'jana@example.com';
 
@@ -187,8 +194,9 @@ final class TimePagesControllerTest extends WebTestCase
         // Saved views, D12: All first (D7), then the periods the report offered; This month is where it opens.
         self::assertSame(['All', 'This month', 'Last month'], $this->reportTabs($crawler));
         self::assertSame('This month', trim($crawler->filter('nav[aria-label="Report views"] [aria-current="page"]')->text()));
-        self::assertCount(1, $crawler->filter('[data-filter-sheet-form]'));
-        self::assertCount(1, $crawler->filter('[data-column-picker-form]'));
+        // The sheets of the entries and those of the totals.
+        self::assertCount(2, $crawler->filter('[data-filter-sheet-form]'));
+        self::assertCount(2, $crawler->filter('[data-column-picker-form]'));
         self::assertCount(0, $crawler->filter('[data-filter-sheet-form] select[name=period]'), 'no fixed select is left (D11)');
         self::assertStringContainsString($today->modify('first day of this month')->format('Y-m-d'), $crawler->filter('#report-range')->text());
         self::assertSame(['3 h 45 min', '3 h 15 min', '30 min', '4'], $this->kpis($crawler));
@@ -232,10 +240,67 @@ final class TimePagesControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('form[action="/views/save"]'), 'nothing is left unsaved');
 
         $crawler = $this->client->request('GET', '/time/report?view=all&group=task');
-        $this->client->submit($crawler->filter('[data-view-save-as-form]')->form(['name' => 'By task']));
+        $this->client->submit($crawler->filter('#view-save-as [data-view-save-as-form]')->form(['name' => 'By task']));
         $crawler = $this->client->followRedirect();
         self::assertContains('By task', $this->reportTabs($crawler));
         self::assertSame([['Wireframes', '1 h 30 min'], ['Brief', '1 h']], $this->totals($crawler));
+    }
+
+    public function testTheTotalsAreAListWithViewsUnderTheirSlot(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(TimeTotalLists::class), 'timesheet.time_totals', ['name', 'entries'], ['all' => false]);
+        $this->seed();
+        $today = $this->today();
+        $this->logged('Wireframes', 90, $today, billable: true);
+        $this->logged(null, 30, $today);
+        $this->logged('Brief', 60, $today, self::JANA, billable: true);
+        $this->logged(null, 45, $today, billable: true, project: 'Secret');
+        $page = fn (array $query): Crawler => $this->client->request('GET', '/time/report?'.http_build_query(['view' => 'this_month'] + $query));
+        $heads = static fn (Crawler $crawler): array => $crawler->filter('[data-time-report-totals] thead th')->each(static fn (Crawler $head): string => $head->text());
+        $sums = static fn (Crawler $crawler): array => $crawler->filter('[data-time-report-totals] tfoot td')->each(static fn (Crawler $cell): string => trim($cell->text()));
+        $kept = fn (string $field, string $op, mixed $value): array => array_column($this->totals($page(['totals' => ['f' => WorkingFilter::encode(ViewFilter::all(new Condition($field, $op, $value)))]])), 0);
+
+        $crawler = $page([]);
+        self::assertListTable($crawler, '[data-time-report-totals]', ['view' => 'this_month', 'totals' => ['widths' => '']], 'totals[widths]');
+        self::assertSame(['Project', 'Entries', 'Billable time', 'Time'], $heads($crawler));
+        self::assertSame(['Total', '4', '3 h 15 min', '3 h 45 min'], $sums($crawler));
+        self::assertSame(['Website', '3', '2 h 30 min', '3 h'], $crawler->filter('[data-time-report-totals] tbody tr')->first()->filter('td')->each(static fn (Crawler $cell): string => trim($cell->filter('span')->count() > 0 ? $cell->filter('span')->first()->text() : $cell->text())));
+        // The column that names the total says what it adds up by, and stays when others go.
+        self::assertSame(['Person', 'Entries', 'Billable time', 'Time'], $heads($page(['group' => 'person'])));
+        self::assertSame(['Task', 'Project', 'Entries', 'Billable time', 'Time'], $heads($page(['group' => 'task'])));
+        self::assertSame(['Project', 'Time'], $heads($page(['group' => 'project', 'totals' => ['cols' => 'minutes']])));
+        self::assertSame(['Person', 'Time'], $heads($page(['group' => 'person'])), 'The columns picked are remembered for the totals.');
+        $page(['totals' => ['widths' => '']]);
+
+        // The search and the filter narrow the totals alone, and the sum is of those shown.
+        $crawler = $page(['group' => 'project', 'totals' => ['q' => 'SECRET']]);
+        self::assertSame([['Secret', '45 min']], $this->totals($crawler));
+        self::assertSame(['Total', '1', '45 min', '45 min'], $sums($crawler));
+        self::assertCount(4, $crawler->filter('[data-time-report-entries] tbody tr'));
+        self::assertSame(['Website'], $kept('entries', 'gt', 1));
+        self::assertSame(['Secret'], $kept('name', 'is', 'Secret'));
+        self::assertSame([['Secret', '45 min']], $this->totals(self::applyBuilder($this->client, '/time/report?view=this_month', 'name', 'Secret', 'totals')));
+        // By task the search finds the project too, and time without a task by its name.
+        self::assertCount(1, $this->totals($page(['group' => 'task', 'totals' => ['q' => 'secret']])));
+        self::assertCount(2, $this->totals($page(['group' => 'task', 'totals' => ['q' => 'no task']])));
+
+        // Every link of the entries keeps the state of the totals.
+        $crawler = $page(['group' => 'project', 'totals' => ['q' => 'secret']]);
+        foreach (['nav[aria-label="Report views"] a', '[data-time-report-group] a'] as $links) {
+            foreach ($crawler->filter($links)->each(static fn (Crawler $link): string => (string) $link->attr('href')) as $href) {
+                self::assertSame(['q' => 'secret'], self::queryOf($href)['totals'] ?? null, $href);
+            }
+        }
+        self::assertSame('secret', $crawler->filter('#report-filters input[name="totals[q]"], [data-time-report-filter] input[name="totals[q]"]')->first()->attr('value'));
+        self::assertListTable($crawler, '[data-time-report-totals]', ['view' => 'this_month', 'group' => 'project', 'totals' => ['q' => 'secret', 'widths' => '']], 'totals[widths]');
+        self::assertContains(['view' => 'this_month', 'widths' => '', 'totals' => ['q' => 'secret']], $crawler->filter('[data-column-picker-reset]')->each(static fn (Crawler $link): array => array_diff_key(self::queryOf((string) $link->attr('href')), ['group' => true])));
+        // The builder of the entries and an old address keep it too.
+        $this->client->request('GET', '/time/report?'.http_build_query(['view' => 'this_month', 'conditions' => '1', 'c' => [['field' => 'billable', 'op' => 'is', 'value' => '1']], 'totals' => ['q' => 'secret']]));
+        self::assertSame(['q' => 'secret'], self::queryOf((string) $this->client->getResponse()->headers->get('Location'))['totals'] ?? null);
+        $this->client->request('GET', '/time/report?'.http_build_query(['period' => 'last_month', 'totals' => ['q' => 'secret']]));
+        self::assertSame(['view' => 'last_month', 'totals' => ['q' => 'secret']], self::queryOf((string) $this->client->getResponse()->headers->get('Location')));
+        // The totals have no table while the report has no time.
+        self::assertCount(0, $this->client->request('GET', '/time/report?view=last_month')->filter('[data-time-report-totals]'));
     }
 
     public function testTheBuilderNarrowsTheReport(): void

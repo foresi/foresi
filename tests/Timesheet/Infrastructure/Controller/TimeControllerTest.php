@@ -13,8 +13,13 @@ use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
+use Foresi\Timesheet\Application\View\TrashedTimeLists;
 use Foresi\Timesheet\Domain\TimeEntry;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Work\Domain\Project;
@@ -23,6 +28,7 @@ use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\WorkShare;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 
 /**
@@ -32,6 +38,8 @@ use Symfony\Component\DomCrawler\Form;
  */
 final class TimeControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private const string GUEST = 'guest@example.com';
 
     private KernelBrowser $client;
@@ -183,6 +191,60 @@ final class TimeControllerTest extends WebTestCase
         self::assertSelectorTextContains('main', 'The time is restored.');
         self::assertCount(0, $crawler->filter('[data-trash-time]'));
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM time_entry WHERE deleted_at IS NOT NULL', []));
+    }
+
+    public function testTheDeletedTimeIsAListWithViewsUnderItsSlot(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(TrashedTimeLists::class), 'timesheet.trashed_time', ['worked_on', 'person', 'task', 'deleted_by', 'deleted_at'], ['all' => false]);
+        $project = $this->seed();
+        $id = $this->taskId('Wireframes');
+        $path = '/projects/'.$project.'/trash';
+        foreach ([$this->logged($id, 90), $this->logged($id, 45, 'jana@example.com')] as $entry) {
+            $crawler = $this->client->request('GET', '/tasks/'.$id);
+            $this->client->submit($crawler->filter('#time-'.$entry.' form[data-time-delete]')->form());
+        }
+        $this->em->getConnection()->executeStatement("UPDATE time_entry SET worked_on = '2026-03-02', deleted_at = '2026-03-05 10:00:00' WHERE minutes = 45");
+        $this->em->clear();
+        $durations = static fn (Crawler $crawler): array => $crawler->filter('[data-trash-time] tbody tr')->each(static fn (Crawler $row): string => trim($row->filter('td')->eq(2)->text()));
+        $page = fn (array $query): Crawler => $this->client->request('GET', $path.'?'.http_build_query($query));
+        $kept = static fn (string $field, string $op, mixed $value): array => $durations($page(['time' => ['f' => WorkingFilter::encode(ViewFilter::all(new Condition($field, $op, $value)))]]));
+
+        $crawler = $page([]);
+        self::assertListTable($crawler, '[data-trash-time]', ['time' => ['widths' => '']], 'time[widths]');
+        self::assertSame(['Day', 'Who', 'Duration', 'Task', 'Deleted by', 'Deleted'], \array_slice($crawler->filter('[data-trash-time] thead th')->each(static fn (Crawler $head): string => $head->text()), 0, 6));
+        self::assertSame(['1 h 30 min', '45 min'], $durations($crawler));
+        $cells = $crawler->filter('[data-trash-time] tbody tr')->last()->filter('td')->each(static fn (Crawler $cell): string => trim($cell->text()));
+        self::assertStringContainsString('2026-03-02', $cells[0]);
+        self::assertSame(['Jana Example', '45 min', 'Wireframes', 'Example Company', '2026-03-05 10:00'], \array_slice($cells, 1, 5));
+
+        self::assertSame(['45 min'], $durations($page(['time' => ['q' => 'JANA']])));
+        self::assertSame(['1 h 30 min', '45 min'], $durations($page(['time' => ['q' => 'wireframes']])));
+        self::assertSame(['1 h 30 min', '45 min'], $durations($page(['time' => ['q' => 'example company']])));
+        self::assertSame(['1 h 30 min', '45 min'], $durations($page(['q' => 'JANA'])), 'The bare keys are the tasks\'.');
+        self::assertSame(['45 min'], $kept('worked_on', 'is', '2026-03-02'));
+        self::assertSame(['45 min'], $kept('person', 'is', 'Jana Example'));
+        self::assertSame(['1 h 30 min', '45 min'], $kept('task', 'is', 'Wireframes'));
+        self::assertSame(['1 h 30 min', '45 min'], $kept('deleted_by', 'is', 'Example Company'));
+        self::assertSame(['45 min'], $kept('deleted_at', 'is', '2026-03-05'));
+
+        // Its forms go through the list's own address, which leads back to the trash.
+        self::assertSame($path.'/time', $crawler->filter('[data-trash-time] form[role="search"]')->attr('action'));
+        $this->client->request('GET', $path.'/time?'.http_build_query(['q' => 'logo', 'time' => ['q' => 'jana']]));
+        self::assertResponseRedirects($path.'?'.http_build_query(['q' => 'logo', 'time' => ['q' => 'jana']]));
+        self::assertSame(['45 min'], $durations(self::applyBuilder($this->client, $path.'/time', 'person', 'Jana', 'time')));
+
+        // Beside deleted tasks, which are the page's first list and keep the state of the time.
+        $this->em->getConnection()->executeStatement("UPDATE task SET deleted_at = '2026-03-05 10:00:00', deleted_by = created_by WHERE title = 'Brief'");
+        $this->em->clear();
+        $crawler = $page(['time' => ['q' => 'jana']]);
+        self::assertCount(1, $crawler->filter('[data-trash-tasks] tbody tr'));
+        self::assertSame(['45 min'], $durations($crawler));
+        self::assertListTable($crawler, '[data-trash-tasks]', ['widths' => '', 'time' => ['q' => 'jana']]);
+        // A search that keeps none of them leaves their section and the time as they are.
+        $crawler = $page(['q' => 'nothing']);
+        self::assertCount(1, $crawler->filter('[data-trash-tasks] [data-list-toolbar]'));
+        self::assertCount(0, $crawler->filter('[data-trash-tasks] tbody tr'));
+        self::assertSame(['1 h 30 min', '45 min'], $durations($crawler));
     }
 
     public function testAColleagueCannotChangeTheTimeOfAnotherButAnOwnerCan(): void

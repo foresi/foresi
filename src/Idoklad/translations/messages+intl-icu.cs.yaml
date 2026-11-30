@@ -160,6 +160,8 @@ idoklad:
         mismatch: Liší se
         skipped: Vynecháno
     report:
+        field:
+            differs: Částky se liší
         failed: Import se zastavil; nic se neuložilo
         stages: Podle oblasti
         years: Doklady podle roku
@@ -250,6 +252,12 @@ idoklad:
             tax_documents: má daňový doklad k platbě
             deductions: odečítá ho jiný doklad
             cancelled: zde byla stornována
+    list:
+        all: Vše
+        search_history: Hledat v historii
+        search_pull: Hledat v seznamech
+        search_stages: Hledat v oblastech
+        search_years: Hledat v letech
     history:
         title: Historie přesunu
         back: Zpět k přesunu

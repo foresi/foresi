@@ -8,9 +8,9 @@
 {% endblock %}
 
 {% block content %}
-    <twig:Ui:DataTable :caption="'idoklad.history.title'|trans" :columns="columns" :rows="rows">
-        <twig:block name="empty">
-            <twig:Ui:EmptyState icon="history" :title="'idoklad.history.empty.title'|trans" :text="'idoklad.history.empty.text'|trans" />
-        </twig:block>
-    </twig:Ui:DataTable>
+    {# The history is a list with views (docs/design/list-pages.md): history is the table ListTable gives. #}
+    <div class="grid grid-cols-1 gap-3" data-idoklad-history>
+        {% set noHistory %}<twig:Ui:EmptyState icon="history" :title="'idoklad.history.empty.title'|trans" :text="'idoklad.history.empty.text'|trans" />{% endset %}
+        {{ include('@Ui/components/_list_table.html.twig', {t: history, caption: 'idoklad.history.title'|trans, empty: noHistory}) }}
+    </div>
 {% endblock %}

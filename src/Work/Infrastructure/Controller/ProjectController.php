@@ -45,7 +45,6 @@ use Foresi\Work\Application\SectionTasks;
 use Foresi\Work\Application\StatusTasks;
 use Foresi\Work\Application\TaskFilter;
 use Foresi\Work\Application\TaskRow;
-use Foresi\Work\Application\TrashedTask;
 use Foresi\Work\Application\View\ProjectLists;
 use Foresi\Work\Application\View\ProjectTaskLists;
 use Foresi\Work\Application\View\TaskConditions;
@@ -62,6 +61,7 @@ use Foresi\Work\Infrastructure\Column\ProjectTaskColumns;
 use Foresi\Work\Infrastructure\Screen\ProjectHistory;
 use Foresi\Work\Infrastructure\Slot\ProjectPageSlots;
 use Foresi\Work\Infrastructure\Trash\ProjectTrashPage;
+use Foresi\Work\Infrastructure\Trash\ProjectTrashTable;
 use Foresi\Work\Infrastructure\View\ProjectTaskViews;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -123,6 +123,7 @@ final class ProjectController extends AbstractController
         private readonly FilterSheet $filterSheet,
         private readonly ProjectPageSlots $pageSlots,
         private readonly ProjectTrashPage $trashPage,
+        private readonly ProjectTrashTable $trashTable,
         private readonly CustomFieldForm $customFields,
         private readonly ProjectHistory $history,
         private readonly ?ProjectClients $clients = null,
@@ -396,42 +397,24 @@ final class ProjectController extends AbstractController
      * restore each one.
      */
     #[Route('/projects/{id}/trash', name: self::TRASH_ROUTE, requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
-    public function trash(string $id): Response
+    public function trash(string $id, Request $request): Response
     {
         $this->denyUnlessStaff();
         $trash = $this->queries->trash($id) ?? throw new NotFoundHttpException();
-        $deletedBy = ['key' => 'deletedBy', 'label' => $this->translator->trans('work.trash.column.deleted_by'), 'truncate' => true, 'phone' => false];
-        $deletedAt = ['key' => 'deletedAt', 'label' => $this->translator->trans('work.trash.column.deleted_at')];
+        // What other modules keep of the project in its trash, each a section after the tasks.
+        $sections = $this->trashPage->sections($id);
+        // The builder's rows (spec D11) become the list's working filter, in its address.
+        $built = $this->trashTable->built($request, $sections);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::TRASH_ROUTE, ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+        }
 
         return $this->render('@Work/projects/trash.html.twig', [
             'project' => $trash->project,
             'days' => PurgeDeletedTasks::DAYS,
-            'columns' => [
-                ['key' => 'title', 'label' => $this->translator->trans('work.task.field.title'), 'truncate' => true],
-                ['key' => 'parent', 'label' => $this->translator->trans('work.trash.column.parent'), 'truncate' => true, 'phone' => false],
-                $deletedBy,
-                $deletedAt,
-            ],
-            'rows' => array_map(fn (TrashedTask $task): array => [
-                'id' => $task->id,
-                'label' => $task->title,
-                'secondary' => null === $task->parentTitle ? null : $this->translator->trans('work.trash.subtask_of', ['title' => $task->parentTitle]),
-                'cells' => [
-                    'title' => $task->title,
-                    'parent' => $task->parentTitle,
-                    'deletedBy' => $task->deletedByName,
-                    'deletedAt' => $task->deletedAt->format($this->translator->trans('format.datetime')),
-                ],
-                'actions' => $task->restorable ? [[
-                    'label' => $this->translator->trans('work.trash.restore'),
-                    'href' => $this->generateUrl('app_task_restore', ['id' => $task->id]),
-                    'method' => 'POST',
-                    'icon' => 'archive-restore',
-                    'fields' => ['from' => 'trash', 'project' => $trash->project->id],
-                ]] : [],
-            ], $trash->tasks),
-            // What other modules keep of the project in its trash, each a section after the tasks.
-            'trashSections' => $this->trashPage->sections($id),
+            // The tasks are left out when the trash holds only what other modules keep in it.
+            'tasks' => [] === $sections || [] !== $trash->tasks ? $this->trashTable->of($request, $trash, $sections) : null,
+            'trashSections' => $sections,
         ]);
     }
 

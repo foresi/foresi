@@ -12,8 +12,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
+use Foresi\Work\Application\View\SharedProjectLists;
+use Foresi\Work\Application\View\SharedTaskLists;
 use Foresi\Work\Domain\Label;
 use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Project;
@@ -40,6 +46,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class GuestWorkTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private const string GUEST = 'guest@example.com';
 
     private KernelBrowser $client;
@@ -75,6 +83,72 @@ final class GuestWorkTest extends WebTestCase
         self::assertCount(0, $crawler->filter('main a[href="/projects/'.$this->projectId('Office move').'"]'));
         self::assertStringNotContainsString('Hidden', $crawler->filter('main')->text());
         self::assertSame(['/shared', '/notifications', '/tasks', '/account/profile', '/account/password', '/account/email', '/account/two-factor', '/account/notifications', '/connected-apps'], $crawler->filter('#sidebar [data-nav-area]:not([data-nav-area="extensions"]) [data-nav-section] li > a')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
+    }
+
+    public function testTheStartPageIsTwoListsWithViewsTheTasksUnderTheirSlot(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(SharedProjectLists::class), 'work.shared_projects', ['name', 'shared', 'open', 'due'], ['all' => false]);
+        self::assertListWithViews(self::getContainer()->get(SharedTaskLists::class), 'work.shared_tasks', ['title', 'project', 'status', 'due'], ['all' => false]);
+        $this->seed();
+        $this->scoped(function (): void {
+            $lease = $this->em->getRepository(Task::class)->findOneBy(['title' => 'Sign the lease']) ?? throw new \LogicException('Task.');
+            $lease->dueOn(new \DateTimeImmutable('2026-01-15'));
+            $now = new \DateTimeImmutable();
+            $homepage = $this->em->getRepository(Task::class)->findOneBy(['title' => 'Design the homepage']) ?? throw new \LogicException('Task.');
+            $homepage->dueOn(new \DateTimeImmutable('2026-02-15'));
+            $secret = $this->em->getRepository(Task::class)->findOneBy(['title' => 'Secret plan']) ?? throw new \LogicException('Task.');
+            $this->em->persist(WorkShare::of($secret, $this->membership(self::GUEST), $now));
+            $boxes = $this->em->getRepository(Task::class)->findOneBy(['title' => 'Pack the boxes']) ?? throw new \LogicException('Task.');
+            $this->em->persist(WorkShare::of($boxes, $this->membership(self::GUEST), $now));
+            $this->em->flush();
+        });
+        $projects = static fn (Crawler $crawler): array => $crawler->filter('[data-shared-projects] tbody tr td:first-child [data-row-link]')->each(static fn (Crawler $cell): string => trim($cell->text()));
+        $tasks = static fn (Crawler $crawler): array => $crawler->filter('[data-shared-group]')->each(static fn (Crawler $group): array => [trim($group->filter('h3')->text()), ...$group->filter('tbody tr td:first-child [data-row-link]')->each(static fn (Crawler $cell): string => trim($cell->text()))]);
+        $page = fn (array $query): Crawler => $this->client->request('GET', '/shared?'.http_build_query($query));
+        $filter = static fn (string $field, string $op, mixed $value): string => WorkingFilter::encode(ViewFilter::all(new Condition($field, $op, $value)));
+
+        $crawler = $page([]);
+        self::assertListTable($crawler, '[data-shared-projects]', ['widths' => '']);
+        self::assertListTable($crawler, '[data-shared-tasks]', ['tasks' => ['widths' => '']], 'tasks[widths]');
+        // One list: the tables of both projects have its columns and drag its widths.
+        self::assertCount(2, $crawler->filter('[data-shared-tasks] [data-column-resize-param-value="tasks[widths]"]'));
+        $heads = static fn (Crawler $scope): array => $scope->filter('thead th')->each(static fn (Crawler $head): string => $head->text());
+        self::assertSame(['Name', 'Shared', 'Open tasks', 'Next due date'], $heads($crawler->filter('[data-shared-projects]')));
+        self::assertSame(['Title', 'Status', 'Due date'], $heads($crawler->filter('[data-shared-group]')->last()));
+        self::assertSame(['Website', 'Shared with client', '1', '2026-02-15'], $crawler->filter('[data-shared-projects] tbody tr td')->each(static fn (Crawler $cell): string => trim($cell->filter('[data-row-link]')->count() > 0 ? $cell->filter('[data-row-link]')->text() : $cell->text())));
+        $hidden = ['Project: Hidden', 'Secret plan'];
+        $office = ['Project: Office move', 'Pack the boxes', 'Sign the lease'];
+        self::assertSame([$hidden, $office], $tasks($crawler));
+        $lease = $crawler->filter('[data-shared-group]')->last()->filter('tbody tr')->last();
+        self::assertStringContainsString('2026-01-15', $lease->filter('td')->last()->text());
+        self::assertStringContainsString('red', (string) $lease->filter('td')->last()->filter('span')->attr('class'));
+        // A guest keeps no view.
+        self::assertCount(0, $crawler->filter('[data-view-actions], [data-view-save-as-open]'));
+
+        self::assertSame(['Website'], $projects($page(['q' => 'SHARED WITH'])));
+        $crawler = $page(['q' => 'nothing']);
+        self::assertSame([], $projects($crawler));
+        self::assertSame([$hidden, $office], $tasks($crawler), 'The search of the projects is theirs alone.');
+        self::assertSame('Projects (1)', trim((string) preg_replace('/\s+/', ' ', $crawler->filter('#shared-projects-title')->text())));
+        self::assertSame(['Website'], $projects($page(['f' => $filter('name', 'is', 'Website')])));
+        self::assertSame(['Website'], $projects($page(['f' => $filter('shared', 'is', 'Shared with client')])));
+        self::assertSame(['Website'], $projects($page(['f' => $filter('open', 'eq', 1)])));
+        self::assertSame([], $projects($page(['f' => $filter('open', 'eq', 2)])));
+        self::assertSame(['Website'], $projects($page(['f' => $filter('due', 'is', '2026-02-15')])));
+        self::assertSame([], $projects(self::applyBuilder($this->client, '/shared', 'name', 'other')));
+
+        $crawler = $page(['tasks' => ['q' => 'LEASE']]);
+        self::assertSame([['Project: Office move', 'Sign the lease']], $tasks($crawler));
+        self::assertSame(['Website'], $projects($crawler));
+        self::assertSame([$hidden], $tasks($page(['tasks' => ['q' => 'hidden']])));
+        self::assertSame([$hidden], $tasks($page(['tasks' => ['f' => $filter('project', 'is', 'Hidden')]])));
+        self::assertSame([$hidden, $office], $tasks($page(['tasks' => ['f' => $filter('status', 'is_not_empty', null)]])));
+        self::assertSame([], $tasks($page(['tasks' => ['f' => $filter('status', 'is', 'Hidden')]])));
+        self::assertSame([['Project: Office move', 'Sign the lease']], $tasks($page(['tasks' => ['f' => $filter('due', 'before', '2026-02-01')]])));
+        self::assertSame([['Project: Office move', 'Sign the lease']], $tasks(self::applyBuilder($this->client, '/shared', 'title', 'lease', 'tasks')));
+        $crawler = $page(['tasks' => ['q' => 'nothing']]);
+        self::assertSame([], $tasks($crawler));
+        self::assertCount(1, $crawler->filter('[data-shared-tasks] a[href="/shared"]')->reduce(static fn (Crawler $link): bool => 'Reset' === trim($link->text()) || str_contains($link->text(), 'filter')), 'It offers all the tasks again.');
     }
 
     public function testAGuestWithNothingSharedSeesTheEmptyStartPage(): void
