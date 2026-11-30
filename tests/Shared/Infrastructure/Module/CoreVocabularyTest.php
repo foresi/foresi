@@ -117,7 +117,7 @@ final class CoreVocabularyTest extends TestCase
             }
             $directory = InstalledModules::directoryOf($module);
             foreach ([$module->id->value, ...$module->scopes, ...$this->toolStems($module, $directory), ...$this->schemaNames($directory)] as $word) {
-                $words[strtolower((string) $word)] ??= $module->id->value;
+                $words[strtolower($word)] ??= $module->id->value;
             }
         }
 
@@ -235,7 +235,7 @@ final class CoreVocabularyTest extends TestCase
         [$directory] = explode('/', $glob);
         foreach ($this->graph()->all() as $module) {
             if ($module->id->directory() === $directory) {
-                $path = substr(strtok($glob, '*') ?: '', \strlen($directory));
+                $path = substr(explode('*', $glob)[0], \strlen($directory));
 
                 return file_exists(InstalledModules::directoryOf($module).$path);
             }
