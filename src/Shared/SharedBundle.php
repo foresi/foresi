@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Shared;
 
 use Foresi\Shared\Application\SystemMail;
+use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemasPass;
 use Foresi\Shared\Infrastructure\Doctrine\CastTextFunction;
 use Foresi\Shared\Infrastructure\Doctrine\CurrencyType;
 use Foresi\Shared\Infrastructure\Kernel\DeprecatedTagsPass;
@@ -28,6 +29,7 @@ final class SharedBundle extends ModuleBundle
         parent::build($container);
         // After autoconfiguration has tagged the services (priority 100), before anything collects them.
         $container->addCompilerPass(new DeprecatedTagsPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 50);
+        $container->addCompilerPass(new ModuleSchemasPass());
     }
 
     protected function messageRouting(): array

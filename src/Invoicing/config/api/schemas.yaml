@@ -1,0 +1,264 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        InvoiceListItem:
+            type: object
+            required: [id, number, kind, firm, customer, issue_date, due_date, tax_point_date, total, paid, remaining, payment_state, overdue, sent, sent_at, delivered, trashed, created_at]
+            properties:
+                id: { type: string, format: uuid }
+                number: { type: string }
+                kind: { type: string, enum: [invoice, advance, payment_tax_document, correction_document] }
+                firm: { $ref: '#/components/schemas/Reference' }
+                customer: { $ref: '#/components/schemas/Reference' }
+                issue_date: { type: string, format: date }
+                due_date: { type: string, format: date }
+                tax_point_date: { type: string, format: date, nullable: true }
+                total: { $ref: '#/components/schemas/Money' }
+                paid: { $ref: '#/components/schemas/Money' }
+                remaining: { $ref: '#/components/schemas/Money' }
+                payment_state: { type: string, enum: [unpaid, partly_paid, paid, overpaid, to_refund] }
+                overdue: { type: boolean }
+                sent: { type: boolean, description: 'Whether it was sent to the customer: by e-mail, or marked sent by hand.' }
+                sent_at: { type: string, format: date-time, nullable: true, description: 'When it was first sent; null while it was not.' }
+                delivered: { type: boolean, deprecated: true, description: 'Deprecated: the older name of sent, with the same value.' }
+                trashed: { type: boolean }
+                created_at: { type: string, format: date-time }
+        InvoiceLine:
+            type: object
+            properties:
+                id: { type: string, format: uuid, description: 'The id of the line, as the margin operations that rebill a line take it.' }
+                source_line_id: { type: string, format: uuid, nullable: true, description: 'The id of the line of the recurring invoice template this line was issued from; null for any other line.' }
+                description: { type: string }
+                quantity: { type: string, example: '1.0000' }
+                unit: { type: string }
+                unit_price: { $ref: '#/components/schemas/Money' }
+                price_type: { type: string, enum: [with_vat, without_vat, base_only] }
+                discount_percent: { type: string, example: '0.00' }
+                vat_treatment: { type: string, enum: [standard, reverse_charge, exempt, not_applicable] }
+                vat_rate_kind: { type: string, nullable: true, enum: [base, reduced, second_reduced] }
+                vat_rate_percent: { type: string, nullable: true, example: '21.00' }
+                net: { $ref: '#/components/schemas/Money' }
+                vat: { $ref: '#/components/schemas/Money' }
+                gross: { $ref: '#/components/schemas/Money' }
+        InvoiceDetail:
+            type: object
+            properties:
+                id: { type: string, format: uuid }
+                number: { type: string }
+                kind: { type: string, enum: [invoice, advance, payment_tax_document, correction_document] }
+                firm: { $ref: '#/components/schemas/Reference' }
+                customer:
+                    type: object
+                    properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        registration_number: { type: string, nullable: true }
+                        vat_id: { type: string, nullable: true }
+                        address: { $ref: '#/components/schemas/Address' }
+                issue_date: { type: string, format: date }
+                due_date: { type: string, format: date }
+                tax_point_date: { type: string, format: date, nullable: true }
+                currency: { type: string }
+                variable_symbol: { type: string }
+                order_number: { type: string }
+                description: { type: string }
+                payment_method: { type: string, enum: [bank_transfer, cash, card] }
+                net: { $ref: '#/components/schemas/Money' }
+                vat: { $ref: '#/components/schemas/Money' }
+                total: { $ref: '#/components/schemas/Money' }
+                payment_state: { type: string, enum: [unpaid, partly_paid, paid, overpaid, to_refund] }
+                sent: { type: boolean, description: 'Whether it was sent to the customer: by e-mail, or marked sent by hand.' }
+                sent_at: { type: string, format: date-time, nullable: true, description: 'When it was first sent; null while it was not.' }
+                delivered: { type: boolean, deprecated: true, description: 'Deprecated: the older name of sent, with the same value.' }
+                trashed: { type: boolean }
+                created_at: { type: string, format: date-time }
+                corrected_invoice_id: { type: string, format: uuid, nullable: true }
+                lines: { type: array, items: { $ref: '#/components/schemas/InvoiceLine' } }
+                payments:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            payment_id: { type: string, format: uuid }
+                            received_on: { type: string, format: date }
+                            allocated: { $ref: '#/components/schemas/Money' }
+                            settlement: { $ref: '#/components/schemas/Money' }
+                            method: { type: string, enum: [bank_transfer, cash, card] }
+                            source: { type: string, enum: [manual, bank_movement] }
+                corrections:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            id: { type: string, format: uuid }
+                            number: { type: string }
+                            issue_date: { type: string, format: date }
+                            total: { $ref: '#/components/schemas/Money' }
+                balances:
+                    type: object
+                    properties:
+                        paid: { $ref: '#/components/schemas/Money' }
+                        corrections: { $ref: '#/components/schemas/Money' }
+                        remaining: { $ref: '#/components/schemas/Money' }
+                        to_refund: { $ref: '#/components/schemas/Money' }
+        InvoicePage:
+            type: object
+            required: [data, next_cursor]
+            properties:
+                data: { type: array, items: { $ref: '#/components/schemas/InvoiceListItem' } }
+                next_cursor: { type: string, nullable: true }
+                applied_view: { allOf: [{ $ref: '#/components/schemas/SavedView' }], nullable: true, description: 'The saved view the view parameter named; null without one.' }
+        RecurringInvoiceSchedule:
+            type: object
+            properties:
+                first_issue_on: { type: string, format: date }
+                repeat: { type: string, enum: [day, week, month, year] }
+                every: { type: integer }
+                last_day_of_month: { type: boolean }
+                end: { type: string, enum: [never, on_date, after_count] }
+                ends_on: { type: string, format: date, nullable: true }
+                ends_after: { type: integer, nullable: true }
+        RecurringInvoiceLine:
+            type: object
+            description: A line in the shape the writes take it. A stored template also gives the id of each line.
+            properties:
+                id: { type: string, format: uuid, description: 'The id of the line, kept when the template is revised; absent in a preview. The margin operations that rebill a line take it.' }
+                text: { type: string }
+                unit_price: { type: string, example: '1500.00' }
+                quantity: { type: string, example: '1.0000' }
+                unit: { type: string }
+                price_type: { type: string, enum: [without_vat, with_vat, base_only] }
+                vat: { type: string, enum: [base, reduced, second_reduced, reverse_charge, exempt, none] }
+                discount: { type: string, example: '0.00' }
+                supply_code: { type: string, nullable: true }
+        RecurringInvoiceIssue:
+            type: object
+            properties:
+                issue_date: { type: string, format: date }
+                tax_point_date: { type: string, format: date }
+                due_date: { type: string, format: date }
+                description: { type: string }
+        RecurringInvoiceListItem:
+            type: object
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                state: { type: string, enum: [active, paused, ended] }
+                customer: { $ref: '#/components/schemas/Reference' }
+                description: { type: string }
+                schedule: { $ref: '#/components/schemas/RecurringInvoiceSchedule' }
+                delivery: { type: string, enum: [send, review], description: 'send e-mails each issued invoice to the customer; review only issues it, for a person to send.' }
+                next_issue_on: { type: string, format: date, nullable: true }
+                last_issue_on: { type: string, format: date, nullable: true }
+                issued_count: { type: integer }
+                failing: { type: boolean }
+        RecurringInvoicePage:
+            type: object
+            properties:
+                data: { type: array, items: { $ref: '#/components/schemas/RecurringInvoiceListItem' } }
+                page: { type: integer }
+                pages: { type: integer }
+                total: { type: integer }
+        RecurringInvoiceDetail:
+            type: object
+            description: A template Foresi issues a sales invoice from on every date of its schedule.
+            properties:
+                id: { type: string, format: uuid }
+                version: { type: integer, description: 'Send it with a change, which is refused once someone saved since.' }
+                name: { type: string }
+                state: { type: string, enum: [active, paused, ended] }
+                trashed: { type: boolean }
+                currency: { type: string }
+                customer: { $ref: '#/components/schemas/Reference' }
+                series: { allOf: [{ $ref: '#/components/schemas/Reference' }], nullable: true }
+                payment_method: { type: string, enum: [bank_transfer, cash, card] }
+                bank_account: { type: string, nullable: true }
+                constant_symbol: { type: string }
+                order_number: { type: string }
+                description: { type: string }
+                text_before: { type: string }
+                text_after: { type: string }
+                language: { type: string, enum: [cs, en] }
+                schedule: { $ref: '#/components/schemas/RecurringInvoiceSchedule' }
+                tax_point: { type: string, enum: [issue_date, last_day_of_month] }
+                due_days: { type: integer }
+                delivery: { type: string, enum: [send, review] }
+                copy_to_me: { type: boolean }
+                copy_to_others: { type: boolean }
+                next_issue_on: { type: string, format: date, nullable: true }
+                last_issue_on: { type: string, format: date, nullable: true }
+                issued_count: { type: integer }
+                paused_at: { type: string, format: date-time, nullable: true }
+                ended_at: { type: string, format: date-time, nullable: true }
+                last_failure:
+                    type: object
+                    nullable: true
+                    properties:
+                        at: { type: string, format: date-time }
+                        code: { type: string, nullable: true }
+                lines: { type: array, items: { $ref: '#/components/schemas/RecurringInvoiceLine' } }
+                next_issues: { type: array, items: { $ref: '#/components/schemas/RecurringInvoiceIssue' }, description: 'The next invoices it issues; none while paused or ended.' }
+                created_at: { type: string, format: date-time }
+        RecurringInvoicePreview:
+            type: object
+            description: What a create with the fields sent would save; nothing is saved.
+            properties:
+                saves: { type: boolean }
+                problems: { type: array, items: { type: string }, description: 'What the rules would refuse, as "parameter: reason — message".' }
+                customer:
+                    type: object
+                    properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string, nullable: true }
+                series_id: { type: string, format: uuid, nullable: true }
+                name: { type: string }
+                payment_method: { type: string, enum: [bank_transfer, cash, card] }
+                bank_account: { type: string, nullable: true }
+                constant_symbol: { type: string }
+                order_number: { type: string }
+                description: { type: string }
+                text_before: { type: string }
+                text_after: { type: string }
+                language: { type: string, enum: [cs, en] }
+                schedule: { $ref: '#/components/schemas/RecurringInvoiceSchedule' }
+                tax_point: { type: string, enum: [issue_date, last_day_of_month] }
+                due_days: { type: integer }
+                delivery: { type: string, enum: [send, review] }
+                copy_to_me: { type: boolean }
+                copy_to_others: { type: boolean }
+                lines: { type: array, items: { $ref: '#/components/schemas/RecurringInvoiceLine' } }
+                next_issues: { type: array, items: { $ref: '#/components/schemas/RecurringInvoiceIssue' } }
+        Payment:
+            type: object
+            properties:
+                id: { type: string, format: uuid }
+                firm: { $ref: '#/components/schemas/Reference' }
+                received_on: { type: string, format: date }
+                amount: { $ref: '#/components/schemas/Money' }
+                direction: { type: string, enum: [incoming, refund] }
+                method: { type: string, enum: [bank_transfer, cash, card] }
+                source: { type: string, enum: [manual, bank_movement] }
+                note: { type: string }
+                bank_movement_id: { type: string, format: uuid, nullable: true }
+                cancelled_at: { type: string, format: date-time, nullable: true }
+                created_at: { type: string, format: date-time }
+                allocations:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            invoice:
+                                type: object
+                                properties:
+                                    id: { type: string, format: uuid }
+                                    number: { type: string }
+                            amount: { $ref: '#/components/schemas/Money' }
+                            settlement: { $ref: '#/components/schemas/Money' }
+        PaymentPage:
+            type: object
+            required: [data, next_cursor]
+            properties:
+                data: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+                next_cursor: { type: string, nullable: true }

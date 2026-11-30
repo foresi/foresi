@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of acme/fleet (ADR 0052). A module of another vendor
+# starts every schema name with its id in StudlyCase.
+components:
+    schemas:
+        AcmeFleetVehicle:
+            type: object
+            description: A vehicle of the firm's fleet.
+            required: [id, name, plate, driver_contact_id, created_at]
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string, description: 'What the vehicle is, such as "Delivery van".' }
+                plate: { type: string, description: 'The licence plate in capitals, such as "1AB 2345".' }
+                driver_contact_id: { type: string, format: uuid, nullable: true, description: 'The contact who drives it; null for none.' }
+                created_at: { type: string, format: date-time }

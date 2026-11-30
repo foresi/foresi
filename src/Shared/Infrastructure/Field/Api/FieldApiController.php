@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The custom fields the modules add to the records (ADR 0045), read only: what
- * the custom_fields of a contact, a deal, a task, a project or a product hold.
+ * the custom_fields of each record kind of the installed modules hold.
  */
 #[AsController]
 final readonly class FieldApiController
@@ -32,7 +32,7 @@ final readonly class FieldApiController
 
     #[Route('/api/v1/fields', name: self::FIELDS, methods: ['GET'])]
     #[OA\Tag(name: 'Custom fields')]
-    #[OA\Parameter(name: 'record', description: 'Only the fields of one record kind; it needs the read scope of that record, such as contacts:read.', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['contact', 'deal', 'task', 'project', 'product']))]
+    #[OA\Parameter(name: 'record', description: 'Only the fields of one record kind; it needs the read scope of that record, such as contacts:read.', in: 'query', required: false, schema: new OA\Schema(type: 'string'))]
     #[OA\Response(response: 200, description: 'The custom fields open to the API that the token\'s person sees, of every record kind the token may read, by record kind and in the order the modules declare them.', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/FieldDefinition'))], type: 'object'))]
     #[OA\Response(response: 400, description: 'A record kind that takes no custom fields.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     #[OA\Response(response: 401, description: 'No valid token.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]

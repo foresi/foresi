@@ -1,0 +1,361 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        TaxStatus:
+            type: object
+            description: A status of the owner from valid_from until the next status of its kind.
+            properties:
+                id: { type: string, format: uuid }
+                kind: { type: string, enum: [legal_form, activity, vat_payer, flat_rate_band, sickness_insurance, health_minimum_exempt] }
+                value: { type: string, example: 'yes' }
+                valid_from: { type: string, format: date }
+                base: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+        TaxStatusRemoved:
+            type: object
+            properties:
+                id: { type: string, format: uuid }
+                removed: { type: boolean }
+        TaxYear:
+            type: object
+            description: The inputs of one year of the owner profile; all amounts in CZK.
+            properties:
+                year: { type: integer, example: 2026 }
+                expense_methods: { type: array, items: { type: string, enum: [actual, lump_80, lump_60, lump_40, lump_30] } }
+                chosen_method: { type: string, nullable: true }
+                children:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            label: { type: string }
+                            birth_date: { type: string, format: date }
+                            order: { type: integer, enum: [1, 2, 3] }
+                            ztp_p: { type: boolean }
+                            months: { type: integer, minimum: 0, maximum: 12 }
+                spouse:
+                    type: object
+                    nullable: true
+                    properties:
+                        months: { type: integer, minimum: 0, maximum: 12 }
+                        ztp_p: { type: boolean }
+                        low_income: { type: boolean }
+                deductions:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            type: { type: string }
+                            amount: { $ref: '#/components/schemas/Money' }
+                other_bases:
+                    type: object
+                    properties:
+                        employment: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                        employment_tax_withheld: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                        rental: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                        other: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                last_known_tax: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                previous_year:
+                    type: object
+                    properties:
+                        social_base: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                        health_base: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                        overview_filed_on: { type: string, format: date, nullable: true }
+                        activity_months: { type: integer, minimum: 1, maximum: 12, nullable: true }
+                return_route: { type: string, enum: [paper, electronic, advisor] }
+                activity_start: { type: string, format: date, nullable: true }
+                average_wage_override: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+        TaxAuthorityAccount:
+            type: object
+            properties:
+                authority: { type: string, enum: [social, health, sickness, income_tax, flat_rate] }
+                account: { type: string }
+                variable_symbol: { type: string }
+        TaxProfile:
+            type: object
+            description: The owner profile; only the owner reads it.
+            properties:
+                statuses: { type: array, items: { $ref: '#/components/schemas/TaxStatus' } }
+                years: { type: array, items: { $ref: '#/components/schemas/TaxYear' } }
+                authorities: { type: array, items: { $ref: '#/components/schemas/TaxAuthorityAccount' } }
+        TaxAmountFigures:
+            type: object
+            description: 'Amounts in CZK. counted is what the records count: the gross before the day the owner became a VAT payer, the net from it.'
+            properties:
+                gross: { $ref: '#/components/schemas/Money' }
+                net: { $ref: '#/components/schemas/Money' }
+                vat: { $ref: '#/components/schemas/Money' }
+                counted: { $ref: '#/components/schemas/Money' }
+        TaxEstimateResult:
+            type: object
+            description: 'A year computed by a regime, such as the Czech sole trader: one result per expense method, each with its steps.'
+            properties:
+                regime: { type: string, example: cz.sole_trader }
+                rules:
+                    type: object
+                    properties:
+                        year: { type: integer, example: 2026 }
+                        status: { type: string, enum: [published, derived, latest_used] }
+                        values:
+                            type: array
+                            items:
+                                type: object
+                                properties:
+                                    key: { type: string, example: social.minimum_share.main }
+                                    value: { type: string, example: '35' }
+                                    valid_from: { type: string, format: date }
+                                    source_url: { type: string, format: uri }
+                                    unverified: { type: boolean }
+                methods:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            method: { type: string, enum: [actual, lump_80, lump_60, lump_40, lump_30] }
+                            totals:
+                                type: object
+                                properties:
+                                    income: { $ref: '#/components/schemas/Money' }
+                                    costs: { $ref: '#/components/schemas/Money' }
+                                    expenses: { $ref: '#/components/schemas/Money' }
+                                    profit: { $ref: '#/components/schemas/Money' }
+                                    social: { $ref: '#/components/schemas/Money' }
+                                    health: { $ref: '#/components/schemas/Money' }
+                                    sickness: { $ref: '#/components/schemas/Money' }
+                                    income_tax: { $ref: '#/components/schemas/Money' }
+                                    child_bonus: { $ref: '#/components/schemas/Money' }
+                                    levies: { $ref: '#/components/schemas/Money' }
+                                    take_home: { $ref: '#/components/schemas/Money' }
+                                    social_base: { $ref: '#/components/schemas/Money' }
+                                    flat_rate: { $ref: '#/components/schemas/Money', description: 'The flat-rate tax of the months in it; the levies add it. Social, health and income tax are those of the other months.' }
+                            steps:
+                                type: array
+                                items:
+                                    type: object
+                                    properties:
+                                        key: { type: string, enum: [profit, social, health, sickness, tax_base, income_tax, credits, child_benefit, flat_rate], description: 'flat_rate only in a year with flat-rate months.' }
+                                        input: { type: object, additionalProperties: { type: string } }
+                                        rule: { type: string }
+                                        source_url: { type: string, format: uri }
+                                        result: { type: string, example: '60056.00' }
+                cheaper_method: { type: string, nullable: true, enum: [actual, lump_80, lump_60, lump_40, lump_30] }
+                break_even: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true, description: How much more real cost would make the actual costs cost as much as the cheapest lump sum. }
+                credits:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            key: { type: string, example: taxpayer }
+                            claimed: { type: boolean }
+                            amount: { $ref: '#/components/schemas/Money' }
+                            explanation: { type: string }
+                months:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            month: { type: string, example: '2026-07' }
+                            activity: { type: string, enum: [none, secondary, main] }
+                            health_minimum_exempt: { type: boolean }
+                            sickness_insurance: { type: boolean }
+                            minimum_social_advance: { $ref: '#/components/schemas/Money' }
+                            minimum_health_advance: { $ref: '#/components/schemas/Money' }
+                            flat_rate_band: { type: string, nullable: true, enum: ['1', '2', '3'], description: 'The band when the month is in the flat-rate tax; its smallest advances are then the social and health parts of the band.' }
+                flat_rate:
+                    type: object
+                    nullable: true
+                    description: 'The flat-rate regime of the year, the same for every expense method; null without a flat-rate month. A month whose flat_rate_band is 1, 2 or 3 on its first day pays the band amount, which replaces social, health and income tax; no credit, deduction or child benefit applies. Becoming a VAT payer ends it at the end of that year.'
+                    properties:
+                        months:
+                            type: array
+                            items:
+                                type: object
+                                properties:
+                                    month: { type: string, example: '2026-07' }
+                                    band: { type: string, enum: ['1', '2', '3'] }
+                                    income_tax: { $ref: '#/components/schemas/Money' }
+                                    social: { $ref: '#/components/schemas/Money' }
+                                    health: { $ref: '#/components/schemas/Money' }
+                                    total: { $ref: '#/components/schemas/Money' }
+                        income_tax: { $ref: '#/components/schemas/Money' }
+                        social: { $ref: '#/components/schemas/Money' }
+                        health: { $ref: '#/components/schemas/Money' }
+                        total: { $ref: '#/components/schemas/Money' }
+                switch_adjustment:
+                    type: object
+                    nullable: true
+                    description: 'The adjustment of the year before when the expense method changes (ZDP § 23 (8)): from actual costs to a lump sum, or into a whole year of the flat-rate tax. The receivables open at the end of the year before raise its tax base and, with actual costs before, the open payables lower it; advances stay out. The tax on the change, at the marginal rate of the year before, is due with an additional return by the return deadline of this year, as the payment of kind switch_adjustment. It is never inside the totals, and the warning switch_adjustment names it; unverified, and its effect on the insurance (switch_adjustment_insurance) too.'
+                    properties:
+                        adjusted_year: { type: integer, example: 2026 }
+                        from_method: { type: string, enum: [actual, lump_80, lump_60, lump_40, lump_30] }
+                        into: { type: string, enum: [lump_80, lump_60, lump_40, lump_30, flat_rate] }
+                        open_on: { type: string, format: date, description: 'The last day of the year before, when the documents were open.' }
+                        receivables: { $ref: '#/components/schemas/Money', description: 'Open issued invoices, without VAT when the owner was a VAT payer on that day.' }
+                        payables: { $ref: '#/components/schemas/Money', description: 'Open received documents; zero when the year before had a lump sum.' }
+                        base_change: { $ref: '#/components/schemas/Money', description: 'The receivables less the payables; below zero it lowers the base.' }
+                        previous_tax_base: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true, description: 'Null when the year before has no rules; the tax then takes the basic rate of this year.' }
+                        rate: { type: string, example: '15', description: 'The marginal rate in per cent.' }
+                        tax: { $ref: '#/components/schemas/Money', description: 'The change of the tax of the year before; below zero no payment comes of it.' }
+                        due_on: { type: string, format: date }
+                        source_url: { type: string, format: uri }
+        TaxEstimate:
+            type: object
+            description: 'The estimate of the taxes and contributions of a year, never a basis for the tax return. "To date" and "year end" are never mixed; a part that cannot be computed is null with its reason. Only the owner reads it.'
+            properties:
+                estimate: { type: boolean, enum: [true] }
+                year: { type: integer, example: 2026 }
+                today: { type: string, format: date }
+                to_date: { allOf: [{ $ref: '#/components/schemas/TaxEstimateResult' }], nullable: true }
+                to_date_reason: { type: string, nullable: true, enum: [year_not_started, rules_not_available] }
+                year_end: { allOf: [{ $ref: '#/components/schemas/TaxEstimateResult' }], nullable: true }
+                year_end_reason: { type: string, nullable: true, enum: [year_not_started, rules_not_available, cash_flow_not_installed, forecast_unavailable] }
+                forecast:
+                    type: object
+                    nullable: true
+                    description: 'The forecast part of the year end, from today to 31 December: open documents split into net and VAT in their own ratio, recurring invoices and planned items as stated. It leaves out the estimate itself and the categories taxes, insurance, vat, loans and owner_draws. Null for a past year and without Cash flow.'
+                    properties:
+                        from: { type: string, format: date }
+                        to: { type: string, format: date }
+                        totals:
+                            type: object
+                            properties:
+                                income: { $ref: '#/components/schemas/TaxAmountFigures' }
+                                cost: { $ref: '#/components/schemas/TaxAmountFigures' }
+                        flags: { type: array, items: { type: string, enum: [forecast.plan_no_vat_split, forecast.no_vat_split_restricted, forecast.no_vat_split_unknown] }, description: Where the forecast could not split the VAT. }
+                        incomplete: { type: boolean, description: A source failed or an amount had no rate; what failed is left out. }
+                        unavailable_sources: { type: array, items: { type: string } }
+                        restricted_sources: { type: array, items: { type: string } }
+                forecast_by_certainty:
+                    type: object
+                    nullable: true
+                    description: The forecast part split by how sure it is.
+                    properties:
+                        document: { $ref: '#/components/schemas/TaxForecastPart' }
+                        schedule: { $ref: '#/components/schemas/TaxForecastPart' }
+                        plan: { $ref: '#/components/schemas/TaxForecastPart' }
+                accruals:
+                    type: array
+                    description: "The levies of the year end spread over its months by each month's share of the profit, with the smallest advances in a month of low profit; the months add up to the levies of the year."
+                    items:
+                        type: object
+                        properties:
+                            method: { type: string, enum: [actual, lump_80, lump_60, lump_40, lump_30] }
+                            months:
+                                type: array
+                                items:
+                                    type: object
+                                    properties:
+                                        month: { type: string, example: '2026-11' }
+                                        profit: { $ref: '#/components/schemas/Money' }
+                                        minimum: { $ref: '#/components/schemas/Money' }
+                                        levies: { $ref: '#/components/schemas/Money' }
+                amounts:
+                    type: object
+                    nullable: true
+                    properties:
+                        from: { type: string, format: date }
+                        to: { type: string, format: date }
+                        totals:
+                            type: object
+                            properties:
+                                income: { $ref: '#/components/schemas/TaxAmountFigures' }
+                                cost: { $ref: '#/components/schemas/TaxAmountFigures' }
+                        unavailable_sources: { type: array, items: { type: string } }
+                        restricted_sources: { type: array, items: { type: string } }
+                        missing_rates: { type: array, items: { type: string } }
+                payments:
+                    type: array
+                    description: 'The payments of the year by due day: every advance, and the settlement in the next year once the year end is known; an overpayment comes back. A bank movement that meets the match rule of its authority (the account and variable symbol in the profile) pays it; one unpaid after its due day is overdue. The payments not yet paid are the estimate flows of the cash flow.'
+                    items:
+                        type: object
+                        properties:
+                            key: { type: string, example: social.advance.2026-12 }
+                            authority: { type: string, enum: [social, health, sickness, income_tax, flat_rate] }
+                            kind: { type: string, enum: [advance, settlement, overpayment, switch_adjustment], description: 'switch_adjustment is the tax of a change of the expense method, of the year of the change.' }
+                            period: { type: string, example: '2026-12', description: 'The month ("2026-12") or the year ("2026") it covers.' }
+                            direction: { type: string, enum: [in, out] }
+                            payable_from: { type: string, format: date }
+                            due_on: { type: string, format: date }
+                            amount: { $ref: '#/components/schemas/Money' }
+                            state: { type: string, enum: [expected, paid, overdue] }
+                            match_rule:
+                                type: object
+                                nullable: true
+                                description: Null until the authority's account is in the profile.
+                                properties:
+                                    account: { type: string }
+                                    variable_symbol: { type: string }
+                            paid_by:
+                                type: object
+                                nullable: true
+                                properties:
+                                    bank_movement_id: { type: string }
+                                    booked_on: { type: string, format: date }
+                possible_duplicates:
+                    type: array
+                    description: 'Active planned items of Cash flow in the categories taxes and insurance, which the estimate flows may count twice. The estimate never ends them; the owner does.'
+                    items:
+                        type: object
+                        properties:
+                            planned_item_id: { type: string, format: uuid }
+                            name: { type: string }
+                            category: { type: string, enum: [taxes, insurance] }
+                warnings: { type: array, items: { type: string, example: sources_unavailable } }
+                unverified: { type: array, items: { type: string, example: vat_cash_basis }, description: Rules an accountant should confirm. }
+                known_gaps: { type: array, items: { type: string } }
+        TaxForecastPart:
+            type: object
+            properties:
+                income: { $ref: '#/components/schemas/TaxAmountFigures' }
+                cost: { $ref: '#/components/schemas/TaxAmountFigures' }
+        TaxAmounts:
+            type: object
+            description: 'The actual income and costs on a cash basis: each payment on its own day, split into net and VAT in the ratio of its document, at the ČNB rate of its day. Refunds and credit notes are negative. Only the owner reads them.'
+            properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+                totals:
+                    type: object
+                    properties:
+                        income: { $ref: '#/components/schemas/TaxAmountFigures' }
+                        cost: { $ref: '#/components/schemas/TaxAmountFigures' }
+                months:
+                    type: array
+                    items:
+                        allOf:
+                            - $ref: '#/components/schemas/TaxAmountFigures'
+                            - type: object
+                              properties:
+                                  month: { type: string, example: '2026-11' }
+                                  kind: { type: string, enum: [income, cost] }
+                                  source: { type: string, example: invoicing.payments }
+                amounts:
+                    type: array
+                    description: The payments of the documents the caller may read.
+                    items:
+                        type: object
+                        properties:
+                            source: { type: string, example: invoicing.payments }
+                            subject:
+                                type: object
+                                properties:
+                                    type: { type: string, example: invoice }
+                                    id: { type: string, format: uuid }
+                                    url: { type: string, nullable: true }
+                            kind: { type: string, enum: [income, cost] }
+                            paid_on: { type: string, format: date }
+                            tax_point_on: { type: string, format: date, nullable: true }
+                            advance: { type: boolean }
+                            gross: { $ref: '#/components/schemas/Money' }
+                            net: { $ref: '#/components/schemas/Money' }
+                            vat: { $ref: '#/components/schemas/Money' }
+                            gross_czk: { $ref: '#/components/schemas/Money' }
+                            net_czk: { $ref: '#/components/schemas/Money' }
+                            vat_czk: { $ref: '#/components/schemas/Money' }
+                            counted_czk: { $ref: '#/components/schemas/Money' }
+                unavailable_sources: { type: array, items: { type: string }, description: The sources not installed or that failed; their amounts are missing. }
+                restricted_sources: { type: array, items: { type: string }, description: The sources whose documents the caller may not read; they count in the sums only. }
+                missing_rates: { type: array, items: { type: string }, description: The currencies without a rate on a payment day; those payments are left out. }
+                unverified: { type: array, items: { type: string, enum: [fx_payment_day, vat_cash_basis] }, description: Rules an accountant should confirm. }
+                known_gaps: { type: array, items: { type: string, enum: [non_deductible_costs, assets] }, description: What the received documents cannot say yet. }

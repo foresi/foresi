@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        Contact:
+            type: object
+            required: [id, kind, name, roles, registration_country, registration_number, vat_id, email, billing_address, archived, custom_fields]
+            properties:
+                custom_fields: { $ref: '#/components/schemas/ContactCustomFields' }
+                id: { type: string, format: uuid }
+                kind: { type: string, enum: [person, sole_trader, company] }
+                name: { type: string }
+                roles: { type: array, items: { type: string, enum: [customer, supplier, partner, authority] } }
+                registration_country: { type: string, nullable: true }
+                registration_number: { type: string, nullable: true }
+                vat_id: { type: string, nullable: true }
+                email: { type: string, nullable: true }
+                billing_address: { allOf: [{ $ref: '#/components/schemas/Address' }], nullable: true }
+                archived: { type: boolean }
+        ContactDetail:
+            allOf:
+                - $ref: '#/components/schemas/Contact'
+                - type: object
+                  properties:
+                      phone: { type: string }
+                      mobile: { type: string }
+                      website: { type: string }
+                      unreliable_payer: { type: boolean }
+                      addresses:
+                          type: array
+                          items:
+                              allOf:
+                                  - $ref: '#/components/schemas/Address'
+                                  - type: object
+                                    properties:
+                                        id: { type: string, format: uuid }
+                                        type: { type: string, enum: [billing, delivery, postal, other] }
+                                        label: { type: string }
+                      emails:
+                          type: array
+                          items:
+                              type: object
+                              properties:
+                                  id: { type: string, format: uuid }
+                                  address: { type: string }
+                                  purpose: { type: string, enum: [general, invoices, copy] }
+                      bank_accounts:
+                          type: array
+                          items:
+                              type: object
+                              properties:
+                                  id: { type: string, format: uuid }
+                                  iban: { type: string }
+                                  bic: { type: string, nullable: true }
+                                  label: { type: string }
+                                  primary: { type: boolean }
+                      contact_persons:
+                          type: array
+                          items:
+                              type: object
+                              properties:
+                                  id: { type: string, format: uuid }
+                                  company: { $ref: '#/components/schemas/Reference' }
+                                  person: { $ref: '#/components/schemas/Reference' }
+                                  position: { type: string }
+                                  primary: { type: boolean }
+        ContactPage:
+            type: object
+            required: [data, next_cursor]
+            properties:
+                data: { type: array, items: { $ref: '#/components/schemas/Contact' } }
+                next_cursor: { type: string, nullable: true }
+                applied_view: { allOf: [{ $ref: '#/components/schemas/SavedView' }], nullable: true, description: 'The saved view the view parameter named; null without one.' }
