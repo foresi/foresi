@@ -16,6 +16,7 @@ use Foresi\Identity\Domain\User;
 use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Application\SystemMailUnavailable;
+use Foresi\Shared\Contract\Language\Languages;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -35,11 +36,13 @@ final readonly class InvitePeople
         private MembershipDirectory $memberships,
         private AuditActor $actor,
         private ClockInterface $clock,
+        private Languages $languages,
     ) {
     }
 
     /**
      * @throws InvitationRefused
+     * @throws \InvalidArgumentException for a language the instance does not offer
      */
     public function invite(string $email, string $name, Role $role, ?string $contactId, string $locale): InvitationIssued
     {
@@ -52,6 +55,9 @@ final readonly class InvitePeople
         }
         if (Role::Owner === $role) {
             throw new InvitationRefused('role');
+        }
+        if (!$this->languages->has($locale)) {
+            throw new \InvalidArgumentException(\sprintf('Unsupported locale "%s".', $locale));
         }
         $party = $this->contact($contactId);
         $user = $this->users->findByEmail($email);

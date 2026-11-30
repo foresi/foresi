@@ -32,6 +32,7 @@ use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Domain\Currencies;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Infrastructure\Http\TypedAmount;
@@ -83,6 +84,7 @@ final class PeopleController extends AbstractController
         private readonly PeopleLists $lists,
         private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
+        private readonly Languages $languages,
         private readonly ?PersonContactPicker $contactPicker = null,
     ) {
     }
@@ -147,7 +149,7 @@ final class PeopleController extends AbstractController
             }
             $values['name'] = mb_substr($values['name'], 0, self::MAX_NAME);
             $role = Role::tryFrom($values['role']);
-            $locale = \in_array($values['locale'], User::LOCALES, true) ? $values['locale'] : $this->inviterLocale();
+            $locale = $this->languages->has($values['locale']) ? $values['locale'] : $this->inviterLocale();
             if (null === $role || Role::Owner === $role) {
                 $errors['role'] = $this->translator->trans('people.refused.role');
             } else {
@@ -166,7 +168,7 @@ final class PeopleController extends AbstractController
             'values' => $values,
             'errors' => $errors,
             'roles' => [Role::Member->value => $this->translator->trans('role.member'), Role::Guest->value => $this->translator->trans('role.guest')],
-            'locales' => $this->locales(),
+            'locales' => array_column($this->languages->all(), 'nativeName', 'code'),
             'contactSearch' => $this->contactPicker?->searchUrl(),
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
@@ -413,20 +415,12 @@ final class PeopleController extends AbstractController
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function locales(): array
-    {
-        return array_combine(User::LOCALES, array_map(fn (string $locale): string => $this->translator->trans('locale.'.$locale), User::LOCALES));
-    }
-
     private function inviterLocale(): string
     {
         $id = $this->actor->userId();
         $user = null === $id ? null : $this->users->findById($id);
 
-        return $user instanceof User ? $user->locale() : 'cs';
+        return $user instanceof User && $this->languages->has($user->locale()) ? $user->locale() : $this->languages->default()->code;
     }
 
     private function date(\DateTimeImmutable $date): string

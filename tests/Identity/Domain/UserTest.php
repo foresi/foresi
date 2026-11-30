@@ -45,7 +45,7 @@ final class UserTest extends TestCase
         $user = new User('testing@example.com', 'hash', 'Example Company', 'en');
 
         try {
-            $user->changeLocale('de');
+            $user->changeLocale('xyz');
             self::fail('An unsupported locale must throw.');
         } catch (\InvalidArgumentException) {
             self::assertSame('en', $user->locale());
@@ -85,7 +85,9 @@ final class UserTest extends TestCase
         yield 'empty e-mail' => ['', 'hash', 'Example Company', 'en'];
         yield 'empty password hash' => ['testing@example.com', '', 'Example Company', 'en'];
         yield 'blank display name' => ['testing@example.com', 'hash', '  ', 'en'];
-        yield 'unsupported locale' => ['testing@example.com', 'hash', 'Example Company', 'de'];
+        yield 'unsupported locale' => ['testing@example.com', 'hash', 'Example Company', 'xyz'];
+        yield 'upper case locale' => ['testing@example.com', 'hash', 'Example Company', 'EN'];
+        yield 'empty locale' => ['testing@example.com', 'hash', 'Example Company', ''];
     }
 
     #[DataProvider('invalidData')]

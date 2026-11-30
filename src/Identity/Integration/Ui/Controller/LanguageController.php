@@ -10,8 +10,8 @@ namespace Foresi\Identity\Integration\Ui\Controller;
 
 use Foresi\Identity\Application\ChangeLocale;
 use Foresi\Identity\Application\OpenToGuest;
-use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Infrastructure\Http\LocalPath;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -31,7 +31,7 @@ final class LanguageController extends AbstractController
     public const string ROUTE = 'app_account_language';
     public const string TOKEN_ID = 'switch_language';
 
-    public function __construct(private readonly ChangeLocale $changeLocale)
+    public function __construct(private readonly ChangeLocale $changeLocale, private readonly Languages $languages)
     {
     }
 
@@ -42,7 +42,7 @@ final class LanguageController extends AbstractController
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
         $locale = $request->request->getString('locale');
-        if (!\in_array($locale, User::LOCALES, true)) {
+        if (!$this->languages->has($locale)) {
             throw new BadRequestHttpException('Unsupported locale.');
         }
 

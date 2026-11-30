@@ -29,21 +29,26 @@ final class LanguageSwitchTest extends WebTestCase
         $this->browser->signIn();
     }
 
-    public function testMenuOffersTheOtherLanguageAndSwitchingStoresItOnTheUser(): void
+    public function testMenuOffersEveryLanguageAndSwitchingStoresTheChosenOneOnTheUser(): void
     {
         $crawler = $this->client->request('GET', '/');
         $form = $crawler->filter('form[action="/account/language"]');
-        self::assertSame('cs', $form->filter('input[name="locale"]')->attr('value'));
+        self::assertCount(1, $form);
+        $buttons = $form->filter('button[name="locale"]');
+        self::assertSame(['en', 'cs'], $buttons->each(static fn ($button): ?string => $button->attr('value')));
+        self::assertSame(['menuitemradio', 'menuitemradio'], $buttons->each(static fn ($button): ?string => $button->attr('role')));
+        self::assertSame(['English', 'Čeština'], $buttons->each(static fn ($button): string => trim($button->text())));
+        self::assertSame(['true', 'false'], $buttons->each(static fn ($button): ?string => $button->attr('aria-checked')));
         self::assertSame('/', $form->filter('input[name="redirect"]')->attr('value'));
 
-        $this->client->submit($form->form());
+        $this->client->submit($form->filter('button[value="cs"]')->form());
 
         self::assertResponseRedirects('/');
         self::assertSame('cs', $this->storedLocale());
         $this->client->followRedirect();
         self::assertSame('cs', $this->client->getRequest()->getLocale());
         self::assertSelectorTextContains('main h1', 'Přehled');
-        self::assertSame('en', $this->client->getCrawler()->filter('form[action="/account/language"] input[name="locale"]')->attr('value'));
+        self::assertSame(['false', 'true'], $this->client->getCrawler()->filter('form[action="/account/language"] button[name="locale"]')->each(static fn ($button): ?string => $button->attr('aria-checked')));
     }
 
     public function testRedirectGoesBackToTheSameOriginPageIncludingTheQuery(): void

@@ -48,6 +48,17 @@ final class FleetScreenTest extends WebTestCase
         self::assertCount(1, $crawler->filter('nav a[href="/acme-fleet/vehicles"]'));
     }
 
+    public function testTheLanguagePackPutsGermanIntoTheAccountMenu(): void
+    {
+        $this->signIn(Role::Member);
+
+        $crawler = $this->client->request('GET', '/acme-fleet/vehicles');
+
+        $buttons = $crawler->filter('form[action="/account/language"] button[name="locale"]');
+        self::assertSame(['en', 'cs', 'de'], $buttons->each(static fn ($button): ?string => $button->attr('value')));
+        self::assertSame('Deutsch', trim($buttons->filter('[value="de"]')->text()));
+    }
+
     public function testAGuestIsRefused(): void
     {
         $this->signIn(Role::Guest);

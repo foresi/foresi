@@ -507,6 +507,30 @@ final readonly class FleetMcpInstructions implements ServerInstructions
 
 See [`Infrastructure/Mcp/FleetMcpInstructions.php`](../tests/Fixtures/modules/acme-fleet/Infrastructure/Mcp/FleetMcpInstructions.php).
 
+### Add a language
+
+Since module API 3.9, a module adds a language to the instance, such as a language pack ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). Foresi offers English and Czech itself.
+
+```php
+final readonly class GermanLanguage implements LanguageSource
+{
+    public function languages(): array
+    {
+        return [new Language('de', 'Deutsch')];
+    }
+}
+```
+
+1. Implement `Foresi\Shared\Contract\Language\LanguageSource` in one class; the interface tags it. The list of languages is fixed when the container is built, so the constructor takes no required argument and the answer does not change.
+2. Return a `Language` with an ISO 639-1 code of two lower-case letters, such as `de`, and the language's own name, such as `Deutsch`. Regional variants such as `de-AT` are not supported.
+3. Ship the texts in `translations/messages.de.yaml`. A text that the language lacks is shown in English, key by key.
+4. A code has one source. Two sources for one code stop the container build.
+5. Require `"foresi/module-api": "^3.9"`.
+
+`bin/console app:modules:check` warns about each installed module that has translations but none in a language this instance offers (no `messages*.<code>.yaml`); it does not fail.
+
+A module that needs the list reads it from `Foresi\Shared\Contract\Language\Languages`: `all()` gives the languages, `has($code)` asks whether one is offered, and `default()` gives the language of the instance. The default is the parameter `foresi.default_language`, `en` unless the instance sets it in `config/packages/foresi.yaml`. It must be one of the offered languages, or the container is not built. See [The default language](operations.md#the-default-language).
+
 ### Add a screen with a navigation item
 
 1. Write a controller with `#[Route]`. The route name starts with `<id_snake>_` and the path with `/<id>/`. Controllers are found by their `#[Route]` attributes, so there is nothing to register.
@@ -739,7 +763,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.8.0), and `"provide": {"foresi/module-api": "3.8.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.9.0), and `"provide": {"foresi/module-api": "3.9.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -767,11 +791,12 @@ What each version brought:
 | 3.6 | `Foresi\Shared\Contract\Mcp\ServerInstructions` (tag `foresi.shared.mcp_instructions`): one paragraph of the MCP server's instructions about the module's tools ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). A module that instructs MCP clients requires `^3.6`. |
 | 3.7 | `ProjectTrashSection::$table` of Work: a section of a project's trash as a list with views, its state under the list slot named as the section's key. A section without one keeps its columns and rows as a plain table. A module that passes it requires `^3.7`. |
 | 3.8 | Reports as lists with views (`Foresi\Ui\Contract`): `Attribute::$series`, one of a run of columns whose length the list's context decides, such as the months of a report, and `Attribute::$named`, what the context calls such a column, with the second line of its header (`ResolvedColumn::$detail`). `rowHeader` of `@Ui/components/_list_table.html.twig` and `Ui:DataTable`, rows with a `kind` and a `group`, and cells with a `figure`. A module that uses them requires `^3.8`. |
+| 3.9 | `Foresi\Shared\Contract\Language\LanguageSource` (tag `foresi.shared.language`), `Language` and `Languages`: a module adds a language to the instance, and a module reads the languages on offer and the instance's default, which is the parameter `foresi.default_language` ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). A module that adds a language requires `^3.9`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.8.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.9.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
@@ -820,6 +845,8 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `Mcp\StaffOnlyTool` | — | Hides a tool from a guest's token and refuses it to a guest. |
 | `Mcp\ToolOutput`, `Mcp\ToolRefusal` | — | The answer of a tool, and its refusal, such as `ToolRefusal::of($refused)`. |
 | `Mcp\ToolSchema` | — | The JSON Schema of the paging arguments, and readers of plain arguments. |
+| `Language\LanguageSource` (since 3.9) | `foresi.shared.language` | A language the instance offers, with its code and its own name; the module ships the translations. See [Add a language](#add-a-language). |
+| `Language\Language`, `Language\Languages` (since 3.9) | — | The languages on offer (`all()`, `has()`) and the instance's default (`default()`), a public service. |
 | `Refused`, `RefusalKind` | — | One refusal for every surface: the REST status and error, the MCP error, the message on a screen. |
 | `ModuleApi` | — | The provided module API version. |
 

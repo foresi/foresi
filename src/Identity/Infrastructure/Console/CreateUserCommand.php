@@ -15,6 +15,7 @@ use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Domain\Id;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -46,6 +47,7 @@ final readonly class CreateUserCommand
         private UserRepository $users,
         private EntityManagerInterface $entityManager,
         private PasswordHasherFactoryInterface $hashers,
+        private Languages $languages,
     ) {
     }
 
@@ -97,7 +99,7 @@ final readonly class CreateUserCommand
         }
 
         try {
-            $user = new User($email, $this->hashers->getPasswordHasher(SecurityUser::class)->hash($password), $displayName, 'cs');
+            $user = new User($email, $this->hashers->getPasswordHasher(SecurityUser::class)->hash($password), $displayName, $this->languages->default()->code);
         } catch (\InvalidArgumentException $e) {
             $io->error($e->getMessage());
 

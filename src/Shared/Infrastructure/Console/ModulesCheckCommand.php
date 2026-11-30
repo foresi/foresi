@@ -8,7 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Shared\Infrastructure\Console;
 
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Contract\ModuleApi;
+use Foresi\Shared\Domain\Module\ModuleGraph;
 use Foresi\Shared\Infrastructure\Module\InstalledModules;
 use Foresi\Shared\Infrastructure\Module\ModuleApiCheck;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -30,14 +32,15 @@ use Symfony\Component\Console\Style\SymfonyStyle;
     version given with --api. Run it in CI for a module, and before an upgrade with the version the
     upgrade brings. The deploy runs it after composer install and before the migrations, so an
     incompatible module never touches the database. It is read-only and safe to repeat. It exits with 1
-    and names each module that does not fit, and with 2 when --api is not a version.
+    and names each module that does not fit, and with 2 when --api is not a version. A module that is not
+    translated to a language this Foresi offers is only a warning: its texts are in English there.
 
       bin/console app:modules:check --api=2.0
     HELP,
 )]
 final readonly class ModulesCheckCommand
 {
-    public function __construct(private InstalledModules $modules)
+    public function __construct(private InstalledModules $modules, private Languages $languages)
     {
     }
 
@@ -62,6 +65,38 @@ final readonly class ModulesCheckCommand
         }
         $io->success(\sprintf('All %d installed modules are written for the module API %s.', \count($graph->all()), $api));
 
+        $untranslated = $this->untranslated($graph);
+        if ([] !== $untranslated) {
+            $io->warning('These modules are not translated to a language this Foresi offers; their texts are in English there:');
+            $io->listing($untranslated);
+        }
+
         return Command::SUCCESS;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function untranslated(ModuleGraph $graph): array
+    {
+        $missing = [];
+        foreach ($graph->all() as $module) {
+            $directory = InstalledModules::directoryOf($module).'/translations';
+            if (!is_dir($directory)) {
+                continue;
+            }
+            $codes = [];
+            foreach ($this->languages->all() as $language) {
+                $catalogues = glob($directory.'/messages*.'.$language->code.'.yaml');
+                if ([] === $catalogues || false === $catalogues) {
+                    $codes[] = $language->code;
+                }
+            }
+            if ([] !== $codes) {
+                $missing[] = \sprintf('%s (%s): %s', $module->id->value, $module->package, implode(', ', $codes));
+            }
+        }
+
+        return $missing;
     }
 }

@@ -8,8 +8,10 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Shared\Infrastructure\Console;
 
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Contract\ModuleApi;
 use Foresi\Shared\Infrastructure\Console\ModulesCheckCommand;
+use Foresi\Shared\Infrastructure\Language\InstalledLanguages;
 use Foresi\Shared\Infrastructure\Module\InstalledModules;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -41,6 +43,26 @@ final class ModulesCheckCommandTest extends TestCase
         self::assertStringContainsString('shared (foresi/shared) requires foresi/module-api ^3.0.', $text);
     }
 
+    public function testAModuleNotTranslatedToAnOfferedLanguageIsOnlyAWarning(): void
+    {
+        $output = new BufferedOutput();
+        $command = $this->command(new InstalledLanguages(['en' => 'English', 'cs' => 'Čeština', 'de' => 'Deutsch'], 'en'));
+
+        self::assertSame(Command::SUCCESS, $command($this->io($output)));
+        $text = $output->fetch();
+        self::assertStringContainsString('written for the module API '.ModuleApi::VERSION, $text);
+        self::assertStringContainsString('not translated to a language this Foresi offers', $text);
+        self::assertStringContainsString('shared (foresi/shared): de', $text);
+    }
+
+    public function testNothingIsWarnedAboutWhenEveryOfferedLanguageIsTranslated(): void
+    {
+        $output = new BufferedOutput();
+
+        self::assertSame(Command::SUCCESS, $this->command()($this->io($output)));
+        self::assertStringNotContainsString('not translated', $output->fetch());
+    }
+
     public function testAVersionThatIsNoneIsInvalid(): void
     {
         $output = new BufferedOutput();
@@ -49,9 +71,11 @@ final class ModulesCheckCommandTest extends TestCase
         self::assertStringContainsString('"next" is not a version', $output->fetch());
     }
 
-    private function command(): ModulesCheckCommand
+    private function command(?Languages $languages = null): ModulesCheckCommand
     {
-        return new ModulesCheckCommand(new InstalledModules(\dirname(__DIR__, 4)));
+        $languages ??= new InstalledLanguages(['en' => 'English', 'cs' => 'Čeština'], 'en');
+
+        return new ModulesCheckCommand(new InstalledModules(\dirname(__DIR__, 4)), $languages);
     }
 
     private function io(BufferedOutput $output): SymfonyStyle

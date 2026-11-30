@@ -22,7 +22,7 @@ components:
                 id: { type: string, format: uuid }
                 email: { type: string }
                 display_name: { type: string }
-                language: { type: string, enum: [cs, en] }
+                language: { type: string, description: 'One of the languages this instance offers.' }
                 text_size: { type: string, enum: [small, standard, large], description: 'How large the text is in the whole app: 13, 14 or 16 px body text.' }
                 density: { type: string, enum: [compact, normal, spacious], description: 'How tall the table rows are in the whole app, and with a mouse the fields and buttons.' }
                 photo_url: { type: string, format: uri, nullable: true, description: 'Opens only in a signed-in Foresi session; null without a photo.' }

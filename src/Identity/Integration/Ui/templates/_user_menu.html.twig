@@ -2,7 +2,10 @@
 {# Identity's items of the account menu (Foresi\Identity\Integration\Ui\Slot\IdentitySlots). Variables: shell (ShellView). #}
 <form method="post" action="{{ path('app_account_language') }}" data-turbo="false" role="none">
     <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\LanguageController::TOKEN_ID')) }}">
-    <input type="hidden" name="locale" value="{{ shell.otherLocale }}">
     <input type="hidden" name="redirect" value="{{ app.request.requestUri }}" data-nav-sync>
-    <twig:Ui:MenuItem type="submit" icon="languages">{{ 'shell.user_menu.language'|trans({language: ('locale.' ~ shell.otherLocale)|trans}) }}</twig:Ui:MenuItem>
+    <twig:Ui:MenuSection :label="'shell.user_menu.language'|trans">
+        {% for language in shell.languages %}
+            <twig:Ui:MenuItem type="submit" name="locale" value="{{ language.code }}" :checked="language.code == shell.locale" lang="{{ language.code }}">{{ language.nativeName }}</twig:Ui:MenuItem>
+        {% endfor %}
+    </twig:Ui:MenuSection>
 </form>

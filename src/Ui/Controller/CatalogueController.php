@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Controller;
 
+use Foresi\Shared\Contract\Language\Languages;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,9 +35,7 @@ final class CatalogueController extends AbstractController
         'filter-bar', 'column-picker', 'data-table', 'pagination', 'bulk-bar', 'action-bar', 'dialog', 'sheet', 'kpi-strip', 'balance-chart', 'facts-grid', 'timeline', 'progress-bar', 'mapping-row', 'page-header', 'command-palette',
     ];
 
-    private const array LOCALES = ['cs', 'en'];
-
-    public function __construct(private readonly LocaleSwitcher $locales)
+    public function __construct(private readonly LocaleSwitcher $locales, private readonly Languages $languages)
     {
     }
 
@@ -44,7 +43,7 @@ final class CatalogueController extends AbstractController
     public function __invoke(Request $request): Response
     {
         $locale = $request->query->getString('locale');
-        $locale = in_array($locale, self::LOCALES, true) ? $locale : 'cs';
+        $locale = $this->languages->has($locale) ? $locale : $this->languages->default()->code;
         $request->setLocale($locale);
         $this->locales->setLocale($locale);
 
@@ -62,7 +61,7 @@ final class CatalogueController extends AbstractController
             'sections' => $sections,
             'frame' => $frame,
             'locale' => $locale,
-            'locales' => self::LOCALES,
+            'languages' => $this->languages->all(),
         ]);
     }
 
@@ -73,7 +72,7 @@ final class CatalogueController extends AbstractController
     #[Route('/_catalogue/sheet', name: 'catalogue_sheet', defaults: ['_public' => true], methods: ['GET'])]
     public function sheet(Request $request): Response
     {
-        $this->locales->setLocale('cs');
+        $this->locales->setLocale($this->languages->default()->code);
         $size = 'sm' === $request->query->getString('size') ? 'sm' : 'md';
 
         return $this->render('@Ui/catalogue/sheet.html.twig', ['sheet_size' => $size]);

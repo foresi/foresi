@@ -50,10 +50,11 @@ final class CreateUserCommandTest extends KernelTestCase
         self::assertStringNotContainsString(self::PASSWORD, $this->tester->getDisplay());
     }
 
-    public function testNewUsersGetTheProductDefaultLocale(): void
+    public function testNewUsersGetTheDefaultLanguageOfTheInstance(): void
     {
         $this->create(['email' => 'testing@example.com', 'role' => 'owner'], self::PASSWORD);
 
+        // config/packages/test/foresi.yaml; without it the default is English.
         self::assertSame('cs', $this->users()->findByEmail('testing@example.com')?->locale());
     }
 

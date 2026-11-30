@@ -348,7 +348,7 @@ shell:
     label: Account menu
     profile: My profile
     notifications: Notification settings
-    language: 'Switch language to {language}'
+    language: Language
   worker:
     down: 'The background worker is not running. Mail, recurring invoices and bank mail wait until it runs again.'
     link: Show the status

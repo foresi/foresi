@@ -387,7 +387,8 @@ Checks that every installed module is written for the module API this Foresi pro
 version given with --api. Run it in CI for a module, and before an upgrade with the version the
 upgrade brings. The deploy runs it after composer install and before the migrations, so an
 incompatible module never touches the database. It is read-only and safe to repeat. It exits with 1
-and names each module that does not fit, and with 2 when --api is not a version.
+and names each module that does not fit, and with 2 when --api is not a version. A module that is not
+translated to a language this Foresi offers is only a warning: its texts are in English there.
 
 ```
 bin/console app:modules:check --api=2.0
@@ -399,7 +400,7 @@ bin/console app:modules:check [options]
 
 | Option | Value | Default | Description |
 | --- | --- | --- | --- |
-| `--api` | required | `'3.8.0'` | The module API version to check against, such as 4.0; the one this Foresi provides when left out. |
+| `--api` | required | `'3.9.0'` | The module API version to check against, such as 4.0; the one this Foresi provides when left out. |
 
 ### app:modules:deptrac
 

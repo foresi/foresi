@@ -160,7 +160,9 @@ final class InvitationTest extends TestCase
         yield 'e-mail' => ['not an address', 'Jana', Role::Member, false, 'cs', $hash];
         yield 'name' => ['jana@example.com', '  ', Role::Member, false, 'cs', $hash];
         yield 'owner' => ['jana@example.com', 'Jana', Role::Owner, false, 'cs', $hash];
-        yield 'locale' => ['jana@example.com', 'Jana', Role::Member, false, 'de', $hash];
+        yield 'locale' => ['jana@example.com', 'Jana', Role::Member, false, 'xyz', $hash];
+        yield 'upper case locale' => ['jana@example.com', 'Jana', Role::Member, false, 'EN', $hash];
+        yield 'empty locale' => ['jana@example.com', 'Jana', Role::Member, false, '', $hash];
         yield 'raw token' => ['jana@example.com', 'Jana', Role::Member, false, 'cs', 'token'];
         yield 'token hash with a prefix' => ['jana@example.com', 'Jana', Role::Member, false, 'cs', 'x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'];
         yield 'token hash with a suffix' => ['jana@example.com', 'Jana', Role::Member, false, 'cs', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'."\n\n"];

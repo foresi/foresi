@@ -115,7 +115,7 @@ The endpoints below are `GET`. The writes of invoices are under [Invoice writes]
 | Endpoint | Scope | What it returns |
 | --- | --- | --- |
 | `/api/v1/me` | none | The person (id, e-mail, name, language, text size, density, photo URL) and the token. |
-| `PATCH /api/v1/me` | `profile:write` | Changes the person's own name, language or appearance (`display_name`, `language`, `text_size`: `small`, `standard` or `large`, `density`: `compact`, `normal` or `spacious`). |
+| `PATCH /api/v1/me` | `profile:write` | Changes the person's own name, language (a code of a language the instance offers) or appearance (`display_name`, `language`, `text_size`: `small`, `standard` or `large`, `density`: `compact`, `normal` or `spacious`). |
 | `/api/v1/invoices` | `invoices:read` | Sales documents, newest first. |
 | `/api/v1/invoices/{invoiceId}` | `invoices:read` | One document with its lines, payments, corrections and balances. Each line has its `id` (what the [margin rebill pairing](#margin) takes as `invoice_line_id`) and `source_line_id`, the id of the template line it was issued from, or `null`. |
 | `/api/v1/contacts` | `contacts:read` | Contacts, newest first. |

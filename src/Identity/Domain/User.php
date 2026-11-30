@@ -20,8 +20,6 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Index(name: 'idx_app_user_pending_email_token', columns: ['pending_email_token_hash'])]
 class User
 {
-    public const array LOCALES = ['cs', 'en'];
-
     /** The shortest password anyone signs in with, chosen on the console or on an invitation. */
     public const int MIN_PASSWORD_LENGTH = 12;
 
@@ -108,7 +106,7 @@ class User
         if ('' === $passwordHash) {
             throw new \InvalidArgumentException('A user needs a password hash.');
         }
-        $this->assertSupported($locale);
+        self::assertLanguage($locale);
 
         $this->email = $email;
         $this->displayName = $this->usableName($displayName);
@@ -148,7 +146,7 @@ class User
 
     public function changeLocale(string $locale): void
     {
-        $this->assertSupported($locale);
+        self::assertLanguage($locale);
         $this->locale = $locale;
     }
 
@@ -392,9 +390,13 @@ class User
         return $displayName;
     }
 
-    private function assertSupported(string $locale): void
+    /**
+     * The form of a language code; whether the instance offers it is the caller's check
+     * (Foresi\Shared\Contract\Language\Languages).
+     */
+    public static function assertLanguage(string $locale): void
     {
-        if (!\in_array($locale, self::LOCALES, true)) {
+        if (1 !== preg_match('/\A[a-z]{2}\z/', $locale)) {
             throw new \InvalidArgumentException(sprintf('Unsupported locale "%s".', $locale));
         }
     }

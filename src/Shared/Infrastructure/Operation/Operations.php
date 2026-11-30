@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Shared\Infrastructure\Operation;
 
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Contract\Operation\OperationHandler;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -26,6 +27,7 @@ final class Operations
     public function __construct(
         #[AutowireIterator(OperationHandler::TAG)]
         private readonly iterable $handlers,
+        private readonly Languages $languages,
     ) {
     }
 
@@ -53,11 +55,12 @@ final class Operations
         if (null !== $this->definitions) {
             return $this->definitions;
         }
+        $languages = array_column($this->languages->all(), 'code');
         $definitions = [];
         $tools = [];
         $routes = [];
         foreach ($this->handlers as $handler) {
-            $definition = OperationDefinition::of($handler);
+            $definition = OperationDefinition::of($handler, $languages);
             $operation = $definition->operation;
             $route = $operation->method.' '.$operation->path;
             foreach ([[$definitions, $operation->name], [$tools, $operation->tool], [$routes, $route]] as [$seen, $id]) {

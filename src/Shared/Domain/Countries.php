@@ -21,9 +21,6 @@ final class Countries
         'GB', 'CH', 'NO', 'UA', 'US',
     ];
 
-    /** The locales whose country names are recognised when text is read. */
-    private const array NAME_LOCALES = ['en', 'cs'];
-
     /** Official and everyday names that the ICU data does not carry as the display name. */
     private const array OTHER_NAMES = [
         'CZ' => ['Česká republika', 'Czech Republic'],
@@ -45,17 +42,19 @@ final class Countries
     }
 
     /**
-     * Finds a country by its code or by its Czech or English name, ignoring case
-     * and diacritics.
+     * Finds a country by its code or by its name in one of the languages, ignoring
+     * case and diacritics.
+     *
+     * @param list<string> $languages codes
      */
-    public static function find(string $text): ?string
+    public static function find(string $text, array $languages): ?string
     {
         $wanted = self::fold($text);
         foreach (self::CODES as $code) {
             if (self::fold($code) === $wanted) {
                 return $code;
             }
-            foreach (self::NAME_LOCALES as $locale) {
+            foreach ($languages as $locale) {
                 if (self::fold(self::name($code, $locale)) === $wanted) {
                     return $code;
                 }

@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Infrastructure\Controller;
 
 use Foresi\Identity\Application\OpenToGuest;
-use Foresi\Identity\Domain\User;
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Infrastructure\Security\PublicRoute;
 use Foresi\Work\Application\ManageNotificationPreferences;
 use Foresi\Work\Domain\NotificationKind;
@@ -44,7 +44,7 @@ final class UnsubscribeController extends AbstractController
         'Cache-Control' => 'private, no-store',
     ];
 
-    public function __construct(private readonly UriSigner $signer, private readonly ManageNotificationPreferences $preferences)
+    public function __construct(private readonly UriSigner $signer, private readonly ManageNotificationPreferences $preferences, private readonly Languages $languages)
     {
     }
 
@@ -66,7 +66,7 @@ final class UnsubscribeController extends AbstractController
         }
 
         // The language of the person, signed into the link with the rest.
-        $locale = \in_array($request->query->getString('lang'), User::LOCALES, true) ? $request->query->getString('lang') : $request->getLocale();
+        $locale = $this->languages->has($request->query->getString('lang')) ? $request->query->getString('lang') : $request->getLocale();
         $request->setLocale($locale);
         $response = $this->render('@Work/notifications/unsubscribe.html.twig', [
             'locale' => $locale,

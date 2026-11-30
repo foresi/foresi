@@ -42,6 +42,11 @@ export APP_ENV=prod APP_DEBUG=0 COMPOSER_NO_INTERACTION=1
 
 # Shared files and directories, linked into the release.
 ln -sfn "$SHARED/.env.local" "$RELEASE/.env.local"
+# Optional: the default language of the instance (docs/operations.md, the default language).
+if [[ -e "$SHARED/config/packages/foresi.yaml" ]]; then
+    mkdir -p "$RELEASE/config/packages"
+    ln -sfn "$SHARED/config/packages/foresi.yaml" "$RELEASE/config/packages/foresi.yaml"
+fi
 mkdir -p "$RELEASE/var"
 for dir in var/share var/imports; do
     rm -rf "${RELEASE:?}/$dir"
