@@ -690,7 +690,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.2.0), and `"provide": {"foresi/module-api": "3.2.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.3.0), and `"provide": {"foresi/module-api": "3.3.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -712,11 +712,12 @@ What each version brought:
 | 3.0 | A currency is any ISO 4217 code (a major version: `Foresi\Shared\Domain\Currency` is no longer an enum, [ADR 0050](adr/0050-currency-as-data.md)). `Currency` is a final value object, one instance per code, with `code()`, `minorUnits()`, `name()`, `numericCode()`, `isHistoric()` and `equals()`; `Currency::of()` throws `UnknownCurrency` for a code that is not in the list. `Foresi\Shared\Domain\Currencies` lists the codes (`current()`, `all()`, `isKnown()`, `choices()`), and `Foresi\Shared\Domain\MoneyFormat` formats an amount with its currency's minor units. A mapped column is `type: 'currency'`. A module written for 2.x replaces `Currency::CZK` with `Currency::of('CZK')`, `->value` with `->code()` (the property stays, deprecated), `Currency::cases()` with `Currencies::current()` and `enumType: Currency::class` with `type: 'currency'`, drops `match` arms on the cases and `instanceof \BackedEnum` checks of a currency, and requires `^3.0`. |
 | 3.1 | Payment codes and electronic files as formats of their own ([ADR 0051](adr/0051-payment-codes-and-electronic-files-as-formats.md)): `Foresi\Invoicing\Contract\Output\PaymentCodeFormat` (`foresi.invoicing.payment_code_format`) with `PaymentCode` and `QrErrorCorrection`, and `ElectronicFileFormat` (`foresi.invoicing.electronic_file_format`); `ElectronicFile` gains `format`, `extension` and `embed`. Every format that applies to a document is used, in the order of the tag's priority (a country's own 300, regional ones 200). `InvoicingCountry::paymentCode()` and `::electronicFile()` are deprecated, still asked until 4.0, and an `ElectronicFile` without its format and extension is deprecated and means ISDOC. A module that contributes a payment code or an electronic file requires `^3.1`. |
 | 3.2 | Money custom fields: `FieldKind::Money` with `CustomField::$currency` and `FieldDefinition::$currency`, the one ISO 4217 currency of the field (`FieldDefinition::currency()` gives it as a `Currency`). It maps to a `bigint` or `integer` column of minor units; `Fields` reads its value as a `Money` of that currency and writes a `Money` of it or an int of its minor units. Over the API an amount is `{amount_minor, currency, minor_units}`, a filter compares it in whole units of the currency, and `GET /api/v1/fields` and `foresi_list_fields` give each definition's `currency` and `minor_units`. A module that declares one requires `^3.2`. |
+| 3.3 | `Foresi\Invoicing\Contract\IssuedDocument::$customerId`, the id of the contact a document was issued to, so a payment code or an electronic file reads what is kept on the contact today, such as its custom fields through `Fields`. The document's `customer` stays the frozen copy of the day of issue. It is null where a document was built without it. A module that reads it requires `^3.3`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.2.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.3.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
