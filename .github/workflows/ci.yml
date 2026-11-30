@@ -163,7 +163,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/verapdf-installer"
           cd "$RUNNER_TEMP/verapdf-installer"
-          curl -fsSL -o installer.zip "https://software.verapdf.org/releases/${VERAPDF_VERSION%.*}/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip"
+          curl -fsSL --retry 5 --retry-all-errors -o installer.zip "https://software.verapdf.org/releases/${VERAPDF_VERSION%.*}/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip"
           echo "${VERAPDF_SHA256}  installer.zip" | sha256sum --check
           unzip -q installer.zip
           cat > auto-install.xml <<EOF
@@ -437,7 +437,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/verapdf-installer"
           cd "$RUNNER_TEMP/verapdf-installer"
-          curl -fsSL -o installer.zip "https://software.verapdf.org/releases/${VERAPDF_VERSION%.*}/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip"
+          curl -fsSL --retry 5 --retry-all-errors -o installer.zip "https://software.verapdf.org/releases/${VERAPDF_VERSION%.*}/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip"
           echo "${VERAPDF_SHA256}  installer.zip" | sha256sum --check
           unzip -q installer.zip
           cat > auto-install.xml <<EOF
@@ -764,7 +764,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/verapdf-installer"
           cd "$RUNNER_TEMP/verapdf-installer"
-          curl -fsSL -o installer.zip "https://software.verapdf.org/releases/${VERAPDF_VERSION%.*}/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip"
+          curl -fsSL --retry 5 --retry-all-errors -o installer.zip "https://software.verapdf.org/releases/${VERAPDF_VERSION%.*}/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip"
           echo "${VERAPDF_SHA256}  installer.zip" | sha256sum --check
           unzip -q installer.zip
           cat > auto-install.xml <<EOF
