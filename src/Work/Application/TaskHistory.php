@@ -15,6 +15,7 @@ use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Identity\Application\People;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Shared\Application\Field\FieldProperties;
+use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Work\Domain\CommentMention;
 use Foresi\Work\Domain\Label;
@@ -32,9 +33,10 @@ use Foresi\Work\Domain\WorkShare;
  * step, as the commands save it under one correlation. The status, the person
  * responsible, watchers and labels are told by name; the other fields by the
  * translation key of their label, a custom field of a module's extension of the
- * task (ADR 0045) by the label of its definition. A step that only moved the task among its
- * neighbours shows nothing and is left out. The due date and the priority
- * are told from what they were to what they became. A status or label removed since
+ * task (ADR 0045) by the label of its definition, unless the actor does not see
+ * the field. A step that only moved the task among its neighbours, or changed only
+ * fields the actor does not see, shows nothing and is left out. The due date and the
+ * priority are told from what they were to what they became. A status or label removed since
  * keeps the last name the log knew. Making the task private or open again,
  * and sharing it with people or taking it back, are told with their names.
  *
@@ -55,6 +57,7 @@ final readonly class TaskHistory
         private Projects $projects,
         private Labels $labels,
         private FieldProperties $fieldProperties,
+        private VisibleFields $visibleFields,
     ) {
     }
 
@@ -149,7 +152,7 @@ final readonly class TaskHistory
             } else {
                 foreach (array_keys($changes) as $property) {
                     $definition = $this->fieldProperties->definitionOf($entry->entityClass(), $property);
-                    if ($definition instanceof FieldDefinition) {
+                    if ($definition instanceof FieldDefinition && $this->visibleFields->definition($definition->record, $definition->key) instanceof FieldDefinition) {
                         $fields[] = $definition->label;
                     }
                 }

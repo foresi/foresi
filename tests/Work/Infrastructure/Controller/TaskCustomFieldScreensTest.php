@@ -143,19 +143,7 @@ final class TaskCustomFieldScreensTest extends WebTestCase
     public function testAGuestChangesOnlyTheFieldsOpenToGuests(): void
     {
         $task = $this->task('Brief');
-        $guest = new User(self::GUEST, password_hash(IdentityFixtures::PASSWORD, \PASSWORD_BCRYPT, ['cost' => 4]), 'Guest Example');
-        $this->em->persist($guest);
-        $this->em->flush();
-        $this->browser->fixtures->join($guest, Role::Guest);
-        $membership = $this->em->find(Membership::class, $this->fetchId('SELECT m.id FROM membership m WHERE m.user_id = ?', [$guest->id()]));
-        $entity = $this->em->find(Task::class, $task);
-        self::assertInstanceOf(Membership::class, $membership);
-        self::assertInstanceOf(Task::class, $entity);
-        $this->em->persist(WorkShare::of($entity, $membership, new \DateTimeImmutable()));
-        $this->em->flush();
-        $this->client->getCookieJar()->clear();
-        $crawler = $this->client->request('GET', '/login');
-        $this->client->submit($crawler->filter('form button[type="submit"]')->form(['_username' => self::GUEST, '_password' => IdentityFixtures::PASSWORD]));
+        $this->signInAsGuestOf($task);
 
         $crawler = $this->client->request('GET', '/tasks/'.$task);
         self::assertResponseIsSuccessful();
@@ -175,14 +163,81 @@ final class TaskCustomFieldScreensTest extends WebTestCase
     public function testTheHistoryNamesACustomFieldByItsLabel(): void
     {
         $task = $this->task('Brief');
-        // A module's extension of the task is audited under the task (AuditListener), as this entry is.
-        $this->em->persist(new AuditEntry(FixtureNoteFields::class, $task, AuditAction::Updated, ['code' => ['BR-1', 'BR-2']], null, ActorKind::System, new \DateTimeImmutable('+1 minute'), null, Task::class, $task));
-        $this->em->flush();
+        $this->changed($task, ['code' => ['BR-1', 'BR-2']], '+1 minute');
 
         $crawler = $this->client->request('GET', '/tasks/'.$task);
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Changed test.field.code', $crawler->filter('[data-task-history]')->text());
+    }
+
+    public function testTheHistoryNamesToAGuestOnlyTheFieldsOpenToGuests(): void
+    {
+        $task = $this->task('Brief');
+        $this->changed($task, ['size' => [null, 'large'], 'code' => ['BR-1', 'BR-2']], '+1 minute');
+        // A step of hidden fields alone.
+        $this->changed($task, ['code' => ['BR-2', 'BR-3']], '+2 minutes');
+        $steps = ['Changed test.field.size, test.field.code', 'Changed test.field.code'];
+        self::assertSame($steps, $this->fieldSteps($task), 'The staff see every field.');
+        $count = \count($this->history($task));
+        $this->signInAsGuestOf($task);
+
+        self::assertSame(['Changed test.field.size'], $this->fieldSteps($task));
+        // Sharing the task is a step more, the step of hidden fields alone one less: none is left empty.
+        self::assertCount($count, $this->history($task));
+    }
+
+    /**
+     * A change of custom fields of the task: a module's extension of the task is audited
+     * under the task (AuditListener), as this entry is.
+     *
+     * @param array<string, array<mixed>> $changes
+     */
+    private function changed(string $task, array $changes, string $at): void
+    {
+        $this->em->persist(new AuditEntry(FixtureNoteFields::class, $task, AuditAction::Updated, $changes, null, ActorKind::System, new \DateTimeImmutable($at), null, Task::class, $task));
+        $this->em->flush();
+    }
+
+    /**
+     * @return list<string> what the steps of the history tell of custom fields
+     */
+    private function fieldSteps(string $task): array
+    {
+        preg_match_all('/Changed test\.field\.[^,\s]+(?:, test\.field\.[^,\s]+)*/', implode("\n", $this->history($task)), $matches);
+
+        return $matches[0];
+    }
+
+    /**
+     * @return list<string> the steps of the history on the page of the task
+     */
+    private function history(string $task): array
+    {
+        $crawler = $this->client->request('GET', '/tasks/'.$task);
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('[data-task-history] li')->each(static fn (Crawler $step): string => trim($step->text()));
+    }
+
+    /**
+     * Shares the task with a guest and signs them in.
+     */
+    private function signInAsGuestOf(string $task): void
+    {
+        $guest = new User(self::GUEST, password_hash(IdentityFixtures::PASSWORD, \PASSWORD_BCRYPT, ['cost' => 4]), 'Guest Example');
+        $this->em->persist($guest);
+        $this->em->flush();
+        $this->browser->fixtures->join($guest, Role::Guest);
+        $membership = $this->em->find(Membership::class, $this->fetchId('SELECT m.id FROM membership m WHERE m.user_id = ?', [$guest->id()]));
+        $entity = $this->em->find(Task::class, $task);
+        self::assertInstanceOf(Membership::class, $membership);
+        self::assertInstanceOf(Task::class, $entity);
+        $this->em->persist(WorkShare::of($entity, $membership, new \DateTimeImmutable()));
+        $this->em->flush();
+        $this->client->getCookieJar()->clear();
+        $crawler = $this->client->request('GET', '/login');
+        $this->client->submit($crawler->filter('form button[type="submit"]')->form(['_username' => self::GUEST, '_password' => IdentityFixtures::PASSWORD]));
     }
 
     /**
