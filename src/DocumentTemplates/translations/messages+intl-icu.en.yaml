@@ -253,3 +253,6 @@ document_templates:
             template_created: 'The template {name} was created.'
             template_saved: 'The template was saved as version {number}.'
             template_archived: 'The template {name} was archived.'
+api_tokens:
+  resource:
+    documents: Documents

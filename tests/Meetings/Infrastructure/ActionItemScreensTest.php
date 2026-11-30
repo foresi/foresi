@@ -11,11 +11,11 @@ namespace Foresi\Tests\Meetings\Infrastructure;
 use Foresi\Meetings\Domain\ActionItem;
 use Foresi\Meetings\Domain\Meeting;
 use Foresi\Meetings\Domain\MeetingSeries;
+use Foresi\Meetings\Domain\TaskReference;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatStatus;
-use Foresi\Shared\Application\TaskReferenceSyntax;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\Task;
@@ -94,7 +94,7 @@ final class ActionItemScreensTest extends WebTestCase
         self::assertInstanceOf(Task::class, $task);
         self::assertTrue($task->isPrivate());
 
-        $token = TaskReferenceSyntax::token('Send the offer', $taskId);
+        $token = TaskReference::token('Send the offer', $taskId);
         $crawler = $this->client->request('GET', '/meetings/'.$meeting->id());
         $this->client->request('POST', '/meetings/'.$meeting->id().'/minutes/preview', ['text' => '- '.$token, '_token' => $crawler->filter('[data-markdown-editor]')->attr('data-markdown-editor-token-value')]);
         self::assertResponseIsSuccessful();

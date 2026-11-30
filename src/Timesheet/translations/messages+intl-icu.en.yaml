@@ -210,3 +210,9 @@ inbox_action:
         minutes: Minutes
         effectiveOn: Date of the change
         note: Note
+nav:
+  item:
+    time: Time
+api_tokens:
+  resource:
+    time_entries: Time

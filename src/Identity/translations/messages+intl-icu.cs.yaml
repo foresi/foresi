@@ -175,35 +175,7 @@ api_tokens:
     resource_read: '{resource}: číst'
     resource_write: '{resource}: číst a měnit'
   resource:
-    contacts: Kontakty
-    firm: Firma
-    invoices: Faktury
-    payments: Platby
-    webhooks: Webhooky
-    events: Události
-    activities: Aktivity
-    calendar: Kalendář
     profile: Váš profil
-    cashflow: Cash flow
-    catalog: Katalog
-    deals: Obchody
-    taxes: Daně a odvody
-    vat: DPH
-    exchange_rates: Kurzy měn
-    margin: Marže
-    received_documents: Přijaté doklady
-    views: Uložené pohledy
-    projects: Projekty
-    tasks: Úkoly a komentáře
-    time_entries: Čas
-    documents: Dokumenty
-    inbox: Schránka
-    inbox_suggestions: Návrhy ve schránce
-    inbox_decisions: Rozhodnutí o návrzích ve schránce
-    mail_addresses: E-mailové adresy
-  module:
-    invoicing: Fakturace
-    work: Práce
   state:
     expired: Vypršel
     revoked: Zrušen
@@ -541,3 +513,13 @@ reauth:
     code_wrong: Kód nesedí. Zkontrolujte, že má telefon správný čas.
     code_reused: Tento kód byl právě použit. Počkejte na další kód.
     throttled: '{minutes, plural, one {Příliš mnoho pokusů. Zkuste to znovu za # minutu.} few {Příliš mnoho pokusů. Zkuste to znovu za # minuty.} other {Příliš mnoho pokusů. Zkuste to znovu za # minut.}}'
+nav:
+  item:
+    people: Lidé
+    profile: Profil
+    password: Heslo
+    email: Přihlašovací e-mail
+    two_factor: Dvoufázové přihlášení
+    api: API a MCP
+    connected_apps: Připojené aplikace
+    dashboard: Přehled

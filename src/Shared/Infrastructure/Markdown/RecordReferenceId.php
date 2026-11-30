@@ -12,9 +12,9 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\AttributeSanitizerInterface;
 
 /**
- * The task a reference's placeholder names: a UUID, nothing else.
+ * The record a reference's placeholder names: its kind and a UUID, nothing else.
  */
-final class TaskReferenceId implements AttributeSanitizerInterface
+final class RecordReferenceId implements AttributeSanitizerInterface
 {
     public function getSupportedElements(): array
     {
@@ -23,11 +23,11 @@ final class TaskReferenceId implements AttributeSanitizerInterface
 
     public function getSupportedAttributes(): array
     {
-        return [TaskReferenceRenderer::ATTRIBUTE];
+        return [RecordReferenceRenderer::ATTRIBUTE];
     }
 
     public function sanitizeAttribute(string $element, string $attribute, string $value, HtmlSanitizerConfig $config): ?string
     {
-        return 1 === preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/', $value) ? $value : null;
+        return 1 === preg_match('/\A[a-z][a-z0-9_]{0,39}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/', $value) ? $value : null;
     }
 }

@@ -31,3 +31,6 @@ exchange_rate:
     error:
       source_unknown: Tento zdroj není nainstalovaný.
       source_not_allowed: Vaše země nepovoluje přepočet kurzy tohoto zdroje.
+api_tokens:
+  resource:
+    exchange_rates: Kurzy měn

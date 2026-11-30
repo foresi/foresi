@@ -386,3 +386,7 @@ received_documents:
 nav:
   item:
     received_documents_settings: "Přijaté doklady"
+    purchasing: Náklady
+api_tokens:
+  resource:
+    received_documents: Přijaté doklady

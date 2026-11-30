@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Shared\Infrastructure\Markdown;
 
-use Foresi\Shared\Application\TaskReferenceSyntax;
+use Foresi\Shared\Application\RecordReferenceSyntax;
 use Foresi\Shared\Infrastructure\Markdown\CommonMarkMarkdown;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -164,34 +164,34 @@ final class CommonMarkMarkdownTest extends TestCase
         self::assertStringContainsString('<code>', $html);
     }
 
-    public function testRendersATaskReferenceAsAPlaceholderWithItsTextOnly(): void
+    public function testRendersARecordReferenceAsAPlaceholderWithItsTextOnly(): void
     {
         $html = $this->markdown->toHtml(sprintf('- [Send the offer](task:%s) by Friday', strtoupper(self::TASK)));
 
-        self::assertSame(sprintf('<ul>%s<li><span class="task-ref" data-task="%s">Send the offer</span> by Friday</li>%s</ul>', "\n", self::TASK, "\n"), $html);
+        self::assertSame(sprintf('<ul>%s<li><span class="record-ref" data-record="task:%s">Send the offer</span> by Friday</li>%s</ul>', "\n", self::TASK, "\n"), $html);
     }
 
-    public function testTheTextOfATaskReferenceIsEscapedAndUnescaped(): void
+    public function testTheTextOfARecordReferenceIsEscapedAndUnescaped(): void
     {
         $html = $this->markdown->toHtml(sprintf('[Check \\[draft\\] <b>now</b>](task:%s)', self::TASK));
 
         self::assertStringContainsString('>Check [draft] &lt;b&gt;now&lt;/b&gt;</span>', $html);
         self::assertStringNotContainsString('<b>', $html);
-        self::assertSame(sprintf('[Check \\[draft\\] \\\\ x](task:%s)', self::TASK), TaskReferenceSyntax::token("Check [draft] \\\nx ", strtoupper(self::TASK)));
-        self::assertSame([self::TASK], TaskReferenceSyntax::ids(sprintf('[a](task:%1$s) and [b](task:%1$s)', strtoupper(self::TASK))));
+        self::assertSame(sprintf('[Check \\[draft\\] \\\\ x](task:%s)', self::TASK), RecordReferenceSyntax::token("Check [draft] \\\nx ", 'task', strtoupper(self::TASK)));
+        self::assertSame([self::TASK], RecordReferenceSyntax::ids(sprintf('[a](task:%1$s) and [b](task:%1$s)', strtoupper(self::TASK)), 'task'));
     }
 
-    public function testATaskReferenceInCodeStaysCode(): void
+    public function testARecordReferenceInCodeStaysCode(): void
     {
         $html = $this->markdown->toHtml(sprintf('`[Send](task:%s)`', self::TASK));
 
-        self::assertStringNotContainsString('task-ref', $html);
+        self::assertStringNotContainsString('record-ref', $html);
         self::assertStringContainsString('<code>', $html);
     }
 
     public function testAPlaceholderCannotBeForgedInRawHtml(): void
     {
-        $html = $this->markdown->toHtml('<span class="task-ref" data-task="x">fake</span> [a](task:not-a-uuid)');
+        $html = $this->markdown->toHtml('<span class="record-ref" data-record="x">fake</span> [a](task:not-a-uuid)');
 
         self::assertStringNotContainsString('<span', $html);
     }

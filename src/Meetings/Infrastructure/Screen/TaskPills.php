@@ -24,7 +24,7 @@ final readonly class TaskPills
     public const string PILL = '@Meetings/meetings/_task_pill.html.twig';
 
     /** The placeholder exactly as the Markdown port renders and sanitises it. */
-    private const string PLACEHOLDER = '#<span class="task-ref" data-task="([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})">([^<]*)</span>#';
+    private const string PLACEHOLDER = '#<span class="record-ref" data-record="task:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})">([^<]*)</span>#';
 
     public function __construct(
         private Markdown $markdown,

@@ -196,3 +196,9 @@ contacts:
     company_identifier: Firma potřebuje IČO nebo DIČ.
     save_failed: Kontakt se nepodařilo uložit. Zkontrolujte údaje a zkuste to znovu.
     choice: Vyberte jednu z možností.
+nav:
+  item:
+    contacts: Adresář
+api_tokens:
+  resource:
+    contacts: Kontakty

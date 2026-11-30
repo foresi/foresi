@@ -31,3 +31,6 @@ exchange_rate:
     error:
       source_unknown: This source is not installed.
       source_not_allowed: Your country does not allow converting at the rates of this source.
+api_tokens:
+  resource:
+    exchange_rates: Exchange rates

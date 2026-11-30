@@ -22,9 +22,9 @@ use Foresi\Meetings\Application\MeetingsStore;
 use Foresi\Meetings\Domain\ActionItem;
 use Foresi\Meetings\Domain\Meeting;
 use Foresi\Meetings\Domain\MeetingSeries;
+use Foresi\Meetings\Domain\TaskReference;
 use Foresi\Meetings\Infrastructure\Screen\TaskPills;
 use Foresi\Meetings\Infrastructure\Slot\MeetingTaskFacts;
-use Foresi\Shared\Application\TaskReferenceSyntax;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Meetings\Support\MeetingsTestCase;
 use Foresi\Work\Application\ManageProjects;
@@ -96,7 +96,7 @@ final class ActionItemsTest extends MeetingsTestCase
     {
         $meeting = $this->meeting('2026-11-26');
         $item = $this->writes()->fromEditor($meeting->id(), Id::generate(), 'Send the offer', $this->project->id(), null, null, false);
-        $this->meetingWrites()->setMinutes(new SetMinutesInput($meeting->id(), '- '.TaskReferenceSyntax::token('Send the offer', $item->taskId()), 1));
+        $this->meetingWrites()->setMinutes(new SetMinutesInput($meeting->id(), '- '.TaskReference::token('Send the offer', $item->taskId()), 1));
         self::assertSame([$item->taskId()], array_keys($this->reads()->page($meeting, $meeting->minutes())->summaries));
 
         $this->meetingWrites()->setMinutes(new SetMinutesInput($meeting->id(), '- Nothing left here', 2));
@@ -119,17 +119,17 @@ final class ActionItemsTest extends MeetingsTestCase
         $trashed = $this->task($meeting, 'Old idea');
         self::getContainer()->get(ManageTasks::class)->delete($trashed);
         $purged = Id::generate();
-        $minutes = implode("\n", array_map(static fn (array $pair): string => '- '.TaskReferenceSyntax::token($pair[0], $pair[1]), [['Brief', $open], ['Price', $private], ['Idea', $trashed], ['Gone', $purged]]));
+        $minutes = implode("\n", array_map(static fn (array $pair): string => '- '.TaskReference::token($pair[0], $pair[1]), [['Brief', $open], ['Price', $private], ['Idea', $trashed], ['Gone', $purged]]));
 
         $this->signIn($this->member);
         $page = $this->reads()->page($meeting, $minutes);
         $html = $this->pills()->minutes($minutes, $page->summaries);
 
-        self::assertStringContainsString('data-task="'.$open.'">Brief</span>', $html);
+        self::assertStringContainsString('data-record="task:'.$open.'">Brief</span>', $html);
         self::assertStringContainsString('data-task-pill="overdue"', $html);
         self::assertStringContainsString('href="/tasks/'.$open.'"', $html);
         self::assertStringContainsString('Morgan Member', $html);
-        self::assertStringContainsString('data-task="'.$trashed.'">Idea</span>', $html);
+        self::assertStringContainsString('data-record="task:'.$trashed.'">Idea</span>', $html);
         self::assertStringContainsString('data-task-pill="trashed"', $html);
         self::assertStringNotContainsString('href="/tasks/'.$trashed.'"', $html);
         self::assertStringContainsString('<li>Price</li>', $html);
@@ -182,11 +182,11 @@ final class ActionItemsTest extends MeetingsTestCase
         $this->meetingWrites()->setMinutes(new SetMinutesInput($meeting->id(), "## Next steps\n\n- Send the offer to Acme\n- Call the bank", 1));
 
         [$quoted, $after] = $this->writes()->create(new CreateActionItemInput($meeting->id(), $this->project->id(), 'Send the offer', quote: 'Send the offer'));
-        self::assertSame("## Next steps\n\n- ".TaskReferenceSyntax::token('Send the offer', $quoted->taskId())." to Acme\n- Call the bank", $after->minutes());
+        self::assertSame("## Next steps\n\n- ".TaskReference::token('Send the offer', $quoted->taskId())." to Acme\n- Call the bank", $after->minutes());
         self::assertSame(3, $after->version());
 
         [$appended, $after] = $this->writes()->create(new CreateActionItemInput($meeting->id(), $this->project->id(), 'Book the venue', dueOn: '2026-12-02'));
-        self::assertStringEndsWith("- Call the bank\n- ".TaskReferenceSyntax::token('Book the venue', $appended->taskId())."\n", $after->minutes());
+        self::assertStringEndsWith("- Call the bank\n- ".TaskReference::token('Book the venue', $appended->taskId())."\n", $after->minutes());
 
         $this->refused('quote_not_found', fn (): array => $this->writes()->create(new CreateActionItemInput($meeting->id(), $this->project->id(), 'Again', quote: 'Send the offer')));
         $this->refused('due_on', fn (): array => $this->writes()->create(new CreateActionItemInput($meeting->id(), $this->project->id(), 'Again', dueOn: '2026-02-30')));
@@ -200,7 +200,7 @@ final class ActionItemsTest extends MeetingsTestCase
 
         [$item, $after] = $this->writes()->create(new CreateActionItemInput($meeting->id(), $this->project->id(), '  Book the venue  ', quote: ''));
 
-        self::assertSame("- Call the bank\n- ".TaskReferenceSyntax::token('Book the venue', $item->taskId())."\n", $after->minutes());
+        self::assertSame("- Call the bank\n- ".TaskReference::token('Book the venue', $item->taskId())."\n", $after->minutes());
         $task = $this->em->find(Task::class, $item->taskId());
         self::assertInstanceOf(Task::class, $task);
         self::assertSame('Book the venue', $task->title());
@@ -296,7 +296,7 @@ final class ActionItemsTest extends MeetingsTestCase
         $this->complete($finished);
         $this->task($hidden, 'Hidden');
         $elsewhere = $this->task($oneOff, 'Elsewhere');
-        $minutes = '- '.TaskReferenceSyntax::token('Shared', $shared).' - '.TaskReferenceSyntax::token('Elsewhere', $elsewhere);
+        $minutes = '- '.TaskReference::token('Shared', $shared).' - '.TaskReference::token('Elsewhere', $elsewhere);
 
         $this->signIn($this->chief);
         $stores = $this->recorder();

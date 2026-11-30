@@ -294,3 +294,10 @@ inbox:
       copy_failed: Kopírování se nepovedlo. Označte adresu a zkopírujte ji.
       next: Přeposílejte e-maily na tuto adresu; objeví se ve vaší schránce.
       done: Hotovo
+api_tokens:
+  resource:
+    inbox: Schránka
+    inbox_suggestions: Návrhy ve schránce
+    inbox_decisions: Rozhodnutí o návrzích ve schránce
+  module:
+    inbox: Schránka

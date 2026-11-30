@@ -367,3 +367,6 @@ import:
       currency: Currency
       payment_method: Payment method
       private_note: Private note
+nav:
+  item:
+    import: Import and export

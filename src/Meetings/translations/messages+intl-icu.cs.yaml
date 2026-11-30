@@ -175,3 +175,6 @@ meetings:
     attendees_removed: "odebral(a) {names}"
     linked: "{count, plural, one {propojil(a) záznam} few {propojil(a) # záznamy} other {propojil(a) # záznamů}}"
     unlinked: "{count, plural, one {odebral(a) propojení} few {odebral(a) # propojení} other {odebral(a) # propojení}}"
+api_tokens:
+  resource:
+    meetings: Schůzky

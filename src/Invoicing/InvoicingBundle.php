@@ -37,5 +37,32 @@ final class InvoicingBundle extends ModuleBundle
             // A delivery waiting for another worker's lease is put back, not retried.
             WaitForLeaseMiddleware::class,
         ]]]]]);
+        $builder->prependExtensionConfig('framework', ['rate_limiter' => $this->rateLimiters($container->env())]);
+    }
+
+    /**
+     * The budgets of the e-mail this module sends and of the links in it.
+     * A test keeps them in memory, so they never leak between test runs.
+     *
+     * @return array<string, array{policy: string, limit: int, interval: string, storage_service?: string}>
+     */
+    private function rateLimiters(?string $environment): array
+    {
+        $limiters = [
+            // Test e-mails of the firm's mail server, per signed-in user.
+            'mail_test' => ['policy' => 'sliding_window', 'limit' => 5, 'interval' => '1 minute'],
+            // Documents sent by e-mail, per signed-in user and for the whole firm.
+            'invoice_send' => ['policy' => 'sliding_window', 'limit' => 30, 'interval' => '1 minute'],
+            'invoice_send_firm' => ['policy' => 'sliding_window', 'limit' => 500, 'interval' => '1 day'],
+            // Public links to sent documents, per client address.
+            'document_link' => ['policy' => 'sliding_window', 'limit' => 60, 'interval' => '1 minute'],
+        ];
+        if ('test' === $environment) {
+            foreach (array_keys($limiters) as $name) {
+                $limiters[$name]['storage_service'] = 'test.'.$name.'_storage';
+            }
+        }
+
+        return $limiters;
     }
 }

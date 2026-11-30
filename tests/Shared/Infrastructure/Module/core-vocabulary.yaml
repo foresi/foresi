@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Words of modules the core may use (CoreVocabularyTest), each with the reason.
+# "in" holds globs of files under src/, where * also matches "/"; a lone "*" is
+# the whole core. An entry that nothing uses any more fails the test.
+
+# Words the core needs in a sense of its own.
+- words: [label, labels]
+  in: ['*']
+  reason: The label of a field, a column or a button.
+- words: [import]
+  in: ['*']
+  reason: The keyword of JavaScript, Twig and the service configuration, and importing as such.
+- words: [mail, mail_address]
+  in: ['*']
+  reason: The system mail of the core and the e-mail address of a person.
+- words: [time, timer, work, periods, amounts, estimate]
+  in: ['*']
+  reason: Plain English, or a timer of JavaScript.
+- words: [margin]
+  in: ['*']
+  reason: The margin of CSS and of a PDF page.
+- words: [product]
+  in: ['*']
+  reason: The product itself, whose name is the parameter app.product_name.
+- words: [country]
+  in: ['*']
+  reason: The country of an address, which the core keeps.
+- words: [catalog]
+  in: ['*']
+  reason: The PostgreSQL catalogs and the catalogs of the fields and columns.
+- words: [document]
+  in: ['Attachment/*.js', 'Identity/*.js', 'Party/*.js', 'Ui/*.js', 'Ui/Component/*', 'Ui/templates/base.html.twig', 'Ui/templates/layout/*', 'Shared/Infrastructure/Pdf/*']
+  reason: The document of the browser and of a PDF file.
+- words: [document, documents]
+  in: ['Identity/Application/OAuth/*', 'Identity/Infrastructure/OAuth/*', 'Shared/config/api/schemas.yaml', 'Shared/Infrastructure/Mcp/ListCurrenciesTool.php', 'Shared/Infrastructure/Currency/*']
+  reason: The metadata document of OAuth, the OpenAPI document and any document with an amount.
+- words: [project]
+  in: ['Audit/AuditBundle.php', 'Shared/SharedBundle.php', 'Shared/config/packages/*', 'Shared/Infrastructure/*']
+  reason: The directory of the application, kernel.project_dir.
+- words: [project]
+  in: ['Identity/Integration/Ui/templates/api/mcp-setup.md.twig', 'Identity/translations/*.en.yaml']
+  reason: A project in a coding assistant the person connects, and the hourly rate of a person, which moves to Timesheet in plan 36.10.
+- words: [task, tasks]
+  in: ['Instance/*']
+  reason: A scheduled job of the operator.
+- words: [payment]
+  in: ['Shared/Infrastructure/Http/SecurityHeaders.php']
+  reason: A feature of the browser in the Permissions-Policy header.
+- words: [inbox]
+  in: ['Ui/Component/EmptyState.php']
+  reason: The name of an icon.
+- words: [calendar]
+  in: ['Shared/Application/View/*', 'Ui/Contract/WorkingDisplay.php', 'Ui/Column/*']
+  reason: The calendar layout of a list.
+
+# Party is the party record of the core (ADR 0038): the contacts, their roles, their registers and the firm.
+- words: [contact, contacts, contact_person, contactdetail, document, documents, invoice, invoices, payments, vat, vat_period, banking]
+  in: ['Party/*']
+  reason: The party record and the firm hold their VAT status, bank accounts and what their documents need (36.6 §8); the registers move with the country port, after 36.7.
+- words: [contact]
+  in: ['Identity/*', 'Shared/Contract/Field/*', 'Shared/Application/Field/*', 'Shared/Infrastructure/Field/*', 'Shared/Infrastructure/View/FilterSheet.php', 'Shared/config/api/schemas.yaml', 'Ui/Column/CustomFieldColumns.php', 'Ui/Component/CustomFields.php', 'Ui/Controller/FieldReferenceController.php', 'Ui/Field/*', 'Ui/templates/components/CustomFields.html.twig']
+  reason: A party of the core, as the kind of a custom field and as the contact a person of the instance is.
+
+# The information architecture of the interface; plan 36.4.
+- words: [contacts, projects, payment]
+  in: ['Ui/Contract/Navigation/CoreNavigationAreas.php', 'Ui/translations/*']
+  reason: The areas of the main navigation and their captions, plan 36.4.
+
+# Old names kept for what exists already.
+- words: [activities, activity, banking, calendar, cash-flow, document, document_templates, document-templates, documents, exchange-rate, exchange_rate_source, invoicing, payment, planned_item, project, taxes, taxes-and-contributions, timesheet, vat, vat_payment]
+  in: ['Shared/Infrastructure/Kernel/DeprecatedTagsPass.php']
+  reason: The tags of the module API before 2.0, until the next major version.
+- words: [deals, document-templates, document_templates, documents, received-documents, received_documents, webhook, webhook_endpoint]
+  in: ['Shared/Infrastructure/Migration/*']
+  reason: The names in the migration history of installations older than the renamed modules.
+
+# A reference to a record in Markdown is neutral in Shared; the editor is not yet.
+- words: [task]
+  in: ['Ui/assets/controllers/markdown_editor_controller.js', 'Ui/templates/components/MarkdownEditor.html.twig', 'Ui/translations/*', 'Ui/Component/Dialog.php']
+  reason: The button of the Markdown editor that creates a task is a part of the component's public properties, plan 36.4.
+
+# Examples in descriptions and in the catalogue of components. They name records people
+# know and nothing depends on the module; neutral examples belong to plan 36.4 (core alone).
+- words: [calendar, contact, contacts, inbox, invoice, invoice_sent, invoices, invoicing, minimum_balance, payment, task, vat]
+  in: ['Ui/templates/catalogue/*']
+  reason: Synthetic records in the catalogue of components, a development tool.
+- words: [invoice, invoicing, payment]
+  in: ['Events/*']
+  reason: The example of an event type in the API reference, plan 36.4.
+- words: [invoices, invoicing, tasks]
+  in: ['Shared/Application/View/*', 'Shared/Infrastructure/View/*', 'Shared/config/api/schemas.yaml']
+  reason: The example of a list in the API reference, plan 36.4.
+- words: [contacts]
+  in: ['Shared/Infrastructure/Field/Api/*', 'Shared/Domain/Module/ModuleManifest.php', 'Identity/Infrastructure/Console/IssueApiTokenCommand.php']
+  reason: The example of a module, a scope or a list, plan 36.4.
+- words: [exchange-rate, tasks, timesheet]
+  in: ['Shared/Domain/Module/*', 'Shared/Infrastructure/Module/*']
+  reason: The example of a module or a scope in the message of a wrong manifest.
+- words: [contacts, invoices, payments]
+  in: ['Identity/Integration/Ui/templates/api/*', 'Identity/translations/*.en.yaml']
+  reason: The example request in the instructions for connecting an assistant, plan 36.4.
+
+# Left over, plan 36.4.
+- words: [invoice]
+  in: ['Shared/Infrastructure/Pdf/*', 'Audit/Infrastructure/Doctrine/DoctrineConflictRetry.php']
+  reason: The default page layout of a PDF and the prefix of a retried correlation are named after the first module that used them, plan 36.4.
+- words: [invoices]
+  in: ['Shared/Domain/Schedule/Recurrence.php']
+  reason: The message of a wrong recurrence says invoices, plan 36.4.

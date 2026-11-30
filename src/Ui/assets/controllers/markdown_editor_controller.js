@@ -9,7 +9,7 @@ const IMAGES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 // What would end the text of a Markdown link or image early.
 const label = (name) => name.replace(/[\r\n]+/g, ' ').replace(/([[\]\\])/g, '\\$1');
 const fold = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-// "[text](task:UUID)", as Foresi\Shared\Application\TaskReferenceSyntax reads it.
+// "[text](task:UUID)", as Foresi\Shared\Application\RecordReferenceSyntax reads it.
 const TASK_TOKEN = /\[(?:\\[[\]\\]|[^[\]\\\r\n]){1,500}\]\(task:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\)/g;
 const TASK_CREATED = 'markdown-editor:task-created';
 

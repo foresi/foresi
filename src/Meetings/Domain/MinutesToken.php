@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Meetings\Domain;
 
-use Foresi\Shared\Application\TaskReferenceSyntax;
+use Foresi\Shared\Application\RecordReferenceSyntax;
 
 /**
  * Where the token of a new action item goes in the minutes, when an agent makes
@@ -29,12 +29,12 @@ final class MinutesToken
         if ('' === trim($quote) || 1 === preg_match('/[\r\n]/', $quote)) {
             return null;
         }
-        preg_match_all('/'.TaskReferenceSyntax::PATTERN.'/u', $minutes, $tokens, \PREG_OFFSET_CAPTURE);
+        preg_match_all('/'.RecordReferenceSyntax::PATTERN.'/u', $minutes, $tokens, \PREG_OFFSET_CAPTURE);
         $offset = 0;
         while (false !== ($at = strpos($minutes, $quote, $offset))) {
             $end = $at + \strlen($quote);
             if (!array_any($tokens[0], static fn (array $found): bool => $at < $found[1] + \strlen($found[0]) && $end > $found[1])) {
-                return substr_replace($minutes, TaskReferenceSyntax::token($quote, $taskId), $at, \strlen($quote));
+                return substr_replace($minutes, TaskReference::token($quote, $taskId), $at, \strlen($quote));
             }
             $offset = $at + 1;
         }
@@ -47,7 +47,7 @@ final class MinutesToken
      */
     public static function appended(string $minutes, string $title, string $taskId): string
     {
-        $item = '- '.TaskReferenceSyntax::token($title, $taskId);
+        $item = '- '.TaskReference::token($title, $taskId);
         $minutes = rtrim($minutes);
         if ('' === $minutes) {
             return $item."\n";

@@ -175,3 +175,6 @@ meetings:
     attendees_removed: "removed {names}"
     linked: "{count, plural, one {linked a record} other {linked # records}}"
     unlinked: "{count, plural, one {removed a link} other {removed # links}}"
+api_tokens:
+  resource:
+    meetings: Meetings

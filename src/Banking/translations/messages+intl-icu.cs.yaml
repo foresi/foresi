@@ -386,3 +386,9 @@ bank:
       number: 'Chybí výpis mezi {previous} a {current}.'
       balance: 'Počáteční zůstatek {actual} se liší od konečného zůstatku předchozího výpisu {expected} o {difference}, nebo chybí dřívější výpis.'
       inner: 'Pohyby dávají konečný zůstatek {expected}, výpis uvádí {actual}: soubor může být useknutý.'
+firm:
+  tab:
+    bank: Banka
+nav:
+  item:
+    bank: Banka

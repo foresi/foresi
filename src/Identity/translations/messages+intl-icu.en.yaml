@@ -175,35 +175,7 @@ api_tokens:
     resource_read: '{resource}: read'
     resource_write: '{resource}: read and change'
   resource:
-    contacts: Contacts
-    firm: Firm
-    invoices: Invoices
-    payments: Payments
-    webhooks: Webhooks
-    events: Events
-    activities: Activities
-    calendar: Calendar
     profile: Your profile
-    cashflow: Cash flow
-    catalog: Catalog
-    deals: Deals
-    taxes: Taxes and contributions
-    vat: VAT
-    exchange_rates: Exchange rates
-    margin: Margin
-    received_documents: Received documents
-    views: Saved views
-    projects: Projects
-    tasks: Tasks and comments
-    time_entries: Time
-    documents: Documents
-    inbox: Inbox
-    inbox_suggestions: Inbox suggestions
-    inbox_decisions: Decisions on inbox suggestions
-    mail_addresses: E-mail addresses
-  module:
-    invoicing: Invoicing
-    work: Work
   state:
     expired: Expired
     revoked: Revoked
@@ -541,3 +513,13 @@ reauth:
     code_wrong: The code is not right. Check that the time on your phone is correct.
     code_reused: This code was just used. Wait for the next code.
     throttled: '{minutes, plural, one {Too many attempts. Try again in # minute.} other {Too many attempts. Try again in # minutes.}}'
+nav:
+  item:
+    people: People
+    profile: Profile
+    password: Password
+    email: Sign-in e-mail
+    two_factor: Two-factor sign-in
+    api: API and MCP
+    connected_apps: Connected apps
+    dashboard: Dashboard

@@ -127,3 +127,6 @@ margin:
     already_paired: "Řádek už přefakturovává jiný výskyt."
     unknown_pairing: "Řádek není spárovaný s žádným výskytem."
     customer_not_a_recipient: "Odběratel v tomto měsíci nenese žádný podíl z položky plánu."
+api_tokens:
+  resource:
+    margin: Marže

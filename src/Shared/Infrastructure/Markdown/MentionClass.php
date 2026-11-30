@@ -13,7 +13,7 @@ use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\AttributeSanitize
 
 /**
  * The only classes an element of rendered Markdown may carry: the mention chip's
- * and the placeholder of a reference to a task.
+ * and the placeholder of a reference to a record.
  */
 final class MentionClass implements AttributeSanitizerInterface
 {
@@ -29,6 +29,6 @@ final class MentionClass implements AttributeSanitizerInterface
 
     public function sanitizeAttribute(string $element, string $attribute, string $value, HtmlSanitizerConfig $config): ?string
     {
-        return \in_array($value, ['mention', TaskReferenceRenderer::CLASS_NAME], true) ? $value : null;
+        return \in_array($value, ['mention', RecordReferenceRenderer::CLASS_NAME], true) ? $value : null;
     }
 }

@@ -294,3 +294,10 @@ inbox:
       copy_failed: Copying failed. Select the address and copy it.
       next: Forward mail to this address; it appears in your inbox.
       done: Done
+api_tokens:
+  resource:
+    inbox: Inbox
+    inbox_suggestions: Inbox suggestions
+    inbox_decisions: Decisions on inbox suggestions
+  module:
+    inbox: Inbox

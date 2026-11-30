@@ -151,3 +151,9 @@ webhooks:
   search: Search by URL or description
   tab:
     all: All
+nav:
+  item:
+    webhooks: Webhooks
+api_tokens:
+  resource:
+    webhooks: Webhooks

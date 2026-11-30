@@ -27,12 +27,6 @@ framework:
             limit: 10
             interval: '1 minute'
 
-        # Test e-mails of a firm's mail server, per signed-in user.
-        mail_test:
-            policy: sliding_window
-            limit: 5
-            interval: '1 minute'
-
         # Codes of the two-factor sign-in, per user and never reset by the password:
         # signing in again does not buy more guesses.
         two_factor_code:
@@ -54,34 +48,6 @@ framework:
             limit: 5
             interval: '1 hour'
 
-        # Documents sent by e-mail, per signed-in user and per firm.
-        invoice_send:
-            policy: sliding_window
-            limit: 30
-            interval: '1 minute'
-        invoice_send_firm:
-            policy: sliding_window
-            limit: 500
-            interval: '1 day'
-
-        # Public links to sent documents, per client address.
-        document_link:
-            policy: sliding_window
-            limit: 60
-            interval: '1 minute'
-
-        # The inbound mail webhook, per client address: requests whose secret is wrong or missing.
-        inbound_mail:
-            policy: sliding_window
-            limit: 120
-            interval: '1 minute'
-        # The inbound mail webhook, per client address: requests with the right secret, a budget
-        # of their own, so strangers sharing the relay's address cannot lock it out.
-        inbound_mail_relay:
-            policy: sliding_window
-            limit: 600
-            interval: '1 minute'
-
         # The health endpoint, per client address: a monitor calls it every few minutes.
         health:
             policy: sliding_window
@@ -100,14 +66,6 @@ framework:
 services:
     # Declared here (private) so PHPStan, which reads the dev container, knows the
     # ids used by the tests; they are made public in the test env below.
-    test.invoice_send_firm_limiter:
-        alias: limiter.invoice_send_firm
-    test.document_link_limiter:
-        alias: limiter.document_link
-    test.inbound_mail_limiter:
-        alias: limiter.inbound_mail
-    test.inbound_mail_relay_limiter:
-        alias: limiter.inbound_mail_relay
     test.invitation_link_limiter:
         alias: limiter.invitation_link
 
@@ -120,24 +78,12 @@ when@test:
                 storage_service: test.party_refresh_checks_storage
             registry_outgoing:
                 storage_service: test.registry_outgoing_storage
-            mail_test:
-                storage_service: test.mail_test_storage
             two_factor_code:
                 storage_service: test.two_factor_code_storage
             reauthentication:
                 storage_service: test.reauthentication_storage
             email_change:
                 storage_service: test.email_change_storage
-            invoice_send:
-                storage_service: test.invoice_send_storage
-            invoice_send_firm:
-                storage_service: test.invoice_send_firm_storage
-            document_link:
-                storage_service: test.document_link_storage
-            inbound_mail:
-                storage_service: test.inbound_mail_storage
-            inbound_mail_relay:
-                storage_service: test.inbound_mail_relay_storage
             health:
                 storage_service: test.health_storage
             invitation_link:
@@ -157,41 +103,17 @@ when@test:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
         test.login_throttling_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
-        test.mail_test_storage:
-            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
         test.two_factor_code_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
         test.reauthentication_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
         test.email_change_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
-        test.invoice_send_storage:
-            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
-        test.invoice_send_firm_storage:
-            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
-        test.document_link_storage:
-            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
-        test.inbound_mail_storage:
-            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
-        test.inbound_mail_relay_storage:
-            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
         test.health_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
         test.invitation_link_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
-        # Lets a test spend the budget of a firm, an address or a link.
-        test.invoice_send_firm_limiter:
-            alias: limiter.invoice_send_firm
-            public: true
-        test.document_link_limiter:
-            alias: limiter.document_link
-            public: true
-        test.inbound_mail_limiter:
-            alias: limiter.inbound_mail
-            public: true
-        test.inbound_mail_relay_limiter:
-            alias: limiter.inbound_mail_relay
-            public: true
+        # Lets a test spend the budget of an address.
         test.invitation_link_limiter:
             alias: limiter.invitation_link
             public: true

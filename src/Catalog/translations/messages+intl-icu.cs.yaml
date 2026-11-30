@@ -105,3 +105,6 @@ catalog:
       cycles_invalid: Zadejte celé číslo od 1 do 999, nebo nechte prázdné, když nekončí.
       not_found: Produkt neexistuje.
       forbidden: S katalogem pracují jen vlastníci a členové.
+api_tokens:
+  resource:
+    catalog: Katalog

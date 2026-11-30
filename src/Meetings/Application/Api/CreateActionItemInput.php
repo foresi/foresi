@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Meetings\Application\Api;
 
-use Foresi\Shared\Application\TaskReferenceSyntax;
+use Foresi\Shared\Application\RecordReferenceSyntax;
 use Foresi\Shared\Contract\Operation\Field;
 use Foresi\Shared\Contract\Operation\Operation;
 
@@ -43,7 +43,7 @@ final readonly class CreateActionItemInput
         public ?string $dueOn = null,
         #[Field('Seen only by the people it is shared with, and by you.')]
         public bool $private = false,
-        #[Field('The text of the minutes that becomes the token, exactly as it is written there, on one line; the token is appended as a list item when left out.', maxLength: TaskReferenceSyntax::MAX_TEXT)]
+        #[Field('The text of the minutes that becomes the token, exactly as it is written there, on one line; the token is appended as a list item when left out.', maxLength: RecordReferenceSyntax::MAX_TEXT)]
         public ?string $quote = null,
     ) {
     }
