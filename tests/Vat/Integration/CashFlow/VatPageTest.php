@@ -17,8 +17,11 @@ use Foresi\Party\Domain\VatId;
 use Foresi\Party\Domain\VatStatus;
 use Foresi\Party\Domain\VatStatusPeriod;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Vat\Application\VatPeriods;
+use Foresi\Vat\Application\View\VatPartLists;
+use Foresi\Vat\Application\View\VatPeriodLists;
 use Foresi\Vat\Domain\VatSettings;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -37,6 +40,10 @@ use Symfony\Component\DomCrawler\Crawler;
 final class VatPageTest extends WebTestCase
 {
     use BuildsMartinsVat;
+    use ListPageAssertions;
+
+    private const string ROWS = '[data-vat-periods] tr[data-id]';
+    private const string PARTS = '[data-vat-breakdown] tr[data-id]';
 
     private KernelBrowser $client;
     private SignedInBrowser $browser;
@@ -63,16 +70,15 @@ final class VatPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('2026', trim($crawler->filter('[data-vat-years] a[aria-current="page"]')->text()));
-        self::assertSame(['2026-11', '2026-12'], $crawler->filter('[data-vat-period]')->each(static fn (Crawler $row): string => (string) $row->attr('data-vat-period')));
-        $november = $this->text($crawler, '[data-vat-period="2026-11"]');
+        self::assertSame(['2026-11', '2026-12'], $crawler->filter(self::ROWS)->each($this->id(...)));
+        $november = $this->text($crawler, '[data-vat-periods] tr[data-id="2026-11"]');
         self::assertStringContainsString('November 2026', $november);
         self::assertStringContainsString('To pay 1,890', $november);
         self::assertStringContainsString('Dec 28, 2026', $november);
-        self::assertSame('Not yet paid', $this->text($crawler, '[data-vat-period="2026-11"] [data-vat-state]'));
-        self::assertSame('not_yet_paid', $crawler->filter('[data-vat-period="2026-11"]')->attr('data-state'));
-        self::assertStringContainsString('Refund 3,000', $this->text($crawler, '[data-vat-period="2026-12"]'));
-        self::assertSame('Estimate', $this->text($crawler, '[data-vat-period="2026-12"] [data-vat-state]'));
-        self::assertSame('/vat/periods/2026-11', $crawler->filter('[data-vat-period="2026-11"] a[data-sheet]')->attr('href'));
+        self::assertSame('Not yet paid', $this->text($crawler, '[data-vat-periods] tr[data-id="2026-11"] td:last-child'));
+        self::assertStringContainsString('Refund 3,000', $this->text($crawler, '[data-vat-periods] tr[data-id="2026-12"]'));
+        self::assertSame('Estimate', $this->text($crawler, '[data-vat-periods] tr[data-id="2026-12"] td:last-child'));
+        self::assertSame('/vat/periods/2026-11', $crawler->filter('[data-vat-periods] tr[data-id="2026-11"] a[data-sheet]')->attr('href'));
         self::assertStringContainsString('An estimate, not a basis for the VAT return.', $this->text($crawler, '[data-vat-footer]'));
         self::assertStringContainsString('when the tax office pays a refund', $this->text($crawler, '[data-vat-unverified]'));
         self::assertStringContainsString('input VAT from before the firm became a payer', $this->text($crawler, '[data-vat-gaps]'));
@@ -84,10 +90,57 @@ final class VatPageTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/vat');
         self::assertSame('2027', trim($crawler->filter('[data-vat-years] a[aria-current="page"]')->text()));
-        self::assertCount(12, $crawler->filter('[data-vat-period]'));
+        self::assertCount(12, $crawler->filter(self::ROWS));
 
         $crawler = $this->client->request('GET', '/vat?year=2025');
         self::assertSame('No VAT periods in 2025', $this->text($crawler, '[data-vat-empty="empty"] h2, [data-vat-empty="empty"] h3, [data-vat-empty="empty"] p'));
+    }
+
+    public function testThePeriodsAreAListWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(VatPeriodLists::class), 'vat.periods', ['state', 'due'], ['all' => false]);
+        $this->signedIn();
+
+        $crawler = $this->client->request('GET', '/vat?year=2026');
+        self::assertListTable($crawler, '[data-vat-periods]', ['year' => '2026', 'widths' => '']);
+        self::assertSame(['Period', 'Output VAT', 'Input VAT', 'Result', 'Due', 'State'], $crawler->filter('[data-vat-periods] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        self::assertSame('November 2026', $this->text($crawler, '[data-vat-periods] tr[data-id="2026-11"] th[scope="row"]'));
+
+        $crawler = $this->client->request('GET', '/vat?year=2026&q=decem');
+        self::assertSame(['2026-12'], $crawler->filter(self::ROWS)->each($this->id(...)));
+        $crawler = $this->client->request('GET', '/vat?year=2026&q=nothing');
+        self::assertCount(0, $crawler->filter(self::ROWS));
+        self::assertCount(0, $crawler->filter('[data-vat-empty]'));
+        self::assertCount(1, $crawler->filter('[data-vat-periods] [data-list-toolbar]'));
+
+        foreach (['estimated' => ['2026-12'], 'not_yet_paid' => ['2026-11']] as $state => $kept) {
+            self::assertSame($kept, $this->filtered('/vat?year=2026', ['field' => 'state', 'op' => 'is', 'values' => [$state]]));
+        }
+        self::assertSame(['2026-11'], $this->filtered('/vat?year=2026', ['field' => 'due', 'op' => 'between', 'from' => ['rule' => 'day', 'day' => '2026-01-01'], 'to' => ['rule' => 'day', 'day' => '2026-12-31']]));
+
+        $crawler = $this->client->request('GET', '/vat?year=2026&cols=result,due');
+        self::assertSame(['Period', 'Result', 'Due'], $crawler->filter('[data-vat-periods] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        self::assertSame('November 2026 To pay 1,890 CZK Dec 28, 2026', $this->text($crawler, '[data-vat-periods] tr[data-id="2026-11"]'));
+        self::assertSame('January 2027 Nothing to pay 0 CZK No due date', $this->text($this->client->request('GET', '/vat?year=2027&cols=result,due'), '[data-vat-periods] tr[data-id="2027-01"]'));
+        $crawler = $this->client->request('GET', '/vat?year=2026');
+        self::assertCount(3, $crawler->filter('[data-vat-periods] thead th'), 'The columns are remembered.');
+    }
+
+    public function testThePartsOfAPeriodAreAListWithViewsInItsSheet(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(VatPartLists::class), 'vat.period_parts', ['part'], ['all' => false]);
+        $this->signedIn();
+
+        $crawler = $this->client->request('GET', '/vat/periods/2026-11');
+        self::assertListTable($crawler, '[data-vat-breakdown]', ['widths' => '']);
+        self::assertSame(['Part', 'Output VAT', 'Input VAT'], $crawler->filter('[data-vat-breakdown] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        self::assertSame('Documents 2,100 CZK 210 CZK', $this->text($crawler, '[data-vat-breakdown] tr[data-id="documents"]'));
+        self::assertSame('Documents', $this->text($crawler, '[data-vat-breakdown] tr[data-id="documents"] th[scope="row"]'));
+
+        $crawler = $this->client->request('GET', '/vat/periods/2026-11?q=plan');
+        self::assertSame(['plans'], $crawler->filter(self::PARTS)->each($this->id(...)));
+        self::assertSame(['documents'], $this->filtered('/vat/periods/2026-11', ['field' => 'part', 'op' => 'is', 'values' => ['documents']], self::PARTS));
+        self::assertSame('/vat/periods/2026-11', parse_url($this->client->getRequest()->getUri(), \PHP_URL_PATH));
     }
 
     public function testAPaymentSettlesThePeriodAndTheDifferenceIsInformation(): void
@@ -105,9 +158,8 @@ final class VatPageTest extends WebTestCase
         self::assertSame('/vat/payments/m1/move?back=2026-11', $crawler->filter('[data-vat-payment-move]')->attr('href'));
         self::assertCount(1, $crawler->filter('[data-vat-payment-unpair]'));
         self::assertCount(0, $crawler->filter('[data-vat-payment-reset], [data-vat-settle], [data-vat-reopen]'));
-        self::assertSame(['documents', 'schedules', 'plans'], $crawler->filter('[data-vat-part]')->each(static fn (Crawler $row): string => (string) $row->attr('data-vat-part')));
-        self::assertCount(0, $crawler->filter('[data-vat-part-empty]'));
-        self::assertSame('Plans 0 CZK 0 CZK', $this->text($crawler, '[data-vat-part="plans"]'));
+        self::assertSame(['documents', 'schedules', 'plans'], $crawler->filter(self::PARTS)->each($this->id(...)));
+        self::assertSame('Plans 0 CZK 0 CZK', $this->text($crawler, '[data-vat-breakdown] tr[data-id="plans"]'));
         self::assertCount(2, $crawler->filter('[data-vat-document]'));
         self::assertSame(['output', 'input', 'result'], $crawler->filter('[data-vat-step]')->each(static fn (Crawler $row): string => (string) $row->attr('data-vat-step')));
         self::assertStringNotContainsStringIgnoringCase('overdue', (string) $this->client->getResponse()->getContent());
@@ -124,7 +176,7 @@ final class VatPageTest extends WebTestCase
         self::assertResponseRedirects('/vat');
         self::assertStringContainsString('The payment is matched automatically again.', $this->plain($this->client->followRedirect()->text()));
         $crawler = $this->client->request('GET', '/vat?year=2026');
-        self::assertSame('Paid', $this->text($crawler, '[data-vat-period="2026-11"] [data-vat-state]'));
+        self::assertSame('Paid', $this->text($crawler, '[data-vat-periods] tr[data-id="2026-11"] td:last-child'));
     }
 
     public function testAPaymentWithAnotherSymbolIsPlacedInAPeriod(): void
@@ -165,7 +217,7 @@ final class VatPageTest extends WebTestCase
         self::assertResponseRedirects('/vat');
         $this->client->followRedirect();
         $crawler = $this->client->request('GET', '/vat?year=2026');
-        self::assertSame('Not yet paid', $this->text($crawler, '[data-vat-period="2026-11"] [data-vat-state]'));
+        self::assertSame('Not yet paid', $this->text($crawler, '[data-vat-periods] tr[data-id="2026-11"] td:last-child'));
         self::assertCount(0, $crawler->filter('[data-vat-unassigned-payment]'));
     }
 
@@ -333,6 +385,27 @@ final class VatPageTest extends WebTestCase
         }
 
         return (string) $field->first()->attr('value');
+    }
+
+    /**
+     * The ids of the rows the builder's Apply of one condition leads to.
+     *
+     * @param array<string, mixed> $condition a row of the builder
+     *
+     * @return list<string>
+     */
+    private function filtered(string $path, array $condition, string $rows = self::ROWS): array
+    {
+        $this->client->request('GET', $path.(str_contains($path, '?') ? '&' : '?').http_build_query(['conditions' => '1', 'c' => [$condition]]));
+        self::assertResponseStatusCodeSame(303);
+        self::assertStringContainsString('f=', (string) $this->client->getResponse()->headers->get('Location'));
+
+        return $this->client->followRedirect()->filter($rows)->each($this->id(...));
+    }
+
+    private function id(Crawler $row): string
+    {
+        return (string) $row->attr('data-id');
     }
 
     private function text(Crawler $crawler, string $selector): string

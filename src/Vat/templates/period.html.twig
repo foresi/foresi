@@ -3,10 +3,10 @@
     One VAT period, a record in the side sheet over the VAT page (docs/design/overlays.md); the same URL
     is a page. The header enters the amount of the filed return (a dialog), marks the period paid (a
     dialog with a note) or opens it again, and removes the return amount from its "⋯" menu. The body: the
-    result and its state, the breakdown by documents, recurring invoices and plans (a part not counted
+    result and its state, the breakdown by documents, recurring invoices and plans, a list with views (a part not counted
     yet says so), the documents behind it with their links, the steps of the calculation, and the bank
     payments, each with Move and Unpair in its row menu. A difference between what was paid and what was
-    expected is plain information. Variables: key, year, period.
+    expected is plain information. Variables: key, year, period, parts.
 #}
 {% extends '@Ui/layout/record.html.twig' %}
 
@@ -15,8 +15,6 @@
 {% set record_reload = true %}
 {% set focus = constant('Foresi\\Ui\\Component\\Style::FOCUS') %}
 {% set link = 'text-current underline decoration-control-line underline-offset-2 hover:decoration-ink ' ~ focus %}
-{% set head = 'h-row whitespace-nowrap border-b border-divider bg-head px-4 text-caption font-medium text-muted' %}
-{% set cell = 'num h-row whitespace-nowrap border-b border-divider px-4 text-right' %}
 
 {% block title %}{{ period.title }}{% endblock %}
 
@@ -55,7 +53,7 @@
 {% endblock %}
 
 {% block content %}
-    <div class="grid gap-5" data-vat-sheet="{{ key }}">
+    <div class="grid grid-cols-1 gap-5" data-vat-sheet="{{ key }}">
         {% for message in app.flashes('success') %}
             <twig:Ui:Alert tone="success" role="status">{{ message }}</twig:Ui:Alert>
         {% endfor %}
@@ -76,55 +74,31 @@
             </div>
         {% endif %}
 
-        <section aria-labelledby="vat-breakdown-title" class="grid gap-2" data-vat-breakdown>
+        <section aria-labelledby="vat-breakdown-title" class="grid grid-cols-1 gap-2" data-vat-breakdown>
             <h2 id="vat-breakdown-title" class="m-0 text-body font-semibold text-ink">{{ 'vat.page.sheet.breakdown'|trans }}</h2>
-            <div class="relative overflow-x-auto rounded-panel border border-container bg-white">
-                <table class="w-full border-collapse text-small">
-                    <caption class="sr-only">{{ 'vat.page.sheet.breakdown'|trans }}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" class="{{ head }} w-full text-left">{{ 'vat.page.sheet.part_column'|trans }}</th>
-                            <th scope="col" class="{{ head }} text-right">{{ 'vat.page.column.output'|trans }}</th>
-                            <th scope="col" class="{{ head }} text-right">{{ 'vat.page.column.input'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for part in period.parts %}
-                            <tr data-vat-part="{{ part.key }}">
-                                <th scope="row" class="h-row whitespace-nowrap border-b border-divider px-4 text-left font-normal text-text">{{ part.label }}</th>
-                                {% if part.empty %}
-                                    <td colspan="2" class="h-row whitespace-nowrap border-b border-divider px-4 text-right text-muted" data-vat-part-empty>{{ part.empty }}</td>
-                                {% else %}
-                                    <td class="{{ cell }} text-ink">{{ part.output }}</td>
-                                    <td class="{{ cell }} text-ink">{{ part.input }}</td>
-                                {% endif %}
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+            {{ include('@Ui/components/_list_table.html.twig', {t: parts, caption: 'vat.page.sheet.breakdown'|trans, rowHeader: true}) }}
         </section>
 
-        <section aria-labelledby="vat-documents-title" class="grid gap-2" data-vat-documents>
+        <section aria-labelledby="vat-documents-title" class="grid grid-cols-1 gap-2" data-vat-documents>
             <h2 id="vat-documents-title" class="m-0 text-body font-semibold text-ink">{{ 'vat.page.sheet.documents'|trans }}</h2>
             {% if period.documents is empty and period.schedules is empty %}
                 <p class="m-0 text-small text-muted">{{ 'vat.page.sheet.documents_none'|trans }}</p>
             {% else %}
                 <ul class="m-0 grid list-none gap-0 rounded-panel border border-container bg-white p-0">
                     {% for document in period.documents %}
-                        <li class="flex min-h-row items-center gap-3 border-b border-divider px-4 py-1.5 text-small last:border-b-0" data-vat-document>
-                            <span class="min-w-0 flex-1 truncate font-medium text-ink">{% if document.href %}<a href="{{ document.href }}" class="{{ link }}">{{ document.label }}</a>{% else %}{{ document.label }}{% endif %}</span>
-                            <span class="num text-muted">{{ document.on }}</span>
-                            <span class="num w-28 text-right text-ink"><span class="sr-only">{{ 'vat.page.column.output'|trans }} </span>{{ document.output }}</span>
-                            <span class="num w-28 text-right text-ink"><span class="sr-only">{{ 'vat.page.column.input'|trans }} </span>{{ document.input }}</span>
+                        <li class="flex min-h-row items-center gap-3 border-b border-divider px-4 py-1.5 text-small last:border-b-0 max-sm:flex-wrap" data-vat-document>
+                            <span class="min-w-0 flex-1 truncate font-medium text-ink max-sm:basis-full">{% if document.href %}<a href="{{ document.href }}" class="{{ link }}">{{ document.label }}</a>{% else %}{{ document.label }}{% endif %}</span>
+                            <span class="num text-muted max-sm:flex-1">{{ document.on }}</span>
+                            <span class="num w-28 text-right text-ink max-sm:w-24"><span class="sr-only">{{ 'vat.page.column.output'|trans }} </span>{{ document.output }}</span>
+                            <span class="num w-28 text-right text-ink max-sm:w-24"><span class="sr-only">{{ 'vat.page.column.input'|trans }} </span>{{ document.input }}</span>
                         </li>
                     {% endfor %}
                     {% for schedule in period.schedules %}
-                        <li class="flex min-h-row items-center gap-3 border-b border-divider px-4 py-1.5 text-small last:border-b-0" data-vat-schedule>
-                            <span class="min-w-0 flex-1 truncate font-medium text-ink">{% if schedule.href %}<a href="{{ schedule.href }}" class="{{ link }}">{{ schedule.label }}</a>{% else %}{{ schedule.label }}{% endif %}</span>
+                        <li class="flex min-h-row items-center gap-3 border-b border-divider px-4 py-1.5 text-small last:border-b-0 max-sm:flex-wrap" data-vat-schedule>
+                            <span class="min-w-0 flex-1 truncate font-medium text-ink max-sm:basis-full">{% if schedule.href %}<a href="{{ schedule.href }}" class="{{ link }}">{{ schedule.label }}</a>{% else %}{{ schedule.label }}{% endif %}</span>
                             <twig:Ui:Badge tone="outline">{{ 'vat.page.sheet.schedules'|trans }}</twig:Ui:Badge>
-                            <span class="num text-muted">{{ schedule.on }}</span>
-                            <span class="num w-28 text-right text-ink"><span class="sr-only">{{ 'vat.page.column.output'|trans }} </span>{{ schedule.output }}</span>
+                            <span class="num text-muted max-sm:flex-1">{{ schedule.on }}</span>
+                            <span class="num w-28 text-right text-ink max-sm:w-24"><span class="sr-only">{{ 'vat.page.column.output'|trans }} </span>{{ schedule.output }}</span>
                         </li>
                     {% endfor %}
                 </ul>
@@ -133,7 +107,7 @@
             {% if period.missingCzk is not empty %}<p class="m-0 text-caption text-muted" data-vat-missing-czk>{{ 'vat.page.sheet.missing_czk'|trans }} {{ period.missingCzk|join(', ') }}</p>{% endif %}
         </section>
 
-        <section aria-labelledby="vat-steps-title" class="grid gap-2" data-vat-steps>
+        <section aria-labelledby="vat-steps-title" class="grid grid-cols-1 gap-2" data-vat-steps>
             <h2 id="vat-steps-title" class="m-0 text-body font-semibold text-ink">{{ 'vat.page.sheet.steps'|trans }}</h2>
             <ol class="m-0 grid list-none gap-0 rounded-panel border border-container bg-white p-0">
                 {% for step in period.steps %}
@@ -145,7 +119,7 @@
             </ol>
         </section>
 
-        <section aria-labelledby="vat-payments-title" class="grid gap-2" data-vat-payments>
+        <section aria-labelledby="vat-payments-title" class="grid grid-cols-1 gap-2" data-vat-payments>
             <h2 id="vat-payments-title" class="m-0 text-body font-semibold text-ink">{{ 'vat.page.sheet.payments'|trans }}</h2>
             {% if period.payments is empty %}
                 <p class="m-0 text-small text-muted">{{ 'vat.page.sheet.payments_none'|trans }}</p>

@@ -22,21 +22,48 @@ test.describe('VAT', () => {
 
     // November 2026, whichever year it is today.
     await page.goto('/vat?year=2026');
-    const november = page.locator('[data-vat-period="2026-11"]');
+    const november = page.locator('[data-vat-periods] tr[data-id="2026-11"]');
     await expect(november).toContainText('listopad 2026');
-    await expect(november.locator('[data-vat-result]')).toContainText(/K zaplacení\s+1\s890\sKč/);
-    await expect(november.locator('[data-vat-due]')).toHaveText('28. 12. 2026');
+    await expect(november.locator('td').nth(2)).toContainText(/K zaplacení\s+1\s890\sKč/);
+    await expect(november.locator('td').nth(3)).toHaveText('28. 12. 2026');
     // Neutral or brand, never red and never "overdue".
-    await expect(november.locator('[data-vat-state] .bg-badge-red')).toHaveCount(0);
+    await expect(november.locator('.bg-badge-red')).toHaveCount(0);
     await expect(page.locator('[data-vat-periods]')).not.toContainText('po splatnosti');
     await expect(page.locator('[data-vat-footer]')).toContainText('Odhad, ne podklad pro přiznání.');
+
+    // The filter of a list with no chip yet opens too.
+    await page.locator('[data-filter-toggle]').click();
+    await expect(page.locator('#vat-periods-filters-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#vat-periods-filters-sheet')).toBeHidden();
 
     // The period opens in the side sheet over the page.
     await november.getByRole('link', { name: /listopad 2026/ }).click();
     const sheet = page.locator('dialog#sheet');
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('heading', { name: 'listopad 2026' })).toBeVisible();
-    await expect(sheet.locator('[data-vat-part="plans"]')).toContainText('Plány');
+    await expect(sheet.locator('[data-vat-breakdown] tr[data-id="plans"]')).toContainText('Plány');
+    // A record is read from its top: the search of its list does not take the focus.
+    await expect(sheet.locator('[data-list-search] input')).not.toBeFocused();
+    // Its filter opens over the record and loads what it keeps in the sheet.
+    await sheet.locator('[data-filter-toggle]').click();
+    const filter = page.locator('#vat-parts-filters-sheet');
+    await expect(filter).toBeVisible();
+    await filter.getByRole('button', { name: 'Přidat filtr' }).click();
+    await filter.getByRole('menuitem', { name: 'Část' }).click();
+    await filter.getByLabel('Plány', { exact: true }).check();
+    await filter.getByRole('button', { name: 'Použít' }).click();
+    await expect(filter).toBeHidden();
+    await expect(sheet.locator('[data-vat-breakdown] tbody tr')).toHaveCount(1);
+    await expect(page).toHaveURL(/\/vat\/periods\/2026-11\?.*f=/);
+    await sheet.locator('[data-vat-breakdown]').getByRole('link', { name: 'Zrušit vše' }).click();
+    await expect(sheet.locator('[data-vat-breakdown] tbody tr')).toHaveCount(3);
+    // So does the width of a column.
+    const grip = sheet.locator('[data-vat-breakdown] [data-column-resize-target="grip"][data-key="part"]');
+    await grip.focus();
+    await grip.press('ArrowRight');
+    await expect(page).toHaveURL(/\/vat\/periods\/2026-11\?.*widths=/);
+    await expect(sheet).toBeVisible();
     await expect(sheet.locator('[data-vat-document]')).toHaveCount(1);
 
     // The amount of the return in a dialog over the sheet.

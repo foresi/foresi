@@ -28,7 +28,9 @@ A record picked from a list opens in place, over the list, never as a jump to an
    JavaScript gets the record's page at the same URL.
 5. **On a phone** the sheet fills the screen and Back closes it.
 6. **Nesting.** A dialog may open over a sheet (a confirmation, a small form); a sheet never opens
-   over a dialog; two levels at most.
+   over a dialog; two levels at most. The Filter and Settings sheets of a list inside a record are
+   that second level when the record is in the side sheet: they open over it, and what they apply
+   loads in the record under them.
 7. Moving between records with the keyboard (j/k) is not part of the rule.
 
 ## How a screen follows it

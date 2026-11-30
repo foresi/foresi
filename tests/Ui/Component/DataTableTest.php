@@ -902,6 +902,17 @@ final class DataTableTest extends KernelTestCase
         yield 'icon cell with an icon that is not a name' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'icon' => ['send']]]]]]];
         yield 'icon cell with an unknown icon' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'icon' => 'rocket']]]]]];
         yield 'icon cell with an unknown tone' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'icon' => 'send', 'tone' => 'pink']]]]]];
+        yield 'report with a selection' => [['rowHeader' => true, 'selectable' => true]];
+        yield 'report whose rows are reordered' => [['rowHeader' => true, 'reorder' => ['url' => '/reorder', 'token' => 'tok', 'label' => 'Move']]];
+        yield 'row of an unknown kind' => [['rows' => [['kind' => 'sum', 'cells' => []]]]];
+        yield 'row of a kind that is not a string' => [['rows' => [['kind' => 5, 'cells' => []]]]];
+        yield 'row group that is not an array' => [['rows' => [['group' => 'a', 'cells' => []]]]];
+        yield 'row group without a label' => [['rows' => [['group' => ['key' => 'a'], 'cells' => []]]]];
+        yield 'row group with a bad badge' => [['rows' => [['group' => ['key' => 'a', 'label' => 'A', 'badge' => ['label' => 'x', 'tone' => 'pink']], 'cells' => []]]]];
+        yield 'figure that is not a text' => [['rows' => [['cells' => ['name' => ['figure' => 5]]]]]];
+        yield 'figure with an unsafe href' => [['rows' => [['cells' => ['name' => ['figure' => '5', 'href' => 'javascript:alert(1)']]]]]];
+        yield 'figure that opens nowhere known' => [['rows' => [['cells' => ['name' => ['figure' => '5', 'href' => '/x', 'opens' => 'window']]]]]];
+        yield 'figure with a bad badge' => [['rows' => [['cells' => ['name' => ['figure' => '5', 'badge' => 'new']]]]]];
         yield 'row alert without a text' => [['rows' => [['cells' => ['name' => 'x'], 'alert' => ['column' => 'name']]]]];
         yield 'row alert with a text that is not a string' => [['rows' => [['cells' => ['name' => 'x'], 'alert' => ['text' => 5, 'column' => 'name']]]]];
         yield 'row alert with an empty text' => [['rows' => [['cells' => ['name' => 'x'], 'alert' => ['text' => '', 'column' => 'name']]]]];
@@ -1090,6 +1101,109 @@ final class DataTableTest extends KernelTestCase
         self::assertStringContainsString('text-small', (string) $child->attr('class'));
         self::assertStringContainsString('pl-10', (string) $child->filter('td')->eq(0)->attr('class'));
         self::assertStringNotContainsString('pl-10', (string) $crawler->filter('tbody tr')->eq(0)->filter('td')->eq(0)->attr('class'));
+    }
+
+    public function testAReportNamesEachRowByItsFirstColumnWhichStaysInPlace(): void
+    {
+        $rows = [['id' => 'a', 'cells' => ['name' => 'Income', 'email' => '1', 'balance' => '2']]];
+
+        $crawler = new Crawler($this->render(['rows' => $rows, 'rowHeader' => true]));
+
+        self::assertSame('Income', $crawler->filter('tbody tr > th[scope="row"]')->text());
+        self::assertCount(2, $crawler->filter('tbody tr > td'));
+        self::assertStringContainsString(' sticky left-0 z-10', (string) $crawler->filter('tbody th')->attr('class'));
+        self::assertStringContainsString(' bg-white', (string) $crawler->filter('tbody th')->attr('class'), 'What scrolls under it is covered.');
+        self::assertStringContainsString(' sticky left-0 z-20', (string) $crawler->filter('thead th')->first()->attr('class'));
+        self::assertCount(1, $crawler->filter('thead th.sticky'));
+        self::assertCount(1, $crawler->filter('.isolate.overflow-x-auto'), 'Its layers stay inside the scroller.');
+        self::assertSame(['name', 'email', 'balance'], $crawler->filter('thead th')->each(static fn (Crawler $head): string => (string) $head->attr('data-key')));
+
+        $list = new Crawler($this->render(['rows' => $rows]));
+        self::assertCount(0, $list->filter('tbody th, .sticky, .isolate'));
+    }
+
+    public function testTheKindOfARowSaysHowItReads(): void
+    {
+        $row = static fn (string $kind): array => ['id' => $kind, 'kind' => $kind, 'cells' => ['name' => $kind, 'email' => '1', 'balance' => '2']];
+
+        $crawler = new Crawler($this->render(['rows' => array_map($row, ['detail', 'subtotal', 'total', 'closing']), 'rowHeader' => true]));
+
+        self::assertSame(['detail', 'subtotal', 'total', 'closing'], $crawler->filter('tbody tr')->each(static fn (Crawler $tr): string => (string) $tr->attr('data-row-kind')));
+        $head = static fn (string $kind): string => (string) $crawler->filter('tr[data-row-kind="'.$kind.'"] th')->attr('class');
+        $cell = static fn (string $kind): string => (string) $crawler->filter('tr[data-row-kind="'.$kind.'"] td')->first()->attr('class');
+        self::assertStringContainsString(' pl-8 font-normal text-muted bg-white', $head('detail'));
+        self::assertStringNotContainsString('font-semibold', $cell('detail'));
+        self::assertStringContainsString(' pl-8 font-semibold text-ink bg-white', $head('subtotal'));
+        self::assertStringContainsString(' font-semibold text-ink bg-white', $head('total'));
+        self::assertStringNotContainsString('pl-8', $head('total'));
+        self::assertStringContainsString(' font-semibold text-ink', $cell('total'));
+        self::assertStringContainsString(' bg-head', $head('closing'));
+        self::assertStringContainsString(' bg-head', $cell('closing'));
+        self::assertStringNotContainsString('bg-white', $head('closing'));
+    }
+
+    public function testRowsOfAGroupStandUnderTheRowThatNamesIt(): void
+    {
+        $row = static fn (string $id, ?string $group): array => ['id' => $id, 'cells' => ['name' => $id, 'email' => '', 'balance' => '']] + (null === $group ? [] : ['group' => ['key' => $group, 'label' => 'Group '.$group] + ('b' === $group ? ['badge' => ['label' => 'Paid', 'tone' => 'green']] : [])]);
+
+        $crawler = new Crawler($this->render(['rows' => [$row('1', null), $row('2', 'a'), $row('3', 'a'), $row('4', 'b'), $row('5', null)], 'rowHeader' => true]));
+
+        self::assertSame([['1'], ['2', '3'], ['4'], ['5']], $crawler->filter('tbody')->each(static fn (Crawler $body): array => $body->filter('tr[data-id]')->each(static fn (Crawler $tr): string => (string) $tr->attr('data-id'))));
+        self::assertSame(['a', 'b'], $crawler->filter('tbody[data-row-group]')->each(static fn (Crawler $body): string => (string) $body->attr('data-row-group')));
+        $names = $crawler->filter('th[scope="rowgroup"]');
+        self::assertSame(['Group a', 'Group b Paid'], $names->each(static fn (Crawler $name): string => trim((string) preg_replace('/\s+/', ' ', $name->text()))));
+        self::assertSame('3', $names->first()->attr('colspan'));
+        self::assertSame('Paid', trim($names->last()->filter('[data-row-group-badge]')->text()));
+        self::assertCount(0, $names->first()->filter('[data-row-group-badge]'));
+        // Only the last row of the card has no line of its own.
+        self::assertSame([false, false, false, false, true], $crawler->filter('tr[data-id]')->each(static fn (Crawler $tr): bool => str_contains((string) $tr->filter('td')->first()->attr('class'), 'group-last:border-b-0')));
+    }
+
+    public function testTheNameOfAGroupSpansTheSelectionAndTheActionsToo(): void
+    {
+        $row = ['id' => '1', 'group' => ['key' => 'a', 'label' => 'A'], 'cells' => ['name' => 'x', 'email' => '', 'balance' => ''], 'actions' => [['label' => 'Edit', 'href' => '/edit', 'method' => 'GET']]];
+
+        self::assertSame('5', new Crawler($this->render(['rows' => [$row], 'selectable' => true]))->filter('th[scope="rowgroup"]')->attr('colspan'));
+        self::assertSame('5', new Crawler($this->render(['rows' => [$row], 'reorder' => ['url' => '/reorder', 'token' => 'tok', 'label' => 'Move']]))->filter('th[scope="rowgroup"]')->attr('colspan'));
+    }
+
+    public function testAFigureOpensWhatIsBehindItAndWarnsInWords(): void
+    {
+        $rows = [['id' => 'a', 'kind' => 'closing', 'cells' => [
+            'name' => ['figure' => '1 200', 'href' => '/items', 'label' => '1 200, the items of November', 'badge' => ['label' => 'Missing', 'tone' => 'amber']],
+            'email' => ['figure' => '-50', 'alert' => 'Below the minimum'],
+            'balance' => ['figure' => '', 'none' => 'Nothing'],
+        ]], ['id' => 'b', 'cells' => ['name' => ['figure' => '', 'href' => '/items', 'opens' => 'page'], 'email' => ['figure' => '7', 'alert' => ''], 'balance' => ['figure' => '', 'href' => '/x', 'opens' => 'dialog']]]];
+
+        $crawler = new Crawler($this->render(['rows' => $rows]));
+
+        $link = $crawler->filter('tr[data-id="a"] a');
+        self::assertSame(['/items', '', 'dialog', '1 200, the items of November', '1 200'], [$link->attr('href'), $link->attr('data-sheet'), $link->attr('aria-haspopup'), $link->attr('aria-label'), $link->text()]);
+        self::assertSame('Missing', trim($crawler->filter('[data-figure-badge]')->text()));
+        $alert = $crawler->filter('td[data-cell-alert]');
+        self::assertCount(1, $alert);
+        self::assertSame('-50 Below the minimum', trim((string) preg_replace('/\s+/', ' ', $alert->text())));
+        self::assertStringContainsString(' text-badge-red-text font-semibold bg-badge-red', (string) $alert->attr('class'));
+        self::assertStringNotContainsString('bg-head', (string) $alert->attr('class'));
+        $none = $crawler->filter('tr[data-id="a"] td')->last();
+        self::assertSame('–Nothing', $none->text());
+        self::assertSame('Nothing', $none->filter('.sr-only')->text());
+        $page = $crawler->filter('tr[data-id="b"] a')->first();
+        self::assertSame(['/items', null, null, null, '–'], [$page->attr('href'), $page->attr('data-sheet'), $page->attr('aria-haspopup'), $page->attr('aria-label'), $page->text()]);
+        self::assertNotNull($crawler->filter('tr[data-id="b"] a')->last()->attr('data-dialog'));
+        self::assertCount(0, $crawler->filter('tr[data-id="b"] .sr-only'));
+    }
+
+    public function testAColumnsHeaderHasASecondLine(): void
+    {
+        $columns = [['key' => 'a', 'label' => 'A'], ['key' => 'b', 'label' => 'November', 'detail' => '2026'], ['key' => 'c', 'label' => 'C', 'detail' => ''], ['key' => 'd', 'label' => 'D', 'detail' => 5]];
+
+        foreach ([false, true] as $resizable) {
+            $heads = new Crawler($this->render(['columns' => $columns, 'rows' => [['id' => 'x', 'cells' => []]], 'resizable' => $resizable]))->filter('thead th');
+            self::assertStringContainsString('November 2026', (string) preg_replace('/\s+/', ' ', $heads->eq(1)->text()));
+            self::assertSame('2026', $heads->eq(1)->filter('span.block')->text());
+            self::assertCount(1, $heads->filter('span.block'));
+        }
     }
 
     public function testAnUnreadRowHasADotTheWordForAScreenReaderAndABoldLink(): void

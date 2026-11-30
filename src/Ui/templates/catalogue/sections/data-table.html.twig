@@ -18,4 +18,18 @@
 {% embed '@Ui/catalogue/_state.html.twig' with {state: 'lines'} %}{% block sample %}
 <div class="w-full"><twig:Ui:DataTable caption="Contacts" rowStyle="lines" count="3 kontakty" total="Celkem 12 100,00 Kč" :columns="[{key: 'name', label: 'Name', sortable: true, sort: 'asc', href: '#'}, {key: 'email', label: 'E-mail', sortable: true, href: '#'}, {key: 'status', label: 'Status'}, {key: 'balance', label: 'Balance', align: 'right'}]" :rows="[{id: 'a1', label: 'Example Company', href: '#', opens: 'page', cells: {name: {text: 'Example Company s.r.o.', link: '#'}, email: 'info@example.com', status: {text: 'Active', tone: 'green'}, balance: {text: '12 400,00 Kč', numeric: true}}}, {id: 'b2', label: 'Second Ltd', href: '#', opens: 'page', cells: {name: {text: 'Druhá společnost a.s.', link: '#'}, email: null, status: {text: 'Overdue', tone: 'red'}, balance: {text: '1 200,50 Kč', numeric: true}}}]"><twig:block name="footer"><span>2</span></twig:block></twig:Ui:DataTable></div>
 {% endblock %}{% endembed %}
+{% embed '@Ui/catalogue/_state.html.twig' with {state: 'report'} %}{% block sample %}
+{% set reportColumns = [{key: 'line', label: 'Line'}, {key: 'month_1', label: 'November', detail: '2026', align: 'right'}, {key: 'month_2', label: 'December', detail: '2026', align: 'right'}, {key: 'total', label: 'Total', align: 'right'}] %}
+{% set clientA = {key: 'a1', label: 'Example Company s.r.o.', badge: {label: 'Unassigned', tone: 'amber'}} %}
+{% set clientB = {key: 'b2', label: 'Second Ltd'} %}
+<div class="w-full min-w-0"><twig:Ui:DataTable caption="Report" :rowHeader="true" :columns="reportColumns" :rows="[
+    {id: 'a1-revenue', kind: 'detail', group: clientA, cells: {line: 'Revenue', month_1: {figure: '12 400,00 Kč', href: '#', opens: 'page', label: '12 400,00 Kč, the items of November 2026'}, month_2: {figure: '1 200,50 Kč'}, total: {figure: '13 600,50 Kč'}}},
+    {id: 'a1-costs', kind: 'detail', group: clientA, cells: {line: 'Costs', month_1: {figure: '2 000,00 Kč', badge: {label: 'Not rebilled', tone: 'amber'}}, month_2: {figure: '', none: 'None'}, total: {figure: '2 000,00 Kč'}}},
+    {id: 'a1-margin', kind: 'subtotal', group: clientA, cells: {line: 'Margin', month_1: {figure: '10 400,00 Kč'}, month_2: {figure: '1 200,50 Kč'}, total: {figure: '11 600,50 Kč'}}},
+    {id: 'b2-revenue', kind: 'detail', group: clientB, cells: {line: 'Revenue', month_1: {figure: '500,00 Kč'}, month_2: {figure: '', none: 'None'}, total: {figure: '500,00 Kč'}}},
+    {id: 'b2-margin', kind: 'subtotal', group: clientB, cells: {line: 'Margin', month_1: {figure: '500,00 Kč'}, month_2: {figure: '', none: 'None'}, total: {figure: '500,00 Kč'}}},
+    {id: 'total', kind: 'total', cells: {line: 'Total', month_1: {figure: '10 900,00 Kč'}, month_2: {figure: '1 200,50 Kč'}, total: {figure: '12 100,50 Kč'}}},
+    {id: 'closing', kind: 'closing', cells: {line: 'Closing balance', month_1: {figure: '10 900,00 Kč'}, month_2: {figure: '-300,00 Kč', alert: 'Below the minimum balance'}, total: {figure: '10 600,00 Kč'}}}
+]" /></div>
+{% endblock %}{% endembed %}
 </div>

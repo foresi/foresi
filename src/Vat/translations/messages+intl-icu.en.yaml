@@ -3,6 +3,10 @@ nav:
   item:
     vat: VAT
 vat:
+  list:
+    all: All
+    search_periods: Search periods
+    search_parts: Search parts
   title: VAT
   cancel: Cancel
   save: Save
@@ -15,7 +19,6 @@ vat:
     years: Years
     settings: Settings
     table: VAT periods
-    open_period: open the period
     column:
       period: Period
       output: Output VAT
@@ -23,6 +26,7 @@ vat:
       result: Result
       due: Due
       state: State
+    no_due: No due date
     result:
       payable: To pay
       refund: Refund

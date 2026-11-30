@@ -47,7 +47,7 @@ final readonly class CreateViewInput
         public array $conditions = [],
         #[Field('The order of the rows: {field, dir} with dir asc or desc, at most 3.', items: Field::OBJECTS)]
         public array $sort = [],
-        #[Field('The columns shown, in order: column keys from foresi_list_lists, or {key, width} with the width in px; null shows the list\'s default columns.', items: Field::OBJECTS_OR_STRINGS)]
+        #[Field('The columns shown, in order: column keys from foresi_list_lists, or {key, width} with the width in px, or {key, hidden: true} for one of a report\'s months or periods the view takes off; null shows the list\'s default columns.', items: Field::OBJECTS_OR_STRINGS)]
         public ?array $columns = null,
         #[Field('Whether its tab shows how many rows it holds.')]
         public bool $showCount = false,

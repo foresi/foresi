@@ -58,12 +58,14 @@ final class ViewRules
     }
 
     /**
-     * The display payload {columns: [{key, width?}], group_by?, pinned?, layout?, weekends?}, or
+     * The display payload {columns: [{key, width?, hidden?}], group_by?, pinned?, layout?, weekends?}, or
      * null for the list's defaults. What a list groups by is checked for its shape only; a list
      * that does not group by it shows its own grouping (D-display-2). The pinned fields are
      * the view's quick filters, in their order: none pins none, null keeps the list's own. The
      * layout is a table (list, the default, left out) or a calendar on a list that offers one;
      * weekends says whether the calendar shows Saturday and Sunday, kept only when it hides them.
+     * A hidden column is one of a run, such as the months of a report, the view takes off; the
+     * rest of the run shows however long it is.
      *
      * @param list<mixed>|null $columns
      * @param list<mixed>|null $pinned
@@ -103,8 +105,8 @@ final class ViewRules
         foreach ($columns as $index => $column) {
             $path = \sprintf('columns[%d]', $index);
             $column = \is_string($column) ? ['key' => $column] : $column;
-            if (!\is_array($column) || [] !== array_diff(array_keys($column), ['key', 'width'])) {
-                throw new InvalidFilter($path, 'A column is a key, or an object of key and width.');
+            if (!\is_array($column) || [] !== array_diff(array_keys($column), ['key', 'width', 'hidden'])) {
+                throw new InvalidFilter($path, 'A column is a key, or an object of key, width and hidden.');
             }
             if (!\is_string($column['key'] ?? null) || 1 !== preg_match(self::KEY, $column['key'])) {
                 throw new InvalidFilter($path.'.key', 'A column is named by its key, such as "due_date".');
@@ -113,7 +115,11 @@ final class ViewRules
             if (null !== $width && (!\is_int($width) || $width < 1 || $width > 2000)) {
                 throw new InvalidFilter($path.'.width', 'A width is a whole number of px from 1 to 2000.');
             }
-            $checked[] = null === $width ? ['key' => $column['key']] : ['key' => $column['key'], 'width' => $width];
+            $hidden = $column['hidden'] ?? false;
+            if (!\is_bool($hidden)) {
+                throw new InvalidFilter($path.'.hidden', 'Whether a column is hidden is true or false.');
+            }
+            $checked[] = ['key' => $column['key']] + (null === $width ? [] : ['width' => $width]) + ($hidden ? ['hidden' => true] : []);
         }
 
         return ['columns' => $checked] + $rest;

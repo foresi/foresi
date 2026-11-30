@@ -10,6 +10,7 @@
     - actionToken: the CSRF token of the rows' actions, if they have any;
     - totals: the footer rows of Ui:DataTable, if any;
     - rowStyle: how the rows of Ui:DataTable are drawn, as a list of records when left out;
+    - rowHeader: whether the first column names each row and stays in place, as in a report (rule 11);
     - viewEmpty: what it shows while a view other than All holds no record, rendered; none offers All.
     - empty: what the table shows while no record is there at all, rendered; a filter that keeps
       none offers to clear it.
@@ -21,13 +22,13 @@
     :conditions="t.chips" :quick="t.quick" :viewBar="t.viewBar" :builder="t.builder" :empty="t.rows is empty">
 </twig:Ui:FilterBar>
 </div>
-<twig:Ui:DataTable :caption="caption" :columns="t.columns" :rows="t.rows" :resizable="true" :widthsParam="t.widthsParam" :actionToken="actionToken ?? null" :totals="totals ?? null" :rowStyle="rowStyle ?? 'list'">
+<twig:Ui:DataTable :caption="caption" :columns="t.columns" :rows="t.rows" :resizable="true" :widthsParam="t.widthsParam" :actionToken="actionToken ?? null" :totals="totals ?? null" :rowStyle="rowStyle ?? 'list'" :rowHeader="rowHeader ?? false">
     <twig:block name="empty">
         {% if viewEmpty|default and t.view != '' and not t.filtered %}
             {{ viewEmpty }}
         {% elseif t.filtered or t.view != '' %}
             <twig:Ui:EmptyState icon="search" :title="'ui.list_table.filtered_title'|trans">
-                <twig:Ui:Button :href="t.resetHref">{{ 'ui.list_table.reset'|trans }}</twig:Ui:Button>
+                <twig:Ui:Button :href="t.resetHref" data-in-place>{{ 'ui.list_table.reset'|trans }}</twig:Ui:Button>
             </twig:Ui:EmptyState>
         {% else %}
             {{ empty ?? '' }}
