@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Deals\Infrastructure;
 
+use Doctrine\DBAL\Schema\Schema;
 use Foresi\Audit\Domain\ActorKind;
 use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditEntry;
@@ -20,12 +21,14 @@ use Foresi\Deals\Application\Api\WinDealInput;
 use Foresi\Deals\Application\DealWrites;
 use Foresi\Deals\Contract\Field\DealExtension;
 use Foresi\Deals\Domain\Deal;
+use Foresi\Deals\Migrations\Version20261130200000;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Tests\Deals\Support\SalesScreenTestCase;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Shared\Fixtures\Field\FixtureNoteFields;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
+use Psr\Log\NullLogger;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -97,6 +100,20 @@ final class DealHistoryTest extends SalesScreenTestCase
         $this->custom($deal, ['seats' => [1, 2]]);
 
         self::assertSame(['System: Changed Title', 'Example Company: Changed Owner, Stage, test.field.seats', 'Example Company: Created the deal'], $this->texts($this->history($deal)));
+    }
+
+    public function testWhatHappenedBeforeTheModuleTookItsNameIsTold(): void
+    {
+        require_once \dirname(__DIR__, 3).'/src/Deals/migrations/Version20261130200000.php';
+        $deal = $this->newDeal('Roof audit')->id();
+        $this->em()->persist(new AuditEntry('Foresi\Sales\Domain\Deal', $deal, AuditAction::Updated, ['title' => ['a', 'b']], $this->user->id(), ActorKind::User, new \DateTimeImmutable('2030-01-01 10:00:00')));
+        $this->em()->flush();
+        self::assertSame(['Example Company: Created the deal'], $this->texts($this->history($deal)));
+
+        new Version20261130200000($this->em()->getConnection(), new NullLogger())->postUp(new Schema());
+        $this->em()->clear();
+
+        self::assertSame(['Example Company: Changed Title', 'Example Company: Created the deal'], $this->texts($this->history($deal)));
     }
 
     public function testWhatHappenedToTheDealIsTold(): void
