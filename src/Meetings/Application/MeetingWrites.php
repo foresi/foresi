@@ -44,6 +44,7 @@ use Foresi\Shared\Domain\Id;
  */
 final readonly class MeetingWrites
 {
+    private const string ISO_DAY = 'Y-m-d';
     private const string TIME = '/^([01]\d|2[0-3]):[0-5]\d$/D';
 
     public function __construct(
@@ -60,12 +61,13 @@ final readonly class MeetingWrites
     }
 
     /**
-     * @param array<string, mixed>|null $customFields the custom fields by key; null when the caller offers none
+     * @param array<string, mixed>|null $customFields    the custom fields by key; null when the caller offers none
+     * @param string                    $titleDateFormat the date format of the default title of a meeting of a series; the screens pass the one of the user's language, the API and MCP keep ISO
      *
      * @throws MeetingsRefused
      * @throws FieldRefused    nothing is stored
      */
-    public function create(CreateMeetingInput $input, ?array $customFields = null): Meeting
+    public function create(CreateMeetingInput $input, ?array $customFields = null, string $titleDateFormat = self::ISO_DAY): Meeting
     {
         $this->visibility->denyUnlessStaff();
         $series = null;
@@ -80,7 +82,7 @@ final readonly class MeetingWrites
         }
         $heldOn = $this->day($input->heldOn);
         $title = null === $input->title || '' === trim($input->title)
-            ? ($series instanceof MeetingSeries ? self::defaultTitle($series, $heldOn) : throw MeetingsRefused::invalid('title_required', 'title', 'A meeting without a series needs a title.'))
+            ? ($series instanceof MeetingSeries ? self::defaultTitle($series, $heldOn, $titleDateFormat) : throw MeetingsRefused::invalid('title_required', 'title', 'A meeting without a series needs a title.'))
             : $this->title($input->title);
         $startsAt = $this->time($input->startsAt);
         $attendees = $this->attendees($input->attendeeIds ?? ($series instanceof MeetingSeries ? $this->defaultAttendees($series) : []));
@@ -207,11 +209,11 @@ final readonly class MeetingWrites
     }
 
     /**
-     * The title of a new meeting of a series without one: the series name and the day, such as "Production weekly – 2026-12-01".
+     * The title of a new meeting of a series without one: the series name and the day, such as "Production weekly – 2026-12-01", or with the day in the format given, such as "Production weekly – 1. 12. 2026".
      */
-    public static function defaultTitle(MeetingSeries $series, \DateTimeImmutable $heldOn): string
+    public static function defaultTitle(MeetingSeries $series, \DateTimeImmutable $heldOn, string $dateFormat = self::ISO_DAY): string
     {
-        return mb_substr($series->name().' – '.$heldOn->format('Y-m-d'), 0, Meeting::MAX_TITLE);
+        return mb_substr($series->name().' – '.$heldOn->format($dateFormat), 0, Meeting::MAX_TITLE);
     }
 
     /**

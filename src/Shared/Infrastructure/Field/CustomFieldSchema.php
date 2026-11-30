@@ -85,6 +85,8 @@ final readonly class CustomFieldSchema
             'sortable' => $definition->sortable,
             'searchable' => $definition->searchable,
             'guests' => $definition->guests,
+            'currency' => $definition->currency()?->code(),
+            'minor_units' => $definition->currency()?->minorUnits(),
         ];
     }
 
@@ -104,15 +106,38 @@ final readonly class CustomFieldSchema
             FieldKind::Select => ['type' => ['string', 'null'], 'enum' => [...$options, null]],
             FieldKind::MultiSelect => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => $options]],
             FieldKind::Contact, FieldKind::User => ['type' => ['string', 'null'], 'format' => 'uuid'],
+            FieldKind::Money => $this->money($definition),
         };
         $about = match ($definition->kind) {
             FieldKind::Select => ' An option key.',
             FieldKind::MultiSelect => ' A list of option keys.',
             FieldKind::Contact => ' The id of a contact.',
             FieldKind::User => ' The id of a person of the organisation.',
+            FieldKind::Money => \sprintf(' An amount in %1$s, in its minor units; a write may leave out the currency, and refuses any other than %1$s.', $definition->currency()?->code()),
             default => '',
         };
 
         return $schema + ['description' => $this->translator->trans($definition->label).'.'.$about.($definition->required ? ' Required when the record is created.' : '')];
+    }
+
+    /**
+     * An amount in the field's one currency, the object every amount of the API is.
+     *
+     * @return array<string, mixed>
+     */
+    private function money(FieldDefinition $definition): array
+    {
+        $currency = $definition->moneyCurrency();
+
+        return [
+            'type' => ['object', 'null'],
+            'properties' => [
+                'amount_minor' => ['type' => 'integer', 'description' => \sprintf('The amount in minor units of %s (%d decimals).', $currency->code(), $currency->minorUnits())],
+                'currency' => ['type' => 'string', 'enum' => [$currency->code()], 'description' => 'The field\'s one currency, ISO 4217.'],
+                'minor_units' => ['type' => 'integer', 'enum' => [$currency->minorUnits()], 'description' => 'The decimals of the currency; a write may leave it out, and refuses another number.'],
+            ],
+            'required' => ['amount_minor'],
+            'additionalProperties' => false,
+        ];
     }
 }

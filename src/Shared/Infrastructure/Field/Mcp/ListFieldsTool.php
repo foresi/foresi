@@ -43,9 +43,9 @@ final readonly class ListFieldsTool implements ReadTool
     public function description(): string
     {
         return \sprintf('Returns the custom fields modules add to the records (%s), of every record kind the token may read, or of one with record: {items}. ', implode(', ', $this->fields->kinds()))
-            .'Each has its key, record, kind (text, long_text, number, date, datetime, boolean, url, select, multi_select, contact, user), label, options (key and label, for a select or a multi_select), module and whether it is required, filterable, sortable and searchable. '
+            .'Each has its key, record, kind (text, long_text, number, date, datetime, boolean, url, select, multi_select, contact, user, money), label, options (key and label, for a select or a multi_select), module, whether it is required, filterable, sortable and searchable, and the currency and minor_units of a money field. '
             .'The get and search tools of a record return its values under custom_fields by key; its create and update tools take custom_fields with the keys to set, null clears one. '
-            .'A select takes an option key, a multi_select a list of them, a date YYYY-MM-DD, a datetime ISO 8601 with an offset, a contact or a user its id. '
+            .'A select takes an option key, a multi_select a list of them, a date YYYY-MM-DD, a datetime ISO 8601 with an offset, a contact or a user its id, a money field {amount_minor, currency, minor_units} in its one currency (currency and minor_units may be left out). '
             .'A filterable field is a field of the filter of the record\'s search tool, by its key. Fields cannot be created or changed here.';
     }
 

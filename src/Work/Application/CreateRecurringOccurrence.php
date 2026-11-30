@@ -10,6 +10,7 @@ namespace Foresi\Work\Application;
 
 use Foresi\Identity\Application\People;
 use Foresi\Identity\Domain\Membership;
+use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
@@ -192,6 +193,7 @@ final readonly class CreateRecurringOccurrence
             $decoded[$key] = match (true) {
                 FieldKind::Date === $definition->kind && \is_string($value) => new \DateTimeImmutable($value.' 00:00:00'),
                 FieldKind::DateTime === $definition->kind && \is_string($value) => new \DateTimeImmutable($value)->setTimezone(new \DateTimeZone(date_default_timezone_get())),
+                FieldKind::Money === $definition->kind => CustomFieldPayload::minorUnits($value),
                 default => $value,
             };
         }

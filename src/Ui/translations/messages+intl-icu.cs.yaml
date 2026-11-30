@@ -252,9 +252,12 @@ ui:
     no_match: Nic neodpovídá
     # Kontakt nebo osoba, na které pole ukazuje, a která už neexistuje.
     unknown: Neznámé
+    # Nápověda pole s částkou: jediná měna, kterou drží.
+    amount_in: 'Částka v {currency}'
     error:
       required: Vyplňte.
       number: Zadejte číslo.
+      amount: Zadejte částku s nejvýše tolika desetinnými místy, kolik má její měna.
       date: Zadejte platné datum.
       url: 'Zadejte webovou adresu začínající http:// nebo https://.'
       option: Vyberte jednu z možností.
@@ -300,6 +303,10 @@ ui:
     resize: 'Změnit šířku sloupce {label}'
     total: Celkem
     unread: Nepřečteno
+  list_table:
+    views: 'Pohledy: {list}'
+    filtered_title: Filtru nic neodpovídá
+    reset: Zrušit filtr
   bulk:
     label: Hromadné akce
     selected:

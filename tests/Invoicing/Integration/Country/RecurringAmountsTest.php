@@ -11,8 +11,6 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechInvoicing;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechSupplyCodes;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechVatRates;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
-use Foresi\Country\Integration\Invoicing\CzechRepublic\QrPlatba;
 use Foresi\Invoicing\Application\RecurringAmounts;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Invoicing\Application\RateChangingCountry;
@@ -28,7 +26,7 @@ final class RecurringAmountsTest extends RecurringTestCase
     {
         parent::setUp();
         $container = self::getContainer();
-        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes(), $container->get(IsdocWriter::class), $container->get(QrPlatba::class));
+        $czech = new CzechInvoicing(new CzechVatRates(), new CzechSupplyCodes());
         $container->set(CzechInvoicing::class, new RateChangingCountry($czech));
     }
 

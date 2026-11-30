@@ -51,7 +51,9 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * What send-race.php runs: sending, delivering and trashing in parallel
- * processes, in time slots shared with the others, one invoice per slot. The
+ * processes, in time slots shared with the others, one invoice per slot. A
+ * slot starts when every process has ended the one before, so a worker that
+ * waited long on the other's lock does not start its next slots late. The
  * mail gateway records and takes a while, as a real server does, so a second
  * worker arrives while the first one is still talking to it.
  *
@@ -60,8 +62,9 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 abstract class SendWorker extends KernelTestCase
 {
     private const string IBAN = 'CZ6508000000192000145399';
-    private const float SLOT = 0.6;
+    private const float GAP = 0.1;
     private const float SPIN = 0.05;
+    private const float BARRIER_TIMEOUT = 60.0;
     private const int SERVER_TALKS = 400_000;
 
     /**
@@ -108,7 +111,7 @@ abstract class SendWorker extends KernelTestCase
     /**
      * @return array{results: list<string>, began: list<float>, ended: list<float>} per time slot
      */
-    public static function perform(string $json, string $job, float $startAt): array
+    public static function perform(string $json, string $job, float $startAt, string $slots, int $processes): array
     {
         $ids = self::ids($json);
         self::enter();
@@ -122,7 +125,7 @@ abstract class SendWorker extends KernelTestCase
         $began = [];
         $ended = [];
         foreach ($ids['invoices'] as $slot => $invoice) {
-            self::waitUntil($startAt + $slot * self::SLOT);
+            self::waitUntil(0 === $slot ? $startAt : self::allEnded($slots, $slot - 1, $processes) + self::GAP);
             $began[] = microtime(true);
             try {
                 $results[] = match ($job) {
@@ -137,6 +140,7 @@ abstract class SendWorker extends KernelTestCase
                 $results[] = 'refused';
             }
             $ended[] = microtime(true);
+            self::markEnded($slots, $slot, end($ended));
         }
 
         return [
@@ -167,6 +171,45 @@ abstract class SendWorker extends KernelTestCase
         }
 
         return $found;
+    }
+
+    /**
+     * Tells the other processes when this one ended the slot: a file per
+     * process, written whole and then renamed, so no one reads half of it.
+     */
+    private static function markEnded(string $slots, int $slot, float $ended): void
+    {
+        $file = \sprintf('%s/%d-%d', $slots, $slot, getmypid());
+        file_put_contents($file.'.tmp', \sprintf('%.6F', $ended));
+        rename($file.'.tmp', $file);
+    }
+
+    /**
+     * Waits until every process has ended the slot and returns when the last
+     * one did, the same moment for all of them.
+     */
+    private static function allEnded(string $slots, int $slot, int $processes): float
+    {
+        $deadline = microtime(true) + self::BARRIER_TIMEOUT;
+        do {
+            if (microtime(true) > $deadline) {
+                throw new \RuntimeException(\sprintf('The other processes did not end slot %d.', $slot));
+            }
+            usleep(1_000);
+            $ends = array_map(static fn (string $file): float => (float) file_get_contents($file), self::files(\sprintf('%s/%d-*[0-9]', $slots, $slot)));
+        } while ([] === $ends || \count($ends) < $processes);
+
+        return max($ends);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function files(string $pattern): array
+    {
+        $files = glob($pattern);
+
+        return false === $files ? [] : $files;
     }
 
     /**

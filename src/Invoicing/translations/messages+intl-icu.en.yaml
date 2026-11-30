@@ -94,7 +94,8 @@ invoice:
       iban: IBAN
       variable_symbol: Variable symbol
       amount: Amount
-      qr: Scan in your banking app (QR Platba)
+      qr: 'Scan in your banking app ({code})'
+      other_codes: Other ways to pay
     open: Open PDF
     download: Download
     download_paid: '{kind, select, advance {Download advance invoice (paid)} payment_tax_document {Download tax document} other {Download invoice (paid)}}'
@@ -383,8 +384,7 @@ invoice:
       exempt: Exempt
     stamp: Stamp and signature
     stamp_alt: 'Stamp and signature: {name}'
-    qr_label: QR Platba+F
-    qr_alt: 'QR Platba+F of invoice {number}'
+    qr_alt: '{code} of invoice {number}'
     note:
       reverse_charge: 'Reverse charge. The customer accounts for the tax (daň odvede zákazník).{code, select, none {} other { Supply code: {code}.}}'
       exempt: The supply is exempt from VAT.
@@ -696,6 +696,9 @@ invoice:
     bankAccount: Bank account
     lines: Lines
   line:
+    search: Search the lines
+    tab:
+      all: All
     label: 'Line {number}'
     text: Item
     price: Price

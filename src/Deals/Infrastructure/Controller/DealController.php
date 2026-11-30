@@ -35,6 +35,7 @@ use Foresi\Deals\Application\LineProjects;
 use Foresi\Deals\Application\SalesAccess;
 use Foresi\Deals\Application\SalesRefused;
 use Foresi\Deals\Application\SalesStore;
+use Foresi\Deals\Application\View\DealLineLists;
 use Foresi\Deals\Application\View\DealLists;
 use Foresi\Deals\Application\View\DealQueries;
 use Foresi\Deals\Application\View\DealRow;
@@ -48,6 +49,8 @@ use Foresi\Deals\Domain\DealStatus;
 use Foresi\Deals\Domain\LostReason;
 use Foresi\Deals\Domain\Stage;
 use Foresi\Deals\Infrastructure\Column\DealColumns;
+use Foresi\Deals\Infrastructure\Column\DealLineColumns;
+use Foresi\Deals\Infrastructure\Column\DealLineRow;
 use Foresi\Deals\Infrastructure\Screen\DealScreen;
 use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Application\PartyRow;
@@ -59,6 +62,8 @@ use Foresi\Party\Contract\PartySummary;
 use Foresi\Shared\Application\ActorRole;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\View\FilterRows;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -140,6 +145,9 @@ final class DealController extends AbstractController
         private readonly SlotRegistry $slots,
         private readonly LineProjects $lineProjects,
         private readonly CustomFieldForm $customFields,
+        private readonly DealLineLists $lineLists,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
         private readonly ?ClientPersons $clientPersons = null,
         private readonly ?ContactPages $contactPages = null,
     ) {
@@ -324,6 +332,13 @@ final class DealController extends AbstractController
         $keys = array_column($sections, 'key');
         $tab = $request->query->getString('tab');
         $tab = \in_array($tab, $keys, true) ? $tab : ($keys[0] ?? null);
+        $slot = ListSlot::first($request->query->all());
+        $parameters = ['id' => $id] + ($request->query->has('tab') && null !== $tab ? ['tab' => $tab] : []);
+        // The builder's rows (spec D11) become the lines' working filter, in the deal's address.
+        $built = $this->listTable->built($slot, $this->lineLists->list());
+        if (null !== $built) {
+            return $this->redirectToRoute(self::DEAL_ROUTE, $parameters + $built, Response::HTTP_SEE_OTHER);
+        }
 
         return $this->render('@Deals/deals/show.html.twig', [
             'deal' => $deal,
@@ -331,8 +346,7 @@ final class DealController extends AbstractController
             'stageName' => $this->screen->stage($detail->stage),
             'stages' => array_map(fn (Stage $stage): array => ['id' => $stage->id(), 'name' => $this->screen->stage($stage), 'current' => $stage->id() === $deal->stageId()], $stages),
             'details' => $this->details($detail),
-            'lines' => $this->lineRows($detail),
-            'lineProjects' => [] !== array_filter($detail->lines, static fn (DealLine $line): bool => null !== $line->projectId()),
+            'lines' => $this->lineTable($detail, $slot, $parameters),
             'totals' => $this->totalRows($detail->value),
             'billing' => $this->billingSection($detail),
             'links' => $this->linkViews($detail),
@@ -765,48 +779,59 @@ final class DealController extends AbstractController
     }
 
     /**
-     * The lines of the deal as the rows of a table, with Edit, Up, Down and Remove.
+     * The lines of the deal as a list with views (docs/design/list-pages.md, rule 10), each row
+     * with Edit, Up, Down and Remove; Up and Down move a line among all the deal's lines.
      *
-     * @return list<array<string, mixed>>
+     * @param array<string, string> $parameters the deal's address
+     *
+     * @return array<string, mixed>
      */
-    private function lineRows(DealDetail $detail): array
+    private function lineTable(DealDetail $detail, ListSlot $slot, array $parameters): array
     {
         $deal = $detail->deal;
         $last = \count($detail->lines) - 1;
-        $rows = [];
+        $records = [];
         foreach ($detail->lines as $index => $line) {
+            [$project, $projectName] = $this->projectCell($line);
+            $records[] = new DealLineRow($line, $index, $this->screen->lineAmount($line), $this->screen->billing($line).$this->logged($line), $project, $projectName, $this->screen->lineTotal($line));
+        }
+        $projects = [] !== array_filter($detail->lines, static fn (DealLine $line): bool => null !== $line->projectId());
+        $row = function (DealLineRow $record, WorkingState $working) use ($deal, $last): array {
+            $line = $record->line;
             $edit = $this->generateUrl('app_deal_line_edit', ['id' => $deal->id(), 'lineId' => $line->id()]);
-            $price = $line->unitPrice();
             $actions = [];
             if (!$deal->isTrashed()) {
                 $actions[] = ['label' => $this->screen->trans('deals.line.edit'), 'href' => $edit, 'icon' => 'pencil', 'dialog' => true];
-                if ($index > 0) {
+                if ($record->index > 0) {
                     $actions[] = ['label' => $this->screen->trans('deals.line.move_up'), 'href' => $this->generateUrl('app_deal_line_move', ['id' => $deal->id(), 'lineId' => $line->id()]), 'method' => 'POST', 'fields' => ['direction' => 'up']];
                 }
-                if ($index < $last) {
+                if ($record->index < $last) {
                     $actions[] = ['label' => $this->screen->trans('deals.line.move_down'), 'href' => $this->generateUrl('app_deal_line_move', ['id' => $deal->id(), 'lineId' => $line->id()]), 'method' => 'POST', 'fields' => ['direction' => 'down']];
                 }
                 $actions[] = ['label' => $this->screen->trans('deals.line.remove'), 'href' => $this->generateUrl('app_deal_line_remove', ['id' => $deal->id(), 'lineId' => $line->id()]), 'method' => 'POST',
                     'confirm' => ['title' => $this->screen->trans('deals.line.confirm.remove', ['name' => $line->name()]), 'accept' => $this->screen->trans('deals.line.remove'), 'cancel' => $this->screen->trans('deals.keep'), 'tone' => 'danger']];
             }
-            $rows[] = [
+
+            return [
                 'id' => $line->id(),
                 'href' => $deal->isTrashed() ? null : $edit,
                 'opens' => Opens::DIALOG,
                 'label' => $line->name(),
-                'secondary' => $this->screen->lineAmount($line),
-                'cells' => [
-                    'name' => $line->name(),
-                    'quantity' => $this->screen->lineAmount($line),
-                    'billing' => $this->screen->billing($line).$this->logged($line),
-                    'project' => $this->projectCell($line),
-                    'total' => $this->screen->lineTotal($line),
-                ],
+                'secondary' => $record->quantity,
+                'cells' => $working->display->cells($record),
                 'actions' => $actions,
             ];
-        }
+        };
+        $valueOf = static fn (DealLineRow $record, string $field): mixed => match ($field) {
+            DealLineLists::NAME => $record->line->name(),
+            DealLineLists::BILLING => $record->line->billingKind()->value,
+            DealLineLists::PROJECT => null !== $record->line->projectId(),
+            default => null,
+        };
+        $list = $this->lineLists->list();
+        $page = $this->listTable->of($slot, $list, DealLineColumns::LIST, self::DEAL_ROUTE, 'deal-lines', $records, $row, $valueOf, static fn (DealLineRow $record): string => $record->line->name(), $this->screen->trans('deals.line.search'), context: static fn (): array => [DealLineColumns::PROJECTS => $projects], parameters: $parameters);
 
-        return $rows;
+        return $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot));
     }
 
     /**
@@ -896,22 +921,25 @@ final class DealController extends AbstractController
     }
 
     /**
-     * The project of an hourly line, a link to its page; a project the person
-     * does not see is named as such, without a link.
+     * The project of an hourly line as its cell, a link to its page, and as its name; a project
+     * the person does not see is named as such, without a link.
      *
-     * @return array<string, mixed>|string
+     * @return array{0: array<string, mixed>|string, 1: string}
      */
-    private function projectCell(DealLine $line): array|string
+    private function projectCell(DealLine $line): array
     {
         $id = $line->projectId();
         if (null === $id) {
-            return '';
+            return ['', ''];
         }
         $project = $this->lineProjects->find($id);
+        if (!$project instanceof LineProject) {
+            $hidden = $this->screen->trans('deals.line.project_hidden');
 
-        return $project instanceof LineProject
-            ? ['links' => [['text' => $project->name, 'href' => $project->url, 'opens' => Opens::PAGE]], 'plain' => true]
-            : $this->screen->trans('deals.line.project_hidden');
+            return [$hidden, $hidden];
+        }
+
+        return [['links' => [['text' => $project->name, 'href' => $project->url, 'opens' => Opens::PAGE]], 'plain' => true], $project->name];
     }
 
     /**

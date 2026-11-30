@@ -53,6 +53,7 @@ use Foresi\Party\Domain\VatStatus;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Invoicing\Support\SentPaymentCodes;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Support\Mail\RecordingMailGateway;
 use Foresi\Tests\Support\Messenger\RunMessages;
@@ -649,7 +650,7 @@ final class InvoiceSendControllerTest extends WebTestCase
         self::assertResponseRedirects('/invoices');
         $row = $this->onlySend();
         self::assertSame('reminder', $row['purpose']);
-        self::assertStringContainsString('*AM:1000.00*', $this->string($row['payment_code']), 'the QR code asks for what is left');
+        self::assertStringContainsString('*AM:1000.00*', SentPaymentCodes::first($row['payment_codes']), 'the QR code asks for what is left');
     }
 
     public function testTheReminderCountsTheInstanceDayAsTheRunsDo(): void

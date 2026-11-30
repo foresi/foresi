@@ -33,7 +33,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class ListTableTest extends KernelTestCase
 {
-    private const string ROUTE = 'app_labels';
+    private const string ROUTE = 'catalogue';
 
     private ListDefinition $list;
 
@@ -95,15 +95,15 @@ final class ListTableTest extends KernelTestCase
 
         self::assertSame(['Old one'], $this->names($page));
         self::assertSame([
-            ['label' => 'test.tab.all', 'href' => '/settings/labels?q=Old', 'active' => false, 'modified' => false, 'private' => false, 'count' => null],
-            ['label' => 'test.tab.trash', 'href' => '/settings/labels?view=trash&q=Old', 'active' => true, 'modified' => true, 'private' => false, 'count' => 1],
+            ['label' => 'test.tab.all', 'href' => '/_catalogue?q=Old', 'active' => false, 'modified' => false, 'private' => false, 'count' => null],
+            ['label' => 'test.tab.trash', 'href' => '/_catalogue?view=trash&q=Old', 'active' => true, 'modified' => true, 'private' => false, 'count' => 1],
         ], $page->table['tabs']);
-        self::assertSame([['label' => 'test.tab.trash', 'href' => '/settings/labels?view=later&q=Old', 'active' => false, 'modified' => false, 'private' => false, 'count' => null]], $page->table['moreViews']);
+        self::assertSame([['label' => 'test.tab.trash', 'href' => '/_catalogue?view=later&q=Old', 'active' => false, 'modified' => false, 'private' => false, 'count' => null]], $page->table['moreViews']);
         self::assertSame(['view' => 'trash', 'f' => $filter, 'cols' => 'name'], $page->table['keep']);
-        self::assertSame('/settings/labels?view=trash', $page->table['resetHref']);
-        self::assertSame('/settings/labels?view=trash&q=Old&cols=name', ($page->href)(ViewFilter::all(new Condition('trashed', 'is', true))), 'The view\'s own filter is the bare view.');
-        self::assertSame('/settings/labels?f='.rawurlencode(WorkingFilter::encode(ViewFilter::all(new Condition('name', 'contains', 'A')))).'&q=Old', ($this->page(['q' => 'Old', 'f' => $filter])->href)(ViewFilter::all(new Condition('name', 'contains', 'A'))));
-        self::assertSame('/settings/labels', $this->page(['q' => 'x'])->table['resetHref']);
+        self::assertSame('/_catalogue?view=trash', $page->table['resetHref']);
+        self::assertSame('/_catalogue?view=trash&q=Old&cols=name', ($page->href)(ViewFilter::all(new Condition('trashed', 'is', true))), 'The view\'s own filter is the bare view.');
+        self::assertSame('/_catalogue?f='.rawurlencode(WorkingFilter::encode(ViewFilter::all(new Condition('name', 'contains', 'A')))).'&q=Old', ($this->page(['q' => 'Old', 'f' => $filter])->href)(ViewFilter::all(new Condition('name', 'contains', 'A'))));
+        self::assertSame('/_catalogue', $this->page(['q' => 'x'])->table['resetHref']);
     }
 
     public function testAViewTheListDoesNotOfferIsNoTabAndTheFirstOfferedOpensByDefault(): void
@@ -114,7 +114,7 @@ final class ListTableTest extends KernelTestCase
         self::assertIsArray($tabs);
         self::assertSame(['test.tab.trash'], array_column($tabs, 'label'));
         self::assertSame([true], array_column($tabs, 'active'));
-        self::assertSame([['label' => 'test.tab.trash', 'href' => '/settings/labels?view=later', 'active' => false, 'modified' => false, 'private' => false, 'count' => null]], $page->table['moreViews']);
+        self::assertSame([['label' => 'test.tab.trash', 'href' => '/_catalogue?view=later', 'active' => false, 'modified' => false, 'private' => false, 'count' => null]], $page->table['moreViews']);
         self::assertSame(['Old one'], $this->names($page));
     }
 

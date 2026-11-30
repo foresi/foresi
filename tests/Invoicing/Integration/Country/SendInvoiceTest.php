@@ -42,6 +42,7 @@ use Foresi\Invoicing\Infrastructure\Mail\RouterDocumentLinks;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Invoicing\Application\SendingTestCase;
+use Foresi\Tests\Invoicing\Support\SentPaymentCodes;
 use Foresi\Tests\Support\Mail\RecordingMailGateway;
 use Foresi\Tests\Support\Messenger\RunMessages;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -509,7 +510,7 @@ final class SendInvoiceTest extends SendingTestCase
         $send = $this->sent($invoice, ['purpose' => SendPurpose::Reminder, 'reminderStep' => 1]);
 
         self::assertSame([121000, 100000], $pdf->asked, 'drawn again once the payment was in');
-        self::assertStringContainsString('*AM:1000.00*', self::text($this->row($send->id()), 'payment_code'));
+        self::assertStringContainsString('*AM:1000.00*', SentPaymentCodes::first($this->row($send->id())['payment_codes']));
     }
 
     public function testAReminderOwingTheWholeAsksForThePayable(): void
@@ -518,7 +519,7 @@ final class SendInvoiceTest extends SendingTestCase
 
         $send = $this->sent($invoice, ['purpose' => SendPurpose::Reminder, 'reminderStep' => 1]);
 
-        self::assertStringContainsString('*AM:1210.00*', self::text($this->row($send->id()), 'payment_code'));
+        self::assertStringContainsString('*AM:1210.00*', SentPaymentCodes::first($this->row($send->id())['payment_codes']));
     }
 
     public function testAnIssuerCountryWithoutSupportIsUndrawable(): void
@@ -629,9 +630,9 @@ final class SendInvoiceTest extends SendingTestCase
         $creditRow = $this->row($this->sent($credit)->id());
         $debitRow = $this->row($this->sent($debit)->id());
 
-        self::assertSame([null, null], [$creditRow['domestic_account'], $creditRow['payment_code']]);
+        self::assertSame([null, []], [$creditRow['domestic_account'], SentPaymentCodes::payloads($creditRow['payment_codes'])]);
         self::assertNotNull($debitRow['domestic_account']);
-        self::assertStringStartsWith('SPD*', self::text($debitRow, 'payment_code'));
+        self::assertStringStartsWith('SPD*', SentPaymentCodes::first($debitRow['payment_codes']));
     }
 
     public function testTheFileOfASendThatWasNeverStoredIsRemoved(): void

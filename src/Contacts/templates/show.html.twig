@@ -1,4 +1,10 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    One contact, its tabs under its facts. The contact persons, the addresses and the bank accounts
+    are each a list with views, search, filters, columns and widths (docs/design/list-pages.md,
+    rule 10): one list for every contact, the contact the context of its rows. Variables of those
+    tabs: table, the table ListTable gives, and hasRows, whether the contact has any record there.
+#}
 {% extends '@Ui/layout/record.html.twig' %}
 
 {% set crumbs = [{label: 'contacts.title'|trans, href: path('app_contacts')}, {label: party.displayName}] %}
@@ -108,18 +114,18 @@
             {% set addPerson = path('app_contact_person_new', {id: id}) %}
             <twig:Ui:Card :title="'contacts.tab.contacts'|trans" icon="users">
                 <twig:block name="actions">
-                    {% if not isPerson and contactRows is not empty %}
+                    {% if not isPerson and hasRows %}
                         <twig:Ui:Button :href="addPerson" size="sm" icon="user-plus" id="contact-person-add" data-dialog data-dialog-then="follow" aria-haspopup="dialog">{{ 'contacts.contacts.add'|trans }}</twig:Ui:Button>
                     {% endif %}
                 </twig:block>
-                {% if contactRows is empty %}
+                {% if not hasRows %}
                     <twig:Ui:EmptyState icon="users" :title="(isPerson ? 'contacts.contacts.empty_person' : 'contacts.contacts.empty')|trans" :text="isPerson ? null : 'contacts.contacts.empty_text'|trans" class="py-10">
                         {% if not isPerson %}
                             <twig:Ui:Button :href="addPerson" variant="primary" icon="user-plus" id="contact-person-add" data-dialog data-dialog-then="follow" aria-haspopup="dialog">{{ 'contacts.contacts.add'|trans }}</twig:Ui:Button>
                         {% endif %}
                     </twig:Ui:EmptyState>
                 {% else %}
-                    <twig:Ui:DataTable :caption="'contacts.tab.contacts'|trans" :columns="[{key: 'name', label: 'party.column.name'|trans}, {key: 'position', label: 'party.column.position'|trans}, {key: 'primary', label: 'party.column.primary'|trans}]" :rows="contactRows" :actionToken="token" />
+                    <div class="grid gap-2" data-contact-people>{{ include('@Ui/components/_list_table.html.twig', {t: table, caption: 'contacts.tab.contacts'|trans, actionToken: token}) }}</div>
                 {% endif %}
             </twig:Ui:Card>
         {% elseif tab == 'addresses' %}
@@ -128,22 +134,22 @@
                 <twig:block name="actions">
                     <twig:Ui:Button :href="addAddress" size="sm" icon="plus" id="contact-address-add" data-dialog data-dialog-then="follow" aria-haspopup="dialog">{{ 'contacts.addresses.add'|trans }}</twig:Ui:Button>
                 </twig:block>
-                <twig:Ui:DataTable :caption="'contacts.tab.addresses'|trans" :columns="[{key: 'type', label: 'party.column.type'|trans}, {key: 'label', label: 'party.column.label'|trans}, {key: 'address', label: 'party.column.address'|trans}]" :rows="addressRows" :actionToken="token" />
+                <div class="grid gap-2" data-contact-addresses>{{ include('@Ui/components/_list_table.html.twig', {t: table, caption: 'contacts.tab.addresses'|trans, actionToken: token}) }}</div>
             </twig:Ui:Card>
         {% elseif tab == 'bank-accounts' %}
             {% set addAccount = path('app_contact_account_new', {id: id}) %}
-            <twig:Ui:Card :title="'party.tab.bank-accounts'|trans" icon="landmark">
+            <twig:Ui:Card :title="'contacts.tab.bank-accounts'|trans" icon="landmark">
                 <twig:block name="actions">
-                    {% if accountRows is not empty %}
+                    {% if hasRows %}
                         <twig:Ui:Button :href="addAccount" size="sm" icon="plus" id="contact-account-add" data-dialog data-dialog-then="follow" aria-haspopup="dialog">{{ 'contacts.accounts.add'|trans }}</twig:Ui:Button>
                     {% endif %}
                 </twig:block>
-                {% if accountRows is empty %}
+                {% if not hasRows %}
                     <twig:Ui:EmptyState icon="landmark" :title="'contacts.accounts.empty'|trans" :text="'contacts.accounts.empty_text'|trans" class="py-10">
                         <twig:Ui:Button :href="addAccount" variant="primary" icon="plus" id="contact-account-add" data-dialog data-dialog-then="follow" aria-haspopup="dialog">{{ 'contacts.accounts.add'|trans }}</twig:Ui:Button>
                     </twig:Ui:EmptyState>
                 {% else %}
-                    <twig:Ui:DataTable :caption="'party.tab.bank-accounts'|trans" :columns="[{key: 'iban', label: 'party.column.iban'|trans}, {key: 'bic', label: 'party.column.bic'|trans}, {key: 'label', label: 'party.column.label'|trans}, {key: 'primary', label: 'party.column.primary'|trans}]" :rows="accountRows" :actionToken="token" />
+                    <div class="grid gap-2" data-contact-bank-accounts>{{ include('@Ui/components/_list_table.html.twig', {t: table, caption: 'contacts.tab.bank-accounts'|trans, actionToken: token}) }}</div>
                 {% endif %}
             </twig:Ui:Card>
         {% elseif tab == 'history' %}

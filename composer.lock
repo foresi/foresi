@@ -2408,7 +2408,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Deals",
-                "reference": "0a435cc6ff75ed3984d688cb2b272292927bfeb0"
+                "reference": "6464f0c727edbf3e51f50447cefed543fb6c85cb"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2449,7 +2449,8 @@
                         "timesheet",
                         "work",
                         "inbox",
-                        "contacts"
+                        "contacts",
+                        "meetings"
                     ],
                     "scopes": [
                         "deals"
@@ -3256,7 +3257,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Meetings",
-                "reference": "5e3b69381ea953d97209868f67c4f9bd6348e539"
+                "reference": "de156a536c08e036772e8de797510234dfba97fc"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3278,6 +3279,7 @@
                 "symfony/http-kernel": "^7.4 || ^8.0",
                 "symfony/routing": "^7.4",
                 "symfony/translation-contracts": "^3.8",
+                "twig/twig": "^3.30",
                 "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
@@ -3289,6 +3291,7 @@
                     "bundle": "Foresi\\Meetings\\MeetingsBundle",
                     "optional": [
                         "calendar",
+                        "contacts",
                         "deals"
                     ],
                     "scopes": [
@@ -3473,7 +3476,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "3e27e6b0fc5eaba2cf656050c86728b7d257b1b2"
+                "reference": "d8a7af4d9198d7644753f2077f105628f3043c7f"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3529,7 +3532,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.1.0"
+                "foresi/module-api": "3.4.0"
             },
             "type": "foresi-module",
             "extra": {

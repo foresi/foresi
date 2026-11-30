@@ -13,6 +13,8 @@ use Foresi\Identity\Domain\Role;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Domain\Currency;
+use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\View\AttributeType;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Shared\Fixtures\Field\FixtureNote;
@@ -51,8 +53,9 @@ final class CustomFieldColumnsTest extends KernelTestCase
             'test_fields_ratio' => AttributeType::Number, 'test_fields_due' => AttributeType::Date, 'test_fields_seen_at' => AttributeType::DateTime, 'test_fields_flag' => AttributeType::Boolean,
             'test_fields_site' => AttributeType::Url, 'test_fields_size' => AttributeType::Enum, 'test_fields_tags' => AttributeType::MultiEnum, 'test_fields_contact' => AttributeType::Reference,
             'test_fields_owner' => AttributeType::Reference,
+            'test_fields_price' => AttributeType::Money,
         ], array_map(static fn (Attribute $attribute): AttributeType => $attribute->type, $attributes));
-        self::assertSame(['test_fields_code', 'test_fields_due'], array_keys(array_filter($attributes, static fn (Attribute $attribute): bool => $attribute->sortable())));
+        self::assertSame(['test_fields_code', 'test_fields_due', 'test_fields_price'], array_keys(array_filter($attributes, static fn (Attribute $attribute): bool => $attribute->sortable())));
         self::assertSame('cf_test_fields_due.due', $attributes['test_fields_due']->sort);
         self::assertSame('test.field.size', $attributes['test_fields_size']->label);
         self::assertSame(['small' => 'test.size.small', 'large' => 'test.size.large'], $attributes['test_fields_size']->options);
@@ -76,7 +79,7 @@ final class CustomFieldColumnsTest extends KernelTestCase
         $this->em->persist($contact);
         $this->em->flush();
         $fields = self::getContainer()->get(Fields::class);
-        $fields->write(FixtureNoteExtension::RECORD, $note->id(), ['test_fields_size' => 'large', 'test_fields_contact' => $contact->id(), 'test_fields_owner' => $user->id(), 'test_fields_tags' => ['red']]);
+        $fields->write(FixtureNoteExtension::RECORD, $note->id(), ['test_fields_size' => 'large', 'test_fields_contact' => $contact->id(), 'test_fields_owner' => $user->id(), 'test_fields_tags' => ['red'], 'test_fields_price' => 125050]);
         $fields->write(FixtureNoteExtension::RECORD, $other->id(), ['test_fields_contact' => '0192f1a4-0000-7000-8000-00000000dead']);
         $this->em->flush();
 
@@ -84,6 +87,7 @@ final class CustomFieldColumnsTest extends KernelTestCase
 
         self::assertSame('large', $value('test_fields_size', $note));
         self::assertSame(['red'], $value('test_fields_tags', $note));
+        self::assertEquals(Money::ofMinor(125050, Currency::of('EUR')), $value('test_fields_price', $note), 'An amount is a Money, which the cell prints.');
         self::assertSame('Example Person', $value('test_fields_contact', $note));
         self::assertSame(self::getContainer()->get(\Foresi\Identity\Application\People::class)->all()[0]->name, $value('test_fields_owner', $note));
         self::assertSame('0192f1a4-0000-7000-8000-00000000dead', $value('test_fields_contact', $other), 'A contact no longer there shows its id.');

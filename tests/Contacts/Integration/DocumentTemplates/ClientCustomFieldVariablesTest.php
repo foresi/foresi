@@ -39,7 +39,7 @@ final class ClientCustomFieldVariablesTest extends ContactTestCase
 
         self::assertSame(['name', 'address_lines', 'registration_number', 'vat_id', 'persons'], \array_slice($names, 0, 5));
         self::assertContains('custom.test_fields_size', $names);
-        self::assertCount(5 + 13, $names, 'every field of the fixture allows templates');
+        self::assertCount(5 + 14, $names, 'every field of the fixture allows templates');
         $size = array_values(array_filter($definitions, static fn (VariableDefinition $definition): bool => 'custom.test_fields_size' === $definition->name))[0];
         self::assertSame('test.field.size', $size->label);
         self::assertSame('test.size.small', $size->example, 'the first option, by its label');
@@ -57,6 +57,7 @@ final class ClientCustomFieldVariablesTest extends ContactTestCase
             'test_fields_size' => 'large',
             'test_fields_tags' => ['red', 'blue'],
             'test_fields_contact' => $other->id(),
+            'test_fields_price' => 125050,
         ]);
         $this->em->flush();
 
@@ -72,6 +73,7 @@ final class ClientCustomFieldVariablesTest extends ContactTestCase
         self::assertSame('test.tag.red, test.tag.blue', $custom['test_fields_tags']);
         self::assertSame('Beta Example s.r.o.', $custom['test_fields_contact']);
         self::assertSame('', $custom['test_fields_owner'], 'a field without a value is empty, never missing');
+        self::assertSame("1\u{a0}250,50\u{a0}€", $custom['test_fields_price']);
     }
 
     public function testATemplateReadsTheFieldsAndItsPreviewShowsTheExamples(): void
@@ -106,6 +108,7 @@ final class ClientCustomFieldVariablesTest extends ContactTestCase
             'test_fields_tags' => 'test.tag.red, test.tag.blue',
             'test_fields_contact' => 'Example Client s.r.o.',
             'test_fields_owner' => 'Jana Example',
+            'test_fields_price' => "1\u{a0}250,00\u{a0}€",
         ], $examples);
     }
 

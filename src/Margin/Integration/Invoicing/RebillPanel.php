@@ -16,21 +16,24 @@ use Foresi\Margin\Domain\MarginRefused;
 use Foresi\Margin\Infrastructure\Screen\MarginScreen;
 use Foresi\Ui\Contract\Slot\SlotItem;
 use Foresi\Ui\Contract\Slot\SlotProvider;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * What Margin adds to the lines of Invoicing's screens: on a recurring invoice the cost a line rebills (a badge and
  * "Rebills…" in its row menu), on an issued invoice the occurrence of a cost a line is paired with (a badge, "Pair with
- * a cost…" and "Unpair" in its row menu). Nothing is offered to a person who may not work with the margin.
+ * a cost…" and "Unpair" in its row menu). Each is data (InvoicingSlots): a badge or an alert, or a row action that
+ * opens its dialog over the invoice. Nothing is offered to a person who may not work with the margin.
  */
 final readonly class RebillPanel implements SlotProvider
 {
-    public const string LINK_BADGE = '@Margin/invoicing/_link_badge.html.twig';
-    public const string LINK_ACTION = '@Margin/invoicing/_link_action.html.twig';
-    public const string PAIRING_BADGE = '@Margin/invoicing/_pairing_badge.html.twig';
-    public const string PAIRING_ACTION = '@Margin/invoicing/_pairing_action.html.twig';
-
-    public function __construct(private RebillLinks $links, private RebillPairings $pairings, private MarginScreen $screen)
-    {
+    public function __construct(
+        private RebillLinks $links,
+        private RebillPairings $pairings,
+        private MarginScreen $screen,
+        private TranslatorInterface $translator,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     public function items(string $slot, array $context): iterable
@@ -42,9 +45,11 @@ final readonly class RebillPanel implements SlotProvider
         try {
             return match ($slot) {
                 InvoicingSlots::RECURRING_LINE_BADGES => $this->linkBadge($lineId),
-                InvoicingSlots::RECURRING_LINE_ACTIONS => [new SlotItem(self::LINK_ACTION, ['lineId' => $lineId])],
+                InvoicingSlots::RECURRING_LINE_ACTIONS => [$this->action('margin.rebill.link.open', 'app_margin_rebill_link', $lineId)],
                 InvoicingSlots::INVOICE_LINE_BADGES => $this->pairingBadge($lineId),
-                InvoicingSlots::INVOICE_LINE_ACTIONS => 'advance' === ($context['kind'] ?? null) ? [] : [new SlotItem(self::PAIRING_ACTION, ['lineId' => $lineId, 'paired' => [] !== $this->pairings->ofLines([$lineId])])],
+                InvoicingSlots::INVOICE_LINE_ACTIONS => 'advance' === ($context['kind'] ?? null) ? [] : [[] !== $this->pairings->ofLines([$lineId])
+                    ? $this->action('margin.rebill.unpair.open', 'app_margin_rebill_unpair', $lineId)
+                    : $this->action('margin.rebill.pair.open', 'app_margin_rebill_pair', $lineId)],
                 default => [],
             };
         } catch (MarginRefused) {
@@ -53,13 +58,22 @@ final readonly class RebillPanel implements SlotProvider
     }
 
     /**
+     * The cost the line of a recurring invoice rebills, and what keeps it from being rebilled, if anything.
+     *
      * @return list<SlotItem>
      */
     private function linkBadge(string $lineId): array
     {
         $link = $this->links->ofLine($lineId);
+        if (!$link instanceof RebillLinkView) {
+            return [];
+        }
 
-        return $link instanceof RebillLinkView ? [new SlotItem(self::LINK_BADGE, ['name' => $link->plannedItemName, 'warnings' => $link->warnings])] : [];
+        return [
+            $this->badge($this->translator->trans('margin.rebill.badge.link', ['name' => $link->plannedItemName]), 'gray'),
+            // What keeps the line from being rebilled is a problem with the line, said under its text.
+            ...array_map(fn (string $warning): SlotItem => new SlotItem(data: ['alert' => $this->translator->trans('margin.rebill.warning.'.$warning)]), $link->warnings),
+        ];
     }
 
     /**
@@ -70,6 +84,19 @@ final readonly class RebillPanel implements SlotProvider
         $pairing = $this->pairings->ofLines([$lineId])[$lineId] ?? null;
 
         // @infection-ignore-all monthLabel() reads a day as its month, so the cut only makes the call plain.
-        return null === $pairing ? [] : [new SlotItem(self::PAIRING_BADGE, ['name' => $pairing->plannedItemName, 'month' => $this->screen->monthLabel(substr($pairing->occurrenceOn, 0, 7))])];
+        return null === $pairing ? [] : [$this->badge($this->translator->trans('margin.rebill.badge.pairing', ['name' => $pairing->plannedItemName, 'month' => $this->screen->monthLabel(substr($pairing->occurrenceOn, 0, 7))]), 'gray')];
+    }
+
+    private function badge(string $label, string $tone): SlotItem
+    {
+        return new SlotItem(data: ['label' => $label, 'tone' => $tone]);
+    }
+
+    /**
+     * An entry of the line's row menu that opens its dialog over the invoice.
+     */
+    private function action(string $label, string $route, string $lineId): SlotItem
+    {
+        return new SlotItem(data: ['label' => $this->translator->trans($label), 'href' => $this->urls->generate($route, ['id' => $lineId]), 'dialog' => true]);
     }
 }

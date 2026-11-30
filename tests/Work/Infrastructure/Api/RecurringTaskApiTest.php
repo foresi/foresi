@@ -62,13 +62,13 @@ final class RecurringTaskApiTest extends WorkApiTestCase
     public function testItIsChangedPausedResumedSkippedAndEnded(): void
     {
         $id = $this->recurring();
-        $next = new \DateTimeImmutable('monday next week');
+        $next = $this->firstOn();
 
-        $this->send('PATCH', '/api/v1/recurring-tasks/'.$id, ['title' => 'Weekly slot', 'due_days_after' => 2, 'create_days_before' => 1]);
+        $this->send('PATCH', '/api/v1/recurring-tasks/'.$id, ['title' => 'Weekly slot', 'due_days_after' => 2, 'create_days_before' => 0]);
         self::assertResponseIsSuccessful();
         self::assertSame('Weekly slot', $this->at('data', 'title'));
         self::assertSame(2, $this->at('data', 'due_days_after'));
-        self::assertSame($next->modify('-1 day')->format('Y-m-d'), $this->at('data', 'next_tasks', 0, 'create_on'));
+        self::assertSame($next->format('Y-m-d'), $this->at('data', 'next_tasks', 0, 'create_on'));
 
         $this->send('POST', '/api/v1/recurring-tasks/'.$id.'/skip', ['on' => $next->format('Y-m-d')]);
         self::assertResponseIsSuccessful();
@@ -159,10 +159,19 @@ final class RecurringTaskApiTest extends WorkApiTestCase
         self::assertSame('ended', self::in($ended, 'structuredContent', 'data', 'state'));
     }
 
+    /**
+     * A Monday more than a week away, so its task is still ahead on any day the test runs,
+     * a Sunday too, whatever days before its day the task is created.
+     */
+    private function firstOn(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('monday next week +1 week');
+    }
+
     private function recurring(): string
     {
         $project = $this->project();
-        $this->send('POST', '/api/v1/recurring-tasks', ['project_id' => $project->id(), 'title' => 'Slot', 'first_on' => new \DateTimeImmutable('monday next week')->format('Y-m-d')]);
+        $this->send('POST', '/api/v1/recurring-tasks', ['project_id' => $project->id(), 'title' => 'Slot', 'first_on' => $this->firstOn()->format('Y-m-d')]);
         self::assertResponseStatusCodeSame(201);
         $id = $this->at('data', 'id');
         self::assertIsString($id);

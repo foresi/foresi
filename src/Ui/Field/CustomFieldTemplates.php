@@ -11,6 +11,7 @@ namespace Foresi\Ui\Field;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Domain\Money;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -82,6 +83,7 @@ final readonly class CustomFieldTemplates
             FieldKind::MultiSelect => \array_slice($options, 0, 2),
             FieldKind::Contact => 'Example Client s.r.o.',
             FieldKind::User => 'Jana Example',
+            FieldKind::Money => ($currency = $definition->currency()) instanceof \Foresi\Shared\Domain\Currency ? Money::of('1250', $currency) : null,
         };
         if (\in_array($definition->kind, [FieldKind::Contact, FieldKind::User], true)) {
             return \is_string($value) ? $value : '';

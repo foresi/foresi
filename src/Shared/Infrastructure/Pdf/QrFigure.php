@@ -21,9 +21,11 @@ final readonly class QrFigure
         public float $x,
         public float $y,
         public float $sizeMm,
+        /** The error correction level: L, M, Q or H. */
+        public string $errorCorrection = 'M',
     ) {
-        if ('' === $payload || '' === $alt || $sizeMm <= 0.0) {
-            throw new \InvalidArgumentException('A QR figure needs a payload, alternative text and a positive size.');
+        if ('' === $payload || '' === $alt || $sizeMm <= 0.0 || !\in_array($errorCorrection, ['L', 'M', 'Q', 'H'], true)) {
+            throw new \InvalidArgumentException('A QR figure needs a payload, alternative text, a positive size and an error correction level.');
         }
     }
 }

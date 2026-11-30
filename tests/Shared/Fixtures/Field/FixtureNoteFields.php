@@ -73,6 +73,10 @@ class FixtureNoteFields implements FixtureNoteExtension
     #[CustomField(FieldKind::User, 'test.field.owner')]
     private ?string $owner = null;
 
+    #[ORM\Column(type: 'bigint', nullable: true)]
+    #[CustomField(FieldKind::Money, 'test.field.price', filterable: true, sortable: true, currency: 'EUR')]
+    private ?int $price = null;
+
     /**
      * Foresi creates the row without it (DoctrineFieldSource::write()); a test may set one up.
      */

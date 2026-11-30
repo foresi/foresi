@@ -105,6 +105,8 @@ timesheet:
       billable: Billable
       task: Task
   budget:
+    search: Search the changes
+    view_all: All
     title: Time budget
     fact: 'Budget {budget, number} h · used {used, number} h · left {left, number} h'
     over: Over budget
@@ -133,6 +135,7 @@ timesheet:
       source: Source
       author: Entered by
     field:
+      from_activity: From an activity
       hours: Hours
       hours_help: Plus or minus, such as 8 or -2.5.
       effective_on: Date

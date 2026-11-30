@@ -55,6 +55,7 @@ use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Invoicing\Support\SentPaymentCodes;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Support\Mail\RecordingMailGateway;
 use Foresi\Tests\Support\Messenger\RunMessages;
@@ -290,10 +291,31 @@ final class PublicDocumentControllerTest extends WebTestCase
         self::assertMatchesRegularExpression('/^1\x{a0}210,00\x{a0}Kč$/u', $values[3]);
         self::assertCount(1, $payment->filter('figure svg'), 'the QR code is drawn inline');
         self::assertGreaterThan(100, $payment->filter('figure svg rect')->count());
-        $code = $this->connection()->fetchOne('SELECT payment_code FROM invoice_send WHERE id = ?', [$sent['send']]);
-        self::assertIsString($code);
+        $code = SentPaymentCodes::first($this->connection()->fetchOne('SELECT payment_codes FROM invoice_send WHERE id = ?', [$sent['send']]));
         self::assertStringStartsWith('SPD*1.0*ACC:CZ6508000000192000145399*AM:1210.00*CC:CZK*DT:20261115*MSG:20260001*X-VS:20260001', $code);
         self::assertStringNotContainsString($code, (string) $this->client->getResponse()->getContent(), 'drawn, not printed');
+    }
+
+    /**
+     * Every code the PDF was drawn with: the first one, which the PDF prints, then
+     * the others as other ways to pay, each with its name.
+     */
+    public function testEveryPaymentCodeOfTheSendIsShown(): void
+    {
+        $sent = $this->sentDocument();
+        $first = SentPaymentCodes::first($this->connection()->fetchOne('SELECT payment_codes FROM invoice_send WHERE id = ?', [$sent['send']]));
+        $this->connection()->update('invoice_send', ['payment_codes' => json_encode([
+            ['format' => 'spayd', 'payload' => $first, 'caption' => 'QR Platba+F'],
+            ['format' => 'epc_qr', 'payload' => "BCD\n002\n1\nSCT\n\nExample\nCZ6508000000192000145399\nEUR48.40", 'caption' => 'EPC QR'],
+        ], \JSON_THROW_ON_ERROR)], ['id' => $sent['send']]);
+
+        $crawler = $this->client->request('GET', '/d/'.$sent['token']);
+
+        $codes = $crawler->filter('[data-payment-code]');
+        self::assertCount(2, $codes);
+        self::assertSame(['Naskenujte v aplikaci banky (QR Platba+F)', 'Naskenujte v aplikaci banky (EPC QR)'], $codes->filter('figcaption')->each(static fn ($caption): string => $caption->text()));
+        self::assertCount(2, $codes->filter('svg'));
+        self::assertSame('Další způsoby platby', $crawler->filter('[data-payment-codes] > p')->text());
     }
 
     public function testThePublicPageSaysPaidWhenPaid(): void
@@ -488,7 +510,7 @@ final class PublicDocumentControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-paid-status]');
         self::assertSelectorNotExists('#payment-title');
         self::assertSelectorNotExists('figure svg');
-        self::assertNull($this->connection()->fetchOne('SELECT payment_code FROM invoice_send WHERE id = ?', [$sent['send']]));
+        self::assertSame([], SentPaymentCodes::payloads($this->connection()->fetchOne('SELECT payment_codes FROM invoice_send WHERE id = ?', [$sent['send']])));
     }
 
     public function testACreditNoteOfAPaidInvoiceSaysTheAmountGoesBack(): void

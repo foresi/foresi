@@ -8,12 +8,15 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Field;
 
+use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\Field\ReferenceNames;
 use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Domain\Money;
+use Foresi\Shared\Domain\MoneyFormat;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,7 +27,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * reference's typed text "custom_fields_text[<key>]": without JavaScript the text is
  * resolved when exactly one record matches it. Only the fields the actor sees are read,
  * so a guest never sends a hidden one; a blank input, an unticked box or no option
- * chosen clears the value.
+ * chosen clears the value. An amount is typed in the field's one currency, as the
+ * person's language writes it.
  */
 final readonly class CustomFieldForm
 {
@@ -63,7 +67,7 @@ final readonly class CustomFieldForm
      * What the inputs start with for values kept outside a record, as the API writes
      * them, such as the fields a recurring task gives each of its tasks.
      *
-     * @param array<string, mixed> $stored by field key, a date as YYYY-MM-DD and a date-time in ISO 8601
+     * @param array<string, mixed> $stored by field key, a date as YYYY-MM-DD, a date-time in ISO 8601 and an amount as {amount_minor, currency, minor_units}
      *
      * @return array<string, string|list<string>> by field key, a reference's name under "<key>__text"
      */
@@ -72,7 +76,12 @@ final readonly class CustomFieldForm
         $values = [];
         foreach ($this->visible->definitions($record) as $definition) {
             $value = $stored[$definition->key] ?? null;
-            $values[$definition->key] = FieldKind::DateTime === $definition->kind && \is_string($value) && '' !== $value ? new \DateTimeImmutable($value)->setTimezone(new \DateTimeZone(date_default_timezone_get())) : $value;
+            $currency = $definition->currency();
+            $values[$definition->key] = match (true) {
+                FieldKind::DateTime === $definition->kind && \is_string($value) && '' !== $value => new \DateTimeImmutable($value)->setTimezone(new \DateTimeZone(date_default_timezone_get())),
+                null !== $currency && \is_int($minor = CustomFieldPayload::minorUnits($value)) => Money::ofMinor($minor, $currency),
+                default => $value,
+            };
         }
 
         return $this->inputs($record, $values);
@@ -169,6 +178,7 @@ final readonly class CustomFieldForm
             FieldKind::Boolean => true,
             FieldKind::Url => $this->url($text) ? $text : throw new \UnexpectedValueException('ui.custom_fields.error.url'),
             FieldKind::Select => isset($definition->options[$text]) ? $text : throw new \UnexpectedValueException('ui.custom_fields.error.option'),
+            FieldKind::Money => $this->amount($definition, $text, $locale) ?? throw new \UnexpectedValueException('ui.custom_fields.error.amount'),
             FieldKind::MultiSelect, FieldKind::Contact, FieldKind::User => throw new \LogicException('Read apart.'),
         };
     }
@@ -207,6 +217,7 @@ final readonly class CustomFieldForm
         return match (true) {
             FieldKind::MultiSelect === $definition->kind => \is_array($value) ? array_values(array_filter($value, \is_string(...))) : [],
             $value instanceof \DateTimeInterface => $value->format(FieldKind::DateTime === $definition->kind ? self::DATETIME : self::DATE),
+            $value instanceof Money => MoneyFormat::field($value, $this->translator->getLocale()),
             // A ticked box reads "1", an unticked one "".
             \is_scalar($value) => (string) $value,
             default => '',
@@ -230,6 +241,20 @@ final readonly class CustomFieldForm
         }
 
         return is_numeric($text) ? $text : null;
+    }
+
+    /**
+     * A typed amount in the field's currency, with at most as many decimals as it has
+     * (none for JPY, three for BHD); null for text that is no such amount.
+     */
+    private function amount(FieldDefinition $definition, string $text, string $locale): ?Money
+    {
+        $currency = $definition->moneyCurrency();
+        $number = $this->number($text, $locale);
+        $digits = $currency->minorUnits();
+        $pattern = 0 === $digits ? '/^-?\d{1,15}$/D' : \sprintf('/^-?\d{1,13}(?:\.\d{1,%d})?$/D', $digits);
+
+        return null !== $number && 1 === preg_match($pattern, $number) ? Money::of($number, $currency) : null;
     }
 
     private function references(FieldDefinition $definition): bool

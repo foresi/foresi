@@ -200,7 +200,8 @@ final readonly class MigrationRebase
     private function tablesChangedAfterTheBaselines(Schema $schema, bool $withTheBaselines): array
     {
         $tables = [];
-        foreach ($this->migrations->getMigrationRepository()->getMigrations()->getItems() as $available) {
+        // In the order they run: the repository lists them in the order PHP declared the classes.
+        foreach ($this->migrations->getMigrationPlanCalculator()->getMigrations()->getItems() as $available) {
             $baseline = str_ends_with((string) $available->getVersion(), '\\'.GlobalMigrationHistory::BASELINE);
             if ($baseline && !$withTheBaselines) {
                 continue;

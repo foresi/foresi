@@ -29,11 +29,29 @@ final class TableOwnersTest extends KernelTestCase
 
     protected function setUp(): void
     {
+        $this->declareTheMigrationsNewestFirst();
         self::bootKernel();
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->db = $entityManager->getConnection();
         new SchemaTool($entityManager)->dropDatabase();
         self::assertSame(Command::SUCCESS, $this->console('doctrine:migrations:migrate')->getStatusCode());
+    }
+
+    /**
+     * A test that loads a migration class itself, such as one of a module's
+     * migration tests, declares it before the classes Doctrine loads later, and
+     * Doctrine's repository lists the migrations in that order. Declaring them
+     * newest first makes that order as wrong as it gets: the owners still
+     * follow the order the migrations run in.
+     */
+    private function declareTheMigrationsNewestFirst(): void
+    {
+        $files = glob(\dirname(__DIR__, 4).'/src/*/migrations/Version*.php');
+        self::assertIsArray($files);
+        usort($files, static fn (string $a, string $b): int => basename($b) <=> basename($a));
+        foreach ($files as $file) {
+            require_once $file;
+        }
     }
 
     protected function tearDown(): void

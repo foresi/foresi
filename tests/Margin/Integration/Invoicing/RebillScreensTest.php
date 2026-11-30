@@ -72,8 +72,8 @@ final class RebillScreensTest extends ApiTestCase
     {
         $page = $this->client->request('GET', '/invoices/recurring/'.$this->templateId);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $page->filter('[data-recurring-line="'.$this->templateLine.'"] a[data-margin-rebill-open]'));
-        self::assertCount(0, $page->filter('[data-margin-rebill-link]'));
+        self::assertCount(1, $page->filter('[data-recurring-lines] tr[data-id="'.$this->templateLine.'"] a[href="/margin/rebills/recurring-lines/'.$this->templateLine.'"][data-dialog]'));
+        self::assertCount(0, $page->filter('[data-recurring-lines] [data-cell-flag]'));
 
         $dialog = $this->client->request('GET', '/margin/rebills/recurring-lines/'.$this->templateLine);
         self::assertResponseIsSuccessful();
@@ -84,8 +84,8 @@ final class RebillScreensTest extends ApiTestCase
         self::assertResponseRedirects('/invoices/recurring/'.$this->templateId);
         self::assertSame(1, $this->em()->getRepository(RebillLink::class)->count([]));
         $page = $this->client->followRedirect();
-        self::assertStringContainsString('Rebills Cloud Host', $page->filter('[data-recurring-line="'.$this->templateLine.'"] [data-margin-rebill-link]')->text());
-        self::assertCount(0, $page->filter('[data-margin-rebill-warning]'));
+        self::assertStringContainsString('Rebills Cloud Host', $page->filter('[data-recurring-lines] tr[data-id="'.$this->templateLine.'"] [data-cell-flag]')->text());
+        self::assertCount(0, $page->filter('[data-recurring-lines] [data-row-alert]'));
 
         // None removes it.
         $dialog = $this->client->request('GET', '/margin/rebills/recurring-lines/'.$this->templateLine);
@@ -93,7 +93,7 @@ final class RebillScreensTest extends ApiTestCase
         $this->post('/margin/rebills/recurring-lines/'.$this->templateLine, ['plannedItemId' => ''], $dialog);
         self::assertResponseRedirects();
         self::assertSame(0, $this->em()->getRepository(RebillLink::class)->count([]));
-        self::assertCount(0, $this->client->followRedirect()->filter('[data-margin-rebill-link]'));
+        self::assertCount(0, $this->client->followRedirect()->filter('[data-recurring-lines] [data-cell-flag]'));
     }
 
     public function testACustomerWhoBearsNothingOfTheCostIsWarnedAfterSaving(): void
@@ -105,16 +105,16 @@ final class RebillScreensTest extends ApiTestCase
         $page = $this->client->followRedirect();
 
         self::assertSame(1, $this->em()->getRepository(RebillLink::class)->count([]), 'the warning does not stop the link');
-        self::assertStringContainsString('bears no share of this cost', $page->filter('[data-recurring-detail] [role="status"]')->last()->text());
-        self::assertCount(1, $page->filter('[data-margin-rebill-warning="customer_not_a_recipient"]'));
+        self::assertStringContainsString('bears no share of this cost', implode(' ', $page->filter('[data-recurring-detail] [role="status"]')->each(static fn (Crawler $status): string => $status->text())));
+        self::assertStringContainsString('bears no share of this cost', $page->filter('[data-recurring-lines] tr[data-id="'.$this->templateLine.'"] [data-row-alert]')->text());
     }
 
     public function testAnIssuedLineIsPairedWithAnOccurrenceAndUnpaired(): void
     {
         $page = $this->client->request('GET', '/invoices/'.$this->invoiceId);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $page->filter('[data-invoice-line="'.$this->invoiceLine.'"] a[data-margin-rebill-pair]'));
-        self::assertCount(0, $page->filter('a[data-margin-rebill-unpair]'));
+        self::assertCount(1, $page->filter('[data-invoice-lines] tr[data-id="'.$this->invoiceLine.'"] a[href="/margin/rebills/invoice-lines/'.$this->invoiceLine.'"][data-dialog]'));
+        self::assertCount(0, $page->filter('a[href$="/unpair"]'));
 
         $dialog = $this->client->request('GET', '/margin/rebills/invoice-lines/'.$this->invoiceLine);
         self::assertResponseIsSuccessful();
@@ -132,9 +132,9 @@ final class RebillScreensTest extends ApiTestCase
         self::assertResponseRedirects('/invoices/'.$this->invoiceId);
         self::assertSame('2026-12-05', $this->em()->getRepository(RebillPairing::class)->findOneBy([])?->occurrenceOn()->format('Y-m-d'), 'the occurrence that holds the tax point is stored');
         $page = $this->client->followRedirect();
-        self::assertStringContainsString('Rebills Cloud Host · Dec 2026', $page->filter('[data-invoice-line="'.$this->invoiceLine.'"] [data-margin-rebill-pairing]')->text());
-        self::assertCount(0, $page->filter('a[data-margin-rebill-pair]'));
-        self::assertCount(1, $page->filter('a[data-margin-rebill-unpair]'));
+        self::assertStringContainsString('Rebills Cloud Host · Dec 2026', $page->filter('[data-invoice-lines] tr[data-id="'.$this->invoiceLine.'"] [data-cell-flag]')->text());
+        self::assertCount(0, $page->filter('a[href="/margin/rebills/invoice-lines/'.$this->invoiceLine.'"]'));
+        self::assertCount(1, $page->filter('[data-invoice-lines] a[href="/margin/rebills/invoice-lines/'.$this->invoiceLine.'/unpair"][data-dialog]'));
 
         $dialog = $this->client->request('GET', '/margin/rebills/invoice-lines/'.$this->invoiceLine.'/unpair');
         self::assertResponseIsSuccessful();
@@ -142,7 +142,7 @@ final class RebillScreensTest extends ApiTestCase
         $this->post('/margin/rebills/invoice-lines/'.$this->invoiceLine.'/unpair', [], $dialog);
         self::assertResponseRedirects('/invoices/'.$this->invoiceId);
         self::assertSame(0, $this->em()->getRepository(RebillPairing::class)->count([]));
-        self::assertCount(0, $this->client->followRedirect()->filter('[data-margin-rebill-pairing]'));
+        self::assertCount(0, $this->client->followRedirect()->filter('[data-invoice-lines] [data-cell-flag]'));
     }
 
     public function testACostPaidAndNotRebilledIsABadgeOnTheClientAndListedInItsSheet(): void

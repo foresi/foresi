@@ -109,7 +109,7 @@ final class CustomFields
     /**
      * The inputs of a form, in the order the fields are declared.
      *
-     * @return list<array{key: string, kind: string, id: string, name: string, textName: string, label: string, value: string, values: list<string>, text: string, options: array<string, string>, required: bool, error: ?string, wide: bool, url: string, type: string, inputmode: ?string}>
+     * @return list<array{key: string, kind: string, id: string, name: string, textName: string, label: string, value: string, values: list<string>, text: string, options: array<string, string>, required: bool, error: ?string, wide: bool, url: string, type: string, inputmode: ?string, help: ?string}>
      */
     public function inputs(): array
     {
@@ -145,7 +145,8 @@ final class CustomFields
                     FieldKind::Url => 'url',
                     default => 'text',
                 },
-                'inputmode' => FieldKind::Number === $definition->kind ? 'decimal' : null,
+                'inputmode' => \in_array($definition->kind, [FieldKind::Number, FieldKind::Money], true) ? 'decimal' : null,
+                'help' => null === ($currency = $definition->currency()) ? null : $this->translator->trans('ui.custom_fields.amount_in', ['currency' => $currency->code()]),
             ];
         }
 

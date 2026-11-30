@@ -16,13 +16,15 @@ use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Application\View\ListFieldCatalog;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Domain\MoneyFormat;
 
 /**
  * The filter fields of the custom fields of a record's lists (ADR 0045): each
  * filterable field, read in its extension's row, so saved views, quick filters and
  * the filter of the search tools take it. A reference compares the id it holds and
  * names its source (FieldReferenceNames::CONTACT_SOURCE, USER_SOURCE), which the
- * filter sheet picks from and names by (FilterSheet).
+ * filter sheet picks from and names by (FilterSheet). A money field is a number in
+ * whole units of its currency, compared with the minor units it keeps.
  */
 final readonly class CustomFieldCatalog implements ListFieldCatalog
 {
@@ -48,7 +50,7 @@ final readonly class CustomFieldCatalog implements ListFieldCatalog
                 $definition->key,
                 match ($definition->kind) {
                     FieldKind::Text, FieldKind::LongText, FieldKind::Url => FieldType::Text,
-                    FieldKind::Number => FieldType::Number,
+                    FieldKind::Number, FieldKind::Money => FieldType::Number,
                     FieldKind::Date, FieldKind::DateTime => FieldType::Date,
                     FieldKind::Boolean => FieldType::Boolean,
                     FieldKind::Select => FieldType::Enum,
@@ -61,6 +63,7 @@ final readonly class CustomFieldCatalog implements ListFieldCatalog
                 source: ReferenceNames::sourceOf($definition->kind),
                 expression: $expression->column,
                 within: $expression->within(),
+                scale: null === ($currency = $definition->currency()) ? 1 : MoneyFormat::factor($currency),
             );
         }
 

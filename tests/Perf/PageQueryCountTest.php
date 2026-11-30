@@ -35,33 +35,35 @@ final class PageQueryCountTest extends WebTestCase
      * @var array<string, int>
      */
     private const array BUDGETS = [
-        // Since the module rename pass every screen asks its own modules: the navigation of
-        // timesheet and contacts and the events of contacts check the staff role each, the
-        // shell reads the membership twice more, and a project's time fields are their own table.
-        'dashboard' => 162,
-        'contacts' => 176,
-        'contacts search' => 150,
-        'contact' => 135,
-        'invoices' => 204,
-        'invoice' => 164,
-        'received documents' => 185,
+        // A person's membership role is read once a request (DoctrineMembershipDirectory), so
+        // the many role checks of a page cost one query between them.
+        'dashboard' => 68,
+        'contacts' => 71,
+        'contacts search' => 46,
+        'contact' => 40,
+        'invoices' => 95,
+        // An invoice's lines are a list with views, which reads its views and the person's
+        // remembered display.
+        'invoice' => 65,
+        'received documents' => 78,
         // The project rows count overdue tasks, so the pages that list projects read the
         // firm's timezone for today once (InstanceClock).
-        'projects' => 152,
-        'project' => 232,
+        'projects' => 52,
+        'project' => 128,
         // My priorities is a seventh shipped view of the task list, which a first visit stores
         // one lookup by system key at a time (SavedViews).
-        'tasks' => 227,
+        'tasks' => 117,
         // The task page asks Meetings whether the task came from a meeting (MeetingTaskFacts):
-        // the module check and one lookup of its action items.
-        'task' => 194,
-        'time week' => 136,
-        'time report' => 170,
-        'deals' => 186,
-        'cash flow' => 166,
-        'api contacts' => 10,
-        'api invoices' => 10,
-        'api time entries' => 9,
+        // the module check and one lookup of its action items. Its subtasks are a list with
+        // views, which reads its views and the person's remembered display.
+        'task' => 100,
+        'time week' => 42,
+        'time report' => 69,
+        'deals' => 79,
+        'cash flow' => 66,
+        'api contacts' => 9,
+        'api invoices' => 9,
+        'api time entries' => 8,
     ];
 
     private KernelBrowser $client;

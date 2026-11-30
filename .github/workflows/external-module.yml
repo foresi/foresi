@@ -6,9 +6,9 @@ name: External module
 # module outside this repository fails here, without anything under src/ knowing it.
 #
 # The job adds the package from a path repository, checks it against the module API (and
-# against 3.0, which it must not suit), migrates an empty PostgreSQL database with its
+# against 4.0, which it must not suit), migrates an empty PostgreSQL database with its
 # migration among Foresi's, and runs the package's own tests: its screen, REST, MCP, its
-# event, its listener of a contact event and its setting.
+# event, its listener of a contact event, its setting and its payment code.
 #
 # Not a required check: one job, on pull requests and on main.
 
@@ -98,7 +98,7 @@ jobs:
             echo "app:modules:check --api=4.0 passed, but no installed module is written for 4.0."
             exit 1
           fi
-          grep -F 'acme-fleet (acme/fleet) requires foresi/module-api ^3.1.' api-4.0.log
+          grep -F 'acme-fleet (acme/fleet) requires foresi/module-api ^3.4.' api-4.0.log
 
       - name: Container and routes
         run: |

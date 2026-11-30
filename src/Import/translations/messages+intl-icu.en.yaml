@@ -298,6 +298,7 @@ import:
     invalid_date_time: '"{value}" is not a date and time. Enter for example 2026-11-26 14:30.'
     unknown_contact: '"{value}" is not the identifier of a contact of this organisation.'
     unknown_user: '"{value}" is not the identifier of a person of this organisation.'
+    invalid_amount: '"{value}" is not an amount in {currency}. It has at most {decimals, number} decimal places.'
   failure:
     file_missing: 'The uploaded file is no longer available. Upload it again.'
     stalled: 'The import stopped without finishing. Upload the file again.'

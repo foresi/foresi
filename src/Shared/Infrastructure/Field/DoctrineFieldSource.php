@@ -17,8 +17,10 @@ use Foresi\Shared\Application\Field\FieldRecords;
 use Foresi\Shared\Contract\Field\CustomField;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldExpression;
+use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\FieldSource;
 use Foresi\Shared\Contract\Field\RecordExtension;
+use Foresi\Shared\Domain\Currencies;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Module\ModuleGraph;
 use Foresi\Shared\Domain\Module\ModuleManifest;
@@ -286,13 +288,19 @@ final class DoctrineFieldSource implements FieldSource, FieldProperties
             if ($field->searchable && !$field->kind->searchable()) {
                 throw new \LogicException(\sprintf('%s: only a text, a long text or a URL is searchable.', $where));
             }
+            if ((FieldKind::Money === $field->kind) !== (null !== $field->currency)) {
+                throw new \LogicException(\sprintf('%s: a money field names its currency, such as currency: \'EUR\', and only it does.', $where));
+            }
+            if (null !== $field->currency && !Currencies::isKnown($field->currency)) {
+                throw new \LogicException(\sprintf('%s: "%s" is no ISO 4217 currency code.', $where, $field->currency));
+            }
             $key = $prefix.'_'.strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $property));
             $options = [];
             foreach ($field->options as $option => $label) {
                 $options[(string) $option] = $label;
             }
             $fields[$key] = [
-                new FieldDefinition($key, $record->record(), $field->kind, $field->label, $options, $module->id->value, $field->filterable, $field->sortable, $field->required, $field->guests, $field->api, $field->template, $field->import, $field->searchable),
+                new FieldDefinition($key, $record->record(), $field->kind, $field->label, $options, $module->id->value, $field->filterable, $field->sortable, $field->required, $field->guests, $field->api, $field->template, $field->import, $field->searchable, $field->currency),
                 ['class' => $class, 'property' => $property, 'id' => $id, 'length' => 'string' === $type ? ($metadata->getFieldMapping($property)->length ?? 255) : null, 'type' => $type],
             ];
         }

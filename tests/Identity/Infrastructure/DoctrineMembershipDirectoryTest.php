@@ -82,4 +82,49 @@ final class DoctrineMembershipDirectoryTest extends KernelTestCase
         self::assertSame(Role::Member, $organisation->role);
         self::assertNull($this->directory->organisationOf(self::STRANGER));
     }
+
+    public function testARoleIsReadOnceARequest(): void
+    {
+        $user = $this->fixtures->user();
+        $this->fixtures->join($user, Role::Member);
+        $queries = self::getContainer()->get('doctrine.debug_data_holder');
+        $queries->reset();
+        for ($i = 0; $i < 5; ++$i) {
+            $this->directory->roleOf($user->id());
+        }
+
+        self::assertCount(1, $queries->getData()['default'] ?? []);
+    }
+
+    public function testARoleChangedInTheSameRequestIsSeenAtOnce(): void
+    {
+        $user = $this->fixtures->user();
+        $this->fixtures->join($user, Role::Member);
+        self::assertSame(Role::Member, $this->directory->roleOf($user->id()));
+
+        $membership = $this->em->getRepository(Membership::class)->findOneBy([]) ?? throw new \LogicException('The membership is missing.');
+        $membership->changeRole(Role::Owner, null);
+        $this->em->flush();
+        self::assertSame(Role::Owner, $this->directory->roleOf($user->id()));
+
+        $membership->deactivate(new \DateTimeImmutable('2026-11-29 10:00:00'));
+        $this->em->flush();
+        self::assertNull($this->directory->roleOf($user->id()));
+    }
+
+    public function testASecondRequestDoesNotSeeTheCacheOfTheFirst(): void
+    {
+        $user = $this->fixtures->user();
+        $this->fixtures->join($user, Role::Member);
+        self::assertSame(Role::Member, $this->directory->roleOf($user->id()));
+
+        // Behind the cache's back, as another process would.
+        $this->em->getConnection()->executeStatement("UPDATE membership SET role = 'owner'");
+        self::assertSame(Role::Member, $this->directory->roleOf($user->id()));
+
+        // What the kernel does between two requests of a worker.
+        self::getContainer()->get('services_resetter')->reset();
+
+        self::assertSame(Role::Owner, $this->directory->roleOf($user->id()));
+    }
 }

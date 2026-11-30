@@ -13,6 +13,7 @@ use Foresi\Shared\Contract\Field\FieldExpression;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Contract\Field\FieldSource;
+use Foresi\Shared\Domain\Money;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\Service\ResetInterface;
@@ -61,9 +62,13 @@ final class FieldRegistry implements Fields, ResetInterface
             foreach ($missing as $id) {
                 $this->values[$record][$id] = [];
             }
+            $fields = $this->of($record);
             foreach ($sources as $source) {
                 foreach ($source->read($record, $missing) as $id => $values) {
-                    $this->values[$record][$id] = [...$this->values[$record][$id] ?? [], ...$values];
+                    foreach ($values as $key => $value) {
+                        $currency = ($fields[$key][0] ?? null)?->currency();
+                        $this->values[$record][$id][$key] = null !== $currency && \is_int($value) ? Money::ofMinor($value, $currency) : $value;
+                    }
                 }
             }
         }
@@ -87,7 +92,8 @@ final class FieldRegistry implements Fields, ResetInterface
         foreach ($values as $key => $value) {
             [$definition, $source] = $this->of($record)[$key] ?? throw new \InvalidArgumentException(\sprintf('The %s has no custom field "%s".', $record, $key));
             $checked[$key] = $this->checked($definition, $value);
-            $bySource[spl_object_id($source)] = [$source, [...$bySource[spl_object_id($source)][1] ?? [], $key => $checked[$key]]];
+            $stored = $checked[$key] instanceof Money ? $checked[$key]->minor() : $checked[$key];
+            $bySource[spl_object_id($source)] = [$source, [...$bySource[spl_object_id($source)][1] ?? [], $key => $stored]];
         }
         foreach ($bySource as [$source, $changes]) {
             $source->write($record, $id, $changes);
@@ -167,7 +173,24 @@ final class FieldRegistry implements Fields, ResetInterface
             FieldKind::Boolean => \is_bool($value) ? $value : throw new \InvalidArgumentException(\sprintf('The field "%s" takes true or false.', $key)),
             FieldKind::Select => \is_string($value) && isset($definition->options[$value]) ? $value : throw new \InvalidArgumentException(\sprintf('The field "%s" takes one of %s.', $key, implode(', ', array_keys($definition->options)))),
             FieldKind::MultiSelect => $this->selected($definition, $value),
+            FieldKind::Money => $this->money($definition, $value),
         };
+    }
+
+    /**
+     * An amount in the field's currency: a Money of it, or whole minor units of it.
+     */
+    private function money(FieldDefinition $definition, mixed $value): Money
+    {
+        $currency = $definition->moneyCurrency();
+        if (\is_int($value)) {
+            return Money::ofMinor($value, $currency);
+        }
+        if ($value instanceof Money && $value->currency() === $currency) {
+            return $value;
+        }
+
+        throw new \InvalidArgumentException(\sprintf('The field "%s" takes an amount in %s, as a Money or in minor units.', $definition->key, $currency->code()));
     }
 
     /**

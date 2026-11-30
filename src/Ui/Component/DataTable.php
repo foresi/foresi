@@ -13,7 +13,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
- * @phpstan-type Cell array{key: string, align: string, numeric: bool, text: string, tone: ?string, title: ?string, link: ?string, opens: string, hint: ?string, phone: bool, wide: bool, truncate: bool, plain: bool, icon: ?string, iconClass: string, links: list<array{text: string, href: string, opens: string}>, avatar: ?array{name: string, seed: string, user: ?string}, badges: list<array{label: string, tone: string}>, flag: ?array{label: string, tone: string, icon: ?string}, edit: ?array<array-key, mixed>, empty: ?string, toggle: ?array{action: string, token: string, pressed: bool, label: string, icon: string, fields: array<string, string>}}
+ * @phpstan-type Cell array{key: string, align: string, numeric: bool, text: string, tone: ?string, title: ?string, link: ?string, opens: string, hint: ?string, phone: bool, wide: bool, truncate: bool, plain: bool, icon: ?string, iconClass: string, links: list<array{text: string, href: string, opens: string}>, avatar: ?array{name: string, seed: string, user: ?string}, badges: list<array{label: string, tone: string}>, flag: ?array{label: string, tone: string, icon: ?string}, flags: list<array{label: string, tone: string}>, edit: ?array<array-key, mixed>, empty: ?string, toggle: ?array{action: string, token: string, pressed: bool, label: string, icon: string, fields: array<string, string>}}
  * @phpstan-type Confirm array{title: string, text: ?string, accept: ?string, cancel: ?string, tone: ?string, overlay: bool}
  * @phpstan-type Action array{label: string, href: string, method: string, confirm: ?Confirm, icon: ?string, plain: bool, dialog: bool, fields: array<string, string>}
  * @phpstan-type RowAlert array{text: string, column: string, href: ?string, action: ?string}
@@ -510,6 +510,7 @@ final class DataTable
         $avatar = null;
         $badges = [];
         $flag = null;
+        $flags = [];
         $edit = null;
         $toggle = null;
         if (is_array($value) && isset($value['toggle'])) {
@@ -534,6 +535,10 @@ final class DataTable
             $flagIcon = is_array($value['flag']) && isset($value['flag']['icon']) && is_string($value['flag']['icon']) ? $value['flag']['icon'] : null;
             Style::icon($flagIcon);
             $flag = Style::badge($value['flag'], 'A table cell flag') + ['icon' => $flagIcon];
+        } elseif (is_array($value) && isset($value['flags'])) {
+            // A text with badges after it that other modules add to the row, such as what a line of an invoice rebills.
+            $text = isset($value['text']) && is_string($value['text']) && '' !== $value['text'] ? $value['text'] : throw new \InvalidArgumentException('A flagged cell needs a text.');
+            $flags = $this->badges($value['flags']);
         } elseif (is_array($value) && isset($value['badges'])) {
             // Several badges in one cell, such as the labels of a task.
             $badges = $this->badges($value['badges']);
@@ -592,6 +597,7 @@ final class DataTable
             'avatar' => $avatar,
             'badges' => $badges,
             'flag' => $flag,
+            'flags' => $flags,
             'edit' => $edit,
             'empty' => $empty,
             'toggle' => $toggle,
