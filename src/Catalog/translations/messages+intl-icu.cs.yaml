@@ -32,6 +32,16 @@ catalog:
       archived_title: Žádné archivované produkty
       view_title: V tomto pohledu není žádný produkt
     search_label: Hledat v produktech
+  history:
+    title: Historie
+    cycles: Počet období
+    entry: '{who}: {what}'
+    system: Systém
+    fields: 'Změna: {fields}'
+    event:
+      created: Produkt vytvořen
+      archived: Produkt archivován
+      restored: Produkt obnoven
   product:
     new: Nový produkt
     create: Vytvořit produkt

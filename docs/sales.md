@@ -83,9 +83,13 @@ A deal can **follow from** another deal of the same client, such as a monthly se
 
 When Sales is installed, the page of a contact has a **Deals** tab: the deals of that client, each with its stage, status and value, and "Follows from ..." under a deal that follows another.
 
+## History
+
+The **History** tab is the last of the tabs of a deal's page. It tells, newest first, who created, won, lost, reopened, trashed or restored the deal and when, and which of its fields changed (title, notes, client, owner, stage), each by its label and without its value. A [custom field](modules.md#add-fields-to-a-record) is named by its own label. What one save changed is one step. The lines, the contact persons, the links and the billing plan are not told. A deal in the trash keeps its History tab and no other.
+
 ## Documents and Activities
 
-These appear on a deal only when the modules are installed; without them the deal shows none of this and works the same (`Foresi\Deals\Integration\DocumentTemplates` and `Integration\Activities` are then not registered). A deal in the trash shows neither.
+These appear on a deal only when the modules are installed; without them the deal shows none of this and works the same (`Foresi\Deals\Integration\DocumentTemplates` and `Integration\Activities` are then not registered). A deal in the trash shows neither, only its [history](#history).
 
 - **Documents:** the deal's header has **New document**, which opens the dialog of Documents with the deal and its client linked, and the deal's page has a **Documents** section listing the documents linked to the deal. A document can link to a deal (record kind `deal`); a deal in the trash shows as unavailable on the document until it is restored. Templates read the deal under `{{ deal.* }}`:
 

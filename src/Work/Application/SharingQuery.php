@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Application;
 
+use Foresi\Audit\Application\AuditSteps;
 use Foresi\Audit\Application\AuditTrail;
 use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditEntry;

@@ -485,6 +485,17 @@ work:
       list: Seznam
       board: Nástěnka
       activities: Aktivity
+      history: Historie
+    history:
+      empty: Zatím tu není žádná změna.
+      workflow: Postup
+      entry: '{who}: {what}'
+      system: Systém
+      fields: 'Změna: {fields}'
+      event:
+        created: Projekt založen
+        archived: Projekt archivován
+        restored: Projekt obnoven
     field:
       name: Název
       client: Klient

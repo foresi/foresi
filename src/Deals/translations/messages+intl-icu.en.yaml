@@ -66,6 +66,7 @@ deals:
         tab:
             activities: Activities
             documents: Documents
+            history: History
         win: Won
         lose: Lost
         reopen: Reopen
@@ -130,6 +131,18 @@ deals:
             reopened: The deal is open again.
             trashed: 'The deal {title} was moved to the trash.'
             restored: The deal was restored.
+    history:
+        empty: There is no change yet.
+        entry: '{who}: {what}'
+        system: System
+        fields: 'Changed {fields}'
+        event:
+            created: Created the deal
+            won: Won the deal
+            lost: Lost the deal
+            reopened: Reopened the deal
+            trashed: Moved the deal to the trash
+            restored: Restored the deal from the trash
     lose:
         title: Mark the deal lost
         reason: Reason
