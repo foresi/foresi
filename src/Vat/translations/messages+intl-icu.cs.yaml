@@ -174,3 +174,6 @@ vat:
       payment_unpaired: Platba už není platbou DPH.
       payment_reset: Platba se zase páruje automaticky.
       settings: Kam firma platí DPH, je uložené.
+api_tokens:
+  resource:
+    vat: DPH

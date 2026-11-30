@@ -151,3 +151,9 @@ webhooks:
   search: Hledat podle adresy nebo popisu
   tab:
     all: Vše
+nav:
+  item:
+    webhooks: Webhooky
+api_tokens:
+  resource:
+    webhooks: Webhooky

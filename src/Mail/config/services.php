@@ -45,6 +45,7 @@ use Foresi\Tests\Support\Mail\RecordingPurpose;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -110,7 +111,18 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->set(DiskInboundFiles::class)
         ->arg('$root', param('app.inbound_mail_dir'));
 
+    // Declared here (private) so PHPStan, which reads the dev container, knows the ids
+    // the tests use; public in the test env below.
+    $services->alias('test.inbound_mail_limiter', 'limiter.inbound_mail');
+    $services->alias('test.inbound_mail_relay_limiter', 'limiter.inbound_mail_relay');
+
     if ('test' === $container->env()) {
+        // The budgets of the rate limiters, in memory; a test may spend one.
+        $services->set('test.inbound_mail_storage', InMemoryStorage::class);
+        $services->set('test.inbound_mail_relay_storage', InMemoryStorage::class);
+        $services->alias('test.inbound_mail_limiter', 'limiter.inbound_mail')->public();
+        $services->alias('test.inbound_mail_relay_limiter', 'limiter.inbound_mail_relay')->public();
+
         // Inside the test cache, so a test never writes to the real share directory.
         $container->parameters()->set('app.inbound_mail_dir', '%kernel.cache_dir%/inbound-mail');
 

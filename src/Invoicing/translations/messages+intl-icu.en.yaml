@@ -1423,3 +1423,176 @@ tax_document:
         Thank you and have a great day,
         {sender_name}
         {firm_name}
+dashboard:
+  invoicing:
+    title: Invoicing
+    note: Amounts in CZK, months by the tax point.
+    invoiced: 'Invoiced – {month}'
+    base: 'Base {amount}'
+    unpaid: Unpaid
+    overdue: Overdue
+    documents: '{count, plural, one {# document} other {# documents}}'
+    vat: 'Output VAT – {month}'
+    age_30: Overdue up to 30 days
+    age_60: Overdue 31–60 days
+    age_over: Overdue over 60 days
+    debtors: Top debtors
+    debtors_empty: No customer owes anything.
+    pending: '{month} has not gone to the accountant yet ({count, plural, one {# document} other {# documents}})'
+    pending_link: Pass to the accountant
+firm:
+  tab:
+    invoicing: Invoicing
+    mail: E-mail
+  mail:
+    title: E-mail
+    sections: E-mail settings sections
+    tab:
+      templates: Templates
+      server: Mail server
+    card:
+      templates: E-mail templates
+      invoice: Invoice
+      server: Outgoing mail server (SMTP)
+      test: Test e-mail
+    templates_help: The text is sent in the language of the document.
+    templates_list_help: Open a template to edit it for each document language.
+    languages: Template languages
+    custom: own text
+    built_in: built-in text
+    built_in_now: Built-in text
+    language_invalid: has a problem
+    sample:
+      customer: Sample Customer Ltd
+    language:
+      cs: Czech
+      en: English
+    reset: Restore the built-in text
+    reset_confirm: 'Restore the built-in text for {language}?'
+    reset_confirm_text: Your own text is deleted.
+    reset_confirm_accept: Restore built-in text
+    reset_confirm_cancel: Keep own text
+    inserted: 'Inserted: {name}'
+    variables: Variables
+    variables_help: Click or drag to insert into the text.
+    variable:
+      number: Document number
+      order_number: Order number
+      variable_symbol: Variable symbol
+      description: Description
+      issue_date: Issue date
+      due_date: Due date
+      currency: Currency
+      document_type: Document type
+      customer_name: Customer name
+      amount_vat: VAT amount
+      amount_total: Amount to pay
+      amount_net: Amount without VAT
+      firm_name: Firm name
+      iban: IBAN
+      firm_email: Firm e-mail
+      firm_phone: Firm phone
+      registration_number: Reg. No.
+      vat_id: VAT ID
+      sender_name: Sender name
+      link: Link to the document
+    field:
+      subject: Subject
+      body: Message
+      body_help: 'Text is Markdown. Without {token} the link goes at the end.'
+      host: Host
+      host_help: For example smtp.example.com
+      port: Port
+      encryption: Encryption
+      username: Username
+      password: Password
+      password_kept: Leave blank to keep the stored password, unless you change the server, port, encryption or user name.
+      fromAddress: Sender e-mail
+      fromAddress_help: Undelivered mail comes back here too.
+      fromName: Sender name
+      fromName_help: Recipients see it beside the message.
+    encryption:
+      starttls: STARTTLS (usually port 587)
+      tls: TLS (usually port 465)
+    test:
+      intro: 'Sends a message to {email} through the saved server.'
+      button: Send a test e-mail
+      verified: 'Verified on {date}.'
+      date_format: 'j M Y \a\t H:i'
+      unverified: These settings are not verified yet.
+      last_failed: 'Last test on {date} failed: {reason}'
+      save_first: A test e-mail can be sent once the server is saved.
+      subject: 'Test e-mail: {firm}'
+      body: 'This message checks that the server {host}:{port} sends the mail of the firm. No reply is needed.'
+    flash:
+      template_saved: 'The “{name}” template is saved.'
+      reminders_saved: The reminder settings are saved.
+      saved: The e-mail templates are saved.
+      reset: The template has its built-in text again.
+      server_saved: The mail server is saved.
+      test_sent: 'The test e-mail went to {email}.'
+      test_refused: 'The test e-mail did not go out: {reason}'
+      test_limited: Too many test e-mails. Try again in a minute.
+      test_unavailable: Save the mail server first.
+    error:
+      unknown_variables: 'Unknown variable: {names}. Insert one from the list below the text.'
+      link_in_subject: 'The link {link} belongs in the message, not in the subject.'
+      no_key: This installation has no key to seal passwords. The administrator sets MAIL_SECRET_KEYS.
+      host: Enter a host name or an IP address, without a port.
+      host_refused: This server cannot be reached from here. Enter a public server.
+      host_unresolved: No server of this name was found. Check the name.
+      unknown_token: The text holds an unknown variable. Insert one from the list below the text.
+      port: 'The port must be one of: {ports}.'
+      encryption: Choose the encryption.
+      line_break: The value cannot hold a line break.
+      password_again: The server, port, encryption or user name changed. Enter the password again.
+      save_failed: Saving failed. Try it again.
+  invoicing:
+    title: Invoicing
+    card:
+      defaults: Invoice defaults
+      texts: Texts on invoices
+      contact: Contact on invoices
+    field:
+      rounding: Rounding of the total
+      rounding_help: Shown as a separate row of the invoice
+      constantSymbol: Constant symbol
+      constantSymbol_help: 'Up to 10 digits, prefilled on new invoices'
+      textBefore: Text above the items
+      textBefore_help: 'Printed above the items, for example a greeting'
+      textAfter: Text below the items
+      textAfter_help: 'Printed below the items, for example payment terms'
+      contactEmail: E-mail
+      contactPhone: Phone
+      contactWeb: Website
+    rounding:
+      whole_unit: To whole crowns
+      none: No rounding
+    flash:
+      saved: The invoicing settings are saved.
+    error:
+      rounding: Choose how the total is rounded.
+      constant_symbol: Enter up to 10 digits.
+      email: Enter a valid e-mail address.
+      save_failed: The settings could not be saved. Try it again.
+shell:
+  worker:
+    down: 'The background worker is not running. Mail, recurring invoices and bank mail wait until it runs again.'
+    link: Show the status
+locale:
+  cs: Čeština
+  en: English
+nav:
+  item:
+    invoices: Invoices
+    advances: Advance invoices
+    tax_documents: Tax documents
+    corrections: Corrective documents
+    sent_mail: Sent e-mails
+    recurring: Recurring invoices
+api_tokens:
+  resource:
+    invoices: Invoices
+    payments: Payments
+  module:
+    invoicing: Invoicing

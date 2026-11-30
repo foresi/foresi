@@ -314,3 +314,6 @@ cash_flow:
       vat_rate_without_mode: A VAT rate needs the VAT included, on top or self-assessed.
       vat_mode_reverse_charge_in: Self-assessed VAT is for costs only; the recipient of the supply self-assesses it.
   search_label: Search the cash flow
+api_tokens:
+  resource:
+    cashflow: Cash flow

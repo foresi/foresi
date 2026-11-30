@@ -52,3 +52,6 @@ calendar:
       copy_failed: Zkopírujte ji ručně
       subscribe: Otevřít v kalendářové aplikaci
       done: Hotovo
+api_tokens:
+  resource:
+    calendar: Kalendář

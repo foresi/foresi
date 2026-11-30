@@ -127,3 +127,6 @@ margin:
     already_paired: "The line already rebills an occurrence."
     unknown_pairing: "The line is not paired with an occurrence."
     customer_not_a_recipient: "The customer bears no share of the planned item in that month."
+api_tokens:
+  resource:
+    margin: Margin

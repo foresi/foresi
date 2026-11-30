@@ -196,3 +196,9 @@ contacts:
     company_identifier: A company needs a registration number or a VAT ID.
     save_failed: The contact could not be saved. Check the details and try again.
     choice: Choose one of the options.
+nav:
+  item:
+    contacts: Address book
+api_tokens:
+  resource:
+    contacts: Contacts

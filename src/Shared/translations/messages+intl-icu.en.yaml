@@ -2,3 +2,6 @@
 system_mail:
   footer: 'Sent by {product}'
   footer_organisation: 'Sent by {product} on behalf of {organisation}'
+api_tokens:
+  resource:
+    views: Saved views

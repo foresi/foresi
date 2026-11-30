@@ -153,3 +153,6 @@ inbox_action:
                 plannedAt: Planned at
                 done: Already done
                 outcome: Outcome
+api_tokens:
+  resource:
+    activities: Activities

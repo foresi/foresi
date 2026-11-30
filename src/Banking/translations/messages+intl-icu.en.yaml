@@ -386,3 +386,9 @@ bank:
       number: 'A statement between {previous} and {current} is missing.'
       balance: 'Opening balance {actual} differs from the previous closing balance {expected} by {difference}, or an earlier statement is missing.'
       inner: 'The entries add up to a closing balance of {expected}, the statement states {actual}: the file may be cut short.'
+firm:
+  tab:
+    bank: Bank
+nav:
+  item:
+    bank: Bank

@@ -174,3 +174,6 @@ vat:
       payment_unpaired: The payment is no longer a VAT payment.
       payment_reset: The payment is matched automatically again.
       settings: Where the firm pays its VAT is saved.
+api_tokens:
+  resource:
+    vat: VAT

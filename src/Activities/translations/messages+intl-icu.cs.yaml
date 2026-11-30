@@ -153,3 +153,6 @@ inbox_action:
                 plannedAt: Naplánováno na čas
                 done: Již hotovo
                 outcome: Výsledek
+api_tokens:
+  resource:
+    activities: Aktivity

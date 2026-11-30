@@ -210,3 +210,9 @@ inbox_action:
         minutes: Minuty
         effectiveOn: Datum změny
         note: Poznámka
+nav:
+  item:
+    time: Čas
+api_tokens:
+  resource:
+    time_entries: Čas

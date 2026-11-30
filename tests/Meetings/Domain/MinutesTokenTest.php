@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Meetings\Domain;
 
 use Foresi\Meetings\Domain\MinutesToken;
-use Foresi\Shared\Application\TaskReferenceSyntax;
+use Foresi\Meetings\Domain\TaskReference;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,15 +30,15 @@ final class MinutesTokenTest extends TestCase
 
     public function testTheQuoteIsReplacedAtItsFirstOccurrence(): void
     {
-        self::assertSame('- '.TaskReferenceSyntax::token('Call', self::TASK).' Acme, then call Bob', MinutesToken::inPlaceOf('- Call Acme, then call Bob', 'Call', self::TASK));
+        self::assertSame('- '.TaskReference::token('Call', self::TASK).' Acme, then call Bob', MinutesToken::inPlaceOf('- Call Acme, then call Bob', 'Call', self::TASK));
         self::assertNull(MinutesToken::inPlaceOf('- Call Acme', 'Email', self::TASK));
     }
 
     public function testAQuoteInsideAnotherTaskTokenIsSkippedForTheNextOccurrenceOutsideIt(): void
     {
-        $token = TaskReferenceSyntax::token('Send the offer', self::OTHER);
+        $token = TaskReference::token('Send the offer', self::OTHER);
 
-        self::assertSame($token.' and '.TaskReferenceSyntax::token('offer', self::TASK), MinutesToken::inPlaceOf($token.' and offer', 'offer', self::TASK));
+        self::assertSame($token.' and '.TaskReference::token('offer', self::TASK), MinutesToken::inPlaceOf($token.' and offer', 'offer', self::TASK));
         self::assertNull(MinutesToken::inPlaceOf($token, 'offer', self::TASK));
         self::assertNull(MinutesToken::inPlaceOf($token, 'Send the offer', self::TASK));
         self::assertNull(MinutesToken::inPlaceOf('- '.$token, '- [', self::TASK));
@@ -47,23 +47,23 @@ final class MinutesTokenTest extends TestCase
 
     public function testAQuoteTouchingAnotherTaskTokenIsNotInsideIt(): void
     {
-        $token = TaskReferenceSyntax::token('Offer', self::OTHER);
+        $token = TaskReference::token('Offer', self::OTHER);
 
-        self::assertSame(TaskReferenceSyntax::token('Call', self::TASK).$token, MinutesToken::inPlaceOf('Call'.$token, 'Call', self::TASK));
-        self::assertSame($token.TaskReferenceSyntax::token('Call', self::TASK), MinutesToken::inPlaceOf($token.'Call', 'Call', self::TASK));
+        self::assertSame(TaskReference::token('Call', self::TASK).$token, MinutesToken::inPlaceOf('Call'.$token, 'Call', self::TASK));
+        self::assertSame($token.TaskReference::token('Call', self::TASK), MinutesToken::inPlaceOf($token.'Call', 'Call', self::TASK));
     }
 
     public function testASecondOccurrenceStartingInsideAnotherTokenIsFoundOneCharacterLater(): void
     {
-        $token = TaskReferenceSyntax::token('Offer', self::OTHER);
+        $token = TaskReference::token('Offer', self::OTHER);
 
         // The first "))" starts on the last character of the token; the next one starts right after it.
-        self::assertSame($token.TaskReferenceSyntax::token('))', self::TASK).')', MinutesToken::inPlaceOf($token.')))', '))', self::TASK));
+        self::assertSame($token.TaskReference::token('))', self::TASK).')', MinutesToken::inPlaceOf($token.')))', '))', self::TASK));
     }
 
     public function testTheTokenIsAppendedAsAListItem(): void
     {
-        $item = '- '.TaskReferenceSyntax::token('Book the venue', self::TASK)."\n";
+        $item = '- '.TaskReference::token('Book the venue', self::TASK)."\n";
 
         self::assertSame($item, MinutesToken::appended('', 'Book the venue', self::TASK));
         self::assertSame($item, MinutesToken::appended("  \n\n", 'Book the venue', self::TASK));

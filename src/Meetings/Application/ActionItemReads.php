@@ -11,7 +11,7 @@ namespace Foresi\Meetings\Application;
 use Foresi\Meetings\Domain\ActionItem;
 use Foresi\Meetings\Domain\Meeting;
 use Foresi\Meetings\Domain\MeetingSeries;
-use Foresi\Shared\Application\TaskReferenceSyntax;
+use Foresi\Meetings\Domain\TaskReference;
 use Foresi\Work\Contract\TaskDirectory;
 use Foresi\Work\Contract\TaskSummary;
 
@@ -47,7 +47,7 @@ final readonly class ActionItemReads
         $series = $meeting->series();
         $meetings = $series instanceof MeetingSeries ? array_filter($this->store->meetingsOf($series), $this->visibility->sees(...)) : [];
         $items = $this->store->actionItemsOf(array_values(array_unique([$meeting->id(), ...array_map(static fn (Meeting $other): string => $other->id(), $meetings)])));
-        $summaries = $this->directory->summaries(array_values(array_unique([...TaskReferenceSyntax::ids($minutes), ...array_map(static fn (ActionItem $item): string => $item->taskId(), $items)])));
+        $summaries = $this->directory->summaries(array_values(array_unique([...TaskReference::ids($minutes), ...array_map(static fn (ActionItem $item): string => $item->taskId(), $items)])));
         $byMeeting = [];
         foreach ($items as $item) {
             $byMeeting[$item->meeting()->id()][] = $item;
@@ -82,7 +82,7 @@ final readonly class ActionItemReads
      */
     public function referred(string $minutes): array
     {
-        $ids = TaskReferenceSyntax::ids($minutes);
+        $ids = TaskReference::ids($minutes);
 
         return [] === $ids ? [] : $this->directory->summaries($ids);
     }

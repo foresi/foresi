@@ -472,3 +472,6 @@ taxes:
       starter_relief: úlevy pro začínající OSVČ
       flat_rate_surcharge: přirážka k paušální dani za neevidování tržeb od roku 2027
       switch_adjustment_inventory_and_reserves: zásoby a rezervy v úpravě při změně způsobu výdajů
+api_tokens:
+  resource:
+    taxes: Daně a odvody

@@ -2,3 +2,6 @@
 system_mail:
   footer: 'Odesláno systémem {product}'
   footer_organisation: 'Odesláno systémem {product} jménem {organisation}'
+api_tokens:
+  resource:
+    views: Uložené pohledy

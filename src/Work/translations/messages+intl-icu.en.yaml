@@ -777,3 +777,20 @@ inbox_action:
         responsibleId: Responsible
         dueOn: Due on
         copyAttachments: Copy the attachments onto the task
+shell:
+  user_menu:
+    notifications: Notification settings
+nav:
+  item:
+    shared_with_me: Shared with me
+    projects: Projects
+    labels: Labels
+    tasks: Tasks
+    recurring_tasks: Recurring tasks
+    notifications: Notifications
+api_tokens:
+  resource:
+    projects: Projects
+    tasks: Tasks and comments
+  module:
+    work: Work

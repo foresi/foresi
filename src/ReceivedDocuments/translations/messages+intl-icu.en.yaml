@@ -386,3 +386,7 @@ received_documents:
 nav:
   item:
     received_documents_settings: "Received documents"
+    purchasing: Costs
+api_tokens:
+  resource:
+    received_documents: Received documents

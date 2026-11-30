@@ -450,3 +450,6 @@ inbox_action:
                 title: Title
                 clientPartyId: Client
                 description: Description
+api_tokens:
+  resource:
+    deals: Deals

@@ -367,3 +367,6 @@ import:
       currency: Měna
       payment_method: Způsob platby
       private_note: Soukromá poznámka
+nav:
+  item:
+    import: Import a export

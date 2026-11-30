@@ -106,6 +106,7 @@ use Foresi\Tests\Support\Mail\ExampleHostResolver;
 use Foresi\Tests\Support\Mail\RecordingMailGateway;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\closure;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -211,7 +212,20 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         $services->set(ExampleHostResolver::class);
     }
 
+    // Declared here (private) so PHPStan, which reads the dev container, knows the ids
+    // the tests use; public in the test env below.
+    $services->alias('test.invoice_send_firm_limiter', 'limiter.invoice_send_firm');
+    $services->alias('test.document_link_limiter', 'limiter.document_link');
+
     if ('test' === $container->env()) {
+        // The budgets of the rate limiters, in memory; a test may spend one.
+        $services->set('test.mail_test_storage', InMemoryStorage::class);
+        $services->set('test.invoice_send_storage', InMemoryStorage::class);
+        $services->set('test.invoice_send_firm_storage', InMemoryStorage::class);
+        $services->set('test.document_link_storage', InMemoryStorage::class);
+        $services->alias('test.invoice_send_firm_limiter', 'limiter.invoice_send_firm')->public();
+        $services->alias('test.document_link_limiter', 'limiter.document_link')->public();
+
         // Inside the test cache, so a test never writes to the real share directory.
         $parameters->set('app.sent_documents_dir', '%kernel.cache_dir%/sent-documents');
         $parameters->set('app.original_documents_dir', '%kernel.cache_dir%/original-documents');

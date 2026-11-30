@@ -253,3 +253,6 @@ document_templates:
             template_created: 'Šablona {name} je vytvořená.'
             template_saved: 'Šablona je uložená jako verze {number}.'
             template_archived: 'Šablona {name} je archivovaná.'
+api_tokens:
+  resource:
+    documents: Dokumenty

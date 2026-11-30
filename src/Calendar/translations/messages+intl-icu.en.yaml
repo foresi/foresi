@@ -52,3 +52,6 @@ calendar:
       copy_failed: Copy it by hand
       subscribe: Open in the calendar app
       done: Done
+api_tokens:
+  resource:
+    calendar: Calendar
