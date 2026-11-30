@@ -77,7 +77,7 @@ final class LanguagesPass implements CompilerPassInterface
         foreach (array_keys($container->findTaggedServiceIds(LanguageSource::TAG)) as $id) {
             $class = $container->getParameterBag()->resolveValue($container->getDefinition($id)->getClass() ?? $id);
             $reflection = \is_string($class) ? $container->getReflectionClass($class, false) : null;
-            if (null === $reflection || !$reflection->implementsInterface(LanguageSource::class)) {
+            if (!$reflection instanceof \ReflectionClass || !$reflection->implementsInterface(LanguageSource::class)) {
                 throw new \LogicException(\sprintf('The service %s is tagged %s but is no %s.', $id, LanguageSource::TAG, LanguageSource::class));
             }
             if (0 < ($reflection->getConstructor()?->getNumberOfRequiredParameters() ?? 0)) {

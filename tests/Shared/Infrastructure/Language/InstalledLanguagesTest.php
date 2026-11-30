@@ -39,7 +39,7 @@ final class InstalledLanguagesTest extends TestCase
     public function testADefaultThatIsNotOfferedIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('The default language "de" is not offered.');
+        $this->expectExceptionMessageIsOrContains('The default language "de" is not offered.');
 
         new InstalledLanguages(['en' => 'English'], 'de');
     }

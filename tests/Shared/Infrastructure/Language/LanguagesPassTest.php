@@ -51,7 +51,7 @@ final class LanguagesPassTest extends TestCase
         $container = $this->container('en', SharedLanguages::class, GermanPack::class, OtherGermanPack::class);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage(\sprintf('The language "de" is contributed by both %s and %s.', GermanPack::class, OtherGermanPack::class));
+        $this->expectExceptionMessageIsOrContains(\sprintf('The language "de" is contributed by both %s and %s.', GermanPack::class, OtherGermanPack::class));
 
         new LanguagesPass()->process($container);
     }
@@ -61,7 +61,7 @@ final class LanguagesPassTest extends TestCase
         $container = $this->container('de', SharedLanguages::class);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The parameter foresi.default_language is "de", which no installed module offers; the languages are: en, cs.');
+        $this->expectExceptionMessageIsOrContains('The parameter foresi.default_language is "de", which no installed module offers; the languages are: en, cs.');
 
         new LanguagesPass()->process($container);
     }
@@ -71,7 +71,7 @@ final class LanguagesPassTest extends TestCase
         $container = $this->container('%env(FORESI_LANGUAGE)%', SharedLanguages::class);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('cannot be an environment variable');
+        $this->expectExceptionMessageIsOrContains('cannot be an environment variable');
 
         new LanguagesPass()->process($container);
     }
@@ -81,7 +81,7 @@ final class LanguagesPassTest extends TestCase
         $container = $this->container('en', SharedLanguages::class, PackWithArgument::class);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage(PackWithArgument::class.' is created when the container is built, so its constructor takes no required argument.');
+        $this->expectExceptionMessageIsOrContains(PackWithArgument::class.' is created when the container is built, so its constructor takes no required argument.');
 
         new LanguagesPass()->process($container);
     }
@@ -91,7 +91,7 @@ final class LanguagesPassTest extends TestCase
         $container = $this->container('en', SharedLanguages::class, NotAPack::class);
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage(\sprintf('The service %s is tagged %s but is no %s.', NotAPack::class, LanguageSource::TAG, LanguageSource::class));
+        $this->expectExceptionMessageIsOrContains(\sprintf('The service %s is tagged %s but is no %s.', NotAPack::class, LanguageSource::TAG, LanguageSource::class));
 
         new LanguagesPass()->process($container);
     }

@@ -39,7 +39,7 @@ final class LanguageTest extends TestCase
     public function testACodeThatIsNoIso6391CodeIsRefused(string $code): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('is not an ISO 639-1 code');
+        $this->expectExceptionMessageIsOrContains('is not an ISO 639-1 code');
 
         new Language($code, 'Deutsch');
     }
@@ -47,7 +47,7 @@ final class LanguageTest extends TestCase
     public function testALanguageNeedsItsNativeName(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('needs its native name');
+        $this->expectExceptionMessageIsOrContains('needs its native name');
 
         new Language('de', "  \t ");
     }

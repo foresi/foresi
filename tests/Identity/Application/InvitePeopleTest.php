@@ -77,7 +77,7 @@ final class InvitePeopleTest extends TestCase
         $this->users->method('findByEmail')->willReturn(null);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unsupported locale "de"');
+        $this->expectExceptionMessageIsOrContains('Unsupported locale "de"');
 
         $this->service()->invite('jana@example.com', 'Jana Example', Role::Member, null, 'de');
     }
