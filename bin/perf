@@ -33,6 +33,9 @@ for arg in "$@"; do
 done
 [[ "${DATABASE_URL:-}" == postgresql://* ]] || { echo 'Set DATABASE_URL to an empty PostgreSQL database.' >&2; exit 2; }
 
+import_test=tests/Contacts/Integration/Import/PartyImportThroughputTest.php
+[[ -f "$import_test" ]] || { echo "$import_test is gone; point bin/perf to where the import test moved." >&2; exit 2; }
+
 port="${PERF_PORT:-8089}"
 dir="$PWD/var/perf"
 mkdir -p "$dir"
@@ -154,7 +157,7 @@ if [[ -z "$only" || "$only" == phpunit ]]; then
     import_url="$(php -r '$u = (string) getenv("DATABASE_URL"); echo preg_replace("~/[^/?]+(\\?|$)~", "/".$argv[1]."$1", $u, 1);' "$import_db")"
     psql "${DATABASE_URL%%\?*}" -qc "DROP DATABASE IF EXISTS $import_db" -c "CREATE DATABASE $import_db" > /dev/null
     rm -f var/import-throughput.txt
-    DATABASE_URL="$import_url" vendor/bin/phpunit --group throughput tests/Party/Integration/Import/PartyImportThroughputTest.php || failed=1
+    DATABASE_URL="$import_url" vendor/bin/phpunit --group throughput "$import_test" || failed=1
 fi
 
 php tests/Perf/report.php --size="$size" ${previous:+--previous="$previous"} || failed=1

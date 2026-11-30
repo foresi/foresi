@@ -38,14 +38,20 @@ declare(strict_types=1);
  *       without them when they are new there). It has no parent, so Infection finds no merge
  *       base with HEAD and compares with the commit itself.
  *
- *   bin/infection-shard times LOG FILES [PREVIOUS]
+ *   bin/infection-shard times LOG FILES PREVIOUS SUMMARY
  *       Prints the seconds the mutants of each source file took, as JSON, from the output of
- *       Infection with --teamcity in LOG. FILES lists the files of the shard, one per line;
- *       a file the log does not finish (a shard stopped before its end) keeps its time from
- *       PREVIOUS, the times the shard was split by, when that is longer than its part.
+ *       Infection with --teamcity in LOG. FILES lists the files of the shard, one per line.
+ *       PREVIOUS holds the times the shard was split by. SUMMARY is the summary Infection
+ *       writes at its end: without it, the shard was stopped. Then a file the log does not
+ *       finish keeps its time from PREVIOUS, when that is longer than its part, and a file
+ *       without a time there is left out, so that its size stands in for it in the next split.
+ *       Its part counts only when it is longer than that. With the summary, a file the log
+ *       does not name has no mutants and took no time.
  *
- *   bin/infection-shard collect DIRECTORY...
- *       Puts the times-INDEX.json of the shards in the directories together, as JSON.
+ *   bin/infection-shard collect PREVIOUS DIRECTORY...
+ *       Puts the times-INDEX.json of the shards in the directories together, as JSON, over the
+ *       times in PREVIOUS: a file of a shard that was lost, or that was not reached, keeps the
+ *       time it has there. Fails when the directories hold no times.
  *
  *   bin/infection-shard merge DIRECTORY...
  *       Reads shard-INDEX.json (the Infection summary of a shard, from --logger-summary-json)
@@ -70,7 +76,7 @@ exit(match ($command) {
     'merge' => merge($arguments),
     'times' => times($root, $arguments),
     'collect' => collect($arguments),
-    default => fail("Usage: bin/infection-shard files INDEX COUNT [PATH...] | base BASE FILES | merge DIRECTORY... | times LOG FILES [PREVIOUS] | collect DIRECTORY...\n"),
+    default => fail("Usage: bin/infection-shard files INDEX COUNT [PATH...] | base BASE FILES | merge DIRECTORY... | times LOG FILES PREVIOUS SUMMARY | collect PREVIOUS DIRECTORY...\n"),
 });
 
 function fail(string $message): int
@@ -375,10 +381,11 @@ function readTimes(string $file): array
 function times(string $root, array $arguments): int
 {
     [$log, $list] = [$arguments[0] ?? '', $arguments[1] ?? ''];
-    if (!is_file($log) || !is_file($list)) {
-        return fail("Usage: bin/infection-shard times LOG FILES [PREVIOUS]\n");
+    if (!is_file($log) || !is_file($list) || !isset($arguments[2], $arguments[3])) {
+        return fail("Usage: bin/infection-shard times LOG FILES PREVIOUS SUMMARY\n");
     }
-    $previous = readTimes($arguments[2] ?? '');
+    $previous = readTimes($arguments[2]);
+    $complete = is_file($arguments[3]);
 
     // A mutant starts with testStarted, which names its file in locationHint, and ends with
     // testFinished (killed), testFailed (escaped) or testIgnored, which carry its duration in
@@ -408,13 +415,28 @@ function times(string $root, array $arguments): int
     }
     fclose($handle);
 
+    $paths = array_values(array_filter(array_map('trim', file($list) ?: []), static fn (string $path): bool => '' !== $path));
+    $measured = [];
+    foreach ($paths as $path) {
+        if ($complete || isset($finished[$path])) {
+            $measured[$path] = $times[$path] ?? 0.0;
+        }
+    }
+    // What the next split would take for a file without a time, from all files that have one.
+    $known = $measured + $previous;
+    $timed = array_filter(array_keys($known), static fn (string $path): bool => is_file($root.'/'.$path));
+    $estimates = costs($root, array_values(array_unique([...$paths, ...$timed])), $known);
+
     $result = [];
-    foreach (array_filter(array_map('trim', file($list) ?: []), static fn (string $path): bool => '' !== $path) as $path) {
-        $seconds = isset($finished[$path]) ? $times[$path] ?? 0.0 : max($times[$path] ?? 0.0, $previous[$path] ?? 0.0);
-        $result[$path] = round($seconds, 1);
+    foreach ($paths as $path) {
+        if (isset($measured[$path])) {
+            $result[$path] = round($measured[$path], 1);
+        } elseif (isset($previous[$path]) || ($times[$path] ?? 0.0) > $estimates[$path]) {
+            $result[$path] = round(max($times[$path] ?? 0.0, $previous[$path] ?? 0.0), 1);
+        }
     }
     ksort($result);
-    echo json_encode($result, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), "\n";
+    echo json_encode((object) $result, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), "\n";
 
     return 0;
 }
@@ -424,6 +446,7 @@ function times(string $root, array $arguments): int
  */
 function collect(array $directories): int
 {
+    $previous = readTimes((string) array_shift($directories));
     $times = [];
     foreach ($directories as $directory) {
         foreach (glob(rtrim($directory, '/').'/{,*/}times-*.json', \GLOB_BRACE) ?: [] as $file) {
@@ -433,6 +456,7 @@ function collect(array $directories): int
     if ([] === $times) {
         return fail("No times found.\n");
     }
+    $times += $previous;
     ksort($times);
     echo json_encode($times, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), "\n";
 
@@ -470,14 +494,20 @@ function merge(array $directories): int
     // A shard that is missing would leave its files out of the score, so every shard from 1
     // to COUNT must be there. This also catches a job matrix that is smaller than the count.
     $keys = ['totalMutantsCount', 'killedCount', 'notCoveredCount', 'escapedCount', 'errorCount', 'syntaxErrorCount', 'skippedCount', 'ignoredCount', 'timeOutCount'];
+    $lost = [];
     for ($index = 1; $index <= $count; ++$index) {
         // A shard of a pull request without files runs no Infection and has no summary.
         if (isset($manifests[$index]) && [] === $manifests[$index]['files'] && !isset($summaries[$index])) {
             $summaries[$index] = array_fill_keys($keys, 0) + ['msi' => 0, 'coveredCodeMsi' => 0];
         }
         if (!isset($manifests[$index], $summaries[$index])) {
-            return fail("Shard $index of $count is missing.\n");
+            $lost[] = $index;
         }
+    }
+    if ([] !== $lost) {
+        return fail(implode('', array_map(static fn (int $index): string => isset($manifests[$index])
+            ? "Shard $index of $count timed out or was stopped: it left no summary.\n"
+            : "Shard $index of $count was lost: it left no result.\n", $lost)));
     }
 
     $files = [];
