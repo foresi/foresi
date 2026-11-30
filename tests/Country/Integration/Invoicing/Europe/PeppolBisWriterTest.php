@@ -17,6 +17,7 @@ use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\IssuedDocument;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Tests\Support\PeppolDocuments;
 use Foresi\Tests\Support\UblSchema;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -91,6 +92,9 @@ final class PeppolBisWriterTest extends TestCase
 
         self::assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $xml);
         self::assertStringContainsString("\n  <cbc:ID>", $xml, 'a person can read it');
+        self::assertSame(1, substr_count($xml, 'xmlns:cac='), 'declared once, on the root');
+        self::assertSame(1, substr_count($xml, 'xmlns:cbc='));
+        self::assertStringContainsString("\n  <cac:OrderReference>", $xml);
         self::assertSame('urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', $path->document->documentElement?->namespaceURI);
         self::assertSame('Invoice', $path->document->documentElement->localName);
         self::assertSame([
@@ -441,6 +445,25 @@ final class PeppolBisWriterTest extends TestCase
 
         self::assertSame(['A&B <b>ř</b> second line', '20260007'], $this->texts($path, '//cac:Item/cbc:Name'), 'BR-25: a line is never without a name');
         self::assertSame(['C62', 'C62'], $this->texts($path, '//cbc:InvoicedQuantity/@unitCode'));
+    }
+
+    public function testBlankTextsAreLeftOut(): void
+    {
+        $path = $this->path(PeppolDocuments::document([PeppolDocuments::line('1', '1.00', text: "\n Work ")], order: ' PO-2 ', texts: ['', ' ', 'After ']));
+
+        self::assertSame('After', $this->text($path, '/*/cbc:Note'));
+        self::assertSame('PO-2', $this->text($path, '/*/cac:OrderReference/cbc:ID'));
+        self::assertSame('Work', $this->text($path, '//cac:Item/cbc:Name'));
+        $blank = $this->path(PeppolDocuments::document([PeppolDocuments::line('1', '1.00', text: ' ')], texts: [' ', '', '']));
+        self::assertSame(0, $this->found($blank, '/*/cbc:Note'));
+        self::assertSame('20260007', $this->text($blank, '//cac:Item/cbc:Name'));
+    }
+
+    public function testEverySupplyOfAFirmThatChargesNoVatIsOutsideIt(): void
+    {
+        $path = $this->path(PeppolDocuments::document([PeppolDocuments::line('1', '1.00', rate: '0')], regime: VatRegime::NonPayer));
+
+        self::assertSame(['O'], $this->texts($path, '//cac:ClassifiedTaxCategory/cbc:ID'));
     }
 
     public function testAmountsFollowTheMinorUnitsOfTheCurrency(): void
