@@ -8,8 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Kernel;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
@@ -49,9 +52,25 @@ final class CatalogueTest extends WebTestCase
         }
     }
 
-    public function testEveryComponentHasASection(): void
+    /**
+     * With the tables: the section of the custom fields reads the ones the installed modules keep.
+     */
+    private function browser(): KernelBrowser
     {
         $client = self::createClient();
+        $client->disableReboot();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $tool = new SchemaTool($em);
+        $metadata = $em->getMetadataFactory()->getAllMetadata();
+        $tool->dropSchema($metadata);
+        $tool->createSchema($metadata);
+
+        return $client;
+    }
+
+    public function testEveryComponentHasASection(): void
+    {
+        $client = $this->browser();
         $crawler = $client->request('GET', '/_catalogue');
 
         self::assertResponseIsSuccessful();
@@ -64,7 +83,7 @@ final class CatalogueTest extends WebTestCase
     #[DataProvider('components')]
     public function testEverySectionRendersOnItsOwnInTheMobileFrame(string $name): void
     {
-        $client = self::createClient();
+        $client = $this->browser();
         $crawler = $client->request('GET', '/_catalogue', ['frame' => 'mobile', 'section' => $name]);
 
         self::assertResponseIsSuccessful();
@@ -74,7 +93,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testEverySectionOffersAMobilePreview(): void
     {
-        $client = self::createClient();
+        $client = $this->browser();
         $crawler = $client->request('GET', '/_catalogue');
 
         self::assertCount(count(self::componentNames()), $crawler->filter('iframe[data-mobile-preview][width="390"]'));
@@ -83,7 +102,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testAnUnknownSectionIsNotFound(): void
     {
-        $client = self::createClient();
+        $client = $this->browser();
         $client->request('GET', '/_catalogue', ['frame' => 'mobile', 'section' => 'nothing']);
 
         self::assertResponseStatusCodeSame(404);
@@ -91,7 +110,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testTheLanguageToggleSwitchesTheCatalogue(): void
     {
-        $client = self::createClient();
+        $client = $this->browser();
 
         $cs = $client->request('GET', '/_catalogue', ['locale' => 'cs']);
         self::assertSame('cs', $cs->filter('html')->attr('lang'));
@@ -109,7 +128,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testAnUnsupportedLocaleFallsBackToCzech(): void
     {
-        $client = self::createClient();
+        $client = $this->browser();
         $crawler = $client->request('GET', '/_catalogue', ['locale' => 'xx']);
 
         self::assertResponseIsSuccessful();
@@ -118,7 +137,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testTheCatalogueShowsRealisticLongAndDiacriticData(): void
     {
-        $client = self::createClient();
+        $client = $this->browser();
         $client->request('GET', '/_catalogue');
 
         $html = (string) $client->getResponse()->getContent();

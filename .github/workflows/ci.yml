@@ -204,10 +204,21 @@ jobs:
       - name: Fetch the ISDOC schema
         run: composer isdoc:schema
 
+      # The OASIS UBL 2.1 schema is fetched, not committed; the script refuses a file whose
+      # SHA-256 differs from the one it pins.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: var/ubl-schema
+          key: ubl-schema-${{ hashFiles('bin/fetch-ubl-schema') }}
+
+      - name: Fetch the UBL schema
+        run: composer ubl:schema
+
       - name: Tests
         env:
           REQUIRE_VERAPDF: '1'
           REQUIRE_ISDOC_SCHEMA: '1'
+          REQUIRE_UBL_SCHEMA: '1'
           REQUIRE_POPPLER: '1'
           SHARD: ${{ matrix.shard }}
         run: |
@@ -457,6 +468,16 @@ jobs:
       - name: Fetch the ISDOC schema
         if: ${{ steps.split.outputs.files != '0' }}
         run: composer isdoc:schema
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ steps.split.outputs.files != '0' }}
+        with:
+          path: var/ubl-schema
+          key: ubl-schema-${{ hashFiles('bin/fetch-ubl-schema') }}
+
+      - name: Fetch the UBL schema
+        if: ${{ steps.split.outputs.files != '0' }}
+        run: composer ubl:schema
 
       - name: Mutation testing
         if: ${{ steps.split.outputs.files != '0' }}
@@ -784,6 +805,16 @@ jobs:
       - name: Fetch the ISDOC schema
         run: composer isdoc:schema
 
+      # The OASIS UBL 2.1 schema is fetched, not committed; the script refuses a file whose
+      # SHA-256 differs from the one it pins.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: var/ubl-schema
+          key: ubl-schema-${{ hashFiles('bin/fetch-ubl-schema') }}
+
+      - name: Fetch the UBL schema
+        run: composer ubl:schema
+
       - name: Migrations match the mapping
         run: |
           bin/console doctrine:migrations:migrate --no-interaction
@@ -811,6 +842,7 @@ jobs:
         env:
           REQUIRE_VERAPDF: '1'
           REQUIRE_ISDOC_SCHEMA: '1'
+          REQUIRE_UBL_SCHEMA: '1'
           REQUIRE_POPPLER: '1'
           SHARD: ${{ matrix.shard }}
         run: |
@@ -901,6 +933,16 @@ jobs:
 
       - name: Fetch the ISDOC schema
         run: composer isdoc:schema
+
+      # The OASIS UBL 2.1 schema is fetched, not committed; the script refuses a file whose
+      # SHA-256 differs from the one it pins.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: var/ubl-schema
+          key: ubl-schema-${{ hashFiles('bin/fetch-ubl-schema') }}
+
+      - name: Fetch the UBL schema
+        run: composer ubl:schema
 
       - name: Tests
         env:

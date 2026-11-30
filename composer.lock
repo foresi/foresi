@@ -2355,14 +2355,19 @@
             "dist": {
                 "type": "path",
                 "url": "src/Country",
-                "reference": "6f01d5e6661685e5b85dc1b0ac46a3740ae2dc11"
+                "reference": "4fc046bc1d9c602d6d9cfe0ef56fcb7a3c73764c"
             },
             "require": {
                 "chillerlan/php-qrcode": "^6.0.1",
+                "doctrine/dbal": "^4.5",
+                "doctrine/migrations": "^3.9",
+                "doctrine/orm": "^3.7.5",
+                "foresi/contacts": "self.version",
                 "foresi/module-api": "^3.0",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
+                "symfony/config": "^7.4 || ^8.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0"
             },
             "type": "foresi-module",
@@ -3476,7 +3481,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "ac412a12879d1802c53796817aeec3398b4b1b35"
+                "reference": "ffb5033223ae19c9be19f81167744110cef59205"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3532,7 +3537,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.4.0"
+                "foresi/module-api": "3.5.0"
             },
             "type": "foresi-module",
             "extra": {

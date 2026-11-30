@@ -81,7 +81,7 @@ final readonly class CustomFieldTarget implements ImportTarget
                 self::PREFIX.$definition->key,
                 $definition->label,
                 $this->type($definition),
-                choices: FieldKind::Select === $definition->kind ? array_keys($definition->options) : [],
+                choices: FieldKind::Select === $definition->kind ? array_map(strval(...), array_keys($definition->options)) : [],
                 group: self::GROUP,
                 choiceNames: FieldKind::Select === $definition->kind ? $this->optionNames($definition) : [],
                 choiceLabels: $definition->kind->selects() ? $definition->options : [],
@@ -242,7 +242,9 @@ final readonly class CustomFieldTarget implements ImportTarget
     private function optionNames(CustomFieldDefinition $definition): array
     {
         $names = [];
-        foreach ($definition->options as $key => $label) {
+        // PHP keeps a key of digits alone as an int.
+        foreach (array_map(strval(...), array_keys($definition->options)) as $key) {
+            $label = $definition->options[$key];
             $names[HeaderName::normalise($key)] = $key;
             foreach (self::LABEL_LOCALES as $locale) {
                 $names[HeaderName::normalise($this->translator->trans($label, [], 'messages', $locale))] = $key;

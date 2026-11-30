@@ -61,7 +61,7 @@ final class DoctrineFieldSourceTest extends KernelTestCase
         self::assertSame(['small' => 'test.size.small', 'large' => 'test.size.large'], $definitions['test_fields_size']->options);
         self::assertTrue($definitions['test_fields_size']->guests);
         self::assertSame([FieldKind::Money, 'EUR', null], [$definitions['test_fields_price']->kind, $definitions['test_fields_price']->currency, $code->currency]);
-        self::assertSame([], $this->source->definitions('contact'), 'No module adds fields to a contact in the tests.');
+        self::assertNotContains(FixtureModules::ID, array_column($this->source->definitions('contact'), 'module'), 'The fields of the test-only record are no fields of a contact.');
     }
 
     public function testValuesAreWrittenAndReadInTheirTypes(): void

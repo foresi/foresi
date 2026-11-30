@@ -43,6 +43,8 @@ The Czech QR Platba+F code (`SpaydPaymentCode`, key `spayd`) and the ISDOC file 
 
 The change is additive, so the module API goes to 3.1.0.
 
+The Peppol BIS Billing 3.0 file (`PeppolBisFile`, key `peppol_bis`, priority 200) is the second electronic file of the Country module (module API 3.5). The address of the customer is a custom field of the contact ([ADR 0045](0045-custom-fields.md)), which a format reads for itself: that needs the contact, so `IssuedDocument` carries its id, `customerId`, beside the frozen `customer`. Reading the contact today rather than freezing the address at issue keeps the knowledge of the format out of Invoicing; the price is that the file of an older document follows the contact. Because the fields extend the record of Contacts, Country requires `foresi/contacts`.
+
 ### Consequences
 
 * Good, because the EPC QR code and the Peppol file come as formats of their own, in the Country module, without touching Invoicing.

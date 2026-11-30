@@ -49,7 +49,7 @@ final class FleetImportTemplatesTest extends ContactTestCase
 
         self::assertSame(
             ['custom_acme_fleet_industry', 'custom_acme_fleet_contract_until', 'custom_acme_fleet_account_code', 'custom_acme_fleet_services'],
-            array_keys(array_filter($fields, static fn (FieldDefinition $field): bool => 'custom' === $field->group)),
+            array_keys(array_filter($fields, static fn (FieldDefinition $field): bool => 'custom' === $field->group && str_starts_with($field->key, 'custom_acme_fleet_'))),
         );
         self::assertSame('acme_fleet.field.industry', $fields['custom_acme_fleet_industry']->labelKey);
         self::assertSame(['logistics', 'construction', 'retail'], $fields['custom_acme_fleet_industry']->choices);

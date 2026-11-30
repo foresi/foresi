@@ -84,6 +84,7 @@ final readonly class IssuedDocumentFactory
             $invoice->correctionReason(),
             $invoice->decisiveDate(),
             $corrected instanceof Invoice ? new CorrectedDocument($corrected->id(), $corrected->kind(), $corrected->number(), $corrected->issueDate()) : null,
+            $invoice->customerParty()->id(),
         );
     }
 

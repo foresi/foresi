@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Peppol
+
+# Validates the Peppol BIS Billing 3.0 file of the documents in
+# tests/Support/PeppolDocuments.php with the official Schematron rules (CEN EN 16931 and
+# OpenPEPPOL). They are XSLT, which PHP cannot run, so this needs Java. Not a required
+# check: the tests of the Country module check the same files against the UBL schema.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/Country/Domain/**'
+      - 'src/Country/Integration/Invoicing/**'
+      - 'src/Invoicing/Contract/**'
+      - 'tests/Support/Peppol*'
+      - 'bin/validate-peppol'
+      - '.github/workflows/peppol.yml'
+  pull_request:
+    paths:
+      - 'src/Country/Domain/**'
+      - 'src/Country/Integration/Invoicing/**'
+      - 'src/Invoicing/Contract/**'
+      - 'tests/Support/Peppol*'
+      - 'bin/validate-peppol'
+      - '.github/workflows/peppol.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  schematron:
+    name: Peppol Schematron
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: ctype, dom, gd, iconv, intl, pdo_sqlite, pdo_pgsql, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Set up Java for Saxon
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+      # The rules, SchXslt2 and Saxon-HE; the script refuses a file whose SHA-256 differs
+      # from the one it pins.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            var/peppol/*.jar
+            var/peppol/*.zip
+            var/peppol/peppol.sch
+          key: peppol-${{ hashFiles('bin/validate-peppol') }}
+
+      - name: Validate the files
+        run: composer peppol:validate
+
+      - name: Keep the files
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: peppol-files
+          path: var/peppol/files/
+          retention-days: 7

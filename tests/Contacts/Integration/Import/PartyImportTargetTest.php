@@ -89,7 +89,7 @@ final class PartyImportTargetTest extends KernelTestCase
         }
         self::assertSame(
             ['billing' => 4, 'delivery' => 4, 'bank' => 4, 'contact' => 7],
-            array_count_values(array_filter(array_map(static fn (FieldDefinition $field): string => $field->group, $fields), static fn (string $group): bool => '' !== $group)),
+            array_count_values(array_filter(array_map(static fn (FieldDefinition $field): string => $field->group, $fields), static fn (string $group): bool => !\in_array($group, ['', 'custom'], true))),
         );
         // Every field has a label in both languages.
         $translator = self::getContainer()->get('translator');
