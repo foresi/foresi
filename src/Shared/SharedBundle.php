@@ -13,6 +13,7 @@ use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemasPass;
 use Foresi\Shared\Infrastructure\Doctrine\CastTextFunction;
 use Foresi\Shared\Infrastructure\Doctrine\CurrencyType;
 use Foresi\Shared\Infrastructure\Kernel\DeprecatedTagsPass;
+use Foresi\Shared\Infrastructure\Mcp\McpInstructionsPass;
 use Foresi\Shared\Infrastructure\Module\ModuleBundle;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -30,6 +31,7 @@ final class SharedBundle extends ModuleBundle
         // After autoconfiguration has tagged the services (priority 100), before anything collects them.
         $container->addCompilerPass(new DeprecatedTagsPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 50);
         $container->addCompilerPass(new ModuleSchemasPass());
+        $container->addCompilerPass(new McpInstructionsPass());
     }
 
     protected function messageRouting(): array

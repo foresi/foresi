@@ -486,6 +486,27 @@ components:
 
 The file holds `components.schemas` only. Paths come from your operations and controllers, and info and security from Foresi.
 
+### Advise the MCP client
+
+An MCP client reads the server's instructions when it connects. Since module API 3.6, a module adds a paragraph about its own tools ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). It is for advice that spans tools, such as which to call first; what one tool does belongs in its description.
+
+```php
+final readonly class FleetMcpInstructions implements ServerInstructions
+{
+    public function instructions(): string
+    {
+        return 'Fleet: list the vehicles before you add one. A plate is in the fleet once.';
+    }
+}
+```
+
+1. Implement `Foresi\Shared\Contract\Mcp\ServerInstructions` in one class; the interface tags it.
+2. Write plain English, one paragraph on one line, at most 400 characters, with no markup. The instructions are part of the prompt of every client, so keep to what changes how it acts.
+3. Name your module's subject first. The paragraphs follow each other: Shared's, then those of the modules in dependency order.
+4. Require `"foresi/module-api": "^3.6"`.
+
+See [`Infrastructure/Mcp/FleetMcpInstructions.php`](../tests/Fixtures/modules/acme-fleet/Infrastructure/Mcp/FleetMcpInstructions.php).
+
 ### Add a screen with a navigation item
 
 1. Write a controller with `#[Route]`. The route name starts with `<id_snake>_` and the path with `/<id>/`. Controllers are found by their `#[Route]` attributes, so there is nothing to register.
@@ -792,6 +813,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `Operation\Omitted` | — | A field that a partial update did not send. |
 | `Mcp\ReadTool` | `foresi.shared.mcp_read_tool` | A read-only MCP tool, listed to the tokens that hold its scope. |
 | `Mcp\WriteTool` | `foresi.shared.mcp_write_tool` | An MCP tool that changes data, for a write that no operation describes. |
+| `Mcp\ServerInstructions` (since 3.6) | `foresi.shared.mcp_instructions` | One paragraph of the MCP server's instructions, about the module's tools; see [Advise the MCP client](#advise-the-mcp-client). |
 | `Mcp\StaffOnlyTool` | — | Hides a tool from a guest's token and refuses it to a guest. |
 | `Mcp\ToolOutput`, `Mcp\ToolRefusal` | — | The answer of a tool, and its refusal, such as `ToolRefusal::of($refused)`. |
 | `Mcp\ToolSchema` | — | The JSON Schema of the paging arguments, and readers of plain arguments. |
