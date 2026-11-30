@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Meetings\Infrastructure;
 
 use Foresi\Identity\Domain\Role;
+use Foresi\Meetings\Contract\Field\MeetingExtension;
 use Foresi\Meetings\Domain\Meeting;
 use Foresi\Meetings\Domain\MeetingSeries;
 use Foresi\Party\Domain\Address;
@@ -16,6 +17,7 @@ use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatStatus;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -70,6 +72,27 @@ final class MeetingScreensTest extends WebTestCase
         self::assertSame(self::AGENDA, $crawler->filter('textarea[name="minutes"]')->text(normalizeWhitespace: false));
         $this->client->request('GET', '/meetings');
         self::assertSelectorTextContains('table', 'Production weekly – 2026-11-30');
+    }
+
+    public function testTheStaffSearchAFieldThatIsOffTheApi(): void
+    {
+        $fields = LentFields::lend(self::getContainer(), MeetingExtension::RECORD, offApi: ['test_fields_code']);
+        $this->signIn();
+        $em = $this->browser->em();
+        foreach (['Kick-off' => 'QX-17', 'Retrospective' => 'QX-18'] as $title => $code) {
+            $crawler = $this->client->request('GET', '/meetings/new');
+            $values = $crawler->filter('#meeting-form')->form()->getPhpValues();
+            $this->client->request('POST', '/meetings/new', ['title' => $title, 'heldOn' => '2026-11-30'] + $values);
+            $meeting = $em->getRepository(Meeting::class)->findOneBy(['title' => $title]);
+            self::assertInstanceOf(Meeting::class, $meeting);
+            $fields->write(MeetingExtension::RECORD, $meeting->id(), ['test_fields_code' => $code]);
+            $em->flush();
+        }
+
+        $found = $this->client->request('GET', '/meetings?q=qx-17')->filter('table')->text();
+
+        self::assertStringContainsString('Kick-off', $found);
+        self::assertStringNotContainsString('Retrospective', $found);
     }
 
     public function testAGuestIsRefused(): void

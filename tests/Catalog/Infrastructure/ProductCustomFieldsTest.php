@@ -26,7 +26,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The custom fields of a product (ADR 0045) in the list of products: a column, a filter
- * and the search, with the test-only fields lent to the products.
+ * and the search, with the test-only fields lent to the products. A field
+ * off the API is on the screens all the same.
  */
 final class ProductCustomFieldsTest extends WebTestCase
 {
@@ -35,7 +36,7 @@ final class ProductCustomFieldsTest extends WebTestCase
         $client = self::createClient();
         $client->disableReboot();
         $browser = new SignedInBrowser($client, self::getContainer()->get('doctrine.orm.entity_manager'));
-        $fields = LentFields::lend(self::getContainer(), ProductExtension::RECORD);
+        $fields = LentFields::lend(self::getContainer(), ProductExtension::RECORD, offApi: ['test_fields_code']);
         $browser->seed(role: Role::Owner);
         $em = $browser->em();
         $em->persist(new LegalEntity('Example Firm s.r.o.', new RegistrationNumber('CZ', '12345695'), null, new Address('Example Street 1', 'Example City', '100 00', 'CZ'), VatStatus::NotRegistered, ''));
