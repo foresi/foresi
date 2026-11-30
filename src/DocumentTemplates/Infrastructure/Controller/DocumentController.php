@@ -49,6 +49,7 @@ use Foresi\Ui\Contract\WorkingState;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -119,10 +120,38 @@ final class DocumentController extends AbstractController
         $page = $this->listTable->of($slot, $list, DocumentColumns::LIST, self::LIST_ROUTE, 'documents', $records, $this->screen->row(...), null, null, $this->translator->trans('document_templates.list.search_label'));
 
         return $this->render('@DocumentTemplates/index.html.twig', [
-            'documents' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
+            'documents' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, $this->references(), pinned: $page->pinned, slot: $slot)),
             'more' => $more,
             'hasTypes' => [] !== $this->screen->typeOptions(),
         ]);
+    }
+
+    /**
+     * The types the type filter offers, archived ones too.
+     */
+    #[Route('/documents/type-choices', name: 'app_document_type_choices', methods: ['GET'])]
+    public function typeChoices(Request $request): JsonResponse
+    {
+        $this->denyUnlessStaff();
+        $text = mb_strtolower(trim($request->query->getString('q')));
+        $results = [];
+        foreach ($this->screen->typeNames() as $id => $name) {
+            if ('' === $text || str_contains(mb_strtolower($name), $text)) {
+                $results[] = ['id' => $id, 'label' => $name];
+            }
+        }
+
+        return $this->json(['results' => $results]);
+    }
+
+    /**
+     * Where the filter of the types looks them up, and the name of the one it holds.
+     *
+     * @return array<string, array{url: string, name: \Closure(string): ?string}>
+     */
+    private function references(): array
+    {
+        return [DocumentLists::SOURCE_TYPE => ['url' => $this->generateUrl('app_document_type_choices'), 'name' => fn (string $id): ?string => $this->screen->typeNames()[$id] ?? null]];
     }
 
     /**

@@ -109,9 +109,8 @@ final class DocumentScreensTest extends WebTestCase
     public function testTheDocumentsAreAListWithViews(): void
     {
         $lists = self::getContainer()->get(DocumentLists::class);
-        // Without a type there is none to filter by.
-        self::assertSame(['status'], $lists->list()->pinned);
-        self::assertListWithViews($lists, 'document_templates.documents', ['title', 'status', 'created', 'trashed'], ['all' => false, 'trash' => false]);
+        self::assertListWithViews($lists, 'document_templates.documents', ['title', 'type', 'status', 'created', 'trashed'], ['all' => false, 'trash' => false]);
+        self::assertSame(['type', 'status'], $lists->list()->pinned);
         $this->signedIn();
         self::assertStringContainsString('No document types yet', $this->client->request('GET', '/documents')->text());
         [$nda, $template] = $this->ndaWithTemplate('<h1>Mutual NDA</h1>');
@@ -124,10 +123,16 @@ final class DocumentScreensTest extends WebTestCase
         $trashed->cancel(new \DateTimeImmutable());
         $trashed->trash($this->user->id(), new \DateTimeImmutable());
         $this->em()->flush();
-        self::assertSame(['title', 'type', 'status', 'created', 'trashed'], array_keys($lists->list()->fields));
-        self::assertSame(['type', 'status'], $lists->list()->pinned);
-        self::assertEqualsCanonicalizing([$contract->id(), $nda->id()], $lists->list()->fields['type']->options);
-        self::assertSame('Service contract', $lists->list()->fields['type']->optionLabels[$contract->id()]);
+        $choices = function (string $query): mixed {
+            $this->client->request('GET', '/documents/type-choices'.$query);
+            self::assertResponseIsSuccessful();
+
+            return json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        };
+        self::assertEqualsCanonicalizing(['results' => [['id' => $nda->id(), 'label' => 'NDA'], ['id' => $contract->id(), 'label' => 'Service contract']]], $choices(''));
+        self::assertSame(['results' => [['id' => $contract->id(), 'label' => 'Service contract']]], $choices('?q=+SERVICE+'));
+        // The chip of the filter names the type it holds.
+        self::assertStringContainsString('Service contract', $this->client->request('GET', '/documents?f='.WorkingFilter::encode(ViewFilter::all(new Condition('type', 'is', $contract->id()))))->filter('[data-filter-bar]')->text());
 
         $kept = fn (Condition ...$conditions): array => $this->titles($this->client->request('GET', '/documents?f='.WorkingFilter::encode(ViewFilter::all(...$conditions))));
         $crawler = $this->client->request('GET', '/documents');
@@ -178,6 +183,8 @@ final class DocumentScreensTest extends WebTestCase
         $this->client->request('GET', '/documents/for/contact/'.Id::generate());
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/settings/documents');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/documents/type-choices');
         self::assertResponseStatusCodeSame(403);
     }
 
