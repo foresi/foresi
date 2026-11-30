@@ -26,6 +26,7 @@ const LISTS: string[] = [
   '/notifications',
   '/cash-flow',
   '/documents',
+  '/imports',
 ];
 
 const phone = (page: Page): boolean => (page.viewportSize()?.width ?? 1440) < 640;

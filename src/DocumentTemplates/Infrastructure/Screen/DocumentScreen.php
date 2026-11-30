@@ -20,9 +20,11 @@ use Foresi\DocumentTemplates\Domain\DocumentTemplate;
 use Foresi\DocumentTemplates\Domain\DocumentType;
 use Foresi\DocumentTemplates\Domain\Signer;
 use Foresi\DocumentTemplates\Domain\SignerStatus;
+use Foresi\DocumentTemplates\Infrastructure\Column\RecordDocumentRow;
 use Foresi\DocumentTemplates\Infrastructure\Controller\DocumentController;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Ui\Contract\Opens;
+use Foresi\Ui\Contract\WorkingState;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -57,51 +59,43 @@ final readonly class DocumentScreen
     }
 
     /**
-     * @return list<array<string, mixed>> the columns of Ui:DataTable
-     */
-    public function columns(bool $withLinks = true): array
-    {
-        return array_values(array_filter([
-            ['key' => 'title', 'label' => $this->trans('document_templates.column.title'), 'truncate' => true],
-            ['key' => 'type', 'label' => $this->trans('document_templates.column.type'), 'phone' => false],
-            ['key' => 'status', 'label' => $this->trans('document_templates.column.status')],
-            $withLinks ? ['key' => 'links', 'label' => $this->trans('document_templates.column.links'), 'truncate' => true, 'phone' => false, 'wide' => true] : null,
-            ['key' => 'created', 'label' => $this->trans('document_templates.column.created'), 'phone' => false],
-        ]));
-    }
-
-    /**
      * @param list<Document> $documents
      *
-     * @return list<array<string, mixed>> the rows of Ui:DataTable, newest first
+     * @return list<RecordDocumentRow>
      */
-    public function rows(array $documents, bool $withLinks = true): array
+    public function rows(array $documents): array
     {
         $types = $this->typeNames();
 
-        return array_map(function (Document $document) use ($types, $withLinks): array {
-            $status = $this->status($document->status());
-            $cells = [
-                'title' => $document->title(),
-                'type' => $types[$document->typeId()] ?? '',
-                'status' => ['badges' => [$status]],
-                'created' => $this->day($document->createdAt()),
-            ];
-            if ($withLinks) {
-                $labels = array_map(fn (LinkView $link): string => $link->available ? (string) $link->label : $this->trans('document_templates.link.unavailable_short'), $this->links($document));
-                $cells['links'] = [] === $labels ? ['empty' => $this->trans('document_templates.none.links')] : implode(', ', $labels);
-            }
+        return array_map(fn (Document $document): RecordDocumentRow => new RecordDocumentRow($document, $types[$document->typeId()] ?? '', $this->status($document->status()), $this->day($document->createdAt())), $documents);
+    }
 
-            return [
-                'id' => $document->id(),
-                // A document is a medium record: it opens in the side sheet over the list (docs/design/overlays.md).
-                'href' => $this->urls->generate(DocumentController::SHOW_ROUTE, ['id' => $document->id()]),
-                'opens' => Opens::SHEET,
-                'label' => $document->title(),
-                'secondary' => $status['label'],
-                'cells' => $cells,
-            ];
-        }, $documents);
+    /**
+     * A row of Ui:DataTable.
+     *
+     * @return array<string, mixed>
+     */
+    public function row(RecordDocumentRow $row, WorkingState $working): array
+    {
+        return [
+            'id' => $row->document->id(),
+            // A document is a medium record: it opens in the side sheet over the list (docs/design/overlays.md).
+            'href' => $this->urls->generate(DocumentController::SHOW_ROUTE, ['id' => $row->document->id()]),
+            'opens' => Opens::SHEET,
+            'label' => $row->document->title(),
+            'secondary' => $row->status['label'],
+            'cells' => $working->display->cells($row),
+        ];
+    }
+
+    /**
+     * The names of the records the document belongs to, as its list shows them.
+     *
+     * @return list<string>
+     */
+    public function linkLabels(Document $document): array
+    {
+        return array_map(fn (LinkView $link): string => $link->available ? (string) $link->label : $this->trans('document_templates.link.unavailable_short'), $this->links($document));
     }
 
     /**
@@ -207,29 +201,6 @@ final readonly class DocumentScreen
         }
 
         return $options;
-    }
-
-    /**
-     * @return array<string, string> the statuses, for the filter
-     */
-    public function statusOptions(): array
-    {
-        $options = ['' => $this->trans('document_templates.filter.any_status')];
-        foreach (DocumentStatus::cases() as $status) {
-            if (DocumentStatus::Expired !== $status) {
-                $options[$status->value] = $this->trans('document_templates.status.'.$status->value);
-            }
-        }
-
-        return $options;
-    }
-
-    /**
-     * @return array<string, string> the types, archived ones too, for the filter
-     */
-    public function typeFilterOptions(): array
-    {
-        return ['' => $this->trans('document_templates.filter.any_type')] + $this->typeNames();
     }
 
     /**

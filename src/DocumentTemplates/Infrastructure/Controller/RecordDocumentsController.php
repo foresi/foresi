@@ -14,14 +14,12 @@ use Foresi\DocumentTemplates\Application\DocumentsRefused;
 use Foresi\DocumentTemplates\Application\DocumentsStore;
 use Foresi\DocumentTemplates\Application\View\RecordDocumentLists;
 use Foresi\DocumentTemplates\Contract\RecordDocuments;
-use Foresi\DocumentTemplates\Domain\Document;
 use Foresi\DocumentTemplates\Infrastructure\Column\RecordDocumentColumns;
 use Foresi\DocumentTemplates\Infrastructure\Column\RecordDocumentRow;
 use Foresi\DocumentTemplates\Infrastructure\Screen\DocumentScreen;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -84,24 +82,14 @@ final class RecordDocumentsController extends AbstractController
         if (null !== $built) {
             return $this->redirectToRoute(RecordDocuments::ROUTE, $parameters + $built, Response::HTTP_SEE_OTHER);
         }
-        $types = $this->screen->typeNames();
-        $records = array_map(fn (Document $document): RecordDocumentRow => new RecordDocumentRow($document, $types[$document->typeId()] ?? '', $this->screen->status($document->status()), $this->screen->day($document->createdAt())), $this->store->documents(new DocumentFilter(linkKind: $kind, linkId: $id, limit: self::SHOWN)));
-        $row = fn (RecordDocumentRow $record, WorkingState $working): array => [
-            'id' => $record->document->id(),
-            // A document is a medium record: it opens in the side sheet over the screen (docs/design/overlays.md).
-            'href' => $this->generateUrl(DocumentController::SHOW_ROUTE, ['id' => $record->document->id()]),
-            'opens' => Opens::SHEET,
-            'label' => $record->document->title(),
-            'secondary' => $record->status['label'],
-            'cells' => $working->display->cells($record),
-        ];
+        $records = $this->screen->rows($this->store->documents(new DocumentFilter(linkKind: $kind, linkId: $id, limit: self::SHOWN)));
         $valueOf = static fn (RecordDocumentRow $record, string $field): mixed => match ($field) {
             RecordDocumentLists::TITLE => $record->document->title(),
             RecordDocumentLists::TYPE => $record->type,
             RecordDocumentLists::STATUS => $record->document->status()->value,
             default => null,
         };
-        $page = $this->listTable->of($slot, $list, RecordDocumentColumns::LIST, RecordDocuments::ROUTE, 'record-documents', $records, $row, $valueOf, static fn (RecordDocumentRow $record): string => $record->document->title().' '.$record->type, $this->translator->trans('document_templates.record.search'), parameters: $parameters);
+        $page = $this->listTable->of($slot, $list, RecordDocumentColumns::LIST, RecordDocuments::ROUTE, 'record-documents', $records, $this->screen->row(...), $valueOf, static fn (RecordDocumentRow $record): string => $record->document->title().' '.$record->type, $this->translator->trans('document_templates.record.search'), parameters: $parameters);
         $frame = $request->headers->get('Turbo-Frame');
 
         return $this->render('@DocumentTemplates/for_record.html.twig', [

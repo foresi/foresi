@@ -19,13 +19,14 @@ use Foresi\DocumentTemplates\Application\Api\RemoveSignerInput;
 use Foresi\DocumentTemplates\Application\Api\RestoreDocumentInput;
 use Foresi\DocumentTemplates\Application\Api\TrashDocumentInput;
 use Foresi\DocumentTemplates\Application\Api\UpdateSignerInput;
-use Foresi\DocumentTemplates\Application\DocumentFilter;
+use Foresi\DocumentTemplates\Application\DocumentQueries;
 use Foresi\DocumentTemplates\Application\DocumentsAccess;
 use Foresi\DocumentTemplates\Application\DocumentsRefused;
 use Foresi\DocumentTemplates\Application\DocumentsStore;
 use Foresi\DocumentTemplates\Application\DocumentVariables;
 use Foresi\DocumentTemplates\Application\DocumentWrites;
 use Foresi\DocumentTemplates\Application\LinkTargets;
+use Foresi\DocumentTemplates\Application\View\DocumentLists;
 use Foresi\DocumentTemplates\Contract\RecordLink;
 use Foresi\DocumentTemplates\Domain\Document;
 use Foresi\DocumentTemplates\Domain\DocumentLink;
@@ -33,14 +34,22 @@ use Foresi\DocumentTemplates\Domain\DocumentStatus;
 use Foresi\DocumentTemplates\Domain\DocumentType;
 use Foresi\DocumentTemplates\Domain\Signer;
 use Foresi\DocumentTemplates\Domain\SignerSide;
+use Foresi\DocumentTemplates\Infrastructure\Column\DocumentColumns;
 use Foresi\DocumentTemplates\Infrastructure\Screen\DocumentScreen;
 use Foresi\DocumentTemplates\Infrastructure\Screen\TemplatePreview;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Domain\Id;
-use Foresi\Ui\View\QuickPins;
+use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\WorkingState;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,15 +60,14 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Documents under Sales: the list of every document with its type and status
- * filters, "New document" in a dialog that another module opens with a link
+ * Documents under Sales: the list of every document with its views, "New document" in a dialog that another module opens with a link
  * filled in, and one document as a record (the side sheet over the list, a
  * page at its address). Its header carries what its status allows next, as
  * PandaDoc and DocuSign move a document from draft to sent to completed:
  * Generate, Mark sent, Upload signed copy, mark a signer signed, Cancel and
  * Generate again; a cancelled one goes to the trash, with Undo in the message,
- * and comes back with Restore, as deals do. The status filter's "In the trash"
- * lists the trash. Its signers are grouped by their order, as DocuSign shows a
+ * and comes back with Restore, as deals do. The list has views, search, filters
+ * and columns, and a trash view. Its signers are grouped by their order, as DocuSign shows a
  * routing order, and are added, changed and removed in dialogs. Only the
  * owners and members of the organisation see them.
  */
@@ -71,12 +79,8 @@ final class DocumentController extends AbstractController
     public const string NEW_ROUTE = 'app_document_new';
     public const string UNDO_FLASH = 'documents_undo';
 
-    /** The status filter's value for the documents in the trash. */
-    private const string TRASHED = 'trashed';
-
     /** The most documents a list shows; the filters narrow it. */
     private const int SHOWN = 200;
-    private const int MAX_SEARCH = 100;
 
     public function __construct(
         private readonly DocumentsAccess $access,
@@ -85,6 +89,11 @@ final class DocumentController extends AbstractController
         private readonly DocumentVariables $variables,
         private readonly LinkTargets $targets,
         private readonly DocumentScreen $screen,
+        private readonly DocumentLists $lists,
+        private readonly DocumentQueries $queries,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
+        private readonly FilterSheet $filterSheet,
         private readonly TemplatePreview $preview,
         private readonly TranslatorInterface $translator,
     ) {
@@ -94,42 +103,83 @@ final class DocumentController extends AbstractController
     public function index(Request $request): Response
     {
         $this->denyUnlessStaff();
-        $type = $request->query->getString('type');
-        $trashed = self::TRASHED === $request->query->getString('status');
-        $status = DocumentStatus::tryFrom($request->query->getString('status'));
-        // The list keeps no view: its quick filters, pinned in the Settings sheet, stay in its address.
-        $pins = QuickPins::read($request->query->all(), ['type' => $this->translator->trans('document_templates.filter.type'), 'status' => $this->translator->trans('document_templates.filter.status')], ['type', 'status']);
-        $text = trim(mb_substr($request->query->getString('q'), 0, self::MAX_SEARCH));
-        $set = array_filter(['type' => Id::isValid($type) ? $type : null, 'status' => $trashed ? self::TRASHED : $status?->value, 'q' => '' === $text ? null : $text], static fn (?string $value): bool => null !== $value);
-        $documents = $this->store->documents(new DocumentFilter(
-            typeId: Id::isValid($type) ? $type : null,
-            status: $status,
-            limit: self::SHOWN + 1,
-            trashed: $trashed,
-            text: $text,
-        ));
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->lists->list();
+        // The builder's rows (spec D11), or the quick filters of an address before the list had views, become its working filter.
+        $built = $this->listTable->built($slot, $list) ?? $this->formerQuery($request->query);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::LIST_ROUTE, $built, Response::HTTP_SEE_OTHER);
+        }
+        $more = false;
+        $records = function (ViewFilter $filter, string $text) use (&$more): array {
+            $documents = $this->queries->index($filter, $text, self::SHOWN + 1);
+            $more = \count($documents) > self::SHOWN;
+
+            return $this->screen->rows(\array_slice($documents, 0, self::SHOWN));
+        };
+        $page = $this->listTable->of($slot, $list, DocumentColumns::LIST, self::LIST_ROUTE, 'documents', $records, $this->screen->row(...), null, null, $this->translator->trans('document_templates.list.search_label'));
 
         return $this->render('@DocumentTemplates/index.html.twig', [
-            'columns' => $this->screen->columns(),
-            'rows' => $this->screen->rows(\array_slice($documents, 0, self::SHOWN)),
-            'more' => \count($documents) > self::SHOWN,
-            'filters' => [
-                ['name' => 'type', 'label' => $this->translator->trans('document_templates.filter.type'), 'options' => $this->screen->typeFilterOptions(), 'value' => Id::isValid($type) ? $type : ''],
-                ['name' => 'status', 'label' => $this->translator->trans('document_templates.filter.status'), 'options' => $this->screen->statusOptions() + [self::TRASHED => $this->translator->trans('document_templates.filter.trashed')], 'value' => $trashed ? self::TRASHED : ($status->value ?? '')],
-            ],
-            'pinned' => $pins->pinned,
-            'pinnable' => $pins->pinnable,
-            'pinsQuery' => $pins->query,
-            'picker' => [
-                'keep' => $set,
-                'resetHref' => $this->generateUrl(self::LIST_ROUTE, $set),
-                'modified' => $pins->modified,
-            ],
-            'text' => $text,
-            'narrowed' => '' !== $text || Id::isValid($type) || null !== $status || $trashed,
-            'trash' => $trashed,
+            'documents' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, $this->references(), pinned: $page->pinned, slot: $slot)),
+            'more' => $more,
             'hasTypes' => [] !== $this->screen->typeOptions(),
         ]);
+    }
+
+    /**
+     * The types the type filter offers, archived ones too.
+     */
+    #[Route('/documents/type-choices', name: 'app_document_type_choices', methods: ['GET'])]
+    public function typeChoices(Request $request): JsonResponse
+    {
+        $this->denyUnlessStaff();
+        $text = mb_strtolower(trim($request->query->getString('q')));
+        $results = [];
+        foreach ($this->screen->typeNames() as $id => $name) {
+            if ('' === $text || str_contains(mb_strtolower($name), $text)) {
+                $results[] = ['id' => $id, 'label' => $name];
+            }
+        }
+
+        return $this->json(['results' => $results]);
+    }
+
+    /**
+     * Where the filter of the types looks them up, and the name of the one it holds.
+     *
+     * @return array<string, array{url: string, name: \Closure(string): ?string}>
+     */
+    private function references(): array
+    {
+        return [DocumentLists::SOURCE_TYPE => ['url' => $this->generateUrl('app_document_type_choices'), 'name' => fn (string $id): ?string => $this->screen->typeNames()[$id] ?? null]];
+    }
+
+    /**
+     * The list's address for the quick filters it had before it kept views (?type=&status=), so a
+     * kept link still narrows it; null for an address without them.
+     *
+     * @param InputBag<string> $input
+     *
+     * @return array<array-key, mixed>|null
+     */
+    private function formerQuery(InputBag $input): ?array
+    {
+        if (!$input->has('type') && !$input->has('status')) {
+            return null;
+        }
+        $type = $input->getString('type');
+        $status = $input->getString('status');
+        $kept = array_diff_key($input->all(), ['type' => true, 'status' => true]);
+        if ('trashed' === $status && '' === $type) {
+            return $kept + ['view' => DocumentLists::TRASH];
+        }
+        $conditions = array_filter([
+            isset($this->screen->typeNames()[$type]) ? new Condition(DocumentLists::TYPE, 'is', $type) : null,
+            DocumentStatus::tryFrom($status) instanceof DocumentStatus ? new Condition(DocumentLists::STATUS, 'is', $status) : null,
+            'trashed' === $status ? new Condition(DocumentLists::TRASHED, 'is', true) : null,
+        ]);
+
+        return $kept + ([] === $conditions ? [] : [WorkingFilter::PARAM => WorkingFilter::encode(ViewFilter::all(...$conditions))]);
     }
 
     /**

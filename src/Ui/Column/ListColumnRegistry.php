@@ -112,7 +112,7 @@ final class ListColumnRegistry
         $wanted = null === $display ? null : ($display['columns'] ?? null);
 
         if (!\is_array($wanted)) {
-            $columns = array_map(fn (Column $column): ResolvedColumn => $this->resolved($column, $column->defaultWidth), array_values(array_filter($available, static fn (Column $column): bool => $column->defaultVisible || $column->locked)));
+            $columns = array_map(fn (Column $column): ResolvedColumn => $this->resolved($column, $column->defaultWidth), array_values(array_filter($available, static fn (Column $column): bool => $column->visibleByDefault($context) || $column->locked)));
         } else {
             $columns = [];
             foreach ($wanted as $entry) {

@@ -160,6 +160,9 @@ cash_flow:
     planned_income: Planned income
     planned_costs: Planned costs
   planned:
+    search: Search the planned items
+    tab:
+      all: All
     create: Create
     outside_books: Planned items stay outside the books; the forecast counts them until a document or a bank movement takes their place.
     see_forecast: See the cash flow

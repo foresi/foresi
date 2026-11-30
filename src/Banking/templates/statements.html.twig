@@ -3,8 +3,10 @@
     The Statements tab of the bank screen: the statements that came in, a table per account and
     source, newest first. A statement that does not follow on the one before says so under its
     opening balance, as Odoo says it on the statement ("…or an earlier statement is missing"); one
-    whose entries do not add up says so under its closing balance. No search or filter: an account
-    has a statement a month.
+    whose entries do not add up says so under its closing balance. The views of the movements and this
+    tab are the screen's tabs; the statements under them are one list with views, search, filters,
+    columns and widths of their own (docs/design/list-pages.md), shared by the tables. Variables:
+    screenTabs, statements (the list ListTable gives), chains.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -14,14 +16,28 @@
 
 {% block content %}
     <div class="grid grid-cols-1 gap-4">
-        {{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: tabs, toolbarMore: moreViews, toolbarLabel: 'bank.movement.views'|trans}) }}
-        {% for chain in chains %}
-            <section class="grid gap-2" aria-labelledby="bank-statements-{{ loop.index }}" data-statement-chain>
-                <h2 id="bank-statements-{{ loop.index }}" class="m-0 text-body font-semibold text-ink">{{ chain.title }} <span class="font-normal text-muted">· {{ chain.source }}</span></h2>
-                <twig:Ui:DataTable :caption="'bank.statement.caption'|trans({account: chain.title, source: chain.source})" :columns="chain.columns" :rows="chain.rows" rowStyle="lines" />
-            </section>
-        {% else %}
-            <twig:Ui:EmptyState icon="file-text" :title="'bank.statement.empty_title'|trans" :text="'bank.statement.empty_text'|trans" />
-        {% endfor %}
+        {{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: screenTabs.tabs, toolbarMore: screenTabs.moreViews, toolbarLabel: 'bank.movement.views'|trans}) }}
+        {% set t = statements %}
+        <div class="grid gap-3" data-statements>
+            {{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: t.tabs, toolbarMore: t.moreViews, toolbarLabel: 'ui.list_table.views'|trans({list: 'bank.statement.title'|trans}), toolsFilter: t.id ~ '-filters', toolsSearch: t.search, toolsColumns: {id: t.id ~ '-columns', action: t.action}, picker: t.picker, pinnable: t.pinnable, manageViews: t.manageViews, viewBar: t.viewBar}) }}
+            <twig:Ui:FilterBar :id="t.id ~ '-filters'" :search="t.search" :action="t.action" :keep="t.keep"
+                :conditions="t.chips" :quick="t.quick" :viewBar="t.viewBar" :builder="t.builder" :empty="t.rows is empty">
+            </twig:Ui:FilterBar>
+            {% for chain in chains %}
+                <section class="grid gap-2" aria-labelledby="bank-statements-{{ loop.index }}" data-statement-chain>
+                    <h2 id="bank-statements-{{ loop.index }}" class="m-0 text-body font-semibold text-ink">{{ chain.title }} <span class="font-normal text-muted">· {{ chain.source }}</span></h2>
+                    <twig:Ui:DataTable :caption="'bank.statement.caption'|trans({account: chain.title, source: chain.source})" :columns="t.columns" :rows="chain.rows" rowStyle="lines" :resizable="true" :widthsParam="t.widthsParam" />
+                </section>
+            {% else %}
+                {% if t.filtered or t.view != '' %}
+                    <twig:Ui:EmptyState icon="search" :title="'ui.list_table.filtered_title'|trans">
+                        <twig:Ui:Button :href="t.resetHref">{{ 'ui.list_table.reset'|trans }}</twig:Ui:Button>
+                    </twig:Ui:EmptyState>
+                {% else %}
+                    <twig:Ui:EmptyState icon="file-text" :title="'bank.statement.empty_title'|trans" :text="'bank.statement.empty_text'|trans" />
+                {% endif %}
+            {% endfor %}
+        </div>
+        {{ include('@Ui/components/_view_dialogs.html.twig', {viewBar: t.viewBar, manageViews: t.manageViews}) }}
     </div>
 {% endblock %}

@@ -10,13 +10,19 @@ namespace Foresi\Tests\Import\Integration\Country;
 
 use Foresi\Contacts\Application\CreateParty;
 use Foresi\Import\Application\Imports;
+use Foresi\Import\Application\View\ImportLists;
+use Foresi\Import\Application\View\ImportPreviewLists;
 use Foresi\Import\Domain\Import;
 use Foresi\Import\Domain\ImportState;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\PartyRole;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Support\Messenger\RunMessages;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -33,6 +39,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  */
 final class ImportControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     use ClockSensitiveTrait;
 
     private const string FIXTURE = __DIR__.'/../../../Contacts/Fixtures/idoklad-contacts.csv';
@@ -86,6 +94,73 @@ final class ImportControllerTest extends WebTestCase
         self::assertStringContainsString('Column IČ. "12345678" is not a valid', $crawler->filter('[data-error-rows] > li')->text());
         self::assertSelectorExists('a[href="/imports/'.$id.'/errors"]');
         self::assertSame('Contacts from iDoklad', self::getContainer()->get(Imports::class)->findFresh($id)?->profile()?->name());
+    }
+
+    public function testTheRowsOfACheckAreAListWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(ImportPreviewLists::class), 'import.preview', ['row'], ['all' => false]);
+        $id = $this->uploadAndRead();
+        $crawler = $this->client->request('GET', '/imports/'.$id);
+        $this->client->submit($crawler->selectButton('Check')->form(['mode' => 'update']));
+        $this->worker->run();
+        $path = '/imports/'.$id;
+        $rows = static fn (Crawler $crawler): array => $crawler->filter('[data-import-preview] tbody tr td:first-child')->each(static fn (Crawler $cell): string => trim($cell->text()));
+        $heads = static fn (Crawler $crawler): array => $crawler->filter('[data-import-preview] thead th')->each(static fn (Crawler $head): string => trim($head->text()));
+
+        // The row number leads and the first four fields of the file show by default, each a column whatever the file calls it.
+        $crawler = $this->client->request('GET', $path);
+        self::assertListTable($crawler, '[data-import-preview]', ['outcome' => 'create', 'widths' => '']);
+        self::assertSame($path, $crawler->filter('[data-import-preview] form[role="search"]')->attr('action'));
+        self::assertCount(5, $heads($crawler));
+        self::assertSame('Row', $heads($crawler)[0]);
+        self::assertContains('Name', $heads($crawler));
+        self::assertStringContainsString('Example Company s.r.o.', $crawler->filter('[data-import-preview] tbody')->text());
+        $all = $rows($crawler);
+        self::assertCount(3, $all);
+
+        // The search looks in every row of the outcome, in any of its cells.
+        self::assertCount(1, $rows($this->client->request('GET', $path.'?outcome=create&q=JAN+EXAMPLE')));
+        self::assertSame([], $rows($this->client->request('GET', $path.'?q=nothing')));
+        $filter = WorkingFilter::encode(ViewFilter::all(new Condition('row', 'eq', (int) $all[1])));
+        self::assertSame([$all[1]], $rows($this->client->request('GET', $path.'?f='.$filter)));
+        // The builder's Apply keeps the import and the outcome.
+        $this->client->request('GET', $path.'?'.http_build_query(['outcome' => 'create', 'conditions' => '1', 'c' => [['field' => 'row', 'op' => 'eq', 'from' => $all[0]]]]));
+        self::assertResponseStatusCodeSame(303);
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        self::assertStringStartsWith($path.'?outcome=create&f=', $location);
+        self::assertSame([$all[0]], $rows($this->client->followRedirect()));
+        // The columns picked are kept for the next file.
+        $this->client->request('GET', $path.'?cols=row,party.email');
+        self::assertCount(2, $heads($this->client->request('GET', $path)));
+    }
+
+    public function testTheHistoryIsAListWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(ImportLists::class), 'import.imports', ['file', 'who', 'target', 'mode', 'state'], ['all' => false]);
+        self::assertStringContainsString('No imports yet', $this->client->request('GET', '/imports')->text());
+        $this->finished();
+        $this->uploadAndRead();
+        $rows = static fn (Crawler $crawler): array => $crawler->filter('[data-imports] tbody tr')->each(static fn (Crawler $row): string => trim($row->filter('td')->last()->text()));
+        $kept = fn (Condition $condition): array => $rows($this->client->request('GET', '/imports?f='.WorkingFilter::encode(ViewFilter::all($condition))));
+
+        $crawler = $this->client->request('GET', '/imports');
+        self::assertListTable($crawler, '[data-imports]', ['widths' => '']);
+        self::assertSame(['File', 'When', 'Who', 'Records', 'Mode', 'New', 'Updated', 'Errors', 'State'], $crawler->filter('[data-imports] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        self::assertSame(['Matching columns', 'Finished with errors'], $rows($crawler));
+        $cells = $crawler->filter('[data-imports] tbody tr')->each(static fn (Crawler $row): array => \array_slice($row->filter('td')->each(static fn (Crawler $cell): string => trim($cell->text())), 5, 3));
+        // The counts show once the import ran.
+        self::assertSame([['Not set', 'Not set', 'Not set'], ['3', '0', '1']], $cells);
+
+        self::assertSame(['Finished with errors'], $kept(new Condition('state', 'is', 'finished_with_errors')));
+        self::assertCount(2, $kept(new Condition('file', 'contains', 'idoklad')));
+        self::assertSame([], $kept(new Condition('file', 'is', 'other.csv')));
+        self::assertSame([], $kept(new Condition('who', 'is', 'Nobody')));
+        self::assertCount(2, $kept(new Condition('who', 'is_not_empty')));
+        self::assertCount(2, $kept(new Condition('target', 'is', 'Contacts')));
+        self::assertSame(['Finished with errors'], $kept(new Condition('mode', 'is', 'update')));
+        self::assertCount(2, $rows($this->client->request('GET', '/imports?q=IDOKLAD')));
+        self::assertCount(2, $rows(self::applyBuilder($this->client, '/imports', 'file', 'idoklad')));
+        self::assertSame([], $rows($this->client->request('GET', '/imports?q=nothing')));
     }
 
     public function testTheFinishNoticeIsShownUntilTheSummaryIsOpened(): void
