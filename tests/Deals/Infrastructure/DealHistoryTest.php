@@ -18,6 +18,9 @@ use Foresi\Deals\Application\Api\TrashDealInput;
 use Foresi\Deals\Application\Api\UpdateDealInput;
 use Foresi\Deals\Application\Api\WinDealInput;
 use Foresi\Deals\Application\DealWrites;
+use Foresi\Deals\Migrations\Version20261130200000;
+use Psr\Log\NullLogger;
+use Doctrine\DBAL\Schema\Schema;
 use Foresi\Deals\Contract\Field\DealExtension;
 use Foresi\Deals\Domain\Deal;
 use Foresi\Identity\Domain\Role;
@@ -97,6 +100,20 @@ final class DealHistoryTest extends SalesScreenTestCase
         $this->custom($deal, ['seats' => [1, 2]]);
 
         self::assertSame(['System: Changed Title', 'Example Company: Changed Owner, Stage, test.field.seats', 'Example Company: Created the deal'], $this->texts($this->history($deal)));
+    }
+
+    public function testWhatHappenedBeforeTheModuleTookItsNameIsTold(): void
+    {
+        require_once \dirname(__DIR__, 3).'/src/Deals/migrations/Version20261130200000.php';
+        $deal = $this->newDeal('Roof audit')->id();
+        $this->em()->persist(new AuditEntry('Foresi\Sales\Domain\Deal', $deal, AuditAction::Updated, ['title' => ['a', 'b']], $this->user->id(), ActorKind::User, new \DateTimeImmutable('2030-01-01 10:00:00')));
+        $this->em()->flush();
+        self::assertSame(['Example Company: Created the deal'], $this->texts($this->history($deal)));
+
+        new Version20261130200000($this->em()->getConnection(), new NullLogger())->postUp(new Schema());
+        $this->em()->clear();
+
+        self::assertSame(['Example Company: Changed Title', 'Example Company: Created the deal'], $this->texts($this->history($deal)));
     }
 
     public function testWhatHappenedToTheDealIsTold(): void

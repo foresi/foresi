@@ -14,10 +14,11 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 /**
  * The steps of a migration that gives a module's stored names the module's new
  * id: its tables with their indexes and constraints, its events in the event
- * log, the webhook deliveries and the patterns of the webhook endpoints, and
- * the keys of its lists in the saved views. Each step leaves alone a table of a
- * module that is not installed. Going down, the events and lists are renamed
- * with old and new exchanged, and the tables with renameTablesBack().
+ * log, the webhook deliveries and the patterns of the webhook endpoints, the
+ * keys of its lists in the saved views, and its classes in the audit log. Each
+ * step leaves alone a table of a module that is not installed. Going down, the
+ * events, lists and classes are renamed with old and new exchanged, and the
+ * tables with renameTablesBack().
  *
  * It runs on PostgreSQL and on SQLite, the database of the tests. SQLite cannot
  * rename an index, so the index is created again under the new name; nor can it
@@ -151,6 +152,28 @@ final readonly class ModuleRename
                 if (\is_string($key) && str_starts_with($key, $from.'.')) {
                     $this->connection->update('saved_view', ['system_key' => $to.substr($key, \strlen($from))], ['id' => $row['id']]);
                 }
+            }
+        }
+    }
+
+    /**
+     * Gives the audit log's entries of the classes that moved from one namespace
+     * to another their new names, both as the entity that changed and as the root
+     * whose history the entry belongs to, so that the history of a record tells
+     * what happened before the move.
+     *
+     * @param string       $from  the old namespace, such as Foresi\Sales\Domain
+     * @param string       $to    the new one
+     * @param list<string> $names the short names of the classes
+     */
+    public function renameAuditedClasses(string $from, string $to, array $names): void
+    {
+        if (!$this->exists('audit_entry')) {
+            return;
+        }
+        foreach ($names as $name) {
+            foreach (['entity_class', 'root_class'] as $column) {
+                $this->connection->executeStatement(\sprintf('UPDATE audit_entry SET %1$s = ? WHERE %1$s = ?', $column), [$to.'\\'.$name, $from.'\\'.$name]);
             }
         }
     }

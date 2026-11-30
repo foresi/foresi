@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The steps that give a module's stored names its new id: tables with their
  * rows and indexes, events and the endpoints' subscriptions, the keys of
- * saved views; each the way back too, and none on a table that is not there.
+ * saved views, the classes of the audit log; each the way back too, and none on a table that is not there.
  */
 final class ModuleRenameTest extends TestCase
 {
@@ -61,6 +61,7 @@ final class ModuleRenameTest extends TestCase
         $this->rename()->renameTables(['sales_deal' => 'deal'], ['idx_sales_deal_stage' => ['deal', 'idx_deal_stage', ['stage_id'], false]]);
         $this->rename()->renameEvents('sales.', 'deals.');
         $this->rename()->renameListKeys(['sales.deals' => 'deals.deals']);
+        $this->rename()->renameAuditedClasses('Foresi\Sales\Domain', 'Foresi\Deals\Domain', ['Deal']);
 
         self::assertSame([], $this->connection->createSchemaManager()->listTableNames());
     }
@@ -109,6 +110,43 @@ final class ModuleRenameTest extends TestCase
             ['sales.deal_stages', 'sales.deal_stages.all'],
             ['work.tasks', 'work.tasks.all'],
         ], array_map(array_values(...), $this->connection->fetchAllAssociative('SELECT list_key, system_key FROM saved_view ORDER BY id')));
+    }
+
+    public function testTheAuditedClassesTakeTheNewNamespaceAndNoOtherDoes(): void
+    {
+        $entries = [
+            ['Foresi\Sales\Domain\Deal', 'Foresi\Sales\Domain\Deal'],
+            ['Foresi\Sales\Domain\DealLine', 'Foresi\Sales\Domain\Deal'],
+            ['Foresi\Sales\Domain\Stage', ''],
+            ['Acme\Fleet\Domain\DealFields', 'Foresi\Sales\Domain\Deal'],
+            ['Foresi\Work\Domain\Task', 'Foresi\Work\Domain\Task'],
+        ];
+        $this->connection->executeStatement('CREATE TABLE audit_entry (id INTEGER, entity_class TEXT, root_class TEXT)');
+        foreach ($entries as $id => [$entity, $root]) {
+            $this->connection->insert('audit_entry', ['id' => $id, 'entity_class' => $entity, 'root_class' => $root]);
+        }
+
+        $this->rename()->renameAuditedClasses('Foresi\Sales\Domain', 'Foresi\Deals\Domain', ['Deal', 'Stage']);
+
+        self::assertSame([
+            ['Foresi\Deals\Domain\Deal', 'Foresi\Deals\Domain\Deal'],
+            ['Foresi\Sales\Domain\DealLine', 'Foresi\Deals\Domain\Deal'],
+            ['Foresi\Deals\Domain\Stage', ''],
+            ['Acme\Fleet\Domain\DealFields', 'Foresi\Deals\Domain\Deal'],
+            ['Foresi\Work\Domain\Task', 'Foresi\Work\Domain\Task'],
+        ], $this->auditEntries());
+
+        $this->rename()->renameAuditedClasses('Foresi\Deals\Domain', 'Foresi\Sales\Domain', ['Deal', 'Stage']);
+
+        self::assertSame($entries, $this->auditEntries());
+    }
+
+    /**
+     * @return list<list<mixed>>
+     */
+    private function auditEntries(): array
+    {
+        return array_map(array_values(...), $this->connection->fetchAllAssociative('SELECT entity_class, root_class FROM audit_entry ORDER BY id'));
     }
 
     private function events(): void
