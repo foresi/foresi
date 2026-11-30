@@ -2,7 +2,8 @@
 {#
     The time report on saved views, as every list has them: All, This month (where it opens) and Last month,
     the person's own views, the filter sheet (day, project, client, person, billable, invoiced) and the Settings sheet
-    of the entries; what the totals add up by is the view's display. Then the sums, the totals and the
+    of the entries; what the totals add up by is the view's display, and the totals are a list of their
+    own under the "totals" slot (docs/design/list-pages.md, rule 8). Then the sums, the totals and the
     entries, newest first, as Freelo reports and Productive do. The header downloads the entries as CSV with
     the same view and filter. Only the time the person sees is in it. On a phone the tables keep the work and
     the time, with when, who and where under it.
@@ -36,7 +37,7 @@
         {% set search = {name: 'q', value: text ?? '', label: 'timesheet.time.report.search_label'|trans} %}
         {{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: tabs, toolbarMore: moreViews, toolbarLabel: 'timesheet.time.report.views'|trans, toolsFilter: 'report-filters', toolsSearch: search, toolsColumns: {id: 'report-columns', action: path('app_time_report')}}) }}
         {# The day, the project, the client, the person, billable and invoiced are conditions of the filter sheet (saved views D11). #}
-        <twig:Ui:FilterBar id="report-filters" :search="search" :action="path('app_time_report')" :keep="{view: view, f: working != '' ? working : null}|merge(workingQuery)"
+        <twig:Ui:FilterBar id="report-filters" :search="search" :action="path('app_time_report')" :keep="{view: view, f: working != '' ? working : null}|merge(workingQuery)|merge(slotKept)"
             :conditions="chips" :quick="quick" :viewBar="viewBar" :builder="builder" :empty="empty" data-time-report-filter>
         </twig:Ui:FilterBar>
 
@@ -46,7 +47,7 @@
             {% if empty %}
                 <twig:Ui:EmptyState icon="clock-3" data-time-report-empty :title="'timesheet.time.report.empty_title'|trans" :text="'timesheet.time.report.empty_text'|trans" />
             {% else %}
-                <section class="grid gap-2" aria-labelledby="report-totals-title" data-time-report-totals>
+                <section class="grid grid-cols-1 gap-3" aria-labelledby="report-totals-title" data-time-report-totals>
                     <div class="flex items-center justify-between gap-3">
                         <h3 id="report-totals-title" class="m-0 text-small font-semibold text-ink">{{ ('timesheet.time.report.totals.' ~ grouping)|trans }}</h3>
                         {# What the totals add up by is the view's display, saved with it as its columns are (D-display-2). #}
@@ -56,7 +57,7 @@
                             {% endfor %}
                         </twig:Ui:Menu>
                     </div>
-                    <twig:Ui:DataTable :caption="('timesheet.time.report.totals.' ~ grouping)|trans" :columns="totalColumns" rowStyle="lines" :rows="totalRows" :totals="totalSums" />
+                    {{ include('@Ui/components/_list_table.html.twig', {t: totals, caption: ('timesheet.time.report.totals.' ~ grouping)|trans, rowStyle: 'lines', totals: totalSums}) }}
                 </section>
                 <section class="grid gap-2" aria-labelledby="report-entries-title" data-time-report-entries>
                     <h3 id="report-entries-title" class="m-0 text-small font-semibold text-ink">{{ 'timesheet.time.report.entries'|trans }}</h3>

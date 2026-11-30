@@ -160,6 +160,8 @@ idoklad:
         mismatch: Differs
         skipped: Skipped
     report:
+        field:
+            differs: Totals differ
         failed: The import stopped; nothing was stored
         stages: By section
         years: Documents by year
@@ -250,6 +252,12 @@ idoklad:
             tax_documents: has a tax document on payment
             deductions: is deducted by another document
             cancelled: was cancelled here
+    list:
+        all: All
+        search_history: Search the history
+        search_pull: Search the lists
+        search_stages: Search the sections
+        search_years: Search the years
     history:
         title: History of the move
         back: Back to the move

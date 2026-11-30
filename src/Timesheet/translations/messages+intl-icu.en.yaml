@@ -18,6 +18,8 @@ timesheet:
     edited: The time is changed.
     stopped: 'The timer is stopped, {duration} logged on “{title}”.'
     trash:
+      view_all: All
+      search: Search the time
       deleted: The time is in the trash.
       restored: The time is restored.
       section: Time
@@ -53,6 +55,9 @@ timesheet:
     person_me: Me
     person_inactive: '{name} (inactive)'
     report:
+      search_totals: Search the totals
+      field:
+        name: Name
       title: Time report
       view:
         all: All

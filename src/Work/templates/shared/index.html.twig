@@ -2,7 +2,8 @@
 {#
     The start page of a guest: the projects shared with them, then the tasks shared with them on
     their own, each block under the name of its project as plain text, since they see the task and
-    not the project. Nothing shared yet is an empty state.
+    not the project. Nothing shared yet is an empty state. Both are lists with views
+    (docs/design/list-pages.md, rule 8); the tables of the tasks share one view state.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -13,21 +14,34 @@
         <twig:Ui:EmptyState icon="share-2" :title="'shared_with_me.empty.title'|trans" :text="'shared_with_me.empty.text'|trans" data-shared-empty />
     {% else %}
         <div class="grid grid-cols-1 gap-6">
-            {% if projects is not empty %}
-                <section class="grid gap-2" aria-labelledby="shared-projects-title" data-shared-projects>
-                    <h2 id="shared-projects-title" class="m-0 text-heading font-semibold text-ink">{{ 'shared_with_me.projects'|trans }} <span class="num font-normal text-muted">({{ projects|length }})</span></h2>
-                    <twig:Ui:DataTable :caption="'shared_with_me.projects'|trans" :columns="projectColumns" :rows="projects" />
+            {% if projects is not null %}
+                <section class="grid grid-cols-1 gap-3" aria-labelledby="shared-projects-title" data-shared-projects>
+                    <h2 id="shared-projects-title" class="m-0 text-heading font-semibold text-ink">{{ 'shared_with_me.projects'|trans }} <span class="num font-normal text-muted">({{ projectCount }})</span></h2>
+                    {{ include('@Ui/components/_list_table.html.twig', {t: projects, caption: 'shared_with_me.projects'|trans}) }}
                 </section>
             {% endif %}
-            {% if groups is not empty %}
-                <section class="grid gap-4" aria-labelledby="shared-tasks-title" data-shared-tasks>
-                    <h2 id="shared-tasks-title" class="m-0 text-heading font-semibold text-ink">{{ 'shared_with_me.tasks'|trans }}</h2>
+            {% if tasks is not null %}
+                {% set t = tasks %}
+                <section class="grid grid-cols-1 gap-4" aria-labelledby="shared-tasks-title" data-shared-tasks>
+                    <div class="grid grid-cols-1 gap-3">
+                        <h2 id="shared-tasks-title" class="m-0 text-heading font-semibold text-ink">{{ 'shared_with_me.tasks'|trans }}</h2>
+                        {{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: t.tabs, toolbarMore: t.moreViews, toolbarLabel: 'ui.list_table.views'|trans({list: 'shared_with_me.tasks'|trans}), toolsFilter: t.id ~ '-filters', toolsSearch: t.search, toolsColumns: {id: t.id ~ '-columns', action: t.action}, picker: t.picker, pinnable: t.pinnable, manageViews: t.manageViews, viewBar: t.viewBar}) }}
+                        <twig:Ui:FilterBar :id="t.id ~ '-filters'" :search="t.search" :action="t.action" :keep="t.keep"
+                            :conditions="t.chips" :quick="t.quick" :viewBar="t.viewBar" :builder="t.builder" :empty="t.rows is empty">
+                        </twig:Ui:FilterBar>
+                    </div>
                     {% for group in groups %}
-                        <section class="grid gap-2" aria-labelledby="shared-group-{{ group.key }}-title" data-shared-group>
-                            <h3 id="shared-group-{{ group.key }}-title" class="m-0 text-small font-medium text-muted">{{ 'work.task.field.project'|trans }}: <span class="text-ink">{{ group.name }}</span></h3>
-                            <twig:Ui:DataTable :caption="group.name" :columns="taskColumns" :rows="group.rows" />
+                        <section class="grid grid-cols-1 gap-2" aria-labelledby="shared-group-{{ loop.index0 }}-title" data-shared-group>
+                            <h3 id="shared-group-{{ loop.index0 }}-title" class="m-0 text-small font-medium text-muted">{{ 'work.task.field.project'|trans }}: <span class="text-ink">{{ group.name }}</span></h3>
+                            <twig:Ui:DataTable :caption="group.name" :columns="t.columns" :rows="group.rows" :resizable="true" :widthsParam="t.widthsParam" />
                         </section>
+                    {% else %}
+                        {# The tasks are there, so a view or a filter keeps none of them. #}
+                        <twig:Ui:EmptyState icon="search" :title="'ui.list_table.filtered_title'|trans">
+                            <twig:Ui:Button :href="t.resetHref">{{ 'ui.list_table.reset'|trans }}</twig:Ui:Button>
+                        </twig:Ui:EmptyState>
                     {% endfor %}
+                    {{ include('@Ui/components/_view_dialogs.html.twig', {viewBar: t.viewBar, manageViews: t.manageViews}) }}
                 </section>
             {% endif %}
         </div>

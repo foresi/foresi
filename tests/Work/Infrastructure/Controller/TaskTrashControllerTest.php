@@ -12,9 +12,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
+use Foresi\Work\Application\View\TrashedTaskLists;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\Task;
@@ -28,6 +33,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class TaskTrashControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private KernelBrowser $client;
     private SignedInBrowser $browser;
     private EntityManagerInterface $em;
@@ -193,6 +200,42 @@ final class TaskTrashControllerTest extends WebTestCase
         self::assertSelectorTextContains('main [role="status"]', 'The task “Brief” is restored.');
         self::assertSame(['Logo'], $crawler->filter('tbody tr td:first-child')->each(static fn (Crawler $cell): string => trim($cell->filter('span')->first()->text())));
         self::assertNull($this->deletedAt('Brief'));
+    }
+
+    public function testTheTrashIsAListWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(TrashedTaskLists::class), 'work.trashed_tasks', ['title', 'parent', 'deleted_by', 'deleted_at'], ['all' => false]);
+        $this->signIn();
+        $project = $this->seed();
+        $this->scoped(function (): void {
+            foreach (['Brief' => '2026-11-20 10:00:00', 'Logo' => '2026-11-25 10:00:00'] as $title => $at) {
+                $task = $this->em->getRepository(Task::class)->findOneBy(['title' => $title]) ?? throw new \LogicException('Task.');
+                $task->delete($this->em->getRepository(User::class)->findOneBy(['email' => IdentityFixtures::EMAIL])?->id() ?? '', new \DateTimeImmutable($at));
+            }
+            $this->em->flush();
+        });
+        $path = '/projects/'.$project.'/trash';
+        $titles = static fn (Crawler $crawler): array => $crawler->filter('[data-trash-list] tbody tr td:first-child')->each(static fn (Crawler $cell): string => trim($cell->filter('span')->first()->text()));
+        $kept = fn (Condition $condition): array => $titles($this->client->request('GET', $path.'?f='.WorkingFilter::encode(ViewFilter::all($condition))));
+
+        $crawler = $this->client->request('GET', $path);
+        self::assertListTable($crawler, '[data-trash-list]', ['widths' => '']);
+        self::assertSame(['Title', 'Parent task', 'Deleted by', 'Deleted'], \array_slice($crawler->filter('[data-trash-list] thead th')->each(static fn (Crawler $head): string => $head->text()), 0, 4));
+        self::assertSame(['Logo', 'Brief'], $titles($crawler));
+        self::assertSame('2026-11-25 10:00', trim($crawler->filter('[data-trash-list] tbody tr')->first()->filter('td')->eq(3)->text()));
+
+        self::assertSame(['Brief'], $kept(new Condition('title', 'contains', 'brief')));
+        self::assertSame(['Logo'], $kept(new Condition('parent', 'is', 'Wireframes')));
+        self::assertSame(['Logo', 'Brief'], $kept(new Condition('deleted_by', 'is', 'Example Company')));
+        self::assertSame(['Brief'], $kept(new Condition('deleted_at', 'before', '2026-11-22')));
+        self::assertSame(['Logo'], $titles($this->client->request('GET', $path.'?q=WIREFRAMES')));
+        self::assertSame(['Logo', 'Brief'], $titles($this->client->request('GET', $path.'?q=example+company')));
+        self::assertSame(['Brief'], $titles($this->client->request('GET', $path.'?q=brief')));
+        self::assertSame(['Brief'], $titles(self::applyBuilder($this->client, $path, 'title', 'Brief')));
+        // A filter that keeps none is no empty trash.
+        $crawler = $this->client->request('GET', $path.'?q=nothing');
+        self::assertSame([], $titles($crawler));
+        self::assertSelectorTextNotContains('main', 'The trash is empty');
     }
 
     public function testOnlyWhoMayRestoreIsOfferedTheRestore(): void

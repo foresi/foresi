@@ -3,7 +3,8 @@
     The trash of a project: the tasks deleted from it, the last first, each restored by its button.
     A subtask deleted with its task is not listed on its own; it comes back with the task.
     What other modules keep of the project in the trash (ProjectTrashSources), such as its time, has a
-    section of its own after the tasks, shown when there is some.
+    section of its own after the tasks, shown when there is some. Each is a list with views
+    (docs/design/list-pages.md, rules 8 and 10), the tasks on the bare keys, a section under its slot.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -16,23 +17,27 @@
     {{ include('@Work/_flashes.html.twig') }}
     <div class="grid grid-cols-1 gap-4" data-project-trash-page>
         <p class="m-0 text-small text-muted" data-trash-purge>{{ 'work.trash.purge'|trans({days: days}) }}</p>
+        {% set taskToken = csrf_token(constant('Foresi\\Work\\Infrastructure\\Controller\\TaskController::TRASH_TOKEN')) %}
         {% if trashSections is empty %}
-            <twig:Ui:DataTable :caption="'work.trash.title'|trans" :columns="columns" :rows="rows" :actionToken="csrf_token(constant('Foresi\\Work\\Infrastructure\\Controller\\TaskController::TRASH_TOKEN'))">
-                <twig:block name="empty">
-                    <twig:Ui:EmptyState icon="trash-2" :title="'work.trash.empty.title'|trans" :text="'work.trash.empty.text'|trans" />
-                </twig:block>
-            </twig:Ui:DataTable>
+            {% set emptyTrash %}<twig:Ui:EmptyState icon="trash-2" :title="'work.trash.empty.title'|trans" :text="'work.trash.empty.text'|trans" />{% endset %}
+            <div class="grid grid-cols-1 gap-3" data-trash-list>
+                {{ include('@Ui/components/_list_table.html.twig', {t: tasks, caption: 'work.trash.title'|trans, actionToken: taskToken, empty: emptyTrash}) }}
+            </div>
         {% else %}
-            {% if rows is not empty %}
-                <section class="grid grid-cols-1 gap-2" aria-labelledby="trash-tasks-title" data-trash-tasks>
+            {% if tasks is not null %}
+                <section class="grid grid-cols-1 gap-3" aria-labelledby="trash-tasks-title" data-trash-tasks>
                     <h2 id="trash-tasks-title" class="m-0 text-heading font-semibold text-ink">{{ 'work.trash.tasks'|trans }}</h2>
-                    <twig:Ui:DataTable :caption="'work.trash.tasks'|trans" :columns="columns" :rows="rows" :actionToken="csrf_token(constant('Foresi\\Work\\Infrastructure\\Controller\\TaskController::TRASH_TOKEN'))" />
+                    {{ include('@Ui/components/_list_table.html.twig', {t: tasks, caption: 'work.trash.tasks'|trans, actionToken: taskToken}) }}
                 </section>
             {% endif %}
             {% for section in trashSections %}
-                <section class="grid grid-cols-1 gap-2" aria-labelledby="trash-{{ section.key }}-title" data-trash-{{ section.key }}>
+                <section class="grid grid-cols-1 gap-3" aria-labelledby="trash-{{ section.key }}-title" data-trash-{{ section.key }}>
                     <h2 id="trash-{{ section.key }}-title" class="m-0 text-heading font-semibold text-ink">{{ section.title }}</h2>
-                    <twig:Ui:DataTable :caption="section.title" :columns="section.columns" :rows="section.rows" :actionToken="csrf_token(section.tokenId)" />
+                    {% if section.table is not null %}
+                        {{ include('@Ui/components/_list_table.html.twig', {t: section.table, caption: section.title, actionToken: csrf_token(section.tokenId)}) }}
+                    {% else %}
+                        <twig:Ui:DataTable :caption="section.title" :columns="section.columns" :rows="section.rows" :actionToken="csrf_token(section.tokenId)" />
+                    {% endif %}
                 </section>
             {% endfor %}
         {% endif %}

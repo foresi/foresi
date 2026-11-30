@@ -620,6 +620,10 @@ deptrac:
       - VendorClock
       - VendorDoctrine
       - SharedDomain
+      # Its tables are lists with views.
+      - SharedApplication
+      - SharedInfrastructure
+      - Ui
       - PartyDomain
       # The screens of the move: for the owner, of a firm, with the blockers of an undo and amounts as documents print them.
       - PartyApplication

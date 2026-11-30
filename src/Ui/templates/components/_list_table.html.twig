@@ -9,6 +9,7 @@
     - caption: the table's accessible name, which names its views too;
     - actionToken: the CSRF token of the rows' actions, if they have any;
     - totals: the footer rows of Ui:DataTable, if any;
+    - rowStyle: how the rows of Ui:DataTable are drawn, as a list of records when left out;
     - viewEmpty: what it shows while a view other than All holds no record, rendered; none offers All.
     - empty: what the table shows while no record is there at all, rendered; a filter that keeps
       none offers to clear it.
@@ -20,7 +21,7 @@
     :conditions="t.chips" :quick="t.quick" :viewBar="t.viewBar" :builder="t.builder" :empty="t.rows is empty">
 </twig:Ui:FilterBar>
 </div>
-<twig:Ui:DataTable :caption="caption" :columns="t.columns" :rows="t.rows" :resizable="true" :widthsParam="t.widthsParam" :actionToken="actionToken ?? null" :totals="totals ?? null">
+<twig:Ui:DataTable :caption="caption" :columns="t.columns" :rows="t.rows" :resizable="true" :widthsParam="t.widthsParam" :actionToken="actionToken ?? null" :totals="totals ?? null" :rowStyle="rowStyle ?? 'list'">
     <twig:block name="empty">
         {% if viewEmpty|default and t.view != '' and not t.filtered %}
             {{ viewEmpty }}

@@ -1,5 +1,5 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
-{# The report of a check or a run: outcomes, sums by year, refused and differing records, next issues of templates. Variables: report. #}
+{# The report of a check or a run: outcomes by section and sums by year, two lists with views (docs/design/list-pages.md), refused and differing records, next issues of templates. Variables: report. #}
 {% if report.error %}
     <twig:Ui:Alert tone="error" role="alert" :title="'idoklad.report.failed'|trans">{{ report.error|trans }}</twig:Ui:Alert>
 {% endif %}
@@ -7,14 +7,17 @@
 <twig:Ui:KpiStrip :items="report.kpis" />
 
 <twig:Ui:Card :title="'idoklad.report.stages'|trans" icon="list-filter">
-    <twig:Ui:DataTable :caption="'idoklad.report.stages'|trans" :columns="report.stageColumns" :rows="report.stageRows" />
+    <div class="grid grid-cols-1 gap-3" data-report-stages>
+        {{ include('@Ui/components/_list_table.html.twig', {t: report.stages, caption: 'idoklad.report.stages'|trans}) }}
+    </div>
 </twig:Ui:Card>
 
 <twig:Ui:Card :title="'idoklad.report.years'|trans" icon="chart-column">
     <p class="mb-3 mt-0 text-small text-muted">{{ 'idoklad.report.years_help'|trans }}</p>
-    <twig:Ui:DataTable :caption="'idoklad.report.years'|trans" :columns="report.yearColumns" :rows="report.yearRows">
-        <twig:block name="empty"><p class="m-0 text-small text-muted">{{ 'idoklad.report.no_documents'|trans }}</p></twig:block>
-    </twig:Ui:DataTable>
+    <div class="grid grid-cols-1 gap-3" data-report-years>
+        {% set noYears %}<p class="m-0 text-small text-muted">{{ 'idoklad.report.no_documents'|trans }}</p>{% endset %}
+        {{ include('@Ui/components/_list_table.html.twig', {t: report.years, caption: 'idoklad.report.years'|trans, empty: noYears}) }}
+    </div>
 </twig:Ui:Card>
 
 {% if report.refused is not empty %}

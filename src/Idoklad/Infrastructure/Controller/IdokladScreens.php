@@ -10,6 +10,7 @@ namespace Foresi\Idoklad\Infrastructure\Controller;
 
 use Foresi\Idoklad\Application\IdokladSnapshot;
 use Foresi\Idoklad\Application\Import\RunIdokladImport;
+use Foresi\Idoklad\Application\View\IdokladHistoryLists;
 use Foresi\Idoklad\Domain\IdokladImportRun;
 use Foresi\Idoklad\Domain\IdokladJob;
 use Foresi\Idoklad\Domain\IdokladJobState;
@@ -18,6 +19,10 @@ use Foresi\Idoklad\Domain\IdokladRecord;
 use Foresi\Idoklad\Domain\IdokladResource;
 use Foresi\Idoklad\Domain\ImportMode;
 use Foresi\Idoklad\Domain\ImportOutcome;
+use Foresi\Idoklad\Infrastructure\Column\IdokladHistoryRow;
+use Foresi\Idoklad\Infrastructure\Column\IdokladPullRow;
+use Foresi\Idoklad\Infrastructure\Column\IdokladStageRow;
+use Foresi\Idoklad\Infrastructure\Column\IdokladYearRow;
 use Foresi\Invoicing\Application\DocumentFormat;
 use Foresi\Invoicing\Application\ImportedInvoiceTotals;
 use Foresi\Invoicing\Application\InvoicingCountries;
@@ -131,7 +136,7 @@ final readonly class IdokladScreens
      *
      * @param list<IdokladPull> $pulls the latest first
      *
-     * @return array<string, mixed>|null
+     * @return array{state: array{label: string, tone: string}, error: string|null, delta: bool, items: list<array{label: string, value: string}>, requestsMonth: int, rows: list<IdokladPullRow>}|null
      */
     public function pull(array $pulls, \DateTimeImmutable $now): ?array
     {
@@ -148,7 +153,7 @@ final readonly class IdokladScreens
         }
         $rows = [];
         foreach ($latest->counts() as $resource => $count) {
-            $rows[] = ['id' => $resource, 'cells' => ['list' => $this->trans('idoklad.resource.'.$resource), 'records' => $this->number($count)]];
+            $rows[] = new IdokladPullRow($resource, $this->trans('idoklad.resource.'.$resource), $count);
         }
 
         return [
@@ -165,10 +170,6 @@ final readonly class IdokladScreens
                 ['label' => $this->trans('idoklad.pull.requests'), 'value' => $this->number($latest->requestsUsed())],
             ],
             'requestsMonth' => $requests,
-            'columns' => [
-                ['key' => 'list', 'label' => $this->trans('idoklad.pull.column.list')],
-                ['key' => 'records', 'label' => $this->trans('idoklad.pull.column.records'), 'align' => 'right'],
-            ],
             'rows' => $rows,
         ];
     }
@@ -178,7 +179,7 @@ final readonly class IdokladScreens
      * their sums by year in iDoklad and in Foresi, what was refused or differs,
      * and the next issues of the templates.
      *
-     * @return array<string, mixed>
+     * @return array{kpis: list<array{label: string, value: string}>, stageRows: list<IdokladStageRow>, yearRows: list<IdokladYearRow>, refused: list<array<string, mixed>>, mismatch: list<array<string, mixed>>, templates: list<array<string, mixed>>, created: int, refusedCount: int, mismatchCount: int, overdue: int, error: string|null}
      */
     public function report(IdokladImportRun $run, string $locale, \DateTimeImmutable $today): array
     {
@@ -189,16 +190,10 @@ final readonly class IdokladScreens
         $counted = array_fill_keys($outcomes, 0);
         foreach ($this->import->stages() as $stage) {
             $counts = $run->counts()[$stage] ?? [];
-            $cells = ['stage' => $this->trans('idoklad.stage.'.$stage)];
             foreach ($outcomes as $outcome) {
-                $cells[$outcome] = $this->number($counts[$outcome] ?? 0);
                 $counted[$outcome] += $counts[$outcome] ?? 0;
             }
-            $stageRows[] = ['id' => $stage, 'cells' => $cells];
-        }
-        $stageColumns = [['key' => 'stage', 'label' => $this->trans('idoklad.report.column.stage')]];
-        foreach ($outcomes as $outcome) {
-            $stageColumns[] = ['key' => $outcome, 'label' => $this->trans('idoklad.outcome.'.$outcome), 'align' => 'right'];
+            $stageRows[] = new IdokladStageRow($stage, $this->trans('idoklad.stage.'.$stage), $counts);
         }
 
         // What the documents stage brought, or would bring, by list and id.
@@ -304,25 +299,13 @@ final readonly class IdokladScreens
         krsort($years);
         $yearRows = [];
         foreach ($years as $year => $sums) {
-            $difference = $this->format->money(Money::ofMinor($sums['idokladSum'] - $sums['foresiSum'], $home), $language);
-            $yearRows[] = ['id' => 'y'.$year, 'cells' => [
-                'year' => '' === (string) $year ? null : (string) $year,
-                'idoklad' => $this->number($sums['idoklad']),
-                'idokladSum' => $this->format->money(Money::ofMinor($sums['idokladSum'], $home), $language),
-                'foresi' => $this->number($sums['foresi']),
-                'foresiSum' => $this->format->money(Money::ofMinor($sums['foresiSum'], $home), $language),
-                'difference' => $sums['idokladSum'] === $sums['foresiSum'] ? $difference : ['label' => $difference, 'tone' => 'red'],
-                'unexplained' => $this->number($sums['unexplained']),
-                'foreign' => $this->number($sums['foreign']),
-            ]];
+            $yearRows[] = new IdokladYearRow((string) $year, $sums['idoklad'], Money::ofMinor($sums['idokladSum'], $home), $sums['foresi'], Money::ofMinor($sums['foresiSum'], $home), $sums['unexplained'], $sums['foreign'], $language);
         }
 
         return [
             // The strip holds four: what was linked before or skipped is in the table by section.
             'kpis' => array_map(fn (string $outcome): array => ['label' => $this->trans('idoklad.outcome.'.$outcome), 'value' => $this->number($counted[$outcome])], array_values(array_diff($outcomes, [ImportOutcome::AlreadyLinked->value, ImportOutcome::Skipped->value]))),
-            'stageColumns' => $stageColumns,
             'stageRows' => $stageRows,
-            'yearColumns' => array_map(fn (string $key): array => ['key' => $key, 'label' => $this->trans('idoklad.report.column.'.$key), 'align' => 'year' === $key ? 'left' : 'right'], ['year', 'idoklad', 'idokladSum', 'foresi', 'foresiSum', 'difference', 'unexplained', 'foreign']),
             'yearRows' => $yearRows,
             'refused' => $this->labelled($groups['refused']),
             'mismatch' => $this->labelled($groups['mismatch']),
@@ -341,7 +324,7 @@ final readonly class IdokladScreens
      * @param list<IdokladPull>      $pulls
      * @param list<IdokladImportRun> $runs
      *
-     * @return list<array<string, mixed>>
+     * @return list<IdokladHistoryRow>
      */
     public function history(array $pulls, array $runs): array
     {
@@ -349,51 +332,18 @@ final readonly class IdokladScreens
         $rows = [];
         foreach ($pulls as $pull) {
             $state = $pull->finishedAt() instanceof \DateTimeImmutable ? $pull->succeeded() ? IdokladJobState::Done : IdokladJobState::Failed : (IdokladJobState::Running);
-            $rows[] = ['at' => $pull->startedAt(), 'row' => [
-                'id' => $pull->id(),
-                'label' => $this->trans(null !== $pull->changedSince() ? 'idoklad.pull.kind_changes' : 'idoklad.pull.kind_full'),
-                'cells' => [
-                    'when' => $this->dateTime($pull->startedAt()),
-                    'what' => $this->trans(null !== $pull->changedSince() ? 'idoklad.pull.kind_changes' : 'idoklad.pull.kind_full'),
-                    'records' => $this->number(array_sum($pull->counts())),
-                    'requests' => $this->number($pull->requestsUsed()),
-                    'state' => $this->jobBadge($state) + ['hint' => $pull->error()],
-                ],
-            ]];
+            $kind = null !== $pull->changedSince() ? IdokladHistoryLists::CHANGES : IdokladHistoryLists::PULL;
+            $rows[] = new IdokladHistoryRow($pull->id(), $pull->startedAt(), $kind, $this->trans('idoklad.pull.kind_'.$kind), array_sum($pull->counts()), $pull->requestsUsed(), $state->value, $this->jobBadge($state) + ['hint' => $pull->error()], null);
         }
         foreach ($runs as $run) {
             $state = null === $run->error() ? IdokladJobState::Done : IdokladJobState::Failed;
-            $badge = $this->jobBadge($state) + ['hint' => $run->error()];
-            if ($run->undoneAt() instanceof \DateTimeImmutable) {
-                $badge = ['label' => $this->trans('idoklad.run.undone'), 'tone' => 'gray'];
-            }
-            $label = $this->trans('idoklad.run.mode.'.$run->mode()->value);
-            $rows[] = ['at' => $run->startedAt(), 'row' => [
-                'id' => $run->id(),
-                'href' => $this->urls->generate('app_idoklad_run', ['id' => $firm->id(), 'run' => $run->id()]),
-                // A run is a small record: it opens in a modal over the history (docs/design/overlays.md).
-                'opens' => 'dialog',
-                'label' => $label,
-                'cells' => [
-                    'when' => $this->dateTime($run->startedAt()),
-                    'what' => $label,
-                    'records' => $this->number(array_sum(array_map(array_sum(...), $run->counts()))),
-                    'requests' => null,
-                    'state' => $badge,
-                ],
-            ]];
+            $undone = $run->undoneAt() instanceof \DateTimeImmutable;
+            $badge = $undone ? ['label' => $this->trans('idoklad.run.undone'), 'tone' => 'gray'] : $this->jobBadge($state) + ['hint' => $run->error()];
+            $rows[] = new IdokladHistoryRow($run->id(), $run->startedAt(), $run->mode()->value, $this->trans('idoklad.run.mode.'.$run->mode()->value), array_sum(array_map(array_sum(...), $run->counts())), null, $undone ? IdokladHistoryLists::UNDONE : $state->value, $badge, $this->urls->generate('app_idoklad_run', ['id' => $firm->id(), 'run' => $run->id()]));
         }
-        usort($rows, static fn (array $a, array $b): int => $b['at'] <=> $a['at']);
+        usort($rows, static fn (IdokladHistoryRow $a, IdokladHistoryRow $b): int => $b->at <=> $a->at);
 
-        return array_map(static fn (array $row): array => $row['row'], $rows);
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public function historyColumns(): array
-    {
-        return array_map(fn (string $key): array => ['key' => $key, 'label' => $this->trans('idoklad.history.column.'.$key), 'align' => \in_array($key, ['records', 'requests'], true) ? 'right' : 'left'], ['when', 'what', 'records', 'requests', 'state']);
+        return $rows;
     }
 
     /**
