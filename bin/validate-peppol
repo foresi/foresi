@@ -1,0 +1,189 @@
+#!/usr/bin/env php
+<?php
+// SPDX-License-Identifier: AGPL-3.0-only
+
+declare(strict_types=1);
+
+/*
+ * Validates the Peppol BIS Billing 3.0 file with the official Schematron rules: the
+ * ones of EN 16931 (CEN, the prebuilt XSLT) and the ones Peppol adds (OpenPEPPOL, made
+ * into XSLT by SchXslt2), both run by Saxon-HE. They are XSLT 2 and 3, which PHP's
+ * ext-xsl cannot run, so this needs Java 11 or newer on the PATH.
+ *
+ * Without an argument it writes the file of every document in
+ * tests/Support/PeppolDocuments.php to var/peppol/files/ and checks them all. With
+ * arguments it checks those files. A fatal rule that fails is printed with its id and
+ * text, and the exit code is 1; a warning is only printed.
+ *
+ * Every download goes to var/peppol/ and is pinned by SHA-256: another file is refused.
+ * SchXslt2 comes from Maven Central, where its authors publish it (codeberg.org/schxslt).
+ *
+ * Usage: bin/validate-peppol [FILE...]
+ */
+
+use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechUnitWords;
+use Foresi\Country\Integration\Invoicing\Europe\InternationalUnitWords;
+use Foresi\Country\Integration\Invoicing\Europe\PeppolAddress;
+use Foresi\Country\Integration\Invoicing\Europe\PeppolBisWriter;
+use Foresi\Country\Integration\Invoicing\Europe\UnitCodes;
+use Foresi\Tests\Support\PeppolDocuments;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+const MAVEN = 'https://repo1.maven.org/maven2/';
+const DOWNLOADS = [
+    'saxon.jar' => [MAVEN.'net/sf/saxon/Saxon-HE/12.10/Saxon-HE-12.10.jar', 'b571af282f25d7301059f788b9a149aab8b5cdc14ef3d212dc5425d3dcbb9a97'],
+    'xmlresolver.jar' => [MAVEN.'org/xmlresolver/xmlresolver/5.3.3/xmlresolver-5.3.3.jar', '1fe4d5b92f708dcdb82dbce12919e0171e6b5ca62c6dca6220483625098feb5f'],
+    'schxslt2.zip' => [MAVEN.'name/dmaus/schxslt/schxslt2/1.11.3/schxslt2-1.11.3.zip', '8afe545678c2360c56dea24a5b3471e7417e136bc756516ceeec4151557c070a'],
+    'en16931.zip' => ['https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/download/validation-1.3.17/en16931-ubl-1.3.17.zip', 'bf02a0e3f6cbe692a4a28e70be7bdcaded5612b4169b543e13d6cb4f33c29e92'],
+    'peppol.sch' => ['https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/38d693d71d28d813781323a6ca97324edcc4d239/rules/sch/PEPPOL-EN16931-UBL.sch', 'f637444fab75a6da7e5004f94a6de8e71383ef5658dafe6c68925103b17ea148'],
+];
+const ENTRIES = [
+    'schxslt2.zip' => ['schxslt2-1.11.3/transpile.xsl', 'transpile.xsl'],
+    'en16931.zip' => ['xslt/EN16931-UBL-validation.xslt', 'en16931.xslt'],
+];
+const RULES = ['en16931', 'peppol'];
+const SVRL = 'http://purl.oclc.org/dsdl/svrl';
+
+$directory = dirname(__DIR__).'/var/peppol';
+
+try {
+    emptied($directory);
+    foreach (DOWNLOADS as $name => [$url, $hash]) {
+        download($url, $hash, $directory.'/'.$name);
+    }
+    foreach (ENTRIES as $archive => [$entry, $name]) {
+        unzipped($directory.'/'.$archive, $entry, $directory.'/'.$name);
+    }
+    transform($directory, 'peppol.sch', 'transpile.xsl', 'peppol.xslt');
+
+    $files = array_slice($_SERVER['argv'], 1);
+    if ([] === $files) {
+        $files = written(emptied($directory.'/files'));
+    }
+    // Saxon compiles a set of rules once for all the files of a directory.
+    $input = emptied($directory.'/input');
+    foreach ($files as $index => $file) {
+        if (!is_file($file)) {
+            throw new RuntimeException("There is no file $file.");
+        }
+        copy($file, $input.'/'.$index.'.xml');
+    }
+    foreach (RULES as $rules) {
+        emptied($directory.'/reports/'.$rules);
+        transform($directory, 'input', $rules.'.xslt', 'reports/'.$rules);
+    }
+    $failed = 0;
+    foreach ($files as $index => $file) {
+        $fatal = [];
+        foreach (RULES as $rules) {
+            $fatal = [...$fatal, ...problems($directory.'/reports/'.$rules.'/'.$index.'.xml', $file)];
+        }
+        echo ([] === $fatal ? 'ok     ' : 'FAILED ').basename($file)."\n".implode('', $fatal);
+        $failed += [] === $fatal ? 0 : 1;
+    }
+    printf("%d files checked, %d failed.\n", count($files), $failed);
+    exit(0 === $failed ? 0 : 1);
+} catch (RuntimeException $exception) {
+    fwrite(\STDERR, $exception->getMessage()."\n");
+    exit(1);
+}
+
+/** The directory, made when it is missing, without the files of an earlier run. */
+function emptied(string $path): string
+{
+    if (!is_dir($path) && !mkdir($path, 0o755, true) && !is_dir($path)) {
+        throw new RuntimeException("The directory $path cannot be created.");
+    }
+    array_map(unlink(...), glob($path.'/*.xml') ?: []);
+
+    return $path;
+}
+
+function download(string $url, string $hash, string $target): void
+{
+    if (is_file($target) && $hash === hash_file('sha256', $target)) {
+        return;
+    }
+    $bytes = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 120, 'follow_location' => 1]]));
+    if (false === $bytes) {
+        throw new RuntimeException("$url cannot be downloaded.");
+    }
+    $actual = hash('sha256', $bytes);
+    if ($hash !== $actual) {
+        throw new RuntimeException("Refused: $url has SHA-256 $actual, expected $hash.");
+    }
+    file_put_contents($target, $bytes);
+}
+
+/** Takes one entry out of an archive, as the file of the given name. */
+function unzipped(string $archive, string $entry, string $target): void
+{
+    $zip = new ZipArchive();
+    $bytes = true === $zip->open($archive) ? $zip->getFromName($entry) : false;
+    if (false === $bytes) {
+        throw new RuntimeException("$archive holds no $entry.");
+    }
+    file_put_contents($target, $bytes);
+}
+
+/** Runs Saxon on a file, or on every file of a directory into another. */
+function transform(string $directory, string $source, string $stylesheet, string $target): void
+{
+    $command = ['java', '-cp', 'saxon.jar'.\PATH_SEPARATOR.'xmlresolver.jar', 'net.sf.saxon.Transform', '-s:'.$source, '-xsl:'.$stylesheet, '-o:'.$target];
+    $process = @proc_open($command, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $directory);
+    if (false === $process) {
+        throw new RuntimeException('Java cannot be started; install Java 11 or newer.');
+    }
+    $output = stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    if (0 !== proc_close($process) || !file_exists($directory.'/'.$target)) {
+        throw new RuntimeException("Saxon failed on $source with $stylesheet:\n$output");
+    }
+}
+
+/**
+ * @return list<string> the fatal failures of a report; its warnings are printed
+ */
+function problems(string $report, string $file): array
+{
+    $dom = new DOMDocument();
+    if (!is_file($report) || !$dom->load($report)) {
+        throw new RuntimeException("There is no report on $file, so it was not checked.");
+    }
+    $path = new DOMXPath($dom);
+    $path->registerNamespace('svrl', SVRL);
+    if (0 === (int) $path->evaluate('count(/svrl:schematron-output/svrl:fired-rule)')) {
+        throw new RuntimeException("No rule was applied to $file, so it was not checked.");
+    }
+    $fatal = [];
+    foreach ($path->query('//svrl:failed-assert') as $failure) {
+        assert($failure instanceof DOMElement);
+        $line = sprintf("    %s %s: %s\n        at %s\n", $failure->getAttribute('flag'), $failure->getAttribute('id'), trim((string) preg_replace('/\s+/', ' ', (string) $path->evaluate('string(svrl:text)', $failure))), $failure->getAttribute('location'));
+        if ('warning' === $failure->getAttribute('flag')) {
+            echo $line;
+        } else {
+            $fatal[] = $line;
+        }
+    }
+
+    return $fatal;
+}
+
+/**
+ * @return list<string> the files of the documents the tests use
+ */
+function written(string $directory): array
+{
+    $writer = new PeppolBisWriter(new UnitCodes([new InternationalUnitWords(), new CzechUnitWords()]));
+    $seller = PeppolAddress::of('9929', 'CZ12345695');
+    $buyer = PeppolAddress::of('9929', 'CZ87654320');
+    assert($seller instanceof PeppolAddress && $buyer instanceof PeppolAddress);
+    $files = [];
+    foreach (PeppolDocuments::all() as $name => $document) {
+        $files[] = $file = $directory.'/'.$name.'.xml';
+        file_put_contents($file, $writer->write($document, $seller, $buyer));
+    }
+
+    return $files;
+}

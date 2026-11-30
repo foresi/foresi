@@ -1,0 +1,73 @@
+#!/usr/bin/env php
+<?php
+// SPDX-License-Identifier: AGPL-3.0-only
+
+declare(strict_types=1);
+
+/*
+ * Downloads the OASIS UBL 2.1 package into var/ubl-schema/ and unpacks its XSD of the
+ * invoice and the credit note, for the tests. It is never committed. Its SHA-256 is
+ * pinned here: another file is refused and nothing is unpacked. The package is 55 MB,
+ * so it is deleted once its schemas are unpacked.
+ *
+ * Usage: bin/fetch-ubl-schema
+ */
+
+const URL = 'https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.zip';
+const SHA256 = '60b80d76394a8a2add90723ecb8e0e2e9d826775de9749df37a72d60703f86ed';
+const ENTRIES = ['xsd/maindoc/UBL-Invoice-2.1.xsd', 'xsd/maindoc/UBL-CreditNote-2.1.xsd'];
+const ENTRY = '~^xsd/(?:maindoc/UBL-(?:Invoice|CreditNote)-2\.1|common/[A-Za-z0-9_.-]+)\.xsd$~D';
+
+$target = dirname(__DIR__).'/var/ubl-schema';
+$archive = $target.'/UBL-2.1.zip';
+$stamp = $target.'/'.SHA256;
+
+if (is_file($stamp) && array_all(ENTRIES, static fn (string $entry): bool => is_file($target.'/'.$entry))) {
+    echo 'UBL 2.1 schema ready in '.$target."/xsd\n";
+    exit(0);
+}
+
+if (!is_dir($target) && !mkdir($target, 0o755, true) && !is_dir($target)) {
+    fwrite(\STDERR, "The directory $target cannot be created.\n");
+    exit(1);
+}
+
+$context = stream_context_create(['http' => ['timeout' => 120, 'follow_location' => 1]]);
+$source = @fopen(URL, 'r', false, $context);
+if (false === $source || false === file_put_contents($archive, $source)) {
+    fwrite(\STDERR, 'The schema cannot be downloaded from '.URL."\n");
+    exit(1);
+}
+fclose($source);
+$actual = hash_file('sha256', $archive);
+if (SHA256 !== $actual) {
+    unlink($archive);
+    fwrite(\STDERR, "Refused: the file has SHA-256 $actual, expected ".SHA256."\n");
+    exit(1);
+}
+
+$zip = new ZipArchive();
+if (true !== $zip->open($archive)) {
+    fwrite(\STDERR, "The archive cannot be opened.\n");
+    exit(1);
+}
+$schemas = [];
+for ($index = 0; $index < $zip->numFiles; ++$index) {
+    $name = (string) $zip->getNameIndex($index);
+    if (1 === preg_match(ENTRY, $name)) {
+        $schemas[] = $name;
+    }
+}
+$zip->extractTo($target, $schemas);
+$zip->close();
+unlink($archive);
+
+foreach (ENTRIES as $entry) {
+    if (!is_file($target.'/'.$entry)) {
+        fwrite(\STDERR, "The archive holds no $entry\n");
+        exit(1);
+    }
+}
+touch($stamp);
+
+echo 'UBL 2.1 schema ready in '.$target."/xsd\n";
