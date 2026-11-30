@@ -11,6 +11,7 @@ namespace Foresi\Tests\Deals\Integration\Meetings;
 use Foresi\Deals\Contract\SalesSlots;
 use Foresi\Deals\Domain\Stage;
 use Foresi\Deals\Integration\Meetings\DealMeetingTarget;
+use Foresi\Identity\Domain\ApiScope;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Meetings\Application\MeetingTargets;
@@ -38,7 +39,7 @@ final class DealMeetingsTest extends ApiTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->setUpRecordMeetings();
+        $this->setUpRecordMeetings(ApiScope::from('deals:write'));
         $this->em()->persist(new Stage('inquiry', null, 0, new \DateTimeImmutable('2026-11-01 10:00:00')));
         $this->em()->flush();
         $this->deal = $this->id($this->call('foresi_create_deal', ['title' => 'Roof audit', 'client_party_id' => $this->customerId, 'idempotency_key' => 'create-roof-audit']));

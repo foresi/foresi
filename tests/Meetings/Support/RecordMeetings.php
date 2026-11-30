@@ -21,7 +21,9 @@ use Symfony\Component\Clock\NativeClock;
 /**
  * For the tests of a record's Meetings tab, on an ApiTestCase: the clock at
  * Thursday 26 November 2026, meetings made over MCP, and the person signed in.
- * The writer's token also writes projects and deals, which are set up over MCP.
+ * The writer's token also writes projects, which are set up over MCP; a test of
+ * another module's record names the scope that writes it, as a scope is there
+ * only with its module.
  */
 trait RecordMeetings
 {
@@ -34,10 +36,10 @@ trait RecordMeetings
         parent::tearDown();
     }
 
-    private function setUpRecordMeetings(): void
+    private function setUpRecordMeetings(ApiScope ...$scopes): void
     {
         Clock::set(new MockClock('2026-11-26 10:00:00', 'UTC'));
-        $this->writer = $this->issued([ApiScope::from('meetings:write'), ApiScope::from('projects:write'), ApiScope::from('deals:write')]);
+        $this->writer = $this->issued([ApiScope::from('meetings:write'), ApiScope::from('projects:write'), ...array_values($scopes)]);
     }
 
     private function signIn(?User $user = null): void

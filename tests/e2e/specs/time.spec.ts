@@ -22,11 +22,15 @@ async function expectNoSeriousViolations(page: Page): Promise<void> {
   expect(blocking.map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(' ')).join(' | ')}`)).toEqual([]);
 }
 
-// The Monday of this week and of the one before, as the week page has them: the organisation's
-// today, not the one of the machine running the tests.
+// The Monday of the week the world was seeded in and of the one before: the organisation's today,
+// not the one of the machine running the tests. A run that starts on a Sunday night ends on a
+// Monday, so when the week page has moved on to a week without the seeded entry, the seeded week
+// is the one before it.
 async function mondays(page: Page): Promise<{ thisMonday: string; lastMonday: string; lastSunday: string }> {
   await page.goto('/time');
-  const thisMonday = (await page.locator('[data-time-day]').first().getAttribute('data-time-day')) ?? '';
+  const shown = (await page.locator('[data-time-day]').first().getAttribute('data-time-day')) ?? '';
+  const seeded = await page.locator('[data-time-entry]').filter({ hasText: 'Second round of the hero' }).count();
+  const thisMonday = seeded > 0 ? shown : shift(shown, -7);
 
   return { thisMonday, lastMonday: shift(thisMonday, -7), lastSunday: shift(thisMonday, -1) };
 }
@@ -84,8 +88,11 @@ test.describe('the week', () => {
     await expect(page).toHaveURL(/\/time$/);
     await expect(page.locator('main h1')).toHaveText('Čas');
     await expect(page.locator('[data-time-day]')).toHaveCount(7);
-    await expect(day(page, thisMonday).locator('[data-time-entry]').filter({ hasText: 'Design the homepage' })).toContainText('Second round of the hero');
     await expect(page.locator('[data-time-today]')).toHaveCount(1);
+
+    // Named by its Monday: the week just opened, unless the run has passed into the next one.
+    await page.goto(`/time?week=${thisMonday}`);
+    await expect(day(page, thisMonday).locator('[data-time-entry]').filter({ hasText: 'Design the homepage' })).toContainText('Second round of the hero');
 
     await page.getByRole('link', { name: 'Předchozí týden' }).click();
     await expect(page).toHaveURL(new RegExp(`week=${lastMonday}`));

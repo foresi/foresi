@@ -9,18 +9,35 @@ declare(strict_types=1);
 namespace Foresi\Tests\Work\Infrastructure\Api;
 
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\NativeClock;
 
 /**
  * Recurring tasks over REST and MCP (plan 37.4): set up, read, previewed, changed,
  * paused, resumed, a date skipped and ended, each write once per idempotency key,
- * with its events.
+ * with its events. The clock is at Thursday 26 November 2026, 10:00 UTC, past the hour
+ * the daily run begins (CreateRecurringTasks::START_HOUR), before which a task due that
+ * day waits for the run.
  */
 final class RecurringTaskApiTest extends WorkApiTestCase
 {
+    protected function setUp(): void
+    {
+        Clock::set(new MockClock('2026-11-26 10:00:00', 'UTC'));
+        parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        Clock::set(new NativeClock());
+        parent::tearDown();
+    }
+
     public function testARecurringTaskIsSetUpReadAndPreviewedOverRest(): void
     {
         $project = $this->project();
-        $monday = new \DateTimeImmutable('monday next week');
+        $monday = new \DateTimeImmutable('2026-11-30');
 
         $this->send('POST', '/api/v1/recurring-tasks', [
             'project_id' => $project->id(),
@@ -103,7 +120,7 @@ final class RecurringTaskApiTest extends WorkApiTestCase
     public function testAWriteIsDoneOncePerIdempotencyKey(): void
     {
         $project = $this->project();
-        $body = json_encode(['project_id' => $project->id(), 'title' => 'Slot', 'first_on' => new \DateTimeImmutable('monday next week')->format('Y-m-d')], \JSON_THROW_ON_ERROR);
+        $body = json_encode(['project_id' => $project->id(), 'title' => 'Slot', 'first_on' => '2026-11-30'], \JSON_THROW_ON_ERROR);
         foreach ([1, 2] as $round) {
             $this->client->request('POST', '/api/v1/recurring-tasks', server: [
                 'HTTP_AUTHORIZATION' => 'Bearer '.$this->writer,
@@ -120,7 +137,7 @@ final class RecurringTaskApiTest extends WorkApiTestCase
     public function testATaskDueTodayIsCreatedAtOnceAndNamesItsRecurringTask(): void
     {
         $project = $this->project();
-        $today = new \DateTimeImmutable('today');
+        $today = new \DateTimeImmutable('2026-11-26');
         $this->send('POST', '/api/v1/recurring-tasks', ['project_id' => $project->id(), 'title' => 'Daily check', 'first_on' => $today->format('Y-m-d'), 'repeat' => 'day']);
         $id = $this->at('data', 'id');
         self::assertSame(1, $this->at('data', 'created_count'));
@@ -135,7 +152,7 @@ final class RecurringTaskApiTest extends WorkApiTestCase
     public function testMcpSetsUpReadsAndPreviewsAsRestDoes(): void
     {
         $project = $this->project();
-        $monday = new \DateTimeImmutable('monday next week');
+        $monday = new \DateTimeImmutable('2026-11-30');
 
         $created = $this->mcpTool('foresi_create_recurring_task', ['project_id' => $project->id(), 'title' => 'Slot', 'first_on' => $monday->format('Y-m-d'), 'idempotency_key' => 'mcp-slot']);
         self::assertFalse($created['isError'] ?? false, json_encode($created, \JSON_THROW_ON_ERROR));
@@ -160,12 +177,12 @@ final class RecurringTaskApiTest extends WorkApiTestCase
     }
 
     /**
-     * A Monday more than a week away, so its task is still ahead on any day the test runs,
-     * a Sunday too, whatever days before its day the task is created.
+     * A Monday more than a week away, so its task is still ahead whatever days before its
+     * day the task is created.
      */
     private function firstOn(): \DateTimeImmutable
     {
-        return new \DateTimeImmutable('monday next week +1 week');
+        return new \DateTimeImmutable('2026-12-07');
     }
 
     private function recurring(): string
