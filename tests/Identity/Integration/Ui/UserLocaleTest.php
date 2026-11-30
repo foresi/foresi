@@ -23,12 +23,13 @@ final class UserLocaleTest extends WebTestCase
         $this->client->disableReboot();
     }
 
-    public function testDefaultLocaleIsCzech(): void
+    public function testTheLoginPageFollowsTheLanguageOfTheInstance(): void
     {
         $this->client->request('GET', '/login');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', $this->translate('login.title', 'cs'));
+        // The instance is in Czech through config/packages/test/foresi.yaml.
         self::assertSame('cs', $this->client->getRequest()->getLocale());
         self::assertSame('cs', $this->client->getCrawler()->filter('html')->attr('lang'));
     }

@@ -13,13 +13,13 @@ use Foresi\Shared\Contract\Language\Language;
 use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Infrastructure\Language\LanguagesPass;
 use Foresi\Shared\Infrastructure\Module\InstalledModules;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The languages of the installed modules in a booted application (ADR 0052).
  */
-final class LanguagesKernelTest extends WebTestCase
+final class LanguagesKernelTest extends KernelTestCase
 {
     public function testTheInstalledLanguagesAreEnglishAndCzechAndTheTestsDefaultIsCzech(): void
     {
@@ -57,17 +57,6 @@ final class LanguagesKernelTest extends WebTestCase
         } finally {
             $kernel->shutdown();
         }
-    }
-
-    public function testTheLoginPageFollowsTheLanguageOfTheInstance(): void
-    {
-        $client = self::createClient();
-
-        $client->request('GET', '/login');
-
-        self::assertResponseIsSuccessful();
-        // config/packages/test/foresi.yaml; the prod kernel above has no such file and is in English.
-        self::assertSame('cs', $client->getCrawler()->filter('html')->attr('lang'));
     }
 
     public function testEveryModuleWithTranslationsHasTheEnglishCatalogue(): void

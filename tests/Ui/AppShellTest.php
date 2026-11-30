@@ -259,9 +259,11 @@ final class AppShellTest extends WebTestCase
         $menu = $crawler->filter('[data-controller="dropdown"] [role="menu"]');
         self::assertCount(1, $menu);
         self::assertTrue($menu->matches('[hidden]'));
-        // The profile, the language and the sign-out are always there; the notifications of
+        // The profile, the languages and the sign-out are always there; the notifications of
         // Work and the calendar of Calendar come with their modules, whose tests check them.
-        self::assertGreaterThanOrEqual(3, $menu->filter('[role="menuitem"]')->count());
+        self::assertCount(1, $menu->filter('a[data-user-menu-profile][role="menuitem"]'));
+        self::assertSame(['en', 'cs'], $menu->filter('form[action="/account/language"] button[name="locale"][role="menuitemradio"]')->each(static fn ($button): ?string => $button->attr('value')));
+        self::assertCount(1, $menu->filter('form[action="/logout"] button[type="submit"][role="menuitem"]'));
         // API and MCP live in the settings only.
         self::assertSelectorNotExists('[role="menu"] a[href="/settings/api"]');
         self::assertSelectorExists('[role="menu"] form[action="/account/language"] input[name="_token"]');
