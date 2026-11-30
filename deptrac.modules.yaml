@@ -814,18 +814,23 @@ deptrac:
       - ui
       - ui_contract
     country:
+      - contacts
+      - contacts_contract
       - country_contract
       - party
       - party_contract
       - shared
       - shared_contract
     country_contract:
+      - contacts_contract
       - party
       - party_contract
       - shared
       - shared_contract
     country_integration_banking:
       - banking_contract
+      - contacts
+      - contacts_contract
       - country
       - country_contract
       - mail_contract
@@ -834,6 +839,8 @@ deptrac:
       - shared
       - shared_contract
     country_integration_exchange_rate:
+      - contacts
+      - contacts_contract
       - country
       - country_contract
       - exchange_rate_contract
@@ -842,6 +849,8 @@ deptrac:
       - shared
       - shared_contract
     country_integration_invoicing:
+      - contacts
+      - contacts_contract
       - country
       - country_contract
       - invoicing_contract
@@ -850,6 +859,8 @@ deptrac:
       - shared
       - shared_contract
     country_integration_mail:
+      - contacts
+      - contacts_contract
       - country
       - country_contract
       - mail_contract
@@ -858,6 +869,8 @@ deptrac:
       - shared
       - shared_contract
     country_integration_received_documents:
+      - contacts
+      - contacts_contract
       - country
       - country_contract
       - exchange_rate_contract
@@ -868,6 +881,8 @@ deptrac:
       - shared
       - shared_contract
     country_integration_taxes_and_contributions:
+      - contacts
+      - contacts_contract
       - country
       - country_contract
       - exchange_rate_contract
@@ -877,6 +892,8 @@ deptrac:
       - shared_contract
       - taxes_and_contributions_contract
     country_integration_vat:
+      - contacts
+      - contacts_contract
       - country
       - country_contract
       - exchange_rate_contract

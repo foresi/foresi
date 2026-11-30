@@ -11,7 +11,7 @@ This page says what the invoices of this release do and do not do. It is a state
 - Currency: an invoice is issued in the home currency of the firm's country, Czech crowns for a firm in the Czech Republic. The form shows it and offers no choice, and a line priced in another currency is refused. Every invoice stores an exchange rate of 1. Received documents in other currencies are supported ([purchasing](purchasing.md#foreign-currency)).
 - Numbers: series per firm with date tokens and a counter that never repeats a number. A deleted invoice goes to the trash and keeps its number. See ADR 13.
 - Output: a PDF/A-3a with the ISDOC file embedded, a QR Platba+F code, and the logo and stamp of the firm. See ADR 12.
-- Payment codes and electronic files are formats of their own (ADR 51): every format that applies to a document is used, a country's own first. The PDF embeds every embedded file and prints the first payment code; the page of the link shows all of them; the accountant's pack puts every file beside the PDF. A Czech firm's documents get QR Platba+F (in crowns, by bank transfer) and ISDOC, from the Country module. A document in euro paid by bank transfer to an IBAN gets an EPC QR code (EPC069-12 version 002, the SEPA credit transfer code many European banking apps scan), from the Country module's European formats: no BIC, the payee name cut to 70 characters, the document number as the remittance text, and from a Czech issuer its variable and constant symbol after it as `/VS/…/KS/…`, which ČNB and ČBA recommend for payments from abroad so the payee's bank fills the symbol fields and the payment pairs. A crown invoice gets only QR Platba+F, a euro one only EPC QR. A module adds a format with `PaymentCodeFormat` or `ElectronicFileFormat`, see [modules](modules.md#ports-of-business-modules).
+- Payment codes and electronic files are formats of their own (ADR 51): every format that applies to a document is used, a country's own first. The PDF embeds every embedded file and prints the first payment code; the page of the link shows all of them; the accountant's pack puts every file beside the PDF. A Czech firm's documents get QR Platba+F (in crowns, by bank transfer) and ISDOC, from the Country module. A document in euro paid by bank transfer to an IBAN gets an EPC QR code (EPC069-12 version 002, the SEPA credit transfer code many European banking apps scan), from the Country module's European formats: no BIC, the payee name cut to 70 characters, the document number as the remittance text, and from a Czech issuer its variable and constant symbol after it as `/VS/…/KS/…`, which ČNB and ČBA recommend for payments from abroad so the payee's bank fills the symbol fields and the payment pairs. A crown invoice gets only QR Platba+F, a euro one only EPC QR. A customer with a Peppol address gets a Peppol BIS Billing 3.0 file too, see [Peppol](#peppol). A module adds a format with `PaymentCodeFormat` or `ElectronicFileFormat`, see [modules](modules.md#ports-of-business-modules).
 
 ## The form
 
@@ -62,8 +62,35 @@ See ADR 23.
 
 Foresi produces ISDOC version 6.0.2 with its own writer: document type 1 (invoice), 2 (credit note), 3 (debit note) and 6 (correction of a tax document on payment). A corrective document names its original in `OriginalDocumentReference` with its number, issue date and UUID, and, as appendix A.6 of the standard asks, states its amounts positive: a credit note (type 2) and a correction of a tax document on payment (type 6) are in positive amounts and their type says they subtract, a debit note (type 3) is positive anyway. A line against the direction of its document, such as an added line on a credit note, stays negative, with a positive quantity and a signed unit price. The PDF prints the signed differences. Advance invoices and tax documents on payment have no ISDOC file. A final invoice lists the supply as its lines and the deducted advances as `TaxedDeposits` (tax documents, per rate) and `NonTaxedDeposits` (advances without VAT), with the per-rate `AlreadyClaimed` and `Difference` amounts. The producer is named in the file. The files are validated against the published schema in the tests. The file uses the extension `LocalReverseChargeCode` and `LocalReverseChargeFlag` for a domestic reverse charge. Which parts of the format other programs read, and how, differs between programs; check the import with yours before relying on it.
 
+## Peppol
+
+An invoice and a corrective tax document for a customer with a Peppol electronic address carry a Peppol BIS Billing 3.0 file (UBL 2.1), `peppol-bis.xml`, in the PDF and in the accountant's pack, after the ISDOC file. Foresi makes the file; it does not send it over the Peppol network, which needs an access point.
+
+- **The customer's address** is two custom fields of the contact, *Peppol scheme* and *Peppol ID* (`country_peppol_scheme` and `country_peppol_id` over REST and MCP, in the import, the export and the document templates). The schemes are the active codes of the Peppol list "Participant identifier schemes" 9.8 that BIS Billing 3.0.22 accepts. Without both there is no file. The address is read when the file is made, so a file of an older document follows the contact.
+- **The firm's address** is its VAT number in the scheme of its country's VAT numbers, such as `9929` and `CZ12345679` for a Czech firm. Another one is the configuration of the Country module, in quotes:
+
+  ```yaml
+  # config/packages/foresi_country.yaml
+  foresi_country:
+      peppol:
+          seller:
+              scheme: '0088'
+              id: '1548079098355'
+  ```
+
+  A firm without a VAT number, or in a country without such a scheme, has no file until it is set.
+- **Types.** A credit note is a `CreditNote` (381) in positive amounts; a debit note is an `Invoice` of type 383. Both name the document they correct. Anything else is an `Invoice` (380).
+- **Order reference.** Peppol requires a reference of the buyer or an order. The order number of the document is one; a document without it states its own number.
+- **VAT categories.** Standard `S` (a rate of 0 % is `Z`), reverse charge `AE`, exempt `E` with the reason "Exempt from VAT", outside VAT `O`. An exempt supply is always `E`, because Foresi does not record that it is an intra-community supply (`K`) or an export (`G`).
+- **Advances.** A deducted tax document on payment is a line below zero per rate; a deducted advance without VAT is the prepaid amount. Rounding is the payable rounding amount. A discount is in the net price, with the price before it beside it where the two add up exactly.
+- **Units** are codes of UN/ECE Recommendation 20, read from the unit typed on the line (`h`, `kg`, `ks` and others); one that is not known is `C62`, "one".
+- **No file** where the rules cannot be met: a document that mixes a supply outside VAT with others, one outside VAT whose firm has no registration number, any other whose firm has no VAT number, a reverse charge whose customer has neither a VAT number nor a registration number, and a currency with three decimals.
+
+The tests validate the files against the UBL schema and the Schematron rules of EN 16931 1.3.17 and Peppol BIS 3.0.22 ([contributing](../CONTRIBUTING.md#peppol-file-ubl-schema-and-schematron)). The rules of some schemes check the form of the identifier, such as the check digit of a GLN; Foresi does not check it.
+
 ## Limits of this release
 
+- The Peppol file states VAT in the currency of the document only: a document holds no amounts in the home currency, so `TaxCurrencyCode` is left out. Invoices are in the home currency today, so nothing is missing from them. A domestic reverse charge code has no place in it.
 - The PDF has one layout, the panel; there is no choice of layout.
 - Text outside the bundled font (Inter) is refused: for example Chinese or Arabic names and texts cannot be issued.
 - An invoice has at most 100 lines, and no amount has more than twelve digits before the decimal point.
