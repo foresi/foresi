@@ -11,9 +11,11 @@
 {% endblock %}
 
 {% block screen %}
-    {# One form for the whole screen, so the docked action bar at its end stays in view over the preview. #}
-    <form method="post" action="{{ path('app_import_run', {id: import.id}) }}" class="grid gap-4 [&>*]:min-w-0" novalidate>
+    {# The fields and the button are the form's by its id: the list of the rows between them has forms of its own (search, filter, settings). #}
+    <form method="post" action="{{ path('app_import_run', {id: import.id}) }}" id="import-run" novalidate>
         <input type="hidden" name="_token" value="{{ token }}">
+    </form>
+    <div class="grid gap-4 [&>*]:min-w-0">
 
         <p class="m-0 text-text">{{ 'import.check.intro'|trans({mode: ('import.mode.' ~ import.options.mode.value ~ '.label')|trans}) }}</p>
 
@@ -23,7 +25,7 @@
             <twig:Ui:Alert tone="warning" icon="triangle-alert" role="alert" :title="'import.check.archive.title'|trans({count: screen.archive})" data-archive-warning>
                 <p class="mb-3 mt-0">{{ 'import.check.archive.text'|trans }}{% if screen.unidentified > 0 %} {{ 'import.check.unidentified'|trans({count: screen.unidentified}) }}{% endif %}</p>
                 <div class="max-w-xs text-ink">
-                    <twig:Ui:TextInput name="confirmation" id="confirmation" :label="'import.check.archive.confirm'|trans({count: screen.archive ~ ''})" :error="confirmationError|default(null)" inputmode="numeric" autocomplete="off" required />
+                    <twig:Ui:TextInput name="confirmation" id="confirmation" :label="'import.check.archive.confirm'|trans({count: screen.archive ~ ''})" :error="confirmationError|default(null)" inputmode="numeric" autocomplete="off" form="import-run" required />
                 </div>
             </twig:Ui:Alert>
         {% endif %}
@@ -51,7 +53,9 @@
                         {% endfor %}
                     </ul>
                 {% else %}
-                    <twig:Ui:DataTable :caption="'import.check.preview'|trans" :columns="screen.preview.columns" :rows="screen.preview.rows" />
+                    <div class="grid grid-cols-1 gap-3" data-import-preview>
+                        {{ include('@Ui/components/_list_table.html.twig', {t: rows, caption: 'import.check.preview'|trans}) }}
+                    </div>
                 {% endif %}
                 {% if screen.preview.more %}<p class="mb-0 mt-2 text-small text-muted">{{ 'import.check.preview_more'|trans({count: constant('Foresi\\Import\\Infrastructure\\Controller\\ImportScreens::PREVIEW_ROWS')}) }}</p>{% endif %}
             </twig:Ui:Card>
@@ -59,7 +63,7 @@
 
         <twig:Ui:ActionBar>
             <twig:Ui:Button icon="columns-3" :href="path('app_import_show', {id: import.id, step: 'mapping'})">{{ 'import.check.edit'|trans }}</twig:Ui:Button>
-            <twig:Ui:Button type="submit" variant="primary" icon="send">{{ 'import.check.run'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="import-run" variant="primary" icon="send">{{ 'import.check.run'|trans }}</twig:Ui:Button>
         </twig:Ui:ActionBar>
-    </form>
+    </div>
 {% endblock %}

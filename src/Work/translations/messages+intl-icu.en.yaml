@@ -485,6 +485,17 @@ work:
       list: List
       board: Board
       activities: Activities
+      history: History
+    history:
+      empty: There is no change yet.
+      workflow: Workflow
+      entry: '{who}: {what}'
+      system: System
+      fields: 'Changed {fields}'
+      event:
+        created: Created the project
+        archived: Archived the project
+        restored: Restored the project
     field:
       name: Name
       client: Client

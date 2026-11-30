@@ -1,0 +1,20 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The History tab of a deal, as the contact detail shows its own. Loaded by a Turbo frame it is that frame
+    alone; otherwise a page. Variables: frame, deal, timeline.
+#}
+{% extends frame ? '@Deals/deals/_history_frame.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: deal.title, href: path('app_deal', {id: deal.id})}, {label: 'deals.deal.tab.history'|trans}] %}
+
+{% block title %}{{ 'deals.deal.tab.history'|trans }}{% endblock %}
+
+{% block content %}
+    {% if timeline is empty %}
+        <twig:Ui:EmptyState icon="history" :title="'deals.history.empty'|trans" />
+    {% else %}
+        <twig:Ui:Card :title="'deals.deal.tab.history'|trans" icon="history">
+            <twig:Ui:Timeline :items="timeline" data-deal-history />
+        </twig:Ui:Card>
+    {% endif %}
+{% endblock %}

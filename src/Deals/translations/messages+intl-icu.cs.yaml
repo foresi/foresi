@@ -66,6 +66,7 @@ deals:
         tab:
             activities: Aktivity
             documents: Dokumenty
+            history: Historie
         win: Vyhráno
         lose: Prohráno
         reopen: Znovu otevřít
@@ -130,6 +131,18 @@ deals:
             reopened: Obchod je znovu otevřený.
             trashed: 'Obchod {title} byl přesunut do koše.'
             restored: Obchod byl obnoven.
+    history:
+        empty: Zatím tu není žádná změna.
+        entry: '{who}: {what}'
+        system: Systém
+        fields: 'Změna: {fields}'
+        event:
+            created: Obchod vytvořen
+            won: Obchod vyhrán
+            lost: Obchod prohrán
+            reopened: Obchod znovu otevřen
+            trashed: Obchod přesunut do koše
+            restored: Obchod obnoven z koše
     lose:
         title: Označit obchod jako prohraný
         reason: Důvod

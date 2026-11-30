@@ -47,6 +47,9 @@ final readonly class Attribute
     /** @var (\Closure(array<string, mixed>): bool)|null */
     private ?\Closure $available;
 
+    /** @var (\Closure(array<string, mixed>): bool)|null */
+    private ?\Closure $default;
+
     /**
      * @param string                                      $label        the translation key of its name
      * @param callable                                    $value        the raw value of one row, given the row as the list passes it and the list's context:
@@ -64,6 +67,7 @@ final readonly class Attribute
      * @param string|null                                 $filter       the DQL expression a condition compares; null compares the sort
      * @param string|null                                 $within       a correlated "<entity> <alias> WHERE <correlation>" the filter reads in, for a value of a related row
      * @param array<string, string>                       $tones        of an enum: the badge tone of a value (one of TONES), by value; the rest is neutral
+     * @param (callable(array<string, mixed>): bool)|null $default      whether the list's context shows a defaultVisible attribute by default, such as the first columns of a file
      */
     public function __construct(
         public string $key,
@@ -87,6 +91,7 @@ final readonly class Attribute
         public ?string $filter = null,
         public ?string $within = null,
         public array $tones = [],
+        ?callable $default = null,
     ) {
         if (1 !== preg_match(self::KEY, $key)) {
             throw new \InvalidArgumentException(\sprintf('An attribute key is a stable snake_case identifier such as "due_date", not "%s".', $key));
@@ -124,6 +129,7 @@ final readonly class Attribute
         $this->value = \Closure::fromCallable($value);
         $this->cell = null === $cell ? null : \Closure::fromCallable($cell);
         $this->available = null === $available ? null : $available(...);
+        $this->default = null === $default ? null : $default(...);
     }
 
     /**
@@ -132,6 +138,14 @@ final readonly class Attribute
     public function value(mixed $row, array $context = []): mixed
     {
         return \call_user_func($this->value, $row, $context);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    public function visibleByDefault(array $context = []): bool
+    {
+        return $this->defaultVisible && (!$this->default instanceof \Closure || ($this->default)($context));
     }
 
     public function hasCell(): bool

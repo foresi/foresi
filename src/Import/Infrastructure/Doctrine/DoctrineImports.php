@@ -286,9 +286,40 @@ final readonly class DoctrineImports implements Imports
         return $this->em->getRepository(ImportRow::class)->findBy(['import' => $import], ['rowNumber' => 'ASC'], $limit);
     }
 
-    public function previewRows(Import $import, RowOutcome $outcome, int $limit): array
+    public function previewRows(Import $import, RowOutcome $outcome, int $limit, string $text = ''): array
     {
+        if ('' !== $text) {
+            return $this->rowsWith($import, $outcome, $limit, $text);
+        }
+
         return $this->em->getRepository(ImportRow::class)->findBy(['import' => $import, 'outcome' => $outcome], ['rowNumber' => 'ASC'], $limit);
+    }
+
+    /**
+     * Only the raw cells are read, row by row, until enough rows hold the text, so a large source
+     * never sits in memory as entities.
+     *
+     * @return list<ImportRow>
+     */
+    private function rowsWith(Import $import, RowOutcome $outcome, int $limit, string $text): array
+    {
+        $result = $this->em->getConnection()->executeQuery(
+            'SELECT row_number, raw FROM import_row WHERE import_id = :import AND outcome = :outcome ORDER BY row_number',
+            ['import' => $import->id(), 'outcome' => $outcome->value],
+        );
+        $numbers = [];
+        foreach ($result->iterateKeyValue() as $number => $raw) {
+            $cells = json_decode(\is_string($raw) ? $raw : '[]', true);
+            if (false !== mb_stripos(implode(' ', array_filter(\is_array($cells) ? $cells : [], \is_string(...))), $text)) {
+                $numbers[] = $number;
+                if (\count($numbers) === $limit) {
+                    break;
+                }
+            }
+        }
+        $result->free();
+
+        return $this->em->getRepository(ImportRow::class)->findBy(['import' => $import, 'rowNumber' => $numbers], ['rowNumber' => 'ASC']);
     }
 
     public function distinctValues(Import $import, array $columns, int $limit): array

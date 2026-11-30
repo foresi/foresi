@@ -11,6 +11,9 @@ document_templates:
     save: Uložit
     create: Vytvořit
     list:
+        tab:
+            all: Vše
+            trash: Koš
         title: Dokumenty
         more: 'Zobrazeno nejnovějších 200 dokumentů. Seznam zúžíte filtry.'
         search_label: Hledat v dokumentech
@@ -29,18 +32,12 @@ document_templates:
         cancelled: Zrušeno
         expired: Vypršelo
     filter:
-        type: Typ
-        status: Stav
-        any_type: Všechny typy
-        any_status: Všechny stavy
         trashed: V koši
     empty:
         title: Zatím žádné dokumenty
         text: 'Vytvořte dokument ze šablony, vygenerujte jeho PDF a zaznamenejte, kdo ho podepsal.'
-        filtered_title: Filtrům neodpovídá žádný dokument
         trash_title: Koš je prázdný
         trash_text: 'Do koše jde jen zrušený dokument. Zůstane v něm i s historií, dokud ho neobnovíte.'
-        reset: Zrušit filtry
         no_types_title: Zatím žádné typy dokumentů
         no_types_text: 'Dokumenty vznikají ze šablon určitého typu. Nejdřív přidejte typ a šablonu.'
         no_types_action: Otevřít nastavení dokumentů

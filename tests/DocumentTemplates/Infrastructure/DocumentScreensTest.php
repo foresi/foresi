@@ -10,6 +10,7 @@ namespace Foresi\Tests\DocumentTemplates\Infrastructure;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\DocumentTemplates\Application\LinkTargets;
+use Foresi\DocumentTemplates\Application\View\DocumentLists;
 use Foresi\DocumentTemplates\Application\View\RecordDocumentLists;
 use Foresi\DocumentTemplates\Contract\RecordDocuments;
 use Foresi\DocumentTemplates\Domain\Document;
@@ -22,6 +23,9 @@ use Foresi\DocumentTemplates\Domain\SignatureLevel;
 use Foresi\DocumentTemplates\Domain\TemplateVersion;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\DocumentTemplates\Support\FakeLinkTarget;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
@@ -79,13 +83,94 @@ final class DocumentScreensTest extends WebTestCase
         self::assertSelectorTextContains('[data-documents]', 'NDA with Example Ltd');
         self::assertSelectorTextContains('[data-documents]', 'Draft');
 
-        $crawler = $this->client->request('GET', '/documents?type='.$contract->id());
+        // The addresses of the quick filters the list had before its views still narrow it.
+        $this->client->request('GET', '/documents?type='.$contract->id().'&q=contract');
+        self::assertResponseStatusCodeSame(303);
+        $crawler = $this->client->followRedirect();
+        self::assertStringEndsWith('q=contract', explode('&f=', $this->client->getRequest()->getUri())[0]);
         self::assertCount(1, $crawler->filter('[data-documents] tbody tr'));
         self::assertSelectorTextContains('[data-documents]', 'Contract with Example Ltd');
 
-        $crawler = $this->client->request('GET', '/documents?status=completed');
+        $this->client->request('GET', '/documents?status=completed');
+        $crawler = $this->client->followRedirect();
         self::assertCount(0, $crawler->filter('[data-documents] tbody tr'));
-        self::assertCount(1, $crawler->filter('[data-documents-filtered-empty]'));
+        self::assertStringContainsString('Nothing matches the filter', $crawler->filter('[data-documents]')->text());
+        $this->client->request('GET', '/documents?status=draft&type='.$nda->id());
+        self::assertSame(['NDA with Example Ltd'], $this->titles($this->client->followRedirect()));
+        $this->client->request('GET', '/documents?status=trashed&type='.$nda->id());
+        self::assertSame([], $this->titles($this->client->followRedirect()));
+        // An address that names nothing is the list as it is.
+        $this->client->request('GET', '/documents?status=unknown&type=unknown');
+        $crawler = $this->client->followRedirect();
+        self::assertCount(2, $crawler->filter('[data-documents] tbody tr'));
+        self::assertStringEndsWith('/documents', $this->client->getRequest()->getUri());
+    }
+
+    public function testTheDocumentsAreAListWithViews(): void
+    {
+        $lists = self::getContainer()->get(DocumentLists::class);
+        self::assertListWithViews($lists, 'document_templates.documents', ['title', 'type', 'status', 'created', 'trashed'], ['all' => false, 'trash' => false]);
+        self::assertSame(['type', 'status'], $lists->list()->pinned);
+        $this->signedIn();
+        self::assertStringContainsString('No document types yet', $this->client->request('GET', '/documents')->text());
+        [$nda, $template] = $this->ndaWithTemplate('<h1>Mutual NDA</h1>');
+        $contract = $this->type('Service contract', 'service_contract');
+        $contact = Id::generate();
+        $first = new Document($contract, $this->template($contract, 'Contract', '<p>Contract</p>'), 'Contract with Example Ltd', $this->user->id(), new \DateTimeImmutable('2026-01-15 10:00'));
+        $this->em()->persist($first);
+        $this->document($nda, $template, 'NDA with 100% Example', $contact);
+        $trashed = $this->document($nda, $template, 'NDA put away');
+        $trashed->cancel(new \DateTimeImmutable());
+        $trashed->trash($this->user->id(), new \DateTimeImmutable());
+        $this->em()->flush();
+        $choices = function (string $query): mixed {
+            $this->client->request('GET', '/documents/type-choices'.$query);
+            self::assertResponseIsSuccessful();
+
+            return json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        };
+        self::assertEqualsCanonicalizing(['results' => [['id' => $nda->id(), 'label' => 'NDA'], ['id' => $contract->id(), 'label' => 'Service contract']]], $choices(''));
+        self::assertSame(['results' => [['id' => $contract->id(), 'label' => 'Service contract']]], $choices('?q=+SERVICE+'));
+        // The chip of the filter names the type it holds.
+        self::assertStringContainsString('Service contract', $this->client->request('GET', '/documents?f='.WorkingFilter::encode(ViewFilter::all(new Condition('type', 'is', $contract->id()))))->filter('[data-filter-bar]')->text());
+
+        $kept = fn (Condition ...$conditions): array => $this->titles($this->client->request('GET', '/documents?f='.WorkingFilter::encode(ViewFilter::all(...$conditions))));
+        $crawler = $this->client->request('GET', '/documents');
+        self::assertListTable($crawler, '[data-documents]', ['widths' => '']);
+        self::assertSame(['NDA with 100% Example', 'Contract with Example Ltd'], $this->titles($crawler));
+        self::assertSame(['Title', 'Type', 'Status', 'Belongs to', 'Created'], $crawler->filter('[data-documents] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        self::assertSame('/documents/'.$first->id(), $crawler->filter('[data-documents] tbody tr')->eq(1)->filter('[data-row-link]')->attr('href'));
+        self::assertStringContainsString('Not linked', $crawler->filter('[data-documents] tbody tr')->eq(1)->text());
+        self::assertCount(0, $crawler->filter('[data-documents-more]'));
+
+        self::assertSame(['NDA put away'], $this->titles($this->client->request('GET', '/documents?view=trash')));
+        self::assertSame(['Contract with Example Ltd'], $kept(new Condition('type', 'is', $contract->id())));
+        self::assertSame(['NDA with 100% Example', 'Contract with Example Ltd'], $kept(new Condition('status', 'is', 'draft')));
+        self::assertSame(['NDA put away'], $kept(new Condition('trashed', 'is', true), new Condition('type', 'is', $nda->id())));
+        self::assertSame(['Contract with Example Ltd'], $kept(new Condition('created', 'before', '2026-01-16')));
+        self::assertSame(['NDA with 100% Example'], $this->titles(self::applyBuilder($this->client, '/documents', 'title', '100%')));
+        // The search reads a wildcard as it is.
+        self::assertSame(['NDA with 100% Example'], $this->titles($this->client->request('GET', '/documents?q=100%25')));
+        self::assertSame([], $this->titles($this->client->request('GET', '/documents?q=0_W')));
+        self::assertSame(['Contract with Example Ltd'], $this->titles($this->client->request('GET', '/documents?q=CONTRACT')));
+    }
+
+    public function testTheListShowsTheNewest200Documents(): void
+    {
+        $this->signedIn();
+        [$nda, $template] = $this->ndaWithTemplate('<h1>Mutual NDA</h1>');
+        for ($number = 1; $number <= 200; ++$number) {
+            $this->em()->persist(new Document($nda, $template, 'NDA '.$number, $this->user->id(), new \DateTimeImmutable()));
+        }
+        $this->em()->flush();
+        $crawler = $this->client->request('GET', '/documents');
+        self::assertCount(200, $this->titles($crawler));
+        self::assertCount(0, $crawler->filter('[data-documents-more]'));
+
+        $this->document($nda, $template, 'NDA 201');
+        $crawler = $this->client->request('GET', '/documents');
+        self::assertCount(200, $this->titles($crawler));
+        self::assertCount(1, $crawler->filter('[data-documents-more]'));
     }
 
     public function testAGuestMayNotSeeDocuments(): void
@@ -98,6 +183,8 @@ final class DocumentScreensTest extends WebTestCase
         $this->client->request('GET', '/documents/for/contact/'.Id::generate());
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/settings/documents');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/documents/type-choices');
         self::assertResponseStatusCodeSame(403);
     }
 
@@ -276,7 +363,7 @@ final class DocumentScreensTest extends WebTestCase
         self::assertSelectorTextNotContains('[data-documents]', 'NDA with Example Ltd');
         $crawler = $this->client->request('GET', '/documents/for/contact/'.$contactId);
         self::assertCount(0, $crawler->filter('[data-record-documents] tbody tr'), 'It leaves the documents of the record it belongs to.');
-        $this->client->request('GET', '/documents', ['status' => 'trashed']);
+        $this->client->request('GET', '/documents', ['view' => 'trash']);
         self::assertSelectorTextContains('[data-documents]', 'NDA with Example Ltd');
 
         $crawler = $this->client->request('GET', $page);
@@ -299,11 +386,14 @@ final class DocumentScreensTest extends WebTestCase
         $this->signedIn();
         $this->ndaWithTemplate('<h1>Mutual NDA</h1>');
 
-        $crawler = $this->client->request('GET', '/documents', ['status' => 'trashed']);
+        $this->client->request('GET', '/documents', ['status' => 'trashed']);
+        self::assertResponseRedirects('/documents?view=trash', 303);
+        $crawler = $this->client->followRedirect();
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-documents-trash-empty]'));
-        self::assertSame('trashed', $crawler->filter('[data-documents-filter] select[name="status"] option[selected]')->attr('value'));
+        // A filter that keeps none offers to clear it instead.
+        self::assertCount(0, $this->client->request('GET', '/documents?view=trash&q=nothing')->filter('[data-documents-trash-empty]'));
     }
 
     public function testTheNewDocumentDialogTakesSeveralLinksFromTheAddress(): void
@@ -401,6 +491,14 @@ final class DocumentScreensTest extends WebTestCase
         self::assertSame(['Offer for Example Ltd'], $crawler->filter('tbody tr a[data-row-link]')->each(static fn (Crawler $link): string => trim($link->text())));
 
         self::assertCount(1, self::applyBuilder($this->client, $path, 'title', 'NDA')->filter('turbo-frame#record-documents tbody tr'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function titles(Crawler $crawler): array
+    {
+        return $crawler->filter('[data-documents] tbody tr')->each(static fn (Crawler $row): string => trim($row->filter('[data-row-link]')->first()->text()));
     }
 
     private function signedIn(): void

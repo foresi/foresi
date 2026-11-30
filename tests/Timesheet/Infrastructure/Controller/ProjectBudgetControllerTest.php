@@ -59,6 +59,11 @@ final class ProjectBudgetControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-budget-changes]', 'Approved by the client');
         self::assertSelectorTextContains('[data-budget-changes]', '+8 h');
         self::assertSelectorTextContains('[data-budget-kpis]', 'Used (all time)');
+
+        // The budget has its own log: the history of the project does not tell it.
+        $history = $this->client->request('GET', '/projects/'.$id.'/history');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Example Company: Created the project'], $history->filter('[data-project-history] li > span')->each(static fn ($item): string => trim($item->text())));
     }
 
     public function testTheChangeLogIsAListWithViewsUnderItsSlot(): void

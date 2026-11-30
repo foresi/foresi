@@ -372,10 +372,12 @@ final class ImportControllerTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Check')->form());
         $this->worker->run();
         $crawler = $this->client->request('GET', '/imports/'.$id);
-        $bar = $crawler->filter('form[action="/imports/'.$id.'/run"] [data-action-bar]');
+        $bar = $crawler->filter('[data-action-bar]');
         self::assertSame(['Edit matching', 'Start import'], $bar->filter('a, button')->each(static fn (Crawler $action): string => trim($action->text())));
-        // The preview sits inside the run form too, so the docked bar stays in view over it.
-        self::assertCount(1, $crawler->filter('form[action="/imports/'.$id.'/run"] [data-kpi]')->first());
+        // The list of the rows has forms of its own, so the button is the run form's by its id.
+        self::assertSame('import-run', $bar->filter('button[type="submit"]')->attr('form'));
+        self::assertCount(1, $crawler->filter('form#import-run[action="/imports/'.$id.'/run"]'));
+        self::assertCount(0, $crawler->filter('form form'));
 
         // Editing the mapping of a checked import goes back to the check.
         $crawler = $this->client->request('GET', '/imports/'.$id.'?step=mapping');

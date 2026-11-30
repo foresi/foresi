@@ -20,11 +20,13 @@ use Foresi\CashFlow\Contract\PlannedVatMode;
 use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\CashFlow\Domain\PlannedItemVat;
+use Foresi\CashFlow\Infrastructure\Column\PlannedItemRow;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Domain\Schedule\RecurringSchedule;
+use Foresi\Ui\Contract\WorkingState;
 use Foresi\Ui\Format\MoneyText;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -75,56 +77,47 @@ final readonly class PlannedItemScreen
     }
 
     /**
-     * @return list<array<string, mixed>> the columns of Ui:DataTable
+     * The items as the rows of their list, the next first and the finished last.
+     *
+     * @param list<PlannedItem> $items
+     *
+     * @return list<PlannedItemRow>
      */
-    public function columns(): array
+    public function rows(array $items): array
+    {
+        $rows = array_map(fn (PlannedItem $item): PlannedItemRow => new PlannedItemRow($item, $this->next($item)), $items);
+        $order = static fn (PlannedItemRow $row): array => [!$row->next instanceof \DateTimeImmutable, $row->next?->format('Y-m-d'), $row->item->name()];
+        usort($rows, static fn (PlannedItemRow $a, PlannedItemRow $b): int => $order($a) <=> $order($b));
+
+        return $rows;
+    }
+
+    /**
+     * A row of Ui:DataTable.
+     *
+     * @return array<string, mixed>
+     */
+    public function row(PlannedItemRow $row, WorkingState $working): array
     {
         return [
-            ['key' => 'name', 'label' => $this->trans('cash_flow.planned.column.name'), 'truncate' => true],
-            ['key' => 'counterparty', 'label' => $this->trans('cash_flow.planned.field.counterparty'), 'truncate' => true, 'phone' => false, 'wide' => true],
-            ['key' => 'category', 'label' => $this->trans('cash_flow.planned.column.category'), 'phone' => false],
-            ['key' => 'repeat', 'label' => $this->trans('cash_flow.planned.column.repeat'), 'phone' => false],
-            ['key' => 'next', 'label' => $this->trans('cash_flow.planned.column.next')],
-            ['key' => 'amount', 'label' => $this->trans('cash_flow.planned.column.amount'), 'align' => 'right'],
-            ['key' => 'included', 'label' => $this->trans('cash_flow.planned.column.included'), 'phone' => false],
+            'id' => $row->item->id(),
+            // A planned item opens in the side sheet over the list (docs/design/overlays.md).
+            'href' => $this->urls->generate(self::itemRoute($row->item->direction()), ['id' => $row->item->id()]),
+            'label' => $row->item->name(),
+            'secondary' => $this->amount($row->item).($row->next instanceof \DateTimeImmutable ? ' · '.$this->day($row->next) : ''),
+            'cells' => $working->display->cells($row),
         ];
     }
 
     /**
-     * @param list<PlannedItem> $items
+     * Whether the forecast counts the item, as badges; a payer's item without its VAT is marked,
+     * so the VAT periods can count it once it is stated.
      *
-     * @return list<array<string, mixed>> the rows of Ui:DataTable, the next first and the finished last
+     * @return list<array{label: string, tone: string}>
      */
-    public function rows(array $items): array
+    public function states(PlannedItem $item): array
     {
-        $next = [];
-        foreach ($items as $item) {
-            $next[$item->id()] = $this->next($item);
-        }
-        usort($items, static fn (PlannedItem $a, PlannedItem $b): int => [!$next[$a->id()] instanceof \DateTimeImmutable, $next[$a->id()]?->format('Y-m-d'), $a->name()] <=> [!$next[$b->id()] instanceof \DateTimeImmutable, $next[$b->id()]?->format('Y-m-d'), $b->name()]);
-
-        return array_map(function (PlannedItem $item) use ($next): array {
-            $on = $next[$item->id()];
-            $counterparty = $item->counterparty()?->displayName();
-
-            return [
-                'id' => $item->id(),
-                // A planned item opens in the side sheet over the list (docs/design/overlays.md).
-                'href' => $this->urls->generate(self::itemRoute($item->direction()), ['id' => $item->id()]),
-                'label' => $item->name(),
-                'secondary' => $this->amount($item).($on instanceof \DateTimeImmutable ? ' · '.$this->day($on) : ''),
-                'cells' => [
-                    'name' => $item->name(),
-                    'counterparty' => $counterparty ?? ['empty' => $this->trans('cash_flow.planned.none.counterparty')],
-                    'category' => $this->category($item->category()),
-                    'repeat' => $this->repeat($item),
-                    'next' => $on instanceof \DateTimeImmutable ? $this->day($on) : ['empty' => $this->trans('cash_flow.planned.none.next')],
-                    'amount' => $this->amount($item),
-                    // A payer's item without its VAT is marked, so the VAT periods can count it once it is stated.
-                    'included' => ['badges' => $this->vat->isMissing($item) ? [$this->included($item), $this->vatMissing()] : [$this->included($item)]],
-                ],
-            ];
-        }, $items);
+        return $this->vat->isMissing($item) ? [$this->included($item), $this->vatMissing()] : [$this->included($item)];
     }
 
     /**

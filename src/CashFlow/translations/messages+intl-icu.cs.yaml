@@ -160,6 +160,9 @@ cash_flow:
     planned_income: Plánované příjmy
     planned_costs: Plánované výdaje
   planned:
+    search: Hledat v plánovaných položkách
+    tab:
+      all: Vše
     create: Vytvořit
     outside_books: Plánované položky zůstávají mimo účetnictví; předpověď je počítá, dokud jejich místo nezaujme doklad nebo bankovní pohyb.
     see_forecast: Zobrazit cash flow

@@ -66,4 +66,12 @@ final readonly class Column
     {
         return $this->attribute->available($context);
     }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    public function visibleByDefault(array $context = []): bool
+    {
+        return $this->attribute->visibleByDefault($context);
+    }
 }

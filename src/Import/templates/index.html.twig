@@ -11,11 +11,13 @@
 {% endblock %}
 
 {% block content %}
-    <twig:Ui:DataTable :caption="'import.history.title'|trans" :columns="columns" :rows="rows">
-        <twig:block name="empty">
+    {# The imports are a list with views (docs/design/list-pages.md): imports is the table ListTable gives. #}
+    <div class="grid grid-cols-1 gap-3" data-imports>
+        {% set noImports %}
             <twig:Ui:EmptyState icon="history" :title="'import.history.empty.title'|trans" :text="'import.history.empty.text'|trans">
                 <twig:Ui:Button variant="primary" icon="upload" :href="path('app_import_new', newTarget ? {target: newTarget} : {})">{{ 'import.new'|trans }}</twig:Ui:Button>
             </twig:Ui:EmptyState>
-        </twig:block>
-    </twig:Ui:DataTable>
+        {% endset %}
+        {{ include('@Ui/components/_list_table.html.twig', {t: imports, caption: 'import.history.title'|trans, empty: noImports}) }}
+    </div>
 {% endblock %}

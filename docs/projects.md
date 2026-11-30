@@ -40,11 +40,17 @@ With the Activities module installed, a project's page has an **Activities** tab
 
 With the Inbox module installed, an inbox item has **Create task** (and **Log time** with Timesheet), filled from the mail with the client's one active project chosen; the mail then shows on the project's Activities tab (see [inbox](inbox.md#actions)).
 
+## History
+
+The **History** tab is the last of the tabs of a project's page. It tells, newest first, who created, archived or restored the project and when, and which of its fields changed (name, client, description, workflow), each by its label and without its value. A [custom field](modules.md#add-fields-to-a-record) is named by its own label. A change of who sees the project is told only to whom may share it. The sections, statuses, shares, tasks and time are not told here: a person may not see each of them, and a task has its own history.
+
+A guest the project or a section of it is shared with has the tab too, without the custom fields closed to guests; a step that changed only those is left out. To a guest with a single task the history, as the project, is not found.
+
 ### For other modules
 
 Work knows nothing of the modules built on it: they fill its slots and answer its ports. The project's page has the slots of `Foresi\Work\Contract\ProjectSlots`, the way the deal's page has `SalesSlots`. Each gets the context `projectId`, `clientId` (or null) and `return`, the address of the page as shown, with its tab.
 
-- `ProjectSlots::SECTIONS` (`work.project.sections`): tabs after List and Board, by weight. An item's data holds `key` (lowercase letters, digits and dashes), `label` and either `href`, a local address of a fragment loaded into `<turbo-frame id="project-section-<key>">`, or the item's template. `?tab=<key>` shows the section in place of the tasks. Activities is one, at weight 10, and Budget, at weight 20.
+- `ProjectSlots::SECTIONS` (`work.project.sections`): tabs after List and Board, by weight. An item's data holds `key` (lowercase letters, digits and dashes), `label` and either `href`, a local address of a fragment loaded into `<turbo-frame id="project-section-<key>">`, or the item's template. `?tab=<key>` shows the section in place of the tasks. Activities is one, at weight 10, Budget, at weight 20, and the project's own History, at weight 90.
 - `ProjectSlots::HEADER_FACTS` (`work.project.header_facts`): short facts under the header, next to the client line, such as a time budget. The item's template is included with its data and the context. Sales names there the deal whose hourly line the project is linked to, with the line and its rate, while the deal is open or won and only for owners and members (weight 10); Timesheet shows the time budget after it (weight 20).
 - `ProjectSlots::HEADER_ACTIONS` (`work.project.header_actions`): actions of the header of the project's list and board, after **New task**. The item's template is included three times with `place`: `buttons` for a button, `phone` for the same action in "⋯" on a phone, `menu` for an item of "⋯" on every screen. Timesheet adds **Log time** (buttons and phone), and its Invoicing integration **Invoice time** for an owner (menu) when Invoicing is installed.
 - `ProjectSlots::SETTINGS` (`work.project.settings`): cards of the project's settings after the general part, for whom keeps the settings. Timesheet adds the project's hourly rate for an owner.

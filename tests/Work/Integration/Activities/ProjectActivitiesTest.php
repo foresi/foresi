@@ -52,9 +52,9 @@ final class ProjectActivitiesTest extends ApiTestCase
         $page = '/projects/'.$project;
         $crawler = $this->client->request('GET', $page);
         self::assertResponseIsSuccessful();
-        // Activities follows List and Board, then the meetings where installed, before the budget; the list stays the tab shown by default.
+        // Activities follows List and Board, then the meetings where installed, before the budget and the history; the list stays the tab shown by default.
         $meetings = class_exists(\Foresi\Meetings\MeetingsBundle::class) ? [$page.'?tab=meetings'] : [];
-        self::assertSame([$page, $page.'/board', $page.'?tab=activities', ...$meetings, $page.'?tab=budget'], $crawler->filter('[data-project-tabs] a')->each(static fn (Crawler $tab): string => (string) $tab->attr('href')));
+        self::assertSame([$page, $page.'/board', $page.'?tab=activities', ...$meetings, $page.'?tab=budget', $page.'?tab=history'], $crawler->filter('[data-project-tabs] a')->each(static fn (Crawler $tab): string => (string) $tab->attr('href')));
         self::assertSame(['List'], $crawler->filter('[data-project-tabs] a[aria-current="page"]')->each(static fn (Crawler $tab): string => trim($tab->text())));
         self::assertCount(0, $crawler->filter('[data-project-section]'));
 

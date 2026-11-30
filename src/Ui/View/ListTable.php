@@ -33,7 +33,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * its Settings sheet with the columns the person keeps, and widths they drag, all of it in
  * the table's slot of the page's address. The records keep their own order: no column sorts.
  * The filter sheet is the caller's to add (ListTablePage::with()), as it lives in the shared
- * infrastructure.
+ * infrastructure. A list too long to hold, such as the documents, gives what reads the records
+ * of a filter instead; its views show no count.
  *
  * @implements ListTables<WorkingState>
  */
@@ -76,16 +77,16 @@ final readonly class ListTable implements ListTables
      * @param string                                          $columns    the list's key in the column registry
      * @param string                                          $route      the page's route
      * @param string                                          $id         the table's id among the page's, for its filter and columns sheets
-     * @param list<T>                                         $records    every record the table can show, in their order
+     * @param list<T>|\Closure(ViewFilter, string): list<T>   $records    every record the table can show, in their order, or what reads those of a filter and a searched text of a list too long to hold, which then takes no value of a field and no searched text
      * @param \Closure(T, WorkingState): array<string, mixed> $row        a row of Ui:DataTable
-     * @param \Closure(T, string): mixed                      $valueOf    the value of a field of the list on a record, as RowConditions compares it
-     * @param \Closure(T): string                             $searched   the text the search looks in
+     * @param (\Closure(T, string): mixed)|null               $valueOf    the value of a field of the list on a record, as RowConditions compares it
+     * @param (\Closure(T): string)|null                      $searched   the text the search looks in
      * @param string|null                                     $hidden     a boolean field whose records show only while the filter names it, as a trash view does
      * @param \Closure(ViewFilter): array<string, mixed>|null $context    the columns' context of the filter shown, such as the trash
      * @param \Closure(ListView): bool|null                   $offered    which views the person gets as tabs, such as the invitations only the owner keeps
      * @param array<string, string>                           $parameters the route's own parameters, such as the record a detail page shows the table of
      */
-    public function of(ListSlot $slot, ListDefinition $list, string $columns, string $route, string $id, array $records, \Closure $row, \Closure $valueOf, \Closure $searched, string $searchLabel, ?string $hidden = null, ?\Closure $context = null, ?\Closure $offered = null, array $parameters = []): ListTablePage
+    public function of(ListSlot $slot, ListDefinition $list, string $columns, string $route, string $id, array|\Closure $records, \Closure $row, ?\Closure $valueOf, ?\Closure $searched, string $searchLabel, ?string $hidden = null, ?\Closure $context = null, ?\Closure $offered = null, array $parameters = []): ListTablePage
     {
         $input = $slot->input();
         $views = $this->listViews->of($list, $this->actorRole->userId());
@@ -110,10 +111,10 @@ final readonly class ListTable implements ListTables
         $state = array_diff_key($query, array_flip(WorkingDisplay::KEYS));
         $today = new \DateTimeImmutable('today');
         // The records a filter keeps: those of the hidden field only while it names it.
-        $matching = static fn (ViewFilter $filter): array => RowConditions::filter(null === $hidden || [] !== $filter->on($hidden) ? $records : array_values(array_filter($records, static fn (object $record): bool => true !== $valueOf($record, $hidden))), $filter, $list, $valueOf, $today);
-        $records = $matching($shown);
-        if ('' !== $text) {
-            $records = array_values(array_filter($records, static fn (object $record): bool => false !== mb_stripos($searched($record), $text)));
+        $matching = static fn (ViewFilter $filter): array => $records instanceof \Closure || !$valueOf instanceof \Closure ? [] : RowConditions::filter(null === $hidden || [] !== $filter->on($hidden) ? $records : array_values(array_filter($records, static fn (object $record): bool => true !== $valueOf($record, $hidden))), $filter, $list, $valueOf, $today);
+        $kept = $records instanceof \Closure ? $records($shown, $text) : $matching($shown);
+        if ('' !== $text && $searched instanceof \Closure) {
+            $kept = array_values(array_filter($kept, static fn (object $record): bool => false !== mb_stripos($searched($record), $text)));
         }
         [$primary, $overflow] = ListViews::placed($views);
         $tab = fn (ListView $one): array => [
@@ -124,7 +125,7 @@ final readonly class ListTable implements ListTables
             'modified' => $bar['viewBar']['modified'] && $one->key === $view->key,
             'private' => $one->private,
             // A count where the view shows one (list-pages.md, rule 7): its own filter, without the search.
-            'count' => $one->showCount ? \count($matching($one->filter)) : null,
+            'count' => $one->showCount && \is_array($records) ? \count($matching($one->filter)) : null,
         ];
 
         return new ListTablePage([
@@ -139,7 +140,7 @@ final readonly class ListTable implements ListTables
             'tabs' => array_map($tab, $primary),
             'moreViews' => array_map($tab, $overflow),
             'columns' => $working->display->table($sort, fn (string $next): string => $url(['sort' => $next] + $query)),
-            'rows' => array_map(static fn (object $record): array => $row($record, $working), $records),
+            'rows' => array_map(static fn (object $record): array => $row($record, $working), $kept),
             'widthsParam' => $slot->field(WorkingDisplay::WIDTHS),
             'picker' => [
                 'keep' => $state,

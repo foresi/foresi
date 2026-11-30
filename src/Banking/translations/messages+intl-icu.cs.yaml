@@ -361,6 +361,13 @@ bank:
       unmatched: '{count, plural, one {Příchozí platba není spárovaná s fakturou.} few {# příchozí platby nejsou spárované s fakturou.} other {# příchozích plateb není spárovaných s fakturou.}}'
       link: Zobrazit
   statement:
+    search: Hledat ve výpisech
+    view:
+      all: Vše
+    field:
+      source: Zdroj
+      period_end: Konec období
+      gap: Nenavazuje
     title: Bankovní výpisy
     tab: Výpisy
     caption: 'Výpisy účtu {account}, {source}'

@@ -10,29 +10,23 @@ namespace Foresi\Banking\Infrastructure\Controller;
 
 use Foresi\Banking\Application\StatementChain;
 use Foresi\Banking\Application\StatementGap;
+use Foresi\Banking\Application\View\StatementLists;
 use Foresi\Banking\Contract\StatementGapKind;
 use Foresi\Banking\Domain\ReceivedStatement;
+use Foresi\Banking\Infrastructure\Column\StatementRow;
 use Foresi\Shared\Domain\Money;
+use Foresi\Ui\Contract\WorkingState;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The tables of the Statements tab: one per account and source, newest statement
- * first, with the number, period, balances, entries and when it came. A gap is
+ * The rows of the Statements tab: a table per account and source, newest statement
+ * first. A gap is
  * said under the statement after it, as Odoo says on a statement that its opening
  * balance does not follow on "…or an earlier statement is missing"; a statement
  * whose entries do not add up says so under its closing balance.
  */
 final readonly class StatementRows
 {
-    private const array COLUMNS = [
-        ['number', 'left', true],
-        ['period', 'left', true],
-        ['opening', 'right', false],
-        ['closing', 'right', true],
-        ['entries', 'right', false],
-        ['received', 'left', false],
-    ];
-
     public function __construct(private BankText $text, private TranslatorInterface $translator)
     {
     }
@@ -40,68 +34,87 @@ final readonly class StatementRows
     /**
      * @param list<ReceivedStatement> $statements
      *
-     * @return list<array{title: string, source: string, columns: list<array<string, mixed>>, rows: list<array<string, mixed>>}>
+     * @return list<StatementRow> chain by chain, the newest first in each
      */
-    public function chains(array $statements): array
+    public function records(array $statements): array
     {
-        $alerts = [];
+        $gaps = [];
         foreach (StatementChain::gaps($statements) as $gap) {
-            $alerts[$gap->statement->id()][] = $gap;
+            $gaps[$gap->statement->id()][] = $gap;
         }
-        $columns = array_map(fn (array $column): array => [
-            'key' => $column[0],
-            'label' => $this->translator->trans('bank.statement.column.'.$column[0]),
-            'align' => $column[1],
-            'phone' => $column[2],
-        ], self::COLUMNS);
-
-        $tables = [];
-        foreach (StatementChain::chains($statements) as $chain) {
-            $first = $chain[0];
-            $account = $first->account();
-            $tables[] = [
-                'title' => $this->text->account($account->label(), $account->iban()),
-                'source' => $first->sourceId(),
-                'columns' => $columns,
-                'rows' => array_map(fn (ReceivedStatement $statement): array => $this->row($statement, $alerts[$statement->id()] ?? []), array_reverse($chain)),
-            ];
+        $records = [];
+        foreach (StatementChain::chains($statements) as $index => $chain) {
+            $account = $this->text->account($chain[0]->account()->label(), $chain[0]->account()->iban());
+            foreach (array_reverse($chain) as $statement) {
+                $records[] = new StatementRow($statement, $index, $account, $statement->sequence()?->label() ?? $statement->statementRef(), $gaps[$statement->id()] ?? []);
+            }
         }
 
-        return $tables;
+        return $records;
     }
 
     /**
-     * @param list<StatementGap> $gaps
+     * A row of Ui:DataTable. A gap is said under the balance it is of, or under the number
+     * while that column is hidden.
      *
      * @return array<string, mixed>
      */
-    private function row(ReceivedStatement $statement, array $gaps): array
+    public function row(StatementRow $row, WorkingState $working): array
     {
-        $none = $this->translator->trans('bank.statement.none');
-        $number = $statement->sequence()?->label() ?? $statement->statementRef() ?? $none;
+        $cells = $working->display->cells($row);
         $alert = null;
-        if ([] !== $gaps) {
+        if ([] !== $row->gaps) {
+            $column = StatementGapKind::Inner === $row->gaps[0]->kind ? 'closing' : 'opening';
             $alert = [
-                'text' => implode(' ', array_map($this->gapText(...), $gaps)),
-                'column' => StatementGapKind::Inner === $gaps[0]->kind ? 'closing' : 'opening',
+                'text' => implode(' ', array_map($this->gapText(...), $row->gaps)),
+                'column' => isset($cells[$column]) ? $column : 'number',
                 'href' => null,
                 'action' => null,
             ];
         }
 
         return [
-            'id' => $statement->id(),
-            'label' => $number,
-            'cells' => [
-                'number' => $number,
-                'period' => $this->period($statement) ?? $none,
-                'opening' => $this->money($statement->openingBalance()) ?? $none,
-                'closing' => $this->money($statement->closingBalance()) ?? $none,
-                'entries' => (string) $statement->entryCount(),
-                'received' => $this->text->time($statement->receivedAt()),
-            ],
+            'id' => $row->statement->id(),
+            'label' => $row->number ?? $this->translator->trans('bank.statement.none'),
+            'cells' => $cells,
             'alert' => $alert,
         ];
+    }
+
+    public function field(StatementRow $row, string $field): mixed
+    {
+        return match ($field) {
+            StatementLists::NUMBER => $row->number,
+            StatementLists::ACCOUNT => $row->account,
+            StatementLists::SOURCE => $row->statement->sourceId(),
+            StatementLists::PERIOD_END => $row->statement->periodTo(),
+            StatementLists::GAP => [] !== $row->gaps,
+            default => null,
+        };
+    }
+
+    /**
+     * The rows the list shows, a table per account and source that has one.
+     *
+     * @param list<StatementRow>         $records every statement, as records() gave them
+     * @param list<array<string, mixed>> $rows    the rows of the list that ListTable kept
+     *
+     * @return list<array{title: string, source: string, rows: list<array<string, mixed>>}>
+     */
+    public function chains(array $records, array $rows): array
+    {
+        $shown = array_column($rows, null, 'id');
+        $chains = [];
+        foreach ($records as $record) {
+            $row = $shown[$record->statement->id()] ?? null;
+            if (null === $row) {
+                continue;
+            }
+            $chains[$record->chain] ??= ['title' => $record->account, 'source' => $record->statement->sourceId(), 'rows' => []];
+            $chains[$record->chain]['rows'][] = $row;
+        }
+
+        return array_values($chains);
     }
 
     private function gapText(StatementGap $gap): string
@@ -121,18 +134,6 @@ final readonly class StatementRows
                 'actual' => $this->money($gap->actual) ?? '',
             ]),
         };
-    }
-
-    private function period(ReceivedStatement $statement): ?string
-    {
-        $format = $this->translator->trans('format.date');
-        $from = $statement->periodFrom()?->format($format);
-        $to = $statement->periodTo()?->format($format);
-        if (null === $from || null === $to) {
-            return $from ?? $to;
-        }
-
-        return $from === $to ? $from : $from."\u{a0}\u{2013} ".$to;
     }
 
     private function money(?Money $money): ?string
