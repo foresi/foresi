@@ -299,3 +299,5 @@ api_tokens:
     inbox: Inbox
     inbox_suggestions: Inbox suggestions
     inbox_decisions: Decisions on inbox suggestions
+  module:
+    inbox: Inbox

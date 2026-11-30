@@ -299,3 +299,5 @@ api_tokens:
     inbox: Schránka
     inbox_suggestions: Návrhy ve schránce
     inbox_decisions: Rozhodnutí o návrzích ve schránce
+  module:
+    inbox: Schránka

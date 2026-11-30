@@ -76,7 +76,7 @@ What matters here:
 - `"foresi/module-api": "^3.0"` says which versions of the module API the module is written for: 3.0, which made a currency any ISO 4217 code, up to but not including 4.0. Foresi provides the module API as a virtual package, so Composer refuses to install the module into a Foresi that does not provide a version in the range. A module without the range does not boot.
 - The namespace `Acme\Fleet\` gives everything else its name. The module id is `acme-fleet`, and the bundle is `Acme\Fleet\AcmeFleetBundle`. `extra.foresi.module` and `extra.foresi.bundle` must say exactly that, and `autoload.psr-4` must declare the same namespace. See [Names](#names).
 - The modules you need are ordinary Composer requirements: the module uses Identity, Party, Shared and Ui, so it requires them. A module you can work without goes in `extra.foresi.optional` instead (see [Integrate with an optional module](#integrate-with-an-optional-module)).
-- `scopes` declares the resources an API token can be given: `acme_fleet_vehicles` gives the scopes `acme_fleet_vehicles:read` and `acme_fleet_vehicles:write`.
+- `scopes` declares the resources an API token can be given: `acme_fleet_vehicles` gives the scopes `acme_fleet_vehicles:read` and `acme_fleet_vehicles:write`. Name each resource for people in the module's translations, as `api_tokens.resource.<resource>`, and the module itself as `api_tokens.module.<id>` when it declares more than one.
 - `migrations/` is left out of the class map, because the migrations are loaded by Doctrine Migrations, not by the autoloader.
 
 ### 2. The bundle
