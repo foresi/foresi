@@ -29,6 +29,8 @@ another vendor fails there. It is not installed in the repository otherwise.
 - A payment code (`Infrastructure/Invoicing/FleetCardPaymentCode`, key
   `acme_fleet_card`, module API 3.1): a document paid by card gets a code for the
   fleet's card terminal, after the country's and the regional codes.
+- A language pack (`Infrastructure/Language/FleetLanguages`, module API 3.8): German,
+  with `translations/messages.de.yaml`; it is in the account menu's languages.
 
 Install it into a checkout of Foresi:
 

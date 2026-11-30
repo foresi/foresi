@@ -22,6 +22,13 @@ final readonly class ValueNormaliser
     private const array FALSE_WORDS = ['ne', 'n', 'no', 'false', '0'];
 
     /**
+     * @param list<string> $languages codes of the languages whose country names are read
+     */
+    public function __construct(private array $languages = ['en'])
+    {
+    }
+
+    /**
      * @param array<array-key, mixed> $valueMap what the user decided a source value means, by source text
      *
      * @return mixed null for an empty cell; a string, int, bool, \DateTimeImmutable or list of e-mail addresses for the field type; a RowError for text that cannot be read
@@ -158,7 +165,7 @@ final readonly class ValueNormaliser
             return \is_string($mapped) && Countries::supports($mapped) ? $mapped : $this->error($field, 'import.error.unknown_value', $text);
         }
 
-        return Countries::find($text) ?? $this->error($field, 'import.error.unknown_value', $text);
+        return Countries::find($text, $this->languages) ?? $this->error($field, 'import.error.unknown_value', $text);
     }
 
     /**

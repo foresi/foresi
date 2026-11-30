@@ -18,6 +18,7 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
+        "nelmio/api-doc-bundle": "^5.13",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "scheb/2fa-bundle": "^8.7",

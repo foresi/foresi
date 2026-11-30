@@ -17,6 +17,7 @@ use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Api\ProfileJson;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
+use Foresi\Shared\Contract\Language\Languages;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -57,13 +58,14 @@ final class ProfileController extends AbstractController
         private readonly UserRepository $users,
         private readonly UserPhotos $photos,
         private readonly TranslatorInterface $translator,
+        private readonly Languages $languages,
     ) {
     }
 
     #[Route('/account/profile', name: self::ROUTE, methods: ['GET'])]
     public function index(#[CurrentUser] SecurityUser $me): Response
     {
-        return $this->render('@Identity/profile/index.html.twig', ['user' => $this->user($me)]);
+        return $this->render('@Identity/profile/index.html.twig', ['user' => $this->user($me), 'languages' => array_column($this->languages->all(), 'nativeName', 'code')]);
     }
 
     /**
@@ -94,7 +96,7 @@ final class ProfileController extends AbstractController
         return $this->render('@Identity/profile/edit.html.twig', [
             'name' => $name,
             'language' => $language,
-            'languages' => array_combine(User::LOCALES, array_map(fn (string $locale): string => $this->translator->trans('locale.'.$locale), User::LOCALES)),
+            'languages' => array_column($this->languages->all(), 'nativeName', 'code'),
             'errors' => $errors,
         ], new Response(status: [] === $errors ? 200 : 422));
     }

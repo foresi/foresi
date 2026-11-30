@@ -40,7 +40,7 @@ final class ValueNormaliserTest extends TestCase
     {
         $field = new FieldDefinition('f', 'label', $type, choices: ['Customer', 'Supplier']);
 
-        $actual = new ValueNormaliser()->normalise($field, $raw, $options ?? new NormalisationOptions(), $valueMap);
+        $actual = new ValueNormaliser(['en', 'cs'])->normalise($field, $raw, $options ?? new NormalisationOptions(), $valueMap);
 
         if ($expected instanceof \DateTimeImmutable) {
             self::assertInstanceOf(\DateTimeImmutable::class, $actual);
@@ -158,7 +158,7 @@ final class ValueNormaliserTest extends TestCase
     {
         $field = new FieldDefinition('myField', 'label', $type, choices: ['Customer', 'Supplier']);
 
-        $actual = new ValueNormaliser()->normalise($field, $raw, $options ?? new NormalisationOptions(), $map ?? ['ČR' => 'CZ', 'on' => 'yes', 'word' => 5]);
+        $actual = new ValueNormaliser(['en', 'cs'])->normalise($field, $raw, $options ?? new NormalisationOptions(), $map ?? ['ČR' => 'CZ', 'on' => 'yes', 'word' => 5]);
 
         self::assertInstanceOf(RowError::class, $actual);
         self::assertSame('myField', $actual->field);
@@ -227,17 +227,26 @@ final class ValueNormaliserTest extends TestCase
         yield 'country unmapped abbreviation' => [FieldType::Country, 'ČRR', 'import.error.unknown_value'];
     }
 
+    public function testCountryNamesAreReadOnlyInTheGivenLanguages(): void
+    {
+        $field = new FieldDefinition('f', 'label', FieldType::Country);
+
+        self::assertSame('CZ', new ValueNormaliser()->normalise($field, 'Czechia', new NormalisationOptions()));
+        self::assertInstanceOf(RowError::class, new ValueNormaliser()->normalise($field, 'Německo', new NormalisationOptions()));
+        self::assertSame('DE', new ValueNormaliser(['cs'])->normalise($field, 'Německo', new NormalisationOptions()));
+    }
+
     public function testCountriesKnowTheirNames(): void
     {
-        self::assertSame('CZ', Countries::find('Czechia'));
+        self::assertSame('CZ', Countries::find('Czechia', ['en', 'cs']));
         self::assertSame('Czechia', Countries::name('CZ', 'en'));
         self::assertSame('Česko', Countries::name('CZ', 'cs'));
         self::assertTrue(Countries::supports('SK'));
         self::assertFalse(Countries::supports('sk'));
-        self::assertNull(Countries::find(''));
-        self::assertSame('GB', Countries::find('Velká Británie'));
-        self::assertSame('SK', Countries::find('Slovenská republika'));
-        self::assertSame('US', Countries::find('Spojené státy'));
+        self::assertNull(Countries::find('', ['en', 'cs']));
+        self::assertSame('GB', Countries::find('Velká Británie', ['en', 'cs']));
+        self::assertSame('SK', Countries::find('Slovenská republika', ['en', 'cs']));
+        self::assertSame('US', Countries::find('Spojené státy', ['en', 'cs']));
     }
 
     /**

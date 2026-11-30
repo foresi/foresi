@@ -10,6 +10,7 @@ namespace Foresi\Identity\Infrastructure\Security;
 
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\User;
+use Foresi\Shared\Contract\Language\Languages;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -18,7 +19,8 @@ use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
  * Serves every page in the signed-in user's language. Anonymous requests keep
- * the application default (Czech).
+ * the language of the instance, which also serves someone whose language is
+ * no longer offered, after the module that brought it was removed.
  */
 final readonly class UserLocaleSubscriber
 {
@@ -26,6 +28,7 @@ final readonly class UserLocaleSubscriber
         private TokenStorageInterface $tokens,
         private UserRepository $users,
         private LocaleSwitcher $locales,
+        private Languages $languages,
     ) {
     }
 
@@ -47,7 +50,8 @@ final readonly class UserLocaleSubscriber
             return;
         }
 
-        $event->getRequest()->setLocale($user->locale());
-        $this->locales->setLocale($user->locale());
+        $locale = $this->languages->has($user->locale()) ? $user->locale() : $this->languages->default()->code;
+        $event->getRequest()->setLocale($locale);
+        $this->locales->setLocale($locale);
     }
 }

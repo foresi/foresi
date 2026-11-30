@@ -24,6 +24,7 @@ use Foresi\Party\Application\ImportPartyValues;
 use Foresi\Party\Application\PartyDetails;
 use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Domain\Countries;
 
 /**
@@ -80,6 +81,7 @@ final readonly class ContactsStage implements ImportStage
         private PartyDetails $details,
         private ContactNames $names,
         private PartyInvoicingDefaults $invoicingDefaults,
+        private Languages $languages,
     ) {
     }
 
@@ -202,13 +204,15 @@ final readonly class ContactsStage implements ImportStage
     }
 
     /**
-     * The code of a country of the account's code list, by its Czech or English name.
+     * The code of a country of the account's code list, by its name in the account's language or in English.
      */
     private function country(ImportContext $context, mixed $countryId): ?string
     {
         $country = \is_int($countryId) ? $context->record(IdokladResource::Countries, $countryId)?->payload() : null;
 
-        return Countries::find($this->text($country['Name'] ?? null)) ?? Countries::find($this->text($country['NameEnglish'] ?? null));
+        $languages = array_column($this->languages->all(), 'code');
+
+        return Countries::find($this->text($country['Name'] ?? null), $languages) ?? Countries::find($this->text($country['NameEnglish'] ?? null), $languages);
     }
 
     /**

@@ -376,4 +376,12 @@ final class ApiPlumbingTest extends ApiTestCase
             }
         }
     }
+
+    public function testTheOpenApiDocumentOffersTheLanguagesOfTheInstance(): void
+    {
+        $this->client->request('GET', '/api/v1/openapi.json');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['en', 'cs'], $this->at('components', 'schemas', 'Profile', 'properties', 'language', 'enum'));
+    }
 }

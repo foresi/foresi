@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+acme_fleet:
+    nav:
+        vehicles: Fahrzeuge
+    vehicles:
+        title: Fahrzeuge
+        name: Name
+        plate: Kennzeichen
+        empty: Der Fuhrpark hat noch keine Fahrzeuge.
+    field:
+        industry: Branche
+        contract_until: Vertrag bis
+        account_code: Kontocode
+        services: Fuhrparkdienste
+        fleet_manager: Fuhrparkleiter
+    industry:
+        logistics: Logistik
+        construction: Bauwesen
+        retail: Einzelhandel
+    service:
+        leasing: Leasing
+        servicing: Wartung
+        insurance: Versicherung

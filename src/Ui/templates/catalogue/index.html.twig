@@ -9,8 +9,8 @@
                 <p class="m-0 text-muted">{{ 'catalogue.intro'|trans }}</p>
             </div>
             <nav class="ml-auto flex items-center gap-2" aria-label="{{ 'catalogue.language'|trans }}">
-                {% for code in locales %}
-                    <twig:Ui:Button :href="path('catalogue', {locale: code})" :variant="code == locale ? 'primary' : 'secondary'" size="sm" hreflang="{{ code }}" lang="{{ code }}" :aria-current="code == locale ? 'true' : null">{{ ('locale.' ~ code)|trans({}, 'messages', code) }}</twig:Ui:Button>
+                {% for language in languages %}
+                    <twig:Ui:Button :href="path('catalogue', {locale: language.code})" :variant="language.code == locale ? 'primary' : 'secondary'" size="sm" hreflang="{{ language.code }}" lang="{{ language.code }}" :aria-current="language.code == locale ? 'true' : null">{{ language.nativeName }}</twig:Ui:Button>
                 {% endfor %}
             </nav>
         </header>

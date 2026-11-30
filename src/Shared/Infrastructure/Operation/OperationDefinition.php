@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Shared\Infrastructure\Operation;
 
 use Foresi\Shared\Application\Field\CustomFieldsOf;
+use Foresi\Shared\Application\Language\LanguageCode;
 use Foresi\Shared\Contract\Operation\Field;
 use Foresi\Shared\Contract\Operation\Omitted;
 use Foresi\Shared\Contract\Operation\Operation;
@@ -38,9 +39,11 @@ final readonly class OperationDefinition
     }
 
     /**
+     * @param list<string> $languages the codes a field marked LanguageCode takes
+     *
      * @throws \LogicException when the input is not declared as an operation can be
      */
-    public static function of(OperationHandler $handler): self
+    public static function of(OperationHandler $handler, array $languages = []): self
     {
         $input = $handler::input();
         $class = new \ReflectionClass($input);
@@ -57,7 +60,7 @@ final readonly class OperationDefinition
         $inPath = $matches[1];
         $fields = [];
         foreach ($class->getConstructor()?->getParameters() ?? [] as $parameter) {
-            $fields[] = self::field($operation, $parameter, \in_array($parameter->getName(), $inPath, true));
+            $fields[] = self::field($operation, $parameter, \in_array($parameter->getName(), $inPath, true), $languages);
         }
         $names = array_map(static fn (OperationField $field): string => $field->name, $fields);
         foreach ($inPath as $name) {
@@ -82,7 +85,10 @@ final readonly class OperationDefinition
         return array_values(array_filter($this->fields, static fn (OperationField $field): bool => !$field->inPath));
     }
 
-    private static function field(Operation $operation, \ReflectionParameter $parameter, bool $inPath): OperationField
+    /**
+     * @param list<string> $languages
+     */
+    private static function field(Operation $operation, \ReflectionParameter $parameter, bool $inPath, array $languages): OperationField
     {
         $type = $parameter->getType();
         $names = match (true) {
@@ -100,6 +106,9 @@ final readonly class OperationDefinition
             throw new \LogicException(\sprintf('The field %s of %s must be a string, int, bool or array, optionally null or Omitted.', $parameter->getName(), $operation->name));
         }
         $describe = ($parameter->getAttributes(Field::class, \ReflectionAttribute::IS_INSTANCEOF)[0] ?? null)?->newInstance();
+        if (null !== $describe && [] !== $parameter->getAttributes(LanguageCode::class)) {
+            $describe = new Field($describe->description, $describe->maxLength, $languages, $describe->items, $describe->format, $describe->pattern);
+        }
         if ('array' === $base[0] && null === $describe?->items) {
             throw new \LogicException(\sprintf('The list %s of %s needs #[Field(items: ...)].', $parameter->getName(), $operation->name));
         }

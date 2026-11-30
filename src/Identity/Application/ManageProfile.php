@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Identity\Application;
 
 use Foresi\Identity\Domain\User;
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Contract\Operation\Omitted;
 
 /**
@@ -18,7 +19,7 @@ use Foresi\Shared\Contract\Operation\Omitted;
  */
 final readonly class ManageProfile
 {
-    public function __construct(private UserRepository $users, private UserPhotos $photos)
+    public function __construct(private UserRepository $users, private UserPhotos $photos, private Languages $languages)
     {
     }
 
@@ -39,8 +40,8 @@ final readonly class ManageProfile
             $user->rename($name);
         }
         if (!$input->language instanceof Omitted) {
-            if (!\in_array($input->language, User::LOCALES, true)) {
-                throw ProfileRefused::invalid(ProfileRefused::UNSUPPORTED_LANGUAGE, 'language', \sprintf('The language is one of: %s.', implode(', ', User::LOCALES)));
+            if (!$this->languages->has($input->language)) {
+                throw ProfileRefused::invalid(ProfileRefused::UNSUPPORTED_LANGUAGE, 'language', \sprintf('The language is one of: %s.', implode(', ', array_column($this->languages->all(), 'code'))));
             }
             $user->changeLocale($input->language);
         }

@@ -348,7 +348,7 @@ shell:
     label: Menu účtu
     profile: Můj profil
     notifications: Nastavení oznámení
-    language: 'Přepnout jazyk na {language}'
+    language: Jazyk
   worker:
     down: 'Proces na pozadí neběží. E-maily, pravidelné faktury a bankovní pošta počkají, než se znovu spustí.'
     link: Zobrazit stav

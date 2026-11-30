@@ -76,9 +76,7 @@ class Invitation implements Audited
         if (Role::Owner === $role) {
             throw new \InvalidArgumentException('An invitation is for a member or a guest.');
         }
-        if (!\in_array($locale, User::LOCALES, true)) {
-            throw new \InvalidArgumentException(sprintf('Unsupported locale "%s".', $locale));
-        }
+        User::assertLanguage($locale);
         $this->assertHash($tokenHash);
         $this->id = Id::generate();
         $this->email = $email;

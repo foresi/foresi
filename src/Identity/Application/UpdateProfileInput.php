@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Identity\Application;
 
 use Foresi\Identity\Domain\User;
+use Foresi\Shared\Application\Language\LanguageCode;
 use Foresi\Shared\Contract\Operation\Field;
 use Foresi\Shared\Contract\Operation\Omitted;
 use Foresi\Shared\Contract\Operation\Operation;
@@ -32,7 +33,8 @@ final readonly class UpdateProfileInput
     public function __construct(
         #[Field('The name everyone in the firm sees, such as "Jane Example".', maxLength: User::MAX_DISPLAY_NAME_LENGTH)]
         public string|Omitted $displayName = new Omitted(),
-        #[Field('The language Foresi is shown in.', enum: User::LOCALES)]
+        #[Field('The language Foresi is shown in.')]
+        #[LanguageCode]
         public string|Omitted $language = new Omitted(),
         #[Field('How large the text is in the whole app: small (13 px body text), standard (14 px) or large (16 px).', enum: User::TEXT_SIZES)]
         public string|Omitted $textSize = new Omitted(),

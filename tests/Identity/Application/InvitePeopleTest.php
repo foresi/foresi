@@ -24,6 +24,7 @@ use Foresi\Identity\Domain\User;
 use Foresi\Party\Application\PartyQuery;
 use Foresi\Shared\Application\SystemMailUnavailable;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Language\InstalledLanguages;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -68,6 +69,17 @@ final class InvitePeopleTest extends TestCase
         $this->mailer->method('link')->willReturnCallback(static fn (string $token): string => 'https://example.com/invitation/'.$token);
         $this->memberships = self::createStub(MembershipDirectory::class);
         $this->memberships->method('organisationOf')->willReturn(new Organisation('Example Company', Role::Owner));
+    }
+
+    public function testALanguageTheInstanceDoesNotOfferIsRefusedBeforeAnythingIsStored(): void
+    {
+        $this->invitations->method('pendingFor')->willReturn([]);
+        $this->users->method('findByEmail')->willReturn(null);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unsupported locale "de"');
+
+        $this->service()->invite('jana@example.com', 'Jana Example', Role::Member, null, 'de');
     }
 
     public function testTheAddressIsTrimmedAndLowercasedBeforeItIsLookedUp(): void
@@ -220,6 +232,6 @@ final class InvitePeopleTest extends TestCase
         $clock = self::createStub(ClockInterface::class);
         $clock->method('now')->willReturn($this->now);
 
-        return new InvitePeople($this->invitations, self::createStub(People::class), $this->users, $this->parties, $this->mailer, $this->memberships, $actor, $clock);
+        return new InvitePeople($this->invitations, self::createStub(People::class), $this->users, $this->parties, $this->mailer, $this->memberships, $actor, $clock, new InstalledLanguages(['en' => 'English', 'cs' => 'Čeština'], 'en'));
     }
 }

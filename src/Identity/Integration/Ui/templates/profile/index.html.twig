@@ -32,7 +32,7 @@
                     <twig:Ui:DescriptionList :items="[
                         {label: 'profile.field.name'|trans, value: user.displayName},
                         {label: 'profile.field.email'|trans, value: user.email, note: 'profile.field.email_note'|trans},
-                        {label: 'profile.field.language'|trans, value: ('locale.' ~ user.locale)|trans},
+                        {label: 'profile.field.language'|trans, value: languages[user.locale] ?? user.locale},
                     ]" />
                 </div>
             </div>

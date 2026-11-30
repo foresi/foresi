@@ -45,6 +45,25 @@ Optionally compile the files into `.env.local.php` for speed with
 `composer dump-env prod` in each release; the deploy script does not do it, so
 `.env.local` stays the single place to edit.
 
+## The default language
+
+An instance is in English unless you set another default. The default language is the language of the pages before signing in, of the "page X of Y" footer of the PDFs the document templates make, of a user created with `app:user:create`, and of an invitation whose inviter has no language of their own. It must be one of the languages the installed modules offer: English and Czech, and those of any language pack.
+
+To change it, create `config/packages/foresi.yaml` in the application:
+
+```yaml
+parameters:
+    foresi.default_language: cs
+```
+
+The value is read when the container is built, so it cannot be an environment variable: set the file before you build a release and clear the cache after you change it. With `ops/deploy.sh`, keep the file at `shared/config/packages/foresi.yaml`, outside the releases, and name it in `deploy.env`, so that each release links it:
+
+```
+SHARED_FILES=".env.local config/packages/foresi.yaml"
+```
+
+The Ploi deploy script links `shared/config/packages/foresi.yaml` into the release when the file exists.
+
 ## Directory layout
 
 Each deploy builds a complete release next to the live one and then switches a

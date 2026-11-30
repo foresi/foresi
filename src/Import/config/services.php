@@ -22,6 +22,7 @@ use Foresi\Import\Application\Target\TargetRegistry;
 use Foresi\Import\Application\UndoImport;
 use Foresi\Import\Contract\ImportTarget;
 use Foresi\Import\Contract\SourcePreset;
+use Foresi\Import\Domain\ValueNormaliser;
 use Foresi\Import\Infrastructure\Doctrine\DoctrineImports;
 use Foresi\Import\Infrastructure\Doctrine\DoctrineProfileRepository;
 use Foresi\Import\Infrastructure\LocalImportFiles;
@@ -48,6 +49,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     // Modules plug into the import by implementing its target contract...
     // ...and contribute presets of the known sources they can read.
 
+    // Country names are read in the languages of the instance.
+    $services->set(ValueNormaliser::class)
+        ->arg('$languages', param('kernel.enabled_locales'));
     $services->set(LocalImportFiles::class)
         ->arg('$root', param('app.import_files_dir'));
     $services->set(TargetRegistry::class)

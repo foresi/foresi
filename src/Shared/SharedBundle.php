@@ -13,6 +13,7 @@ use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemasPass;
 use Foresi\Shared\Infrastructure\Doctrine\CastTextFunction;
 use Foresi\Shared\Infrastructure\Doctrine\CurrencyType;
 use Foresi\Shared\Infrastructure\Kernel\DeprecatedTagsPass;
+use Foresi\Shared\Infrastructure\Language\LanguagesPass;
 use Foresi\Shared\Infrastructure\Mcp\McpInstructionsPass;
 use Foresi\Shared\Infrastructure\Module\ModuleBundle;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -32,6 +33,7 @@ final class SharedBundle extends ModuleBundle
         $container->addCompilerPass(new DeprecatedTagsPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 50);
         $container->addCompilerPass(new ModuleSchemasPass());
         $container->addCompilerPass(new McpInstructionsPass());
+        $container->addCompilerPass(new LanguagesPass());
     }
 
     protected function messageRouting(): array
@@ -43,6 +45,10 @@ final class SharedBundle extends ModuleBundle
 
     protected function prepend(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
+        if (!isset($builder->getParameterBag()->all()[LanguagesPass::DEFAULT])) {
+            // The application's own configuration has been read already, so this is only the default.
+            $builder->setParameter(LanguagesPass::DEFAULT, 'en');
+        }
         // The configuration of the framework every Foresi application runs on. It is
         // prepended, so an application's own config/packages/ overrides any of it.
         if ($builder->hasExtension('framework')) {

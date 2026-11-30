@@ -125,6 +125,20 @@ at the top of its minor version, with the same text (see
 
 ### 0.13
 
+#### [0.13.25](https://github.com/foresi/foresi/releases/tag/v0.13.25): the languages come from the modules, and the default is English (#401)
+
+- The default language of an instance is now English. It is the language of the sign-in page and the other pages before signing in, of the "page X of Y" footer of the PDFs the document templates make, of a user created with `app:user:create`, and of the language proposed for an invitation when the inviter's own language is unknown. Before, it was Czech. Stored data does not change: every user and every invitation keeps its own language.
+- To keep Czech, create `config/packages/foresi.yaml` with this content before you build the new release, then clear the cache:
+
+  ```yaml
+  parameters:
+      foresi.default_language: cs
+  ```
+
+  With `ops/deploy.sh`, put the file at `shared/config/packages/foresi.yaml` and set `SHARED_FILES=".env.local config/packages/foresi.yaml"` in `deploy.env`, so that each release links it. With the Ploi script, link it the same way (the script links it when it exists). The parameter is read when the container is built, so it cannot be an environment variable. See [The default language](operations.md#the-default-language).
+- A text that is missing in a language is now shown in English (it was Czech).
+- For module authors: module API 3.8 adds `Foresi\Shared\Contract\Language\LanguageSource`, `Language` and `Languages`, see [Add a language](modules.md#add-a-language). `User::LOCALES` is gone; ask `Languages` instead. `Countries::find()` takes the list of language codes whose country names it reads. The OpenAPI and MCP enum of the profile language follows the installed languages.
+
 #### [0.13.3](https://github.com/foresi/foresi/releases/tag/v0.13.3): several payment codes and electronic files per document (#381)
 
 - A migration moves the payment code stored with each send into a list (`invoice_send.payment_codes`); its down migration keeps the first code.

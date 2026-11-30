@@ -11,6 +11,7 @@ namespace Foresi\Tests\Shared\Infrastructure\Operation;
 use Foresi\Shared\Contract\Mcp\ToolRefusal;
 use Foresi\Shared\Contract\Operation\Omitted;
 use Foresi\Shared\Contract\RefusalKind;
+use Foresi\Shared\Infrastructure\Language\InstalledLanguages;
 use Foresi\Shared\Infrastructure\Operation\ConfirmationRequired;
 use Foresi\Shared\Infrastructure\Operation\InputMapper;
 use Foresi\Shared\Infrastructure\Operation\InputSchema;
@@ -120,6 +121,42 @@ final class OperationTest extends TestCase
         self::assertSame(['type' => 'string', 'format' => 'uuid', 'description' => 'The id of the thing.'], $properties['thing_id']);
     }
 
+    public function testALanguageFieldTakesTheLanguagesOfTheInstance(): void
+    {
+        $definition = OperationDefinition::of(new LanguageThingHandler(), ['en', 'cs', 'de']);
+
+        $properties = InputSchema::of($definition->fields)['properties'];
+        self::assertIsArray($properties);
+        self::assertSame(['type' => 'string', 'enum' => ['en', 'cs', 'de'], 'description' => 'The language it speaks.'], $properties['language']);
+        $input = InputMapper::map($definition, ['thing_id' => 't', 'language' => 'de']);
+        self::assertInstanceOf(LanguageThingInput::class, $input);
+        self::assertSame('de', $input->language);
+    }
+
+    public function testALanguageTheInstanceDoesNotOfferIsRefused(): void
+    {
+        $definition = OperationDefinition::of(new LanguageThingHandler(), ['en', 'cs']);
+
+        try {
+            InputMapper::map($definition, ['thing_id' => 't', 'language' => 'de']);
+            self::fail('The input was taken.');
+        } catch (InvalidInput $invalid) {
+            self::assertSame('language', $invalid->wire);
+            self::assertSame('The field "language" must be one of en, cs.', $invalid->getMessage());
+        }
+    }
+
+    public function testTheOperationsGetTheLanguagesFromTheInstance(): void
+    {
+        $operations = new Operations([new LanguageThingHandler()], new InstalledLanguages(['en' => 'English', 'de' => 'Deutsch'], 'en'));
+
+        $properties = InputSchema::of($operations->get('things.speak')->fields)['properties'];
+        self::assertIsArray($properties);
+        $language = $properties['language'];
+        self::assertIsArray($language);
+        self::assertSame(['en', 'de'], $language['enum']);
+    }
+
     public function testTheToolTakesTheDeclarationAndRefusesInItsWords(): void
     {
         $scopes = new FakeScopes();
@@ -185,7 +222,7 @@ final class OperationTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessageIsOrContains('Two operations are declared as things.change.');
 
-        new Operations([new ThingHandler(), new ThingHandler()])->all();
+        new Operations([new ThingHandler(), new ThingHandler()], new InstalledLanguages(['en' => 'English'], 'en'))->all();
     }
 
     /**

@@ -14,6 +14,7 @@ use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Identity\Integration\Ui\Controller\ProfileController;
+use Foresi\Shared\Contract\Language\Languages;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Twig\Attribute\AsTwigFunction;
@@ -25,6 +26,7 @@ final readonly class ShellTwigFunction
         private UserRepository $users,
         private MembershipDirectory $memberships,
         private UrlGeneratorInterface $urls,
+        private Languages $languages,
     ) {
     }
 
@@ -48,8 +50,8 @@ final readonly class ShellTwigFunction
         return new ShellView(
             $user->displayName(),
             $user->email(),
-            $user->locale(),
-            $this->otherLocale($user->locale()),
+            $this->languages->has($user->locale()) ? $user->locale() : $this->languages->default()->code,
+            $this->languages->all(),
             $organisation instanceof Organisation,
             $organisation,
             null === $user->photoVersion() ? null : $this->urls->generate(ProfileController::PHOTO_ROUTE, ['id' => $user->id(), 'v' => $user->photoVersion()]),
@@ -72,16 +74,5 @@ final readonly class ShellTwigFunction
         return $user instanceof User
             ? ['textSize' => $user->textSize(), 'density' => $user->density()]
             : ['textSize' => User::TEXT_STANDARD, 'density' => User::DENSITY_NORMAL];
-    }
-
-    private function otherLocale(string $locale): string
-    {
-        foreach (User::LOCALES as $candidate) {
-            if ($candidate !== $locale) {
-                return $candidate;
-            }
-        }
-
-        return $locale;
     }
 }

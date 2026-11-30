@@ -1,0 +1,3 @@
+# The tests read the pages of an instance in Czech.
+parameters:
+    foresi.default_language: cs

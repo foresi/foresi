@@ -43,6 +43,7 @@ use Foresi\Invoicing\Domain\Series;
 use Foresi\Invoicing\Domain\SeriesFormat;
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Party\Domain\Address;
+use Foresi\Shared\Contract\Language\Languages;
 use Foresi\Shared\Domain\Countries;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
@@ -122,6 +123,7 @@ final readonly class DocumentsStage implements ImportStage
         private InvoiceStore $store,
         private SeriesNames $names,
         private InstanceFirm $firm,
+        private Languages $languages,
     ) {
     }
 
@@ -624,7 +626,8 @@ final readonly class DocumentsStage implements ImportStage
     {
         $address = \is_array($address) ? $address : [];
         $country = $context->record(IdokladResource::Countries, $this->id($address['CountryId'] ?? null))?->payload() ?? [];
-        $code = Countries::find($this->text($country['Name'] ?? null)) ?? Countries::find($this->text($country['NameEnglish'] ?? null));
+        $languages = array_column($this->languages->all(), 'code');
+        $code = Countries::find($this->text($country['Name'] ?? null), $languages) ?? Countries::find($this->text($country['NameEnglish'] ?? null), $languages);
         if (null === $code) {
             return null;
         }

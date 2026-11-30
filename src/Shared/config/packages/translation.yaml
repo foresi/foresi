@@ -1,7 +1,8 @@
 framework:
-    default_locale: cs
-    enabled_locales: [cs, en]
+    # The language of the instance, "en" unless the application sets the parameter. The
+    # languages on offer (enabled_locales) come from the modules (LanguagesPass).
+    default_locale: '%foresi.default_language%'
     translator:
         default_path: '%kernel.project_dir%/translations'
         fallbacks:
-            - cs
+            - en
