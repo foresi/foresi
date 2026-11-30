@@ -21,7 +21,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 /**
  * Reading and writing saved views as a person may (spec D6), for the list
  * screens, the REST API and MCP alike:
- * - only the staff (owners and members) work with views; guests never do;
+ * - only the staff (owners and members) work with views; guests never do, though what a guest
+ *   keeps of a view for themselves alone, such as its columns, has its id (idOf());
  * - a private view is its owner's alone;
  * - anyone of the staff may make a view, private or shared;
  * - a shared view is changed or deleted by its creator or an owner;
@@ -80,6 +81,18 @@ final readonly class SavedViews
         }
 
         return $view;
+    }
+
+    /**
+     * The id of a view a list shows (ListViews), for what each person keeps of it for themselves
+     * alone, a guest too (SavedViewUserStates); a shipped view not stored yet is stored first, so
+     * it has one. It gives and changes nothing of the view, so it asks nothing of the actor.
+     *
+     * @throws SavedViewRefused
+     */
+    public function idOf(ListView $view, string $listKey): string
+    {
+        return $view->id ?? $this->shipped($view->ref($listKey))?->id() ?? throw SavedViewRefused::notFound();
     }
 
     /**

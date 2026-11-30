@@ -19,10 +19,10 @@ use Foresi\Ui\Contract\WorkingState;
 
 /**
  * The working display of a view with what the person last used on it (spec D-display-3):
- * the columns or their widths they change are kept on the server for them alone, and come back
- * when they open the view again without any in the address. The address wins for what it
- * names, the rest stays as remembered; naming the view's own (as Reset does with empty
- * widths=) forgets them.
+ * the columns or their widths they change, a guest too, are kept on the server for them
+ * alone, and come back when they open the view again without any in the address. The
+ * address wins for what it names, the rest stays as remembered; naming the view's own (as
+ * Reset does with empty widths=) forgets them.
  */
 final readonly class RememberedDisplay
 {
@@ -64,7 +64,7 @@ final readonly class RememberedDisplay
         if ($named) {
             if ($working->modified) {
                 // A shipped view nobody stored yet is stored first, so the state has its id.
-                $this->states->remember($this->views->get($view->ref($list))->id(), $user, $working->payload ?? []);
+                $this->states->remember($this->views->idOf($view, $list), $user, $working->payload ?? []);
             } elseif (null !== $view->id) {
                 $this->states->forget($view->id, $user);
             }
