@@ -21,6 +21,7 @@ use Foresi\Work\Domain\StatusType;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\TaskWatcher;
 use Foresi\Work\Domain\WorkflowTemplate;
+use Foresi\Work\Domain\WorkShare;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -149,6 +150,44 @@ final class MyTasksControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/my-tasks?view=assigned&cols=title,due');
 
         self::assertSame(['Title', 'Due date'], $crawler->filter('[data-task-group="today"] table thead th')->each(static fn (Crawler $th): string => trim($th->text())));
+    }
+
+    public function testAGuestsColumnsAreKeptForThemAlone(): void
+    {
+        $this->signIn(Role::Guest);
+        $this->seed();
+        $me = $this->em->getRepository(Membership::class)->findOneBy([]) ?? throw new \LogicException('Membership.');
+        foreach ($this->em->getRepository(Project::class)->findAll() as $project) {
+            $this->em->persist(WorkShare::of($project, $me, new \DateTimeImmutable()));
+        }
+        $this->em->flush();
+
+        // The shipped view is not stored yet, so the first choice stores it.
+        $this->client->request('GET', '/my-tasks?view=assigned&cols=title,due');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Title', 'Due date'], $this->headers('/my-tasks?view=assigned'), 'They come back without any in the address.');
+        $this->client->request('GET', '/my-tasks?view=assigned&cols=title,status');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Title', 'Status'], $this->headers('/my-tasks?view=assigned'), 'The view is stored now.');
+        $this->client->request('GET', '/my-tasks?view=assigned&widths=');
+        self::assertContains('Project', $this->headers('/my-tasks?view=assigned'), 'Reset forgets them.');
+        // The other lists open to guests keep theirs the same way.
+        $project = $this->em->getRepository(Project::class)->findOneBy(['name' => 'Website']) ?? throw new \LogicException('Project.');
+        foreach (['/tasks', '/shared', '/notifications', '/projects/'.$project->id()] as $list) {
+            $this->client->request('GET', $list.'?cols=title,name,due');
+            self::assertResponseIsSuccessful($list);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function headers(string $url): array
+    {
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('[data-task-group="today"] table thead th')->each(static fn (Crawler $th): string => trim($th->text()));
     }
 
     private function signIn(Role $role = Role::Owner): void

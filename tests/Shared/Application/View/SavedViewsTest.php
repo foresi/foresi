@@ -18,6 +18,7 @@ use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ListDefinitions;
 use Foresi\Shared\Application\View\ListDefinitionSource;
+use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\RestoreDefaultViewsInput;
 use Foresi\Shared\Application\View\SavedViewRefused;
 use Foresi\Shared\Application\View\SavedViews;
@@ -144,9 +145,14 @@ final class SavedViewsTest extends TestCase
 
     public function testGuestsHaveNoViews(): void
     {
+        $shared = $this->views->create($this->input('Ours', 'shared'));
         $this->actor->staff = false;
 
         $this->assertRefused(RefusalKind::Forbidden, fn (): array => $this->views->visible('test.items'));
+        $this->assertRefused(RefusalKind::Forbidden, fn (): SavedView => $this->views->get($shared->id()));
+        $this->assertRefused(RefusalKind::Forbidden, fn (): SavedView => $this->views->update(new UpdateViewInput($shared->id(), name: 'Guest')));
+        $this->assertRefused(RefusalKind::Forbidden, fn (): string => $this->views->delete(new DeleteViewInput($shared->id())));
+        self::assertFalse($this->views->mayEdit($shared));
         $this->assertRefused(RefusalKind::Forbidden, fn (): SavedView => $this->views->create($this->input('Guest', 'private')));
     }
 
@@ -220,6 +226,23 @@ final class SavedViewsTest extends TestCase
         self::assertSame($paid, $this->store->bySystemKey('test.items.paid'));
         self::assertSame(1, $this->store->flushes);
         self::assertSame($paid, $this->views->get($paid->id()));
+    }
+
+    public function testTheIdOfAViewAListShowsIsForGuestsTooAndAShippedOneIsStoredForIt(): void
+    {
+        $this->actor->staff = false;
+        $paid = new ListView('paid', 'Paid', true, ViewFilter::all(), false, Placement::Primary, slug: 'paid');
+
+        $id = $this->views->idOf($paid, 'test.items');
+
+        self::assertSame($this->store->bySystemKey('test.items.paid')?->id(), $id);
+        self::assertSame($id, $this->views->idOf($paid, 'test.items'));
+        self::assertSame(1, $this->store->flushes, 'It is stored once.');
+        // A stored view is told by its id as it is, not looked up, not even one that reads as a system key.
+        foreach (['view-1', 'test.items.paid'] as $stored) {
+            self::assertSame($stored, $this->views->idOf(new ListView($stored, 'Mine', false, ViewFilter::all(), false, Placement::Primary, id: $stored), 'test.items'));
+        }
+        $this->assertRefused(RefusalKind::NotFound, fn (): string => $this->views->idOf(new ListView('gone', 'Gone', true, ViewFilter::all(), false, Placement::Primary, slug: 'gone'), 'test.items'));
     }
 
     /**

@@ -24,6 +24,7 @@ use Foresi\Tests\Shared\Fixtures\Field\FixtureNoteFields;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Contract\Field\TaskExtension;
+use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\WorkShare;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -158,6 +159,26 @@ final class TaskCustomFieldScreensTest extends WebTestCase
         self::assertResponseRedirects('/tasks/'.$task);
         self::assertSame('BR-1', $this->fields->value(TaskExtension::RECORD, $task, 'test_fields_code'), 'A field closed to guests is refused.');
         self::assertStringContainsString('You cannot change this field.', $this->client->followRedirect()->filter('main')->text());
+    }
+
+    public function testTheColumnsAGuestAsksForShowOnlyTheFieldsOpenToGuests(): void
+    {
+        $task = $this->task('Brief');
+        $list = '/projects/'.$this->project;
+        $columns = fn (string $url): string => implode(',', array_diff($this->client->request('GET', $url)->filter('table thead')->first()->filter('th')->each(static fn (Crawler $th): string => trim($th->text())), ['Actions']));
+        $cols = '?cols=title,test_fields_code,test_fields_size';
+        self::assertSame('Title,test.field.code,test.field.size', $columns($list.$cols), 'The staff see every field.');
+        $this->signInAsGuestOf($task);
+        $guest = $this->em->getRepository(Membership::class)->findOneBy(['role' => Role::Guest]);
+        $project = $this->em->find(Project::class, $this->project);
+        self::assertInstanceOf(Membership::class, $guest);
+        self::assertInstanceOf(Project::class, $project);
+        $this->em->persist(WorkShare::of($project, $guest, new \DateTimeImmutable()));
+        $this->em->flush();
+
+        self::assertSame('Title,test.field.size', $columns($list.$cols));
+        self::assertResponseIsSuccessful();
+        self::assertSame('Title,test.field.size', $columns($list), 'So do the remembered ones.');
     }
 
     public function testTheHistoryNamesACustomFieldByItsLabel(): void
