@@ -259,7 +259,7 @@ final class MeetingController extends AbstractController
                 '' === $values['startsAt'] ? null : $values['startsAt'],
                 $values['attendees'],
                 $values['links'],
-            ), $custom->parsed);
+            ), $custom->parsed, $this->translator->trans('format.date'));
         } catch (MeetingsRefused $refused) {
             $this->denyIfForbidden($refused);
 
