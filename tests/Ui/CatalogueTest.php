@@ -55,7 +55,7 @@ final class CatalogueTest extends WebTestCase
     /**
      * With the tables: the section of the custom fields reads the ones the installed modules keep.
      */
-    private static function browser(): KernelBrowser
+    private function browser(): KernelBrowser
     {
         $client = self::createClient();
         $client->disableReboot();
@@ -70,7 +70,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testEveryComponentHasASection(): void
     {
-        $client = self::browser();
+        $client = $this->browser();
         $crawler = $client->request('GET', '/_catalogue');
 
         self::assertResponseIsSuccessful();
@@ -83,7 +83,7 @@ final class CatalogueTest extends WebTestCase
     #[DataProvider('components')]
     public function testEverySectionRendersOnItsOwnInTheMobileFrame(string $name): void
     {
-        $client = self::browser();
+        $client = $this->browser();
         $crawler = $client->request('GET', '/_catalogue', ['frame' => 'mobile', 'section' => $name]);
 
         self::assertResponseIsSuccessful();
@@ -93,7 +93,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testEverySectionOffersAMobilePreview(): void
     {
-        $client = self::browser();
+        $client = $this->browser();
         $crawler = $client->request('GET', '/_catalogue');
 
         self::assertCount(count(self::componentNames()), $crawler->filter('iframe[data-mobile-preview][width="390"]'));
@@ -102,7 +102,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testAnUnknownSectionIsNotFound(): void
     {
-        $client = self::browser();
+        $client = $this->browser();
         $client->request('GET', '/_catalogue', ['frame' => 'mobile', 'section' => 'nothing']);
 
         self::assertResponseStatusCodeSame(404);
@@ -110,7 +110,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testTheLanguageToggleSwitchesTheCatalogue(): void
     {
-        $client = self::browser();
+        $client = $this->browser();
 
         $cs = $client->request('GET', '/_catalogue', ['locale' => 'cs']);
         self::assertSame('cs', $cs->filter('html')->attr('lang'));
@@ -128,7 +128,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testAnUnsupportedLocaleFallsBackToCzech(): void
     {
-        $client = self::browser();
+        $client = $this->browser();
         $crawler = $client->request('GET', '/_catalogue', ['locale' => 'xx']);
 
         self::assertResponseIsSuccessful();
@@ -137,7 +137,7 @@ final class CatalogueTest extends WebTestCase
 
     public function testTheCatalogueShowsRealisticLongAndDiacriticData(): void
     {
-        $client = self::browser();
+        $client = $this->browser();
         $client->request('GET', '/_catalogue');
 
         $html = (string) $client->getResponse()->getContent();
