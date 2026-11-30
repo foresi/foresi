@@ -27,13 +27,13 @@ use Foresi\Shared\Application\View\ListDefinitions;
 use Foresi\Shared\Application\View\SavedViews;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
+use Foresi\Tests\Support\InstalledFields;
 use Foresi\Tests\Work\Infrastructure\Api\WorkApiTestCase;
 use Foresi\Work\Application\ManageSharing;
 use Foresi\Work\Application\View\ProjectTaskLists;
 use Foresi\Work\Contract\Field\ProjectExtension;
 use Foresi\Work\Contract\Field\TaskExtension;
 use Psr\Clock\ClockInterface;
-use Foresi\Tests\Support\InstalledFields;
 
 /**
  * The custom fields of contacts, deals, products, projects and tasks over the REST

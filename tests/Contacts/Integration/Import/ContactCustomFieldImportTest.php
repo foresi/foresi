@@ -29,9 +29,9 @@ use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
+use Foresi\Tests\Support\InstalledFields;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Foresi\Tests\Support\InstalledFields;
 
 /**
  * The custom fields of the contacts in the import and the export: offered as fields

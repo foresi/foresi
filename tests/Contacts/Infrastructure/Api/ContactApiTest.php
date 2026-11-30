@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Contacts\Infrastructure\Api;
 
 use Foresi\Identity\Domain\ApiScope;
+use Foresi\Party\Contract\Field\ContactExtension;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\ContactLink;
@@ -25,9 +26,8 @@ use Foresi\Party\Domain\VatId;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\Api\Cursor;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Foresi\Tests\Support\InstalledFields;
-use Foresi\Party\Contract\Field\ContactExtension;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * GET /api/v1/contacts and /api/v1/contacts/{id}: the address book of the token's
