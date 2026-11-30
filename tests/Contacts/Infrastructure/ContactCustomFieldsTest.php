@@ -28,6 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * The custom fields of a contact (ADR 0045) in the address book: a column, a filter, a
  * sort by a sortable field and the search, with the test-only fields lent to contacts.
+ * A field off the API is on the screens all the same.
  */
 final class ContactCustomFieldsTest extends WebTestCase
 {
@@ -40,7 +41,7 @@ final class ContactCustomFieldsTest extends WebTestCase
         $this->client = self::createClient();
         $this->client->disableReboot();
         $this->browser = new SignedInBrowser($this->client, self::getContainer()->get('doctrine.orm.entity_manager'));
-        $this->fields = LentFields::lend(self::getContainer(), ContactExtension::RECORD);
+        $this->fields = LentFields::lend(self::getContainer(), ContactExtension::RECORD, offApi: ['test_fields_code', 'test_fields_long_note']);
         $this->browser->seed(role: Role::Member);
         $this->browser->em()->persist(new LegalEntity('Example Firm s.r.o.', new RegistrationNumber('CZ', '12345695'), null, new Address('Example Street 1', 'Example City', '100 00', 'CZ'), VatStatus::NotRegistered, ''));
         $this->browser->em()->flush();

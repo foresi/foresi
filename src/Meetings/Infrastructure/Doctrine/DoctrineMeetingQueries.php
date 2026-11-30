@@ -19,6 +19,7 @@ use Foresi\Meetings\Contract\Field\MeetingExtension;
 use Foresi\Meetings\Domain\Attendee;
 use Foresi\Meetings\Domain\Meeting;
 use Foresi\Meetings\Domain\MeetingLink;
+use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Infrastructure\View\DqlConditions;
@@ -40,6 +41,7 @@ final readonly class DoctrineMeetingQueries implements MeetingQueries
         private MeetingPeople $people,
         private MeetingsClock $clock,
         private Fields $fields,
+        private VisibleFields $visibleFields,
     ) {
     }
 
@@ -57,7 +59,7 @@ final readonly class DoctrineMeetingQueries implements MeetingQueries
         $where = [$visible, $condition, $search->trash ? 'm.deletedAt IS NOT NULL' : 'm.deletedAt IS NULL'];
         $named = $visibleParameters;
         if ('' !== $search->text) {
-            $where[] = "(LOWER(m.title) LIKE :text ESCAPE '!' OR LOWER(m.minutes) LIKE :text ESCAPE '!'".implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->fields->searched(MeetingExtension::RECORD, 'm', 'text'))).')';
+            $where[] = "(LOWER(m.title) LIKE :text ESCAPE '!' OR LOWER(m.minutes) LIKE :text ESCAPE '!'".implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->visibleFields->searched(MeetingExtension::RECORD, 'm', 'text'))).')';
             $named['text'] = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower(mb_substr($search->text, 0, MeetingSearch::MAX_TEXT))).'%';
         }
         if (null !== $search->seriesId) {

@@ -17,13 +17,14 @@ use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 
 /**
  * The custom fields of a deal (ADR 0045) in the list of deals: a column, a filter and
- * the search, with the test-only fields lent to the deals.
+ * the search, with the test-only fields lent to the deals. A field
+ * off the API is on the screens all the same.
  */
 final class DealCustomFieldsTest extends SalesScreenTestCase
 {
     public function testTheListShowsFiltersAndSearchesTheFields(): void
     {
-        $fields = LentFields::lend(self::getContainer(), DealExtension::RECORD);
+        $fields = LentFields::lend(self::getContainer(), DealExtension::RECORD, offApi: ['test_fields_code']);
         $audit = $this->newDeal('Roof audit');
         $inspection = $this->newDeal('Wall inspection');
         $this->newDeal('Window repair');

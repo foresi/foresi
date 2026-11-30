@@ -14,6 +14,7 @@ use Foresi\Catalog\Application\View\ProductLists;
 use Foresi\Catalog\Contract\Field\ProductExtension;
 use Foresi\Catalog\Domain\Product;
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Field\Fields;
@@ -27,7 +28,7 @@ final readonly class DoctrineProductQueries implements ProductQueries
 {
     private const array COLUMNS = [ProductLists::BILLING_KIND => 'p.billingKind'];
 
-    public function __construct(private EntityManagerInterface $entityManager, private ProductLists $lists, private InstanceClock $clock, private Fields $fields)
+    public function __construct(private EntityManagerInterface $entityManager, private ProductLists $lists, private InstanceClock $clock, private Fields $fields, private VisibleFields $visibleFields)
     {
     }
 
@@ -42,7 +43,7 @@ final readonly class DoctrineProductQueries implements ProductQueries
         $archived = [] === $filter->on(ProductLists::ARCHIVED) ? 'p.archivedAt IS NULL AND ' : '';
         $direction = $descending ? 'DESC' : 'ASC';
         $found = '' === $text ? '' : " AND (LOWER(p.name) LIKE :text ESCAPE '!' OR LOWER(p.description) LIKE :text ESCAPE '!'"
-            .implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->fields->searched(ProductExtension::RECORD, 'p', 'text'))).')';
+            .implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->visibleFields->searched(ProductExtension::RECORD, 'p', 'text'))).')';
         $query = $this->entityManager->createQuery('SELECT p FROM '.Product::class.' p WHERE '.$archived.$condition.$found.' ORDER BY p.name '.$direction.', p.id '.$direction);
         if ('' !== $text) {
             $query->setParameter('text', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($text)).'%');
