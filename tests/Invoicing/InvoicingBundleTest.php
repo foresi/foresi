@@ -38,6 +38,12 @@ final class InvoicingBundleTest extends TestCase
             'alias' => 'InvoicingContract',
         ]]]], $builder->getExtensionConfig('doctrine')[0]);
         self::assertSame([
+            ['rate_limiter' => [
+                'mail_test' => ['policy' => 'sliding_window', 'limit' => 5, 'interval' => '1 minute'],
+                'invoice_send' => ['policy' => 'sliding_window', 'limit' => 30, 'interval' => '1 minute'],
+                'invoice_send_firm' => ['policy' => 'sliding_window', 'limit' => 500, 'interval' => '1 day'],
+                'document_link' => ['policy' => 'sliding_window', 'limit' => 60, 'interval' => '1 minute'],
+            ]],
             ['messenger' => ['buses' => ['messenger.bus.default' => ['middleware' => [WaitForLeaseMiddleware::class]]]]],
             ['messenger' => ['routing' => [IssueRecurringTemplate::class => 'async', DeliverInvoiceSend::class => 'mail']]],
         ], $builder->getExtensionConfig('framework'));

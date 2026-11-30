@@ -144,8 +144,8 @@ final class ModuleBundleTest extends KernelTestCase
         $bundle->prependExtension($this->configurator($builder, $env), $builder);
 
         self::assertSame($mappings, $this->mappings($builder));
-        // The translations of an integration and a module's own transport are tested on their own.
-        $framework = array_values(array_filter($builder->getExtensionConfig('framework'), static fn (array $config): bool => !isset($config['translator']) && (!\is_array($config['messenger'] ?? null) || !isset($config['messenger']['transports']))));
+        // The translations of an integration, a module's rate limiters and its own transport are tested on their own.
+        $framework = array_values(array_filter($builder->getExtensionConfig('framework'), static fn (array $config): bool => !isset($config['translator']) && !isset($config['rate_limiter']) && (!\is_array($config['messenger'] ?? null) || !isset($config['messenger']['transports']))));
         self::assertSame([] === $routing ? [] : [['messenger' => ['routing' => $routing]]], $framework);
         $expected = [];
         foreach ($mappings as $name) {
