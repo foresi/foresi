@@ -16,7 +16,8 @@ use Foresi\Shared\Contract\Field\FieldKind;
 /**
  * The Peppol electronic address of a contact as two custom fields of it (ADR 0045):
  * its id is the contact's, and its row exists while the contact has a value. Written
- * and read through Foresi\Shared\Contract\Field\Fields.
+ * and read through Foresi\Shared\Contract\Field\Fields; for the file only, so no
+ * document template prints them.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'country_contact_peppol_address')]
@@ -31,12 +32,12 @@ class ContactPeppolAddress implements ContactExtension
 
     /** country_peppol_scheme */
     #[ORM\Column(name: 'peppol_scheme', type: 'string', length: 4, nullable: true)]
-    #[CustomField(FieldKind::Select, 'country.peppol.field.scheme', options: PeppolScheme::OPTIONS)]
+    #[CustomField(FieldKind::Select, 'country.peppol.field.scheme', options: PeppolScheme::OPTIONS, template: false)]
     private ?string $peppolScheme = null;
 
     /** country_peppol_id */
     #[ORM\Column(name: 'peppol_id', type: 'string', length: self::MAX_ID, nullable: true)]
-    #[CustomField(FieldKind::Text, 'country.peppol.field.id')]
+    #[CustomField(FieldKind::Text, 'country.peppol.field.id', template: false)]
     private ?string $peppolId = null;
 
     public function __construct(

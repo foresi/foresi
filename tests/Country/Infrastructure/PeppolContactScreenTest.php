@@ -11,8 +11,10 @@ namespace Foresi\Tests\Country\Infrastructure;
 use Foresi\Identity\Domain\Role;
 use Foresi\Party\Contract\Field\ContactExtension;
 use Foresi\Party\Domain\Address;
+use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;
+use Foresi\Party\Domain\PartyAddress;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatStatus;
@@ -45,6 +47,7 @@ final class PeppolContactScreenTest extends WebTestCase
         $browser->em()->persist(new LegalEntity('Example Firm s.r.o.', new RegistrationNumber('CZ', '12345695'), null, new Address('Example Street 1', 'Example City', '100 00', 'CZ'), VatStatus::NotRegistered, ''));
         $contact = new Party(PartyKind::Person, 'Example Person', null, null, '');
         $browser->em()->persist($contact);
+        $browser->em()->persist(new PartyAddress($contact, AddressType::Billing, new Address('Example Street 1', 'Example City', '100 00', 'CZ')));
         $browser->em()->flush();
         $browser->signIn();
 

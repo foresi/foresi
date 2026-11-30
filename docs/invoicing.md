@@ -66,7 +66,7 @@ Foresi produces ISDOC version 6.0.2 with its own writer: document type 1 (invoic
 
 An invoice and a corrective tax document for a customer with a Peppol electronic address carry a Peppol BIS Billing 3.0 file (UBL 2.1), `peppol-bis.xml`, in the PDF and in the accountant's pack, after the ISDOC file. Foresi makes the file; it does not send it over the Peppol network, which needs an access point.
 
-- **The customer's address** is two custom fields of the contact, *Peppol scheme* and *Peppol ID* (`country_peppol_scheme` and `country_peppol_id` over REST and MCP, in the import, the export and the document templates). The schemes are the active codes of the Peppol list "Participant identifier schemes" 9.8 that BIS Billing 3.0.22 accepts. Without both there is no file. The address is read when the file is made, so a file of an older document follows the contact.
+- **The customer's address** is two custom fields of the contact, *Peppol scheme* and *Peppol ID* (`country_peppol_scheme` and `country_peppol_id` over REST and MCP, in the import and the export). The schemes are the active codes of the Peppol list "Participant identifier schemes" 9.8 that BIS Billing 3.0.22 accepts. Without both there is no file. The address is read when the file is made, so a file of an older document follows the contact.
 - **The firm's address** is its VAT number in the scheme of its country's VAT numbers, such as `9929` and `CZ12345679` for a Czech firm. Another one is the configuration of the Country module, in quotes:
 
   ```yaml
