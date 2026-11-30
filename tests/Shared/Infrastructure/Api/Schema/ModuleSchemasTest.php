@@ -8,13 +8,12 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Shared\Infrastructure\Api\Schema;
 
-use Foresi\Margin\MarginBundle;
 use Foresi\Shared\Domain\Module\ModuleNamespace;
 use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemaFile;
 use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemas;
 use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemasPass;
 use Foresi\Shared\SharedBundle;
-use Foresi\Vat\VatBundle;
+use Foresi\Tests\Shared\Fixtures\ModuleIntegration\Alpha\AlphaBundle;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -84,24 +83,24 @@ final class ModuleSchemasTest extends TestCase
 
     public function testTwoModulesNamingOneSchemaStopTheBuildWithBothIds(): void
     {
-        $this->file('vat', "components:\n    schemas:\n        Thing: { type: object }\n");
-        $this->file('margin', "components:\n    schemas:\n        Thing: { type: string }\n");
+        $this->file('shared', "components:\n    schemas:\n        Thing: { type: object }\n");
+        $this->file('alpha', "components:\n    schemas:\n        Thing: { type: string }\n");
 
-        $this->expectExceptionMessageIsOrContains('The modules "vat" and "margin" both name the OpenAPI schema "Thing".');
+        $this->expectExceptionMessageIsOrContains('The modules "shared" and "alpha" both name the OpenAPI schema "Thing".');
         new ModuleSchemasPass()->process($this->container());
     }
 
     public function testThePassHandsTheSchemasToTheDescriberInModuleOrder(): void
     {
-        $this->file('vat', "components:\n    schemas:\n        VatThing: { type: object }\n");
-        $this->file('margin', "components:\n    schemas:\n        MarginThing: { type: string }\n");
+        $this->file('shared', "components:\n    schemas:\n        SharedThing: { type: object }\n");
+        $this->file('alpha', "components:\n    schemas:\n        AlphaThing: { type: string }\n");
         $container = $this->container();
 
         new ModuleSchemasPass()->process($container);
 
         $schemas = $container->getDefinition(ModuleSchemas::class)->getArgument('$schemas');
         self::assertIsArray($schemas);
-        self::assertSame(['VatThing', 'MarginThing'], array_keys($schemas));
+        self::assertSame(['SharedThing', 'AlphaThing'], array_keys($schemas));
     }
 
     public function testTheSharedBundleRegistersThePass(): void
@@ -116,11 +115,11 @@ final class ModuleSchemasTest extends TestCase
     private function container(): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        $container->setParameter('kernel.bundles', ['FrameworkBundle' => \stdClass::class, 'VatBundle' => VatBundle::class, 'MarginBundle' => MarginBundle::class]);
+        $container->setParameter('kernel.bundles', ['FrameworkBundle' => \stdClass::class, 'SharedBundle' => SharedBundle::class, 'AlphaBundle' => AlphaBundle::class]);
         $container->setParameter('kernel.bundles_metadata', [
             'FrameworkBundle' => ['path' => $this->directory.'/framework'],
-            'VatBundle' => ['path' => $this->directory.'/vat'],
-            'MarginBundle' => ['path' => $this->directory.'/margin'],
+            'SharedBundle' => ['path' => $this->directory.'/shared'],
+            'AlphaBundle' => ['path' => $this->directory.'/alpha'],
         ]);
         $container->setDefinition(ModuleSchemas::class, new Definition(ModuleSchemas::class));
 
