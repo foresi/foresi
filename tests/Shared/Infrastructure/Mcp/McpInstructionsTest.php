@@ -23,6 +23,7 @@ use Mcp\Server\Builder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Reference;
 
 /**
  * How the instructions of the MCP server are put together from the paragraphs
@@ -66,16 +67,24 @@ final class McpInstructionsTest extends TestCase
         self::assertSame("Boats/Cargo.\n\nBoats.", new McpInstructions(array_reverse($paragraphs), $graph)->text());
     }
 
-    public function testConfiguresTheBuilderOfTheServer(): void
+    public function testConfiguresTheBuilder(): void
     {
-        $container = $this->container();
-        $container->getDefinition('mcp.server.default.builder')->addMethodCall('setInstructions', [null]);
+        $builder = Server::builder();
+
+        new McpInstructions([new Boats\Paragraph()], $this->graph())->configure($builder);
+
+        self::assertSame('Boats.', new \ReflectionProperty(Builder::class, 'instructions')->getValue($builder));
+    }
+
+    public function testThePassConfiguresTheBuilderOfTheServer(): void
+    {
+        $container = new ContainerBuilder();
+        $definition = new Definition(Builder::class);
+        $container->setDefinition('mcp.server.default.builder', $definition);
+
         new McpInstructionsPass()->process($container);
 
-        $builder = $container->get('mcp.server.default.builder');
-
-        self::assertInstanceOf(Builder::class, $builder);
-        self::assertSame('Boats.', new \ReflectionProperty(Builder::class, 'instructions')->getValue($builder));
+        self::assertEquals([new Reference(McpInstructions::class), 'configure'], $definition->getConfigurator());
     }
 
     public function testLeavesAnApplicationWithoutTheServerAlone(): void
@@ -95,15 +104,6 @@ final class McpInstructionsTest extends TestCase
 
         $passes = array_map(static fn (object $pass): string => $pass::class, $container->getCompilerPassConfig()->getBeforeOptimizationPasses());
         self::assertContains(McpInstructionsPass::class, $passes);
-    }
-
-    private function container(): ContainerBuilder
-    {
-        $container = new ContainerBuilder();
-        $container->setDefinition('mcp.server.default.builder', new Definition(Builder::class)->setFactory([Server::class, 'builder']));
-        $container->set(McpInstructions::class, new McpInstructions([new Boats\Paragraph()], $this->graph()));
-
-        return $container;
     }
 
     private function graph(ModuleManifest ...$modules): ModuleGraph
