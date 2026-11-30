@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        ExchangeRateSource:
+            type: object
+            description: Where the firm's exchange rates to CZK come from (ADR 0046).
+            required: [source, chosen, default, allowed, installed, country]
+            properties:
+                source: { type: string, nullable: true, example: cnb, description: 'The source in use; null when none is installed.' }
+                chosen: { type: boolean, description: 'True when a person chose it, false while the default applies.' }
+                default: { type: string, nullable: true, example: cnb, description: 'The default of the firm''s country, or the first installed source without its rules.' }
+                allowed: { type: array, items: { type: string }, example: [cnb, ecb], description: The installed sources the firm may choose. }
+                installed: { type: array, items: { type: string }, example: [cnb, ecb], description: Every installed source. }
+                country: { type: string, nullable: true, example: CZ, description: 'The country whose rules decide; null without rules.' }

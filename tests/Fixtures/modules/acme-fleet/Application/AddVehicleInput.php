@@ -25,6 +25,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     title: 'Add a vehicle',
     description: 'Adds a vehicle to the firm\'s fleet, with its name, its licence plate and optionally the id of the contact who drives it. A plate is in the fleet once. Use acme_fleet_list_vehicles first, so the fleet holds no duplicate.',
     status: 201,
+    response: 'AcmeFleetVehicle',
     staffOnly: true,
 )]
 final readonly class AddVehicleInput

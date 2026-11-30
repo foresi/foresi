@@ -12,7 +12,9 @@ another vendor fails there. It is not installed in the repository otherwise.
   migration of its own).
 - A screen for the staff at `/acme-fleet/vehicles`, with a navigation item.
 - The operation `acme-fleet.vehicles.add`: `POST /api/v1/acme-fleet/vehicles`
-  and the MCP tool `acme_fleet_add_vehicle`, scope `acme_fleet_vehicles:write`.
+  and the MCP tool `acme_fleet_add_vehicle`, scope `acme_fleet_vehicles:write`,
+  answering with its own OpenAPI schema `AcmeFleetVehicle`
+  (`config/api/schemas.yaml`, module API 3.1).
 - The read tool `acme_fleet_list_vehicles`, scope `acme_fleet_vehicles:read`.
 - The event `acme-fleet.vehicle.added`, and a listener of Party's
   `contacts.contact.archived` that takes the archived contact off as a driver.

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        Me:
+            type: object
+            required: [user, token]
+            properties:
+                user: { $ref: '#/components/schemas/Profile' }
+                token:
+                    type: object
+                    properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        scopes: { type: array, items: { type: string, enum: [read, write] } }
+                        expires_at: { type: string, format: date-time }
+        Profile:
+            type: object
+            required: [id, email, display_name, language, text_size, density, photo_url]
+            properties:
+                id: { type: string, format: uuid }
+                email: { type: string }
+                display_name: { type: string }
+                language: { type: string, enum: [cs, en] }
+                text_size: { type: string, enum: [small, standard, large], description: 'How large the text is in the whole app: 13, 14 or 16 px body text.' }
+                density: { type: string, enum: [compact, normal, spacious], description: 'How tall the table rows are in the whole app, and with a mouse the fields and buttons.' }
+                photo_url: { type: string, format: uri, nullable: true, description: 'Opens only in a signed-in Foresi session; null without a photo.' }

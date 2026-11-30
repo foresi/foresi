@@ -3537,7 +3537,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.4.0"
+                "foresi/module-api": "3.5.0"
             },
             "type": "foresi-module",
             "extra": {

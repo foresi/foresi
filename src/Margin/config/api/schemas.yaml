@@ -1,0 +1,233 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        MarginTable:
+            type: object
+            description: Revenue, costs and margin in CZK of the clients by month, with the firm's own use and what nobody claims.
+            required: [from, to, months, rows, month_totals, total, known_gaps]
+            properties:
+                from: { type: string, example: '2026-10' }
+                to: { type: string, example: '2026-12' }
+                months: { type: array, items: { type: string, example: '2026-10' } }
+                rows:
+                    type: array
+                    description: 'The clients with revenue or costs in the range, the highest revenue first; then own; then unassigned, which is always there.'
+                    items:
+                        type: object
+                        required: [row, kind, client_id, label, cells, total]
+                        properties:
+                            row: { type: string, example: 'client:0198a1c0-0000-7000-8000-000000000001', description: 'client:<contact id>, own or unassigned.' }
+                            kind: { type: string, enum: [client, own, unassigned] }
+                            client_id: { type: string, format: uuid, nullable: true }
+                            label: { type: string, description: 'The name of the client; the contact id when the contact no longer resolves.' }
+                            cells: { type: array, items: { $ref: '#/components/schemas/MarginMonthFigures' } }
+                            total: { $ref: '#/components/schemas/MarginFigures' }
+                month_totals: { type: array, items: { $ref: '#/components/schemas/MarginMonthFigures' } }
+                total: { $ref: '#/components/schemas/MarginFigures' }
+                known_gaps:
+                    type: array
+                    items:
+                        type: object
+                        required: [code, document_ids]
+                        properties:
+                            code: { type: string, enum: [missing_exchange_rate] }
+                            document_ids: { type: array, items: { type: string, format: uuid } }
+        MarginFigures:
+            type: object
+            required: [revenue, costs, margin, unrebilled]
+            properties:
+                revenue: { $ref: '#/components/schemas/Money' }
+                costs: { $ref: '#/components/schemas/Money' }
+                margin: { $ref: '#/components/schemas/Money' }
+                unrebilled: { type: integer, description: 'How many paid costs were not rebilled (paid, not rebilled); a client sums its months, the table every client.' }
+        MarginMonthFigures:
+            type: object
+            required: [month, revenue, costs, margin, unrebilled]
+            properties:
+                month: { type: string, example: '2026-11' }
+                revenue: { $ref: '#/components/schemas/Money' }
+                costs: { $ref: '#/components/schemas/Money' }
+                margin: { $ref: '#/components/schemas/Money' }
+                unrebilled: { type: integer, description: 'How many costs paid that month were not rebilled to the client; the cell detail lists them.' }
+        MarginCell:
+            type: object
+            description: The documents and cost shares behind one cell of the margin table.
+            required: [row, label, month, revenue, costs, margin, revenue_items, cost_items, unrebilled]
+            properties:
+                row: { type: string }
+                label: { type: string }
+                month: { type: string, example: '2026-11' }
+                revenue: { $ref: '#/components/schemas/Money' }
+                costs: { $ref: '#/components/schemas/Money' }
+                margin: { $ref: '#/components/schemas/Money' }
+                revenue_items: { type: array, items: { $ref: '#/components/schemas/MarginCellItem' } }
+                cost_items: { type: array, items: { $ref: '#/components/schemas/MarginCellItem' } }
+                unrebilled:
+                    type: array
+                    description: 'The costs of a client row paid in the month and not rebilled; empty for own and unassigned.'
+                    items: { $ref: '#/components/schemas/MarginUnrebilled' }
+        MarginUnrebilled:
+            type: object
+            description: An occurrence of a planned cost that was paid and not rebilled to a client whose recurring invoice rebills it.
+            required: [label, planned_item_id, planned_item_url, occurrence_on, month, recipient_id, template_id, template_url, recurring_line_id]
+            properties:
+                label: { type: string, description: 'The name of the planned cost.' }
+                planned_item_id: { type: string, format: uuid }
+                planned_item_url: { type: string, nullable: true, description: 'Where a person reads the planned cost in Foresi.' }
+                occurrence_on: { type: string, format: date }
+                month: { type: string, example: '2026-11', description: 'The month of the occurrence.' }
+                recipient_id: { type: string, format: uuid, description: 'The client, a contact.' }
+                template_id: { type: string, format: uuid, description: 'The recurring invoice whose line rebills the cost.' }
+                template_url: { type: string }
+                recurring_line_id: { type: string, format: uuid }
+        MarginRebillLink:
+            type: object
+            description: The planned cost a line of a recurring invoice template rebills; every field but the line is null where it rebills none.
+            required: [recurring_line_id, planned_item_id, planned_item_name, planned_item_url, created_on, warnings]
+            properties:
+                recurring_line_id: { type: string, format: uuid }
+                planned_item_id: { type: string, format: uuid, nullable: true }
+                planned_item_name: { type: string, nullable: true }
+                planned_item_url: { type: string, nullable: true }
+                created_on: { type: string, format: date, nullable: true, description: 'The day the link was made, in the zone of the instance; costs of earlier months are never flagged.' }
+                warnings:
+                    type: array
+                    description: 'Does not stop the link. customer_not_a_recipient: the customer of the template bears no share of the mapping of the planned cost this month, so no invoice would be paired.'
+                    items: { type: string, enum: [customer_not_a_recipient] }
+        MarginRebillPairing:
+            type: object
+            description: An invoice line paired with an occurrence of a planned cost.
+            required: [invoice_line_id, invoice_id, planned_item_id, planned_item_name, planned_item_url, occurrence_on, manual]
+            properties:
+                invoice_line_id: { type: string, format: uuid }
+                invoice_id: { type: string, format: uuid }
+                planned_item_id: { type: string, format: uuid }
+                planned_item_name: { type: string }
+                planned_item_url: { type: string, nullable: true }
+                occurrence_on: { type: string, format: date }
+                manual: { type: boolean, description: 'True where a person paired the line; a pairing made on issue is false.' }
+        MarginRebillUnpaired:
+            type: object
+            required: [invoice_line_id, unpaired]
+            properties:
+                invoice_line_id: { type: string, format: uuid }
+                unpaired: { type: boolean }
+        MarginCellItem:
+            type: object
+            required: [document_id, label, text, amount, source, kind, url, planned_item_id, occurrence_on]
+            properties:
+                document_id: { type: string }
+                label: { type: string, description: 'The number of an issued document, or the number and the supplier of a cost document.' }
+                text: { type: string, nullable: true, description: 'The text of the cost line; null for revenue.' }
+                amount: { $ref: '#/components/schemas/Money' }
+                source: { type: string, enum: [revenue, line, document, planned_item, supplier, unassigned] }
+                kind: { type: string, nullable: true, description: 'The kind of a revenue document (invoice, payment tax document, correction); null for a cost.' }
+                url: { type: string, nullable: true, description: 'Where a person reads the document in Foresi.' }
+                planned_item_id: { type: string, format: uuid, nullable: true }
+                occurrence_on: { type: string, format: date, nullable: true }
+        MarginDocumentAllocation:
+            type: object
+            description: Who bears the cost of a recorded received document, line by line.
+            required: [document_id, label, url, trashed, document_allocation, lines, known_gaps]
+            properties:
+                document_id: { type: string, format: uuid }
+                label: { type: string, description: 'The number and the supplier of the document, for people.' }
+                url: { type: string, description: 'Where a person reads the document in Foresi.' }
+                trashed: { type: boolean, description: 'A document in the trash has no shares; its mapping stays for a restore.' }
+                document_allocation:
+                    type: object
+                    nullable: true
+                    description: 'The assignment of the whole document, for every line without a mapping of its own; null without one.'
+                    properties:
+                        recipient: { type: string, description: 'own, or the id of a contact.' }
+                        recipient_name: { type: string, nullable: true }
+                known_gaps: { type: array, items: { type: string, enum: [missing_exchange_rate] }, description: 'missing_exchange_rate: a line of a foreign document has no base in CZK yet, so it has no share; it counts as unknown, never as zero.' }
+                lines:
+                    type: array
+                    items:
+                        type: object
+                        required: [key, text, base_czk, allocation, shares]
+                        properties:
+                            key: { type: string, description: 'The id of the line, which stays the same when the line is edited or moved; rate:21 for the implicit line of a document without lines.' }
+                            text: { type: string }
+                            base_czk: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true, description: 'The base without VAT in CZK; null while a foreign document has no exchange rate.' }
+                            allocation:
+                                type: object
+                                nullable: true
+                                description: 'The mapping of this line as it was typed; null when the line has none.'
+                                properties:
+                                    kind: { type: string, enum: [whole, percent, fixed] }
+                                    shares:
+                                        type: array
+                                        items:
+                                            type: object
+                                            properties:
+                                                recipient: { type: string, description: 'own, or the id of a contact.' }
+                                                recipient_name: { type: string, nullable: true }
+                                                percent: { type: string, nullable: true, example: '33.33' }
+                                                amount: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                                                rest: { type: boolean }
+                            shares:
+                                type: array
+                                description: 'What follows from the mapping, in whole hellers of the base in CZK.'
+                                items:
+                                    type: object
+                                    properties:
+                                        recipient: { type: string, nullable: true, description: 'own, the id of a contact, or null while nobody claims the cost.' }
+                                        recipient_name: { type: string, nullable: true }
+                                        amount: { $ref: '#/components/schemas/Money' }
+                                        source: { type: string, enum: [line, document, planned_item, supplier, unassigned] }
+                        planned_item_id: { type: string, format: uuid, nullable: true, description: 'The planned item whose mapping gave this share (source planned_item); otherwise null.' }
+                        occurrence_on: { type: string, format: date, nullable: true, description: 'The day of the occurrence the document is paired with (source planned_item); otherwise null.' }
+        MarginPlannedAllocations:
+            type: object
+            description: The versions of the mapping of a recurring planned cost, latest first. A version applies from its month on until a later one.
+            required: [planned_item_id, name, versions]
+            properties:
+                planned_item_id: { type: string, format: uuid }
+                name: { type: string }
+                versions:
+                    type: array
+                    items:
+                        type: object
+                        required: [from_month, allocation, current, created_at, created_by]
+                        properties:
+                            from_month: { type: string, example: '2026-12', description: 'The first month the version applies to, YYYY-MM in the zone of the instance.' }
+                            allocation:
+                                type: object
+                                nullable: true
+                                description: 'The mapping as it was typed; null ends the mapping from this month.'
+                                properties:
+                                    kind: { type: string, enum: [whole, percent, fixed] }
+                                    shares:
+                                        type: array
+                                        items:
+                                            type: object
+                                            properties:
+                                                recipient: { type: string, description: 'own, or the id of a contact.' }
+                                                recipient_name: { type: string, nullable: true }
+                                                percent: { type: string, nullable: true, example: '33.33' }
+                                                amount: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                                                rest: { type: boolean }
+                            current: { type: boolean, description: 'The version in force this month.' }
+                            created_at: { type: string, format: date-time }
+                            created_by: { type: string, description: 'The id of the person who set it.' }
+        MarginSupplierDefaults:
+            type: object
+            description: The versions of the default recipient of a supplier, latest first. A version applies from its month on until a later one.
+            required: [supplier_id, supplier_name, versions]
+            properties:
+                supplier_id: { type: string, format: uuid }
+                supplier_name: { type: string, nullable: true }
+                versions:
+                    type: array
+                    items:
+                        type: object
+                        required: [from_month, recipient, recipient_name, current]
+                        properties:
+                            from_month: { type: string, example: '2026-12' }
+                            recipient: { type: string, nullable: true, description: 'own, the id of a contact, or null where the default ends.' }
+                            recipient_name: { type: string, nullable: true }
+                            current: { type: boolean, description: 'The version in force this month.' }
