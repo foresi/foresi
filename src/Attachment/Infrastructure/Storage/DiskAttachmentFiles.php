@@ -33,7 +33,8 @@ final readonly class DiskAttachmentFiles implements AttachmentFiles
         }
         $key = $attachmentId;
         $directory = $this->root;
-        if (!is_dir($directory) && !mkdir($directory, 0o700, true) && !is_dir($directory)) {
+        // The warning is silenced: another process may create it between the check and mkdir.
+        if (!is_dir($directory) && !@mkdir($directory, 0o700, true) && !is_dir($directory)) {
             throw new \RuntimeException('The directory of attachments cannot be created.');
         }
         // A directory that already exists may have been created with wider permissions.

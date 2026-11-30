@@ -39,6 +39,16 @@ final class DiskAttachmentFilesTest extends TestCase
         @rmdir($this->root);
     }
 
+    public function testADirectoryThatCannotBeCreatedIsRefusedWithoutAWarning(): void
+    {
+        // The source is a file, so no directory can be created below it.
+        $files = new DiskAttachmentFiles($this->source.'/attachments');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains('The directory of attachments cannot be created.');
+        $files->store(Id::generate(), $this->source);
+    }
+
     public function testAFileIsKeptPrivatelyUnderItsIdAndReadBackOnlyUnchanged(): void
     {
         $id = Id::generate();
