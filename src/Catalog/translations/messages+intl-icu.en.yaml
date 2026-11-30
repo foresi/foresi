@@ -32,6 +32,16 @@ catalog:
       archived_title: No archived products
       view_title: No product in this view
     search_label: Search products
+  history:
+    title: History
+    cycles: Number of periods
+    entry: '{who}: {what}'
+    system: System
+    fields: 'Changed {fields}'
+    event:
+      created: Created the product
+      archived: Archived the product
+      restored: Restored the product
   product:
     new: New product
     create: Create product

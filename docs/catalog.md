@@ -22,6 +22,7 @@ Changes record the events `catalog.product.created`, `updated`, `archived` and `
 
 - **New product** in the page header opens a dialog with the name, unit, price per unit and currency, the billing kind and, for a recurring product, every N, the period and how many times; the period fields show only for a recurring product, and the unit of an hourly product is fixed to `h`. Without JavaScript the dialog is a page, all fields show and a one-off product ignores the period.
 - The product's record shows its unit, price, billing and description. **Edit** opens the same form; **⋯ → Archive** or **Restore** is in the header menu.
+- The last card of the record is its **History**: newest first, who created, changed, archived or restored the product and when, with the fields that changed by their labels, the [custom ones](modules.md#add-fields-to-a-record) among them, and without their values.
 
 ## For other modules
 

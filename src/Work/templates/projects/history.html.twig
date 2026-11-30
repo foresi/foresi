@@ -1,0 +1,20 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The History tab of a project, as the contact detail shows its own. Loaded by a Turbo frame it is that frame
+    alone; otherwise a page. Variables: frame, project, timeline.
+#}
+{% extends frame ? '@Work/projects/_history_frame.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: project.name, href: path('app_project', {id: project.id})}, {label: 'work.project.tab.history'|trans}] %}
+
+{% block title %}{{ 'work.project.tab.history'|trans }}{% endblock %}
+
+{% block content %}
+    {% if timeline is empty %}
+        <twig:Ui:EmptyState icon="history" :title="'work.project.history.empty'|trans" />
+    {% else %}
+        <twig:Ui:Card :title="'work.project.tab.history'|trans" icon="history">
+            <twig:Ui:Timeline :items="timeline" data-project-history />
+        </twig:Ui:Card>
+    {% endif %}
+{% endblock %}

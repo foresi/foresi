@@ -22,6 +22,7 @@ use Foresi\Catalog\Contract\BillingKind;
 use Foresi\Catalog\Contract\Field\ProductExtension;
 use Foresi\Catalog\Domain\Product;
 use Foresi\Catalog\Infrastructure\Column\ProductColumns;
+use Foresi\Catalog\Infrastructure\Screen\ProductHistory;
 use Foresi\Catalog\Infrastructure\Screen\ProductScreen;
 use Foresi\Shared\Application\ActorRole;
 use Foresi\Shared\Application\Field\FieldRefused;
@@ -61,7 +62,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * reveals the period fields (the product library of HubSpot and Pipedrive);
  * archive and restore are in the product's header menu. Without JavaScript
  * every dialog is a page of its own. The custom fields of a product (ADR 0045)
- * are in its form, under "Additional details", and on its detail.
+ * are in its form, under "Additional details", and on its detail, whose last card is
+ * the history of the product.
  */
 final class ProductController extends AbstractController
 {
@@ -87,6 +89,7 @@ final class ProductController extends AbstractController
         private readonly ViewBar $viewBar,
         private readonly FilterSheet $filterSheet,
         private readonly CustomFieldForm $customFields,
+        private readonly ProductHistory $history,
     ) {
     }
 
@@ -167,6 +170,7 @@ final class ProductController extends AbstractController
         return $this->render('@Catalog/products/show.html.twig', [
             'product' => $product,
             'details' => $this->screen->details($product),
+            'timeline' => $this->history->of($product),
         ]);
     }
 

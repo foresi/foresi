@@ -51,7 +51,9 @@ use Foresi\Deals\Domain\Stage;
 use Foresi\Deals\Infrastructure\Column\DealColumns;
 use Foresi\Deals\Infrastructure\Column\DealLineColumns;
 use Foresi\Deals\Infrastructure\Column\DealLineRow;
+use Foresi\Deals\Infrastructure\Screen\DealHistory;
 use Foresi\Deals\Infrastructure\Screen\DealScreen;
+use Foresi\Deals\Infrastructure\Slot\DealHistorySection;
 use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Application\PartyRow;
 use Foresi\Party\Contract\ContactKind;
@@ -109,13 +111,14 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * dialog cannot open a dialog over itself (dialog_controller), so it happens
  * inside it, and the persons reload when the client changes (deal-client).
  * The custom fields of a deal (ADR 0045) are in New and Edit, under "Additional
- * details", and in the side column of the deal.
+ * details", and in the side column of the deal. Its History tab tells what changed.
  */
 final class DealController extends AbstractController
 {
     public const string ROUTE = 'app_deals';
     public const string NEW_ROUTE = 'app_deal_new';
     public const string DEAL_ROUTE = 'app_deal';
+    public const string HISTORY_ROUTE = 'app_deal_history';
     public const string TOKEN = 'sales';
     public const string UNDO_FLASH = 'sales_undo';
     public const string PERSON_EXISTING = 'existing';
@@ -148,6 +151,7 @@ final class DealController extends AbstractController
         private readonly DealLineLists $lineLists,
         /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
+        private readonly DealHistory $history,
         private readonly ?ClientPersons $clientPersons = null,
         private readonly ?ContactPages $contactPages = null,
     ) {
@@ -327,7 +331,8 @@ final class DealController extends AbstractController
         $return = $this->generateUrl(self::DEAL_ROUTE, ['id' => $id]);
         $context = ['dealId' => $deal->id(), 'clientId' => $deal->clientPartyId(), 'contactPersonIds' => $detail->contactPersonIds, 'return' => $return];
         $stages = $this->reads->stages();
-        $sections = $deal->isTrashed() ? [] : $this->slotSections($context);
+        // A deal in the trash keeps its history alone.
+        $sections = array_values(array_filter($this->slotSections($context), static fn (array $section): bool => !$deal->isTrashed() || DealHistorySection::KEY === $section['key']));
         // The tab asked for, or the first one, the timeline, when it names none of them.
         $keys = array_column($sections, 'key');
         $tab = $request->query->getString('tab');
@@ -359,6 +364,22 @@ final class DealController extends AbstractController
             ], $sections),
             'section' => array_values(array_filter($sections, static fn (array $section): bool => $section['key'] === $tab))[0] ?? null,
             'context' => $context,
+        ]);
+    }
+
+    /**
+     * The History tab: the timeline alone in its Turbo frame, a page otherwise.
+     */
+    #[Route('/deals/{id}/history', name: self::HISTORY_ROUTE, requirements: ['id' => Requirement::UUID], methods: ['GET'])]
+    public function history(string $id, Request $request): Response
+    {
+        $deal = $this->detail($id)->deal;
+        $frame = $request->headers->get('Turbo-Frame');
+
+        return $this->render('@Deals/deals/history.html.twig', [
+            'frame' => \is_string($frame) && 1 === preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,63}$/', $frame) ? $frame : null,
+            'deal' => $deal,
+            'timeline' => $this->history->of($deal),
         ]);
     }
 

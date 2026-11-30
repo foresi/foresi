@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Meetings\Application;
 
+use Foresi\Audit\Application\AuditSteps;
 use Foresi\Audit\Application\AuditTrail;
 use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditEntry;
@@ -17,7 +18,6 @@ use Foresi\Meetings\Domain\Meeting;
 use Foresi\Meetings\Domain\MeetingLink;
 use Foresi\Shared\Application\Field\FieldProperties;
 use Foresi\Shared\Contract\Field\FieldDefinition;
-use Foresi\Work\Application\AuditSteps;
 
 /**
  * The audit log of a meeting as steps a person recognises, as the history of a

@@ -59,6 +59,7 @@ use Foresi\Work\Domain\WorkflowTemplate;
 use Foresi\Work\Infrastructure\Column\ProjectColumns;
 use Foresi\Work\Infrastructure\Column\ProjectIndexRow;
 use Foresi\Work\Infrastructure\Column\ProjectTaskColumns;
+use Foresi\Work\Infrastructure\Screen\ProjectHistory;
 use Foresi\Work\Infrastructure\Slot\ProjectPageSlots;
 use Foresi\Work\Infrastructure\Trash\ProjectTrashPage;
 use Foresi\Work\Infrastructure\View\ProjectTaskViews;
@@ -87,6 +88,7 @@ final class ProjectController extends AbstractController
 {
     public const string ROUTE = 'app_projects';
     public const string PROJECT_ROUTE = 'app_project';
+    public const string HISTORY_ROUTE = 'app_project_history';
     public const string BOARD_ROUTE = 'app_project_board';
     public const string PEOPLE_ROUTE = 'app_project_people';
     public const string TRASH_ROUTE = 'app_project_trash';
@@ -122,6 +124,7 @@ final class ProjectController extends AbstractController
         private readonly ProjectPageSlots $pageSlots,
         private readonly ProjectTrashPage $trashPage,
         private readonly CustomFieldForm $customFields,
+        private readonly ProjectHistory $history,
         private readonly ?ProjectClients $clients = null,
     ) {
     }
@@ -312,6 +315,27 @@ final class ProjectController extends AbstractController
         }
 
         return $this->json(['results' => $results]);
+    }
+
+    /**
+     * The History tab: the timeline alone in its Turbo frame, a page otherwise.
+     */
+    #[OpenToGuest]
+    #[Route('/projects/{id}/history', name: self::HISTORY_ROUTE, requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
+    public function history(string $id, Request $request): Response
+    {
+        try {
+            $timeline = $this->history->of($id);
+        } catch (WorkRefused $refused) {
+            throw new NotFoundHttpException($refused->getMessage(), $refused);
+        }
+        $frame = $request->headers->get('Turbo-Frame');
+
+        return $this->render('@Work/projects/history.html.twig', [
+            'frame' => \is_string($frame) && 1 === preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,63}$/', $frame) ? $frame : null,
+            'project' => $this->queries->project($id)->row ?? throw new NotFoundHttpException(),
+            'timeline' => $timeline,
+        ]);
     }
 
     /**
