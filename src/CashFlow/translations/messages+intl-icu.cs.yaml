@@ -42,6 +42,7 @@ cash_flow:
     title: Podle období
     caption: Počáteční zůstatek, příjmy a výdaje podle kategorií a konečný zůstatek každého období
     row: Řádek
+    period: Období
     opening: Počáteční zůstatek
     in: Příjmy
     out: Výdaje
@@ -78,7 +79,9 @@ cash_flow:
     bank_movement: Pohyb na účtu
   filter:
     certainty: Zdroj
-    all: Vše
+    period: Období
+    months: Měsíce
+    weeks: Týdny
     empty_title: Filtru nic neodpovídá
     empty_text: V tomto období nečekáte žádné peníze z vybraného zdroje. Zůstatek dnes se filtrem nemění.
     reset: Zrušit filtr

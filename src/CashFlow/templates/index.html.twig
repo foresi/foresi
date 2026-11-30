@@ -5,7 +5,7 @@
     horizon), what the forecast is missing, and the periods as a table, as Agicap lays out categories as
     rows and periods as columns. A cell with money opens its items in the sheet, each linking to its record, as Fathom opens what makes up a forecast cell in a panel at the right; a document's expected day is set there. Enter balance and the
     minimum balance are small dialogs from the header. The filter sheet narrows the chart, the table and the
-    figures by how sure a flow is, as the filter builder of the list pages does; the balance today stays.
+    figures by how sure a flow is and the search by what it is called; the balance today stays.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -64,10 +64,9 @@
             {% else %}
                 <twig:Ui:KpiStrip :items="kpis" data-cash-flow-kpis />
 
-                {# One granularity per view, as Float's weekly or monthly toggle: 13 weeks or 12 months, for the chart and the table alike. The source of a flow is a condition of the filter sheet (saved views D11); the page keeps it in its address and stores no view. #}
-                {% set search = {name: 'q', value: text ?? '', label: 'cash_flow.search_label'|trans} %}
-                {{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: views, toolbarLabel: 'cash_flow.view.label'|trans, toolbarTabsAttributes: {'data-cash-flow-views': ''}, toolsFilter: 'cash-flow-filters', toolsSearch: search, toolsColumns: {id: 'cash-flow-display', action: path('app_cash_flow')}}) }}
-                <twig:Ui:FilterBar id="cash-flow-filters" :search="search" :action="path('app_cash_flow')" :keep="filterKeep" :conditions="chips" :quick="quick" :builder="builder" data-cash-flow-filter />
+                {# One granularity per view, as Float's weekly or monthly toggle: 13 weeks or 12 months, for the chart and the table alike. The page is a list with views (docs/design/list-pages.md, rule 11) whose toolbar stands above the figures it filters, so it takes the pieces of _list_table in its own order. #}
+                {{ include('@Ui/components/_list_toolbar.html.twig', {toolbarTabs: table.tabs, toolbarMore: table.moreViews, toolbarLabel: 'cash_flow.view.label'|trans, toolbarTabsAttributes: {'data-cash-flow-views': ''}, toolsFilter: table.id ~ '-filters', toolsSearch: table.search, toolsColumns: {id: table.id ~ '-columns', action: table.action}, picker: table.picker, pinnable: table.pinnable, manageViews: table.manageViews, viewBar: table.viewBar}) }}
+                <twig:Ui:FilterBar :id="table.id ~ '-filters'" :search="table.search" :action="table.action" :keep="table.keep" :conditions="table.chips" :quick="table.quick" :viewBar="table.viewBar" :builder="table.builder" data-cash-flow-filter />
 
                 <section aria-labelledby="cash-flow-chart-title" class="grid grid-cols-1 gap-2">
                     <h2 id="cash-flow-chart-title" class="m-0 text-body font-semibold text-ink">{{ 'cash_flow.chart.title'|trans }}</h2>
@@ -85,54 +84,18 @@
                             <a href="{{ path('app_cash_flow_planned_costs') }}" class="inline-flex items-center gap-1 font-medium text-ink underline decoration-control-line underline-offset-2 hover:decoration-ink {{ focus }}">{{ ux_icon('lucide:arrow-up', {class: 'size-3.5 shrink-0 text-muted', 'aria-hidden': 'true'}) }}{{ 'cash_flow.links.planned_costs'|trans }}</a>
                         </nav>
                     </div>
-                    {% if filtered and noFlows %}
+                    {% if noMatch %}
+                        {# What finds nothing is this page's filter or search, or the view's own filter, which All leaves. #}
                         <twig:Ui:EmptyState icon="search" :title="'cash_flow.filter.empty_title'|trans" :text="'cash_flow.filter.empty_text'|trans" data-cash-flow-table-empty>
-                            <twig:Ui:Button :href="resetHref">{{ 'cash_flow.filter.reset'|trans }}</twig:Ui:Button>
+                            <twig:Ui:Button :href="table.filtered ? table.resetHref : path('app_cash_flow')">{{ 'cash_flow.filter.reset'|trans }}</twig:Ui:Button>
                         </twig:Ui:EmptyState>
                     {% else %}
-                    <div class="overflow-hidden rounded-panel border border-container bg-white">
-                        {# relative: the screen-reader texts of the cells are absolute; without a positioned scroll box they sit at their cell's place on the page and widen it, as on the Taxes page. #}
-                        <div class="relative overflow-x-auto">
-                            <table class="w-full border-collapse text-small" data-cash-flow-table>
-                                <caption class="sr-only">{{ 'cash_flow.table.caption'|trans }}</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="sticky left-0 z-10 h-row whitespace-nowrap border-b border-divider bg-head px-4 text-left text-caption font-medium text-muted"><span class="sr-only">{{ 'cash_flow.table.row'|trans }}</span></th>
-                                        {% for column in table.columns %}
-                                            {# The "No date" column is set apart by a rule: it has no balance and comes after the last period. #}
-                                            <th scope="col" class="h-row whitespace-nowrap border-b border-divider bg-head px-4 text-right text-caption font-medium text-muted {{ column.undated ? 'border-l' : '' }}" data-period="{{ column.key }}"{% if column.undated %} data-cash-flow-undated{% endif %}>
-                                                <span class="block leading-tight">{{ column.label }}</span>
-                                                <span class="block font-normal leading-tight">{{ column.detail }}</span>
-                                            </th>
-                                        {% endfor %}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for row in table.rows %}
-                                        {% set strong = row.kind in ['opening', 'closing', 'total'] %}
-                                        <tr data-row="{{ row.kind }}" class="{{ row.kind == 'closing' ? 'bg-head' : '' }}">
-                                            <th scope="row" class="sticky left-0 z-10 h-row whitespace-nowrap border-b border-divider px-4 text-left {{ row.kind == 'closing' ? 'bg-head' : 'bg-white' }} {{ row.kind == 'category' ? 'pl-8 font-normal text-muted' : 'font-semibold text-ink' }}">{{ row.label }}</th>
-                                            {% for cell in row.cells %}
-                                                <td class="num h-row whitespace-nowrap border-b border-divider px-4 text-right {{ table.columns[loop.index0].undated ? 'border-l' : '' }} {{ strong ? 'font-semibold' : '' }} {{ cell.below ? 'bg-badge-red text-badge-red-text' : (row.kind == 'category' ? 'text-muted' : 'text-ink') }}"{% if cell.below %} data-below-minimum{% endif %}>
-                                                    {%- if cell.href -%}
-                                                        <a href="{{ cell.href }}" data-sheet class="text-current underline decoration-control-line underline-offset-2 hover:decoration-ink {{ focus }}">{{ cell.text }}</a>
-                                                    {%- elseif cell.text -%}
-                                                        {{ cell.text }}
-                                                    {%- else -%}
-                                                        <span class="text-control-line" aria-hidden="true">–</span><span class="sr-only">{{ 'cash_flow.table.none'|trans }}</span>
-                                                    {%- endif -%}
-                                                    {%- if cell.below %}<span class="sr-only"> {{ 'cash_flow.table.below_minimum'|trans }}</span>{% endif -%}
-                                                </td>
-                                            {% endfor %}
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
+                        <div class="contents" data-cash-flow-table>
+                            <twig:Ui:DataTable :caption="'cash_flow.table.caption'|trans" :columns="table.columns" :rows="table.rows" :resizable="true" :widthsParam="table.widthsParam" rowStyle="list" :rowHeader="true" />
                         </div>
-                    </div>
                     {% endif %}
                 </section>
-
+                {{ include('@Ui/components/_view_dialogs.html.twig', {viewBar: table.viewBar, manageViews: table.manageViews}) }}
             {% endif %}
         </div>
     {% endif %}

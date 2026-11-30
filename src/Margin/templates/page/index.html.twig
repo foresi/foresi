@@ -3,12 +3,12 @@
     The Margin page under Money: what each client earned and cost, month by month. The months are columns
     and the clients rows, as Agicap lays out the periods of its table and as the Cash flow page does; a
     client has three lines (revenue, costs, margin), the firm's own use and what nobody has claimed have
-    their costs only. Unassigned is always the last row, never hidden, with the number of documents behind
-    it in a neutral badge. A cell with money opens the documents and lines behind it in the side sheet,
+    their costs only. The table is a list with views (docs/design/list-pages.md, rule 11); without a filter
+    Unassigned is always the last row, with the number of documents behind it in a neutral badge. A cell with money opens the documents and lines behind it in the side sheet,
     as Fathom opens what makes up a forecast cell in a panel at the right and as the Cash flow page does
     (docs/design/overlays.md). The from-to months are a small dialog from the page header, like the other
     small settings of a page. What could not be counted (a document without an exchange rate) is told above
-    the table in a neutral note that links the documents. Variables: page, from, to.
+    the table in a neutral note that links the documents. Variables: page, table, rangeHref.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -19,7 +19,7 @@
 {% block title %}{{ 'margin.title'|trans }}{% endblock %}
 
 {% block actions %}
-    <twig:Ui:Button icon="calendar" :href="path('app_margin_range', {from: from, to: to})" data-dialog data-dialog-then="follow" aria-haspopup="dialog" data-margin-range-open>{{ 'margin.range.open'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button icon="calendar" :href="rangeHref" data-dialog data-dialog-then="follow" aria-haspopup="dialog" data-margin-range-open>{{ 'margin.range.open'|trans }}</twig:Ui:Button>
 {% endblock %}
 
 {% block content %}
@@ -40,51 +40,15 @@
             </twig:Ui:Alert>
         {% endif %}
 
-        {% if page.empty %}
-            <twig:Ui:EmptyState icon="chart-column" :title="'margin.empty.title'|trans" :text="'margin.empty.text'|trans({range: page.range})" data-margin-empty />
-        {% else %}
-            <section aria-labelledby="margin-table-title" class="grid grid-cols-1 gap-2">
-                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h2 id="margin-table-title" class="m-0 text-body font-semibold text-ink">{{ 'margin.table.title'|trans }}</h2>
-                    <p class="m-0 text-small text-muted" data-margin-period>{{ page.range }} · {{ 'margin.table.currency'|trans }}</p>
-                </div>
-                <div class="overflow-hidden rounded-panel border border-container bg-white">
-                    <div class="relative overflow-x-auto">
-                        <table class="w-full border-collapse text-small" data-margin-table>
-                            <caption class="sr-only">{{ 'margin.table.caption'|trans({range: page.range}) }}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="sticky left-0 z-10 h-row whitespace-nowrap border-b border-divider bg-head px-4 text-left text-caption font-medium text-muted"><span class="sr-only">{{ 'margin.table.row'|trans }}</span></th>
-                                    {% for month in page.months %}
-                                        <th scope="col" class="h-row whitespace-nowrap border-b border-divider bg-head px-4 text-right text-caption font-medium text-muted" data-month="{{ month.key }}">{{ month.label }}</th>
-                                    {% endfor %}
-                                    <th scope="col" class="h-row whitespace-nowrap border-b border-divider bg-head px-4 text-right text-caption font-medium text-muted">{{ 'margin.table.total'|trans }}</th>
-                                </tr>
-                            </thead>
-                            {% for group in page.groups %}
-                                <tbody data-row="{{ group.key }}" data-row-kind="{{ group.kind }}">
-                                    <tr>
-                                        <th scope="rowgroup" colspan="{{ page.months|length + 2 }}" class="sticky left-0 h-row whitespace-nowrap border-b border-divider bg-white px-4 text-left font-semibold text-ink">
-                                            <span class="inline-flex items-center gap-2">{{ group.label }}{% if group.badge %}<twig:Ui:Badge data-margin-unassigned-badge>{{ group.badge }}</twig:Ui:Badge>{% endif %}</span>
-                                        </th>
-                                    </tr>
-                                    {% for line in group.lines %}
-                                        {{ include('@Margin/page/_line.html.twig', {line: line, strong: line.kind == 'margin', link: link}) }}
-                                    {% endfor %}
-                                </tbody>
-                            {% endfor %}
-                            <tbody data-row="total">
-                                <tr>
-                                    <th scope="rowgroup" colspan="{{ page.months|length + 2 }}" class="sticky left-0 h-row whitespace-nowrap border-b border-divider bg-head px-4 text-left font-semibold text-ink">{{ 'margin.table.all'|trans }}</th>
-                                </tr>
-                                {% for line in page.totals %}
-                                    {{ include('@Margin/page/_line.html.twig', {line: line, strong: line.kind == 'margin', link: link}) }}
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-        {% endif %}
+        <section aria-labelledby="margin-table-title" class="grid grid-cols-1 gap-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="margin-table-title" class="m-0 text-body font-semibold text-ink">{{ 'margin.table.title'|trans }}</h2>
+                <p class="m-0 text-small text-muted" data-margin-period>{{ page.range }} · {{ 'margin.table.currency'|trans }}</p>
+            </div>
+            {% set margin_empty %}<twig:Ui:EmptyState icon="chart-column" :title="'margin.empty.title'|trans" :text="'margin.empty.text'|trans({range: page.range})" data-margin-empty />{% endset %}
+            <div class="contents" data-margin-table>
+                {{ include('@Ui/components/_list_table.html.twig', {t: table, caption: 'margin.table.caption'|trans({range: page.range}), empty: margin_empty, rowHeader: true}) }}
+            </div>
+        </section>
     </div>
 {% endblock %}

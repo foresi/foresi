@@ -2,6 +2,7 @@
 {#
     The first and the last month of the margin table, a small dialog from the page header. The months are
     written YYYY-MM, as the API takes them; at most 24 are shown at once, and a refusal is told in the form.
+    Variables: values, error, kept (what the table keeps of its address: the view, the filter, the search).
 #}
 {% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
 
@@ -12,7 +13,7 @@
 {% block title %}{{ 'margin.range.title'|trans }}{% endblock %}
 
 {% block dialog_body %}
-    <form method="post" id="margin-range-form" action="{{ path('app_margin_range') }}" class="grid gap-4" novalidate>
+    <form method="post" id="margin-range-form" action="{{ path('app_margin_range', kept) }}" class="grid gap-4" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Margin\\Infrastructure\\Controller\\MarginPageController::RANGE_TOKEN')) }}">
         {% if error %}<twig:Ui:Alert tone="error" data-margin-range-error>{{ error }}</twig:Ui:Alert>{% endif %}
         <twig:Ui:TextInput type="month" name="from" id="margin-range-from" :label="'margin.range.from'|trans" :value="values.from" width="medium" />
@@ -33,7 +34,7 @@
     </twig:Ui:Card>
     <div class="max-w-2xl">
         <twig:Ui:ActionBar>
-            <twig:Ui:Button :href="path('app_margin')">{{ 'margin.screen.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button :href="path('app_margin', kept)">{{ 'margin.screen.cancel'|trans }}</twig:Ui:Button>
             <twig:Ui:Button type="submit" form="margin-range-form" variant="primary">{{ 'margin.range.apply'|trans }}</twig:Ui:Button>
         </twig:Ui:ActionBar>
     </div>

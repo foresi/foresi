@@ -40,6 +40,12 @@ margin:
     from: From month
     to: To month
     apply: Show
+  list:
+    all: All
+    search: Search clients
+    clients: Clients
+    kind: Row
+    line: Line
   table:
     title: Margin by client
     caption: "Revenue, costs and margin per client and month, {range}"
@@ -48,6 +54,8 @@ margin:
     cell: "{row}, {month}, {line}: {amount}"
     total: Total
     all: All clients and costs
+    shown: All rows shown
+    month: Month
     none: None
     unassigned: Unassigned
     unassigned_documents: "{count, plural, one {# document} other {# documents}}"

@@ -42,6 +42,7 @@ cash_flow:
     title: By period
     caption: Opening, money in and out by category and closing balance of each period
     row: Row
+    period: Period
     opening: Opening balance
     in: Money in
     out: Money out
@@ -78,7 +79,9 @@ cash_flow:
     bank_movement: Bank movement
   filter:
     certainty: Source
-    all: All
+    period: Period
+    months: Months
+    weeks: Weeks
     empty_title: Nothing matches the filter
     empty_text: No money from the chosen source is expected in this period. The balance today does not change with the filter.
     reset: Clear the filter
