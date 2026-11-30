@@ -57,7 +57,8 @@ final readonly class RememberedDisplay
             // What the address leaves out stays as remembered: the Settings sheet sends no widths, and a
             // dragged column sends its widths alone, which would otherwise show the columns hidden again.
             // Reset names the view's own with empty widths, and forgets it all.
-            $query += $this->query($stored, $calendar);
+            // Columns the address names say by themselves which of a series are off.
+            $query += \array_key_exists(WorkingDisplay::COLUMNS, $query) ? array_diff_key($this->query($stored, $calendar), [WorkingDisplay::HIDDEN => true]) : $this->query($stored, $calendar);
         }
         $working = $this->display->read($columns, $context, $view->display, null === $remembered ? $query : $this->query($remembered, $calendar) + $query, $groups, $pins, $calendar);
         if ($named) {
@@ -96,7 +97,7 @@ final readonly class RememberedDisplay
         $keys = [];
         $widths = [];
         foreach ((array) ($display['columns'] ?? []) as $column) {
-            if (\is_array($column) && \is_string($column['key'] ?? null)) {
+            if (\is_array($column) && \is_string($column['key'] ?? null) && !ListColumnRegistry::isHidden($column)) {
                 $keys[] = $column['key'];
                 if (\is_int($column['width'] ?? null) && $column['width'] > 0) {
                     $widths[$column['key']] = $column['width'];
@@ -110,7 +111,7 @@ final readonly class RememberedDisplay
         $weekends = $display['weekends'] ?? null;
 
         // Empty widths are the view's own.
-        return [WorkingDisplay::COLUMNS => implode(',', $keys), WorkingDisplay::WIDTHS => RegistryWorkingDisplay::encodeWidths($widths)]
+        return [WorkingDisplay::COLUMNS => implode(',', $keys), WorkingDisplay::WIDTHS => RegistryWorkingDisplay::encodeWidths($widths), WorkingDisplay::HIDDEN => implode(',', RegistryWorkingDisplay::hiddenKeys($display['columns'] ?? null))]
             + (\is_string($group) ? [WorkingDisplay::GROUP => $group] : [])
             + (\is_array($pinned) ? [WorkingDisplay::PINNED => implode(',', array_filter($pinned, \is_string(...)))] : [])
             // On a list with a calendar it names its layout and weekends either way, so a remembered table wins over a view's calendar.

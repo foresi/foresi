@@ -46,7 +46,7 @@ final readonly class UpdateViewInput
         public array|Omitted $conditions = new Omitted(),
         #[Field('The order of the rows, replacing it: {field, dir} with dir asc or desc, at most 3.', items: Field::OBJECTS)]
         public array|Omitted $sort = new Omitted(),
-        #[Field('The columns shown, in order: column keys, or {key, width}; null shows the list\'s default columns.', items: Field::OBJECTS_OR_STRINGS)]
+        #[Field('The columns shown, in order: column keys, or {key, width}, or {key, hidden: true} for one of a report\'s months or periods the view takes off; null shows the list\'s default columns.', items: Field::OBJECTS_OR_STRINGS)]
         public array|Omitted|null $columns = new Omitted(),
         #[Field('Whether its tab shows how many rows it holds.')]
         public bool|Omitted $showCount = new Omitted(),

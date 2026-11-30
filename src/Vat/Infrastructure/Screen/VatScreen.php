@@ -23,6 +23,7 @@ use Foresi\Vat\Application\ScheduleAmount;
 use Foresi\Vat\Contract\DocumentVat;
 use Foresi\Vat\Contract\PossibleDuplicate;
 use Foresi\Vat\Contract\VatPeriod;
+use Foresi\Vat\Infrastructure\Column\VatPartRow;
 use Foresi\Vat\Infrastructure\Controller\VatController;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -74,21 +75,10 @@ final readonly class VatScreen
     }
 
     /**
-     * One row per period, oldest first.
-     *
-     * @return list<array{key: string, label: string, output: string, input: string, result: string, resultLabel: string, due: ?string, state: string, stateLabel: string, tone: string, href: string}>
-     */
-    public function rows(PeriodList $list): array
-    {
-        return array_map($this->row(...), $list->periods);
-    }
-
-    /**
-     * @return array{key: string, label: string, output: string, input: string, result: string, resultLabel: string, due: ?string, state: string, stateLabel: string, tone: string, href: string}
+     * @return array{key: string, label: string, output: string, input: string, result: string, resultLabel: string, due: ?string, state: string, stateLabel: string, tone: string}
      */
     public function row(PeriodView $view): array
     {
-        $awaited = $view->awaitedOn();
         [$stateLabel, $tone] = $this->badge($view);
 
         return [
@@ -98,12 +88,45 @@ final readonly class VatScreen
             'input' => $this->amount($view->input),
             'result' => $this->amount($this->absolute($view->expected)),
             'resultLabel' => $this->trans('vat.page.result.'.$this->direction($view->expected)),
-            'due' => $awaited instanceof \DateTimeImmutable ? $this->date($awaited) : null,
+            'due' => $this->due($view),
             'state' => $view->state->value,
             'stateLabel' => $stateLabel,
             'tone' => $tone,
-            'href' => $this->urls->generate(VatController::ROUTE.'_period', ['key' => $view->period->key]),
         ];
+    }
+
+    /**
+     * What a period comes to, named by its direction, "To pay 1,890 CZK".
+     */
+    public function result(PeriodView $view): string
+    {
+        return $this->trans('vat.page.result.'.$this->direction($view->expected)).' '.$this->amount($this->absolute($view->expected));
+    }
+
+    /**
+     * The day the money is awaited, in full; null for a period of zero.
+     */
+    public function due(PeriodView $view): ?string
+    {
+        $awaited = $view->awaitedOn();
+
+        return $awaited instanceof \DateTimeImmutable ? $this->date($awaited) : null;
+    }
+
+    /**
+     * What a list says of a period of zero instead of the day: nothing is awaited.
+     */
+    public function noDue(): string
+    {
+        return $this->trans('vat.page.no_due');
+    }
+
+    /**
+     * Where a period opens.
+     */
+    public function href(PeriodView $view): string
+    {
+        return $this->urls->generate(VatController::ROUTE.'_period', ['key' => $view->period->key]);
     }
 
     /**
@@ -192,7 +215,7 @@ final readonly class VatScreen
      * difference between what was paid and what was expected, and what a
      * person entered.
      *
-     * @return array{row: array{key: string, label: string, output: string, input: string, result: string, resultLabel: string, due: ?string, state: string, stateLabel: string, tone: string, href: string}, title: string, span: string, parts: list<array{key: string, label: string, output: ?string, input: ?string, empty: ?string}>, documents: list<array{label: string, href: ?string, on: string, output: string, input: string, missingCzk: bool}>, schedules: list<array{label: string, href: ?string, on: string, output: string, fxToday: bool, missingCzk: bool}>, restricted: bool, steps: list<array{name: string, label: string, rule: string, amount: string}>, payments: list<array{id: string, on: string, amount: string, direction: string, rule: string, manual: bool}>, difference: ?string, returnAmount: ?string, estimate: string, settledMark: bool, settled: bool, missingCzk: list<string>}
+     * @return array{row: array{key: string, label: string, output: string, input: string, result: string, resultLabel: string, due: ?string, state: string, stateLabel: string, tone: string}, title: string, span: string, parts: list<VatPartRow>, documents: list<array{label: string, href: ?string, on: string, output: string, input: string, missingCzk: bool}>, schedules: list<array{label: string, href: ?string, on: string, output: string, fxToday: bool, missingCzk: bool}>, restricted: bool, steps: list<array{name: string, label: string, rule: string, amount: string}>, payments: list<array{id: string, on: string, amount: string, direction: string, rule: string, manual: bool}>, difference: ?string, returnAmount: ?string, estimate: string, settledMark: bool, settled: bool, missingCzk: list<string>}
      */
     public function detail(PeriodDetail $detail): array
     {
@@ -274,20 +297,14 @@ final readonly class VatScreen
      *
      * @param list<string> $gaps
      *
-     * @return list<array{key: string, label: string, output: ?string, input: ?string, empty: ?string}>
+     * @return list<VatPartRow>
      */
     private function parts(PeriodAmounts $amounts, array $gaps): array
     {
         $parts = [];
         foreach (['documents' => $amounts->documentsPart, 'schedules' => $amounts->schedulesPart, 'plans' => $amounts->plansPart] as $key => $part) {
             $counted = !\in_array(self::PART_GAPS[$key] ?? '', $gaps, true);
-            $parts[] = [
-                'key' => $key,
-                'label' => $this->trans('vat.page.part.'.$key),
-                'output' => $counted ? $this->amount($part->output) : null,
-                'input' => $counted ? $this->amount($part->input) : null,
-                'empty' => $counted ? null : $this->trans('vat.page.part.not_counted'),
-            ];
+            $parts[] = new VatPartRow($key, $this->trans('vat.page.part.'.$key), $counted ? $this->amount($part->output) : null, $counted ? $this->amount($part->input) : null, $this->trans('vat.page.part.not_counted'));
         }
 
         return $parts;
@@ -362,7 +379,7 @@ final readonly class VatScreen
     /**
      * Whole crowns when there are no hellers, "1 890 Kč"; else exact.
      */
-    private function amount(Money $money): string
+    public function amount(Money $money): string
     {
         $factor = MoneyFormat::factor($money->currency());
         if (0 !== $money->minor() % $factor) {

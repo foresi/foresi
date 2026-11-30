@@ -27,6 +27,7 @@ use Foresi\Vat\Application\VatSettingsReads;
 use Foresi\Vat\Application\VatSettingsView;
 use Foresi\Vat\Application\VatSettingsWrites;
 use Foresi\Vat\Infrastructure\Screen\VatScreen;
+use Foresi\Vat\Infrastructure\Screen\VatTables;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -69,6 +70,7 @@ final class VatController extends AbstractController
         private readonly VatSettingsReads $settingsReads,
         private readonly VatSettingsWrites $settingsWrites,
         private readonly VatScreen $screen,
+        private readonly VatTables $tables,
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
     ) {
@@ -82,6 +84,10 @@ final class VatController extends AbstractController
         if (1 !== preg_match('/^[0-9]{4}\z/', $year)) {
             throw new NotFoundHttpException();
         }
+        $built = $this->tables->periodsBuilt($request);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::ROUTE, $built, Response::HTTP_SEE_OTHER);
+        }
         $year = (int) $year;
         $list = $this->refusedAsHttp(fn (): PeriodList => $this->periods->list(\sprintf('%04d-01', $year), \sprintf('%04d-12', $year)));
 
@@ -89,7 +95,7 @@ final class VatController extends AbstractController
             'year' => $year,
             'tabs' => $this->screen->tabs($year, $thisYear),
             'reason' => $list->reason,
-            'rows' => $this->screen->rows($list),
+            'periods' => null === $list->reason ? $this->tables->periods($request, $list->periods) : null,
             'warnings' => $this->screen->warnings($list),
             'duplicates' => $this->screen->duplicates($list),
             'unassigned' => $this->screen->unassigned($list),
@@ -101,14 +107,20 @@ final class VatController extends AbstractController
      * One period in the side sheet; the same URL is a page.
      */
     #[Route('/vat/periods/{key}', name: self::ROUTE.'_period', requirements: ['key' => self::KEY], methods: ['GET'])]
-    public function period(string $key): Response
+    public function period(Request $request, string $key): Response
     {
+        $built = $this->tables->partsBuilt($request);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::ROUTE.'_period', ['key' => $key] + $built, Response::HTTP_SEE_OTHER);
+        }
         $detail = $this->detail($key);
+        $period = $this->screen->detail($detail);
 
         return $this->render('@Vat/period.html.twig', [
             'key' => $detail->period->period->key,
             'year' => (int) $detail->period->period->start->format('Y'),
-            'period' => $this->screen->detail($detail),
+            'period' => $period,
+            'parts' => $this->tables->parts($request, $detail->period->period->key, $period['parts']),
         ]);
     }
 

@@ -28,6 +28,12 @@
     less than its width, so the text it would cut short shows and its grip is the table's right edge.
     Its header has no share of the room either, which would give it one in place of that room.
 #}
+{#
+    A report (rowHeader): its first column names each row, so its cells are row headers and it stays in
+    place while the rest scrolls under it, on a surface of its own (docs/design/list-pages.md, rule 11).
+#}
+{% set rowHeader = this.rowHeader %}
+{% set kinds = constant('Foresi\\Ui\\Component\\DataTable::KINDS') %}
 {% set resizable = this.resizable %}
 {% set toggleColumns = this.toggleColumns %}
 {% set fixed = this.fixed %}
@@ -49,7 +55,7 @@
                 keeps their width from sizing the card or what holds it (a group's grid track, a flex
                 row), so the card stays as wide as the page and the table scrolls inside it.
             #}
-            <div class="relative overflow-x-auto{{ resizable ? ' [contain:inline-size]' : '' }}">
+            <div class="relative overflow-x-auto{{ rowHeader ? ' isolate' : '' }}{{ resizable ? ' [contain:inline-size]' : '' }}">
                 <table class="w-full border-collapse{{ fixed ? ' sm:table-fixed sm:w-[max(100%,var(--table-w))]' : '' }}"{% if fixed %} style="--table-w: {{ this.fixedWidth }}px"{% endif %} data-column-resize-target="table">
                     <caption class="sr-only">{{ caption ?: 'ui.table.caption'|trans }}</caption>
                     {#- The widths a view gives its columns, from the sm breakpoint up; a column with none sizes to its content. A col leaves the table where its column does, so the rest keep their place. -#}
@@ -63,7 +69,7 @@
                             {%- if this.hasActions %}<col{% if resizable %} class="sm:w-12"{% endif %}>{% endif -%}
                         </colgroup>
                     {% endif %}
-                    <thead>
+                    <thead data-in-place>
                         <tr>
                             {% if selectable %}
                                 <th scope="col" class="h-row w-12 border-b border-divider bg-head px-4 text-left">
@@ -76,7 +82,7 @@
                                 <th scope="col" class="h-row w-10 border-b border-divider bg-head px-2"><span class="sr-only">{{ 'ui.table.order'|trans }}</span></th>
                             {% endif %}
                             {% for column in this.columnViews %}
-                                <th scope="col"{% if headerId %} aria-labelledby="{{ headerId }}-{{ loop.index }}"{% endif %}{% if column.sortable %} aria-sort="{{ this.ariaSort(column.sort) }}"{% endif %} class="h-row whitespace-nowrap border-b border-divider bg-head {{ column.key in toggleColumns ? 'w-10 px-2' : 'px-4' }} text-caption font-medium text-muted {{ this.alignClass(column.align) }}{{ column.phone ? '' : ' max-sm:hidden' }}{{ column.wide ? ' max-xl:hidden' : '' }}{{ column.truncate ? ' sm:max-w-0' ~ (column.key == stretch ? '' : ' ' ~ share) : '' }}{{ resizable ? ' relative' : '' }}">
+                                <th scope="col"{% if headerId %} aria-labelledby="{{ headerId }}-{{ loop.index }}"{% endif %}{% if column.sortable %} aria-sort="{{ this.ariaSort(column.sort) }}"{% endif %} class="h-row whitespace-nowrap border-b border-divider bg-head {{ column.key in toggleColumns ? 'w-10 px-2' : 'px-4' }} text-caption font-medium text-muted {{ this.alignClass(column.align) }}{{ column.phone ? '' : ' max-sm:hidden' }}{{ column.wide ? ' max-xl:hidden' : '' }}{{ column.truncate ? ' sm:max-w-0' ~ (column.key == stretch ? '' : ' ' ~ share) : '' }}{{ rowHeader and loop.first ? ' sticky left-0 z-20' : (resizable ? ' relative' : '') }}" data-key="{{ column.key }}">
                                     {%- if column.sortable -%}
                                         <a href="{{ column.href }}"{% if headerId %} id="{{ headerId }}-{{ loop.index }}"{% endif %} class="inline-flex min-h-6 items-center max-shell:min-h-touch gap-1 text-muted no-underline hover:text-ink {{ focus }}">
                                             {{- column.label -}}
@@ -85,9 +91,9 @@
                                     {%- elseif column.key in toggleColumns -%}
                                         <span{% if headerId %} id="{{ headerId }}-{{ loop.index }}"{% endif %} class="sr-only">{{ column.label }}</span>
                                     {%- elseif headerId -%}
-                                        <span id="{{ headerId }}-{{ loop.index }}">{{ column.label }}</span>
+                                        <span id="{{ headerId }}-{{ loop.index }}"{% if column.detail %} class="inline-block leading-tight"{% endif %}>{{ column.label }}{% if column.detail %} <span class="block font-normal">{{ column.detail }}</span>{% endif %}</span>
                                     {%- else -%}
-                                        {{- column.label -}}
+                                        {{- column.label -}}{%- if column.detail %} <span class="block font-normal leading-tight">{{ column.detail }}</span>{% endif -%}
                                     {%- endif -%}
                                     {%- if resizable and column.key not in toggleColumns -%}
                                         <span role="separator" aria-orientation="vertical" tabindex="0" aria-label="{{ 'ui.table.resize'|trans({label: column.label}) }}" aria-valuemin="{{ column.minWidth }}" aria-valuemax="{{ constant('Foresi\\Ui\\Component\\DataTable::MAX_WIDTH') }}" aria-valuenow="{{ column.width ?? column.minWidth }}" data-column-resize-target="grip" data-key="{{ column.key }}" data-min="{{ column.minWidth }}" data-action="pointerdown->column-resize#grab keydown->column-resize#key dblclick->column-resize#fit" class="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize touch-none bg-transparent transition-colors focus-visible:bg-green focus-visible:outline-none data-[resizing]:bg-green max-sm:hidden after:absolute after:inset-y-3 after:right-0 after:w-px after:bg-divider after:transition-colors hover:after:inset-y-0 hover:after:bg-control-line focus-visible:after:bg-transparent data-[resizing]:after:bg-transparent"></span>
@@ -99,11 +105,24 @@
                             {% endif %}
                         </tr>
                     </thead>
-                    <tbody{% if reorder %} class="[&>.row-ghost]:opacity-40 [&>.row-chosen]:bg-green-tint [&>.row-drag]:bg-white [&>.row-drag]:shadow-floating" data-controller="row-reorder" data-row-reorder-url-value="{{ reorder.url }}" data-row-reorder-token-value="{{ reorder.token }}"{% endif %}>
-                        {% for row in this.rowViews %}
-                            <tr data-table-selection-target="row" data-id="{{ row.id }}"{% if row.selected %} data-selected="true"{% endif %} class="group scroll-mb-24{{ row.href ? ' cursor-pointer' : '' }}{{ row.child ? ' text-small' : '' }}"{% if row.child %} data-row-child{% endif %}>
+                    {% set bodies = this.bodies %}
+                    {% for body in bodies %}
+                    {# The last row of the card has no line of its own; the last of a group above another keeps it. #}
+                    {% set lastEdge = loop.last ? ' group-last:border-b-0' : '' %}
+                    <tbody{% if body.group %} data-row-group="{{ body.group.key }}"{% endif %}{% if reorder %} class="[&>.row-ghost]:opacity-40 [&>.row-chosen]:bg-green-tint [&>.row-drag]:bg-white [&>.row-drag]:shadow-floating" data-controller="row-reorder" data-row-reorder-url-value="{{ reorder.url }}" data-row-reorder-token-value="{{ reorder.token }}"{% endif %}>
+                        {% if body.group %}
+                            {# The name of a group spans the columns and its text keeps to the left edge while they scroll (W3C WAI: th scope=rowgroup). #}
+                            <tr>
+                                <th scope="rowgroup" colspan="{{ this.columnViews|length + (selectable ? 1 : 0) + (reorder ? 1 : 0) + (this.hasActions ? 1 : 0) }}" class="h-row whitespace-nowrap border-b border-divider bg-white px-4 text-left font-semibold text-ink">
+                                    <span class="sticky left-4 inline-flex items-center gap-2">{{ body.group.label }}{% if body.group.badge %} <twig:Ui:Badge :tone="body.group.badge.tone" data-row-group-badge>{{ body.group.badge.label }}</twig:Ui:Badge>{% endif %}</span>
+                                </th>
+                            </tr>
+                        {% endif %}
+                        {% for row in body.rows %}
+                            {% set kind = row.kind ? kinds[row.kind] : null %}
+                            <tr data-table-selection-target="row" data-id="{{ row.id }}"{% if row.kind %} data-row-kind="{{ row.kind }}"{% endif %}{% if row.selected %} data-selected="true"{% endif %} class="group scroll-mb-24{{ row.href ? ' cursor-pointer' : '' }}{{ row.child ? ' text-small' : '' }}"{% if row.child %} data-row-child{% endif %}>
                                 {% if selectable %}
-                                    <td class="{{ rowHeight }} w-12 border-b border-divider px-4 group-last:border-b-0 group-hover:bg-frame group-focus-within:bg-frame group-data-[selected=true]:bg-green-tint group-data-[selected=true]:inset-shadow-selected">
+                                    <td class="{{ rowHeight }} w-12 border-b border-divider px-4{{ lastEdge }} group-hover:bg-frame group-focus-within:bg-frame group-data-[selected=true]:bg-green-tint group-data-[selected=true]:inset-shadow-selected">
                                         <label class="inline-grid size-6 place-items-center max-shell:-m-2.5 max-shell:size-touch">
                                             <input type="checkbox"{% if selectionName %} name="{{ selectionName }}"{% endif %} value="{{ row.id }}" aria-label="{{ 'ui.table.select_row'|trans({label: row.label}) }}"{% if row.selected %} checked{% endif %} data-table-selection-target="check" data-action="click->table-selection#rowCheck change->table-selection#sync" class="size-4 accent-green {{ focus }}">
                                         </label>
@@ -111,12 +130,16 @@
                                 {% endif %}
                                 {% if reorder %}
                                     {# The grip is for a pointer; Move up and Move down in the row's menu do the same with one tap or a key (WCAG 2.5.7). #}
-                                    <td class="{{ rowHeight }} w-10 border-b border-divider px-2 group-last:border-b-0 group-hover:bg-frame group-focus-within:bg-frame">
+                                    <td class="{{ rowHeight }} w-10 border-b border-divider px-2{{ lastEdge }} group-hover:bg-frame group-focus-within:bg-frame">
                                         <span class="inline-grid size-6 cursor-grab touch-none place-items-center text-muted hover:text-ink" title="{{ reorder.label }}" data-row-reorder-handle aria-hidden="true">{{ ux_icon('lucide:grip-vertical', {class: 'size-4'}) }}</span>
                                     </td>
                                 {% endif %}
                                 {% for cell in row.cells %}
-                                    <td class="{{ rowHeight }} whitespace-nowrap border-b border-divider {{ cell.toggle ? 'px-2' : 'px-4' }} text-text group-last:border-b-0 group-hover:bg-frame group-focus-within:bg-frame group-data-[selected=true]:bg-green-tint {{ this.alignClass(cell.align) }}{{ cell.phone ? '' : ' max-sm:hidden' }}{{ cell.wide ? ' max-xl:hidden' : '' }}{{ cell.truncate ? ' sm:max-w-0 ' ~ share : '' }}{{ (row.secondary or row.alert) and loop.first ? ' max-sm:w-full max-sm:max-w-0 max-sm:py-2' : '' }}{{ row.alert and cell.key == row.alert.column ? ' py-2' : '' }}{{ row.child and loop.first ? ' pl-10' : '' }}{{ cell.edit ? ' ' ~ this.editInset : '' }}">
+                                    {% set head = rowHeader and loop.first %}
+                                    {# One background and one text colour each: a red figure, the row's own surface or none. #}
+                                    {% set surface = cell.figure and cell.figure.alert ? ' bg-badge-red' : (kind and kind.surface != 'bg-white' ? ' ' ~ kind.surface : (head ? ' bg-white' : '')) %}
+                                    {% set text = cell.figure and cell.figure.alert ? 'text-badge-red-text' ~ (kind ? ' font-semibold' : '') : (kind ? (head ? kind.head : kind.cell) : (head ? 'font-normal text-text' : 'text-text')) %}
+                                    <{% if head %}th scope="row"{% else %}td{% endif %}{% if cell.figure and cell.figure.alert %} data-cell-alert{% endif %} class="{{ rowHeight }} whitespace-nowrap border-b border-divider {{ cell.toggle ? 'px-2' : 'px-4' }} {{ text }}{{ surface }}{{ head ? ' sticky left-0 z-10' : '' }}{{ lastEdge }} group-hover:bg-frame group-focus-within:bg-frame group-data-[selected=true]:bg-green-tint {{ this.alignClass(cell.align) }}{{ cell.phone ? '' : ' max-sm:hidden' }}{{ cell.wide ? ' max-xl:hidden' : '' }}{{ cell.truncate ? ' sm:max-w-0 ' ~ share : '' }}{{ (row.secondary or row.alert) and loop.first ? ' max-sm:w-full max-sm:max-w-0 max-sm:py-2' : '' }}{{ row.alert and cell.key == row.alert.column ? ' py-2' : '' }}{{ row.child and loop.first ? ' pl-10' : '' }}{{ cell.edit ? ' ' ~ this.editInset : '' }}">
                                         {%- set unreadMark = loop.first and row.unread is not null -%}
                                         {%- if unreadMark %}<span class="flex min-w-0 items-center gap-2 [&>*]:min-w-0 {{ row.unread ? '[&_a]:font-semibold' : '[&_a]:font-normal' }}" data-unread="{{ row.unread ? 'true' : 'false' }}"><span class="size-2 shrink-0 rounded-sm{{ row.unread ? ' bg-green' : '' }}" aria-hidden="true"></span>{% if row.unread %}<span class="sr-only">{{ 'ui.table.unread'|trans }}: </span>{% endif %}{% endif -%}
                                         {%- if cell.toggle -%}
@@ -128,6 +151,16 @@
                                                     {{- ux_icon('lucide:' ~ cell.toggle.icon, {class: 'size-4' ~ (cell.toggle.pressed ? ' [&_path]:fill-current' : ''), 'aria-hidden': 'true'}) -}}
                                                 </button>
                                             </form>
+                                        {%- elseif cell.figure -%}
+                                            {%- if cell.figure.badge %}<twig:Ui:Badge :tone="cell.figure.badge.tone" class="mr-2 align-middle" data-figure-badge>{{ cell.figure.badge.label }}</twig:Ui:Badge>{% endif -%}
+                                            {%- if cell.figure.href -%}
+                                                <a href="{{ cell.figure.href }}"{% if cell.figure.opens != 'page' %} data-{{ cell.figure.opens }} aria-haspopup="dialog"{% endif %}{% if cell.figure.label %} aria-label="{{ cell.figure.label }}"{% endif %} class="num text-current underline decoration-control-line underline-offset-2 hover:decoration-ink {{ focus }}">{% if cell.figure.text is not same as('') %}{{ cell.figure.text }}{% else %}<span aria-hidden="true">–</span>{% endif %}</a>
+                                            {%- elseif cell.figure.text is not same as('') -%}
+                                                <span class="num">{{ cell.figure.text }}</span>
+                                            {%- else -%}
+                                                <span class="text-control-line" aria-hidden="true">–</span>{% if cell.figure.none %}<span class="sr-only">{{ cell.figure.none }}</span>{% endif %}
+                                            {%- endif -%}
+                                            {%- if cell.figure.alert %}<span class="sr-only"> {{ cell.figure.alert }}</span>{% endif -%}
                                         {%- elseif cell.edit -%}
                                             {{ component('Ui:InlineEdit', cell.edit|merge({id: 'edit-' ~ row.id ~ '-' ~ cell.key, text: cell.edit.kind|default('menu') == 'person' ? null : cell.text, tone: cell.tone})) }}
                                         {%- elseif cell.links -%}
@@ -188,10 +221,10 @@
                                         {%- if row.alert and cell.key == row.alert.column %}<span class="mt-0.5 flex items-start gap-1 whitespace-normal break-words text-caption text-badge-red-text max-sm:hidden" data-row-alert>{{ _self.alert(row.alert, focus) }}</span>{% endif -%}
                                         {%- if row.secondary and loop.first %}<span class="mt-0.5 block whitespace-normal break-words text-caption text-muted sm:hidden" data-row-secondary>{{ row.secondary }}</span>{% endif -%}
                                         {%- if row.alert and loop.first %}<span class="mt-1 flex items-start gap-1 whitespace-normal break-words text-caption text-badge-red-text sm:hidden" data-row-alert-phone>{{ _self.alert(row.alert, focus) }}</span>{% endif -%}
-                                    </td>
+                                    </{{ head ? 'th' : 'td' }}>
                                 {% endfor %}
                                 {% if this.hasActions %}
-                                    <td class="{{ rowHeight }} whitespace-nowrap border-b border-divider px-2 text-right group-last:border-b-0 group-hover:bg-frame group-focus-within:bg-frame group-data-[selected=true]:bg-green-tint" data-row-actions>
+                                    <td class="{{ rowHeight }} whitespace-nowrap border-b border-divider px-2 text-right{{ lastEdge }} group-hover:bg-frame group-focus-within:bg-frame group-data-[selected=true]:bg-green-tint" data-row-actions>
                                         <div class="flex items-center justify-end gap-0.5">
                                             {% set menuId = 'row-menu-' ~ row.id %}
                                             {# Macros of this template are out of reach inside the menu's content block. #}
@@ -215,6 +248,7 @@
                             </tr>
                         {% endfor %}
                     </tbody>
+                    {% endfor %}
                     {% set totalRows = this.totalRows %}
                     {% if totalRows is not empty %}
                         <tfoot>

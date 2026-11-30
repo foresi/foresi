@@ -388,6 +388,83 @@ final class RegistryWorkingDisplayTest extends TestCase
         self::assertTrue($state->display->weekends);
     }
 
+    public function testWhatTheAddressLeavesOutOfASeriesIsKeptHidden(): void
+    {
+        $state = $this->report(3)->read(self::REPORT, ['months' => 3], null, ['cols' => 'label,month_1,month_3,total']);
+
+        self::assertTrue($state->modified);
+        self::assertSame(['label', 'month_1', 'month_3', 'total'], $state->display->keys());
+        self::assertSame(['cols' => 'label,month_1,month_3,total'], $state->query);
+        self::assertSame(['columns' => [['key' => 'label'], ['key' => 'month_1'], ['key' => 'month_3'], ['key' => 'total'], ['key' => 'month_2', 'hidden' => true]]], $state->payload);
+        // On a longer range the months the display never knew show; the one taken off does not.
+        $longer = $this->report(5)->read(self::REPORT, ['months' => 5], $state->payload, []);
+        self::assertSame(['label', 'month_1', 'month_3', 'month_4', 'month_5', 'total'], $longer->display->keys());
+        self::assertFalse($longer->modified);
+    }
+
+    public function testARememberedDisplayHidesOnlyTheMonthsItNames(): void
+    {
+        $state = $this->report(4)->read(self::REPORT, ['months' => 4], null, ['cols' => 'label,month_1,total', 'widths' => 'month_1:200', 'hidden_cols' => 'month_2,']);
+
+        self::assertSame(['label', 'month_1', 'month_3', 'month_4', 'total'], $state->display->keys());
+        self::assertSame([null, 200, 200, 200, null], array_map(static fn (ResolvedColumn $column): ?int => $column->width, $state->display->columns), 'A month it does not know is as wide as the one before.');
+        self::assertSame(['label', 'month_1', 'month_2', 'month_3', 'month_4', 'total'], $this->report(4)->read(self::REPORT, ['months' => 4], null, ['cols' => 'label,month_1,total', 'hidden_cols' => ''])->display->keys(), 'One that hides none shows them all.');
+    }
+
+    public function testADraggedWidthKeepsTheMonthsAViewHides(): void
+    {
+        $saved = ['columns' => [['key' => 'label'], ['key' => 'month_1'], ['key' => 'month_2', 'hidden' => true], ['key' => 'total']]];
+
+        $state = $this->report(3)->read(self::REPORT, ['months' => 3], $saved, ['widths' => 'month_1:150']);
+
+        self::assertSame(['label', 'month_1', 'month_3', 'total'], $state->display->keys());
+        $columns = $state->payload['columns'] ?? null;
+        self::assertIsArray($columns);
+        self::assertContains(['key' => 'month_2', 'hidden' => true], $columns);
+    }
+
+    public function testTheHiddenColumnsOfADisplayAreReadLeniently(): void
+    {
+        self::assertSame([], RegistryWorkingDisplay::hiddenKeys(null));
+        self::assertSame(['b'], RegistryWorkingDisplay::hiddenKeys(['a', ['key' => 'b', 'hidden' => true], ['key' => 'c', 'hidden' => 1], ['key' => 5, 'hidden' => true], ['hidden' => true]]));
+    }
+
+    private const string REPORT = 'report';
+
+    private function report(int $months): RegistryWorkingDisplay
+    {
+        return new RegistryWorkingDisplay(TestColumns::registry(new readonly class($months) implements DataSource {
+            public function __construct(private int $months)
+            {
+            }
+
+            public function attributes(string $list): iterable
+            {
+                $none = static fn (): string => '';
+                yield new Attribute('label', 'label', AttributeType::Text, $none, defaultVisible: true, defaultPosition: 10, locked: true);
+                for ($month = 1; $month <= $this->months + 2; ++$month) {
+                    yield new Attribute('month_'.$month, 'month', AttributeType::Text, $none, defaultVisible: true, defaultPosition: 10 + $month, available: static fn (array $context): bool => $month <= ($context['months'] ?? 0), series: true, named: static fn (): array => ['Month '.$month, 1 === $month ? '2026' : '']);
+                }
+                yield new Attribute('total', 'total', AttributeType::Text, $none, defaultVisible: true, defaultPosition: 90);
+            }
+        }));
+    }
+
+    public function testAColumnOfASeriesIsNamedByTheContext(): void
+    {
+        $columns = $this->report(2)->read(self::REPORT, ['months' => 2], null, [])->display->table('', static fn (string $sort): string => $sort);
+
+        self::assertSame(['label', 'Month 1', 'Month 2', 'total'], array_column($columns, 'label'));
+        self::assertSame(['2026'], array_column($columns, 'detail'));
+    }
+
+    public function testMonthsAViewKnowsNoneOfStandBeforeWhatFollowsThemByDefault(): void
+    {
+        self::assertSame(['label', 'month_1', 'month_2', 'total'], $this->report(2)->read(self::REPORT, ['months' => 2], ['columns' => ['label', 'total']], [])->display->keys());
+        self::assertSame(['label', 'month_1', 'month_2'], $this->report(2)->read(self::REPORT, ['months' => 2], ['columns' => ['label']], [])->display->keys());
+        self::assertSame(['month_2', 'month_1', 'total', 'label'], array_reverse($this->report(2)->read(self::REPORT, ['months' => 2], ['columns' => ['label', 'total', 'month_1']], [])->display->keys()));
+    }
+
     public function working(): RegistryWorkingDisplay
     {
         $provider = new class implements DataSource {

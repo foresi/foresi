@@ -27,6 +27,7 @@ use Foresi\Vat\Contract\ScheduledVat;
 use Foresi\Vat\Contract\VatPayment;
 use Foresi\Vat\Contract\VatPeriod;
 use Foresi\Vat\Contract\VatSubject;
+use Foresi\Vat\Infrastructure\Column\VatPartRow;
 use Foresi\Vat\Infrastructure\Screen\VatScreen;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -97,7 +98,6 @@ final class VatScreenTest extends KernelTestCase
             'state' => 'estimated',
             'stateLabel' => 'Odhad',
             'tone' => 'outline',
-            'href' => '/vat/periods/2026-11',
         ], $row);
 
         $refund = $this->screen->row($this->view(output: 0, input: 300_050));
@@ -183,10 +183,10 @@ final class VatScreenTest extends KernelTestCase
         self::assertSame('listopad 2026', $detail['title']);
         self::assertSame('12. 11. 2026 – 30. 11. 2026', $detail['span']);
         self::assertSame('Uhrazeno', $detail['row']['stateLabel']);
-        self::assertSame([
-            ['key' => 'documents', 'label' => 'Doklady', 'output' => "2\u{a0}100\u{a0}Kč", 'input' => "210\u{a0}Kč", 'empty' => null],
-            ['key' => 'schedules', 'label' => 'Plány opakování', 'output' => "0\u{a0}Kč", 'input' => "0\u{a0}Kč", 'empty' => null],
-            ['key' => 'plans', 'label' => 'Plány', 'output' => "0\u{a0}Kč", 'input' => "0\u{a0}Kč", 'empty' => null],
+        self::assertEquals([
+            new VatPartRow('documents', 'Doklady', "2\u{a0}100\u{a0}Kč", "210\u{a0}Kč", 'Zatím se nepočítá'),
+            new VatPartRow('schedules', 'Plány opakování', "0\u{a0}Kč", "0\u{a0}Kč", 'Zatím se nepočítá'),
+            new VatPartRow('plans', 'Plány', "0\u{a0}Kč", "0\u{a0}Kč", 'Zatím se nepočítá'),
         ], $detail['parts']);
         self::assertSame([['label' => 'FV-1', 'href' => '/invoices/i1', 'on' => '20. 11. 2026', 'output' => "2\u{a0}100\u{a0}Kč", 'input' => "0\u{a0}Kč", 'missingCzk' => true]], $detail['documents']);
         self::assertSame([['label' => 'Hosting', 'href' => null, 'on' => '30. 11. 2026', 'output' => "250\u{a0}Kč", 'fxToday' => true, 'missingCzk' => false]], $detail['schedules']);
@@ -205,12 +205,23 @@ final class VatScreenTest extends KernelTestCase
         self::assertSame(['FV-7'], $detail['missingCzk']);
 
         $open = $this->screen->detail(new PeriodDetail($this->list([$this->view()], gaps: ['schedules_not_counted', 'plans_not_counted']), $this->view(returnAmount: Money::ofMinor(150_000, Currency::of('CZK'))), [], [], []));
-        self::assertSame([null, 'Zatím se nepočítá', 'Zatím se nepočítá'], array_column($open['parts'], 'empty'));
+        self::assertSame(["2\u{a0}100\u{a0}Kč", null, null], array_column($open['parts'], 'output'));
+        self::assertSame(["210\u{a0}Kč", null, null], array_column($open['parts'], 'input'));
         self::assertFalse($open['restricted']);
         self::assertFalse($open['settledMark']);
         self::assertFalse($open['settled']);
         self::assertNull($open['difference']);
         self::assertSame("1\u{a0}500\u{a0}Kč", $open['returnAmount']);
+    }
+
+    public function testARowNamesItsResultItsDayAndWhereItOpens(): void
+    {
+        self::assertSame(["K zaplacení 1\u{a0}890\u{a0}Kč", '28. 12. 2026', '/vat/periods/2026-11'], [$this->screen->result($this->view()), $this->screen->due($this->view()), $this->screen->href($this->view())]);
+        $refund = $this->view(output: 0, input: 300_000);
+        self::assertSame(["Nadměrný odpočet 3\u{a0}000\u{a0}Kč", '27. 1. 2027'], [$this->screen->result($refund), $this->screen->due($refund)]);
+        $zero = $this->view(output: 0, input: 0);
+        self::assertSame(["Nic k zaplacení 0\u{a0}Kč", null], [$this->screen->result($zero), $this->screen->due($zero)]);
+        self::assertSame('Bez splatnosti', $this->screen->noDue());
     }
 
     public function testTheDifferenceIsPlainInformation(): void

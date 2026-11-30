@@ -56,6 +56,14 @@ final readonly class RegistryWorkingDisplay implements WorkingDisplay
             $locked = array_map(static fn (Column $column): string => $column->key, array_filter($this->registry->columns($list), static fn (Column $column): bool => $column->locked));
             $keys = [...$locked, ...array_diff($keys, $locked)];
         }
+        // Of a series, what the address leaves out is taken off, and kept so; what a remembered display
+        // never knew, such as the months of a longer range, is not (RememberedDisplay names what it hides).
+        $hidden = self::hiddenKeys($saved['columns'] ?? null);
+        if (\is_string($query[self::HIDDEN] ?? null)) {
+            $hidden = array_values(array_filter(explode(',', $query[self::HIDDEN]), static fn (string $key): bool => '' !== $key));
+        } elseif (null !== $keys) {
+            $hidden = array_values(array_map(static fn (Column $column): string => $column->key, array_filter($this->registry->columns($list), static fn (Column $column): bool => $column->attribute->series && $column->available($context) && !\in_array($column->key, $keys, true))));
+        }
         $payload = $saved;
         if (null !== $keys || null !== $wantedGroup || null !== $wantedPins || null !== $wantedWidths || null !== $wantedLayout || null !== $wantedWeekends) {
             // The widths asked replace the view's all at once: a column they leave out sizes to its content.
@@ -63,6 +71,7 @@ final readonly class RegistryWorkingDisplay implements WorkingDisplay
             $columns = null === $keys
                 ? array_map(static fn (ResolvedColumn $column): array => array_filter(['key' => $column->key(), 'width' => $widths[$column->key()] ?? null], static fn (mixed $value): bool => null !== $value), $base->columns)
                 : array_map(static fn (string $key): array => array_filter(['key' => $key, 'width' => $widths[$key] ?? null], static fn (mixed $value): bool => null !== $value), $keys);
+            $columns = [...$columns, ...array_map(static fn (string $key): array => ['key' => $key, 'hidden' => true], $hidden)];
             $group = $wantedGroup ?? $base->groupBy;
             $payload = ['columns' => $columns] + (null === $group ? [] : ['group_by' => $group]) + (null === $pins ? [] : ['pinned' => $wantedPins ?? $basePins])
                 + (ViewRules::LAYOUT_CALENDAR === ($wantedLayout ?? $baseLayout) ? ['layout' => ViewRules::LAYOUT_CALENDAR] : [])
@@ -122,6 +131,23 @@ final readonly class RegistryWorkingDisplay implements WorkingDisplay
         }
 
         return \array_slice($keys, 0, self::MAX_PINNED);
+    }
+
+    /**
+     * The columns of a display payload it keeps hidden, those of a series.
+     *
+     * @return list<string>
+     */
+    public static function hiddenKeys(mixed $columns): array
+    {
+        $keys = [];
+        foreach (\is_array($columns) ? $columns : [] as $column) {
+            if (ListColumnRegistry::isHidden($column) && \is_array($column) && \is_string($column['key'] ?? null)) {
+                $keys[] = $column['key'];
+            }
+        }
+
+        return $keys;
     }
 
     /**

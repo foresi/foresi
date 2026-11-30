@@ -3,6 +3,10 @@ nav:
   item:
     vat: DPH
 vat:
+  list:
+    all: Vše
+    search_periods: Hledat období
+    search_parts: Hledat části
   title: DPH
   cancel: Zrušit
   save: Uložit
@@ -15,7 +19,6 @@ vat:
     years: Roky
     settings: Nastavení
     table: Období DPH
-    open_period: otevřít období
     column:
       period: Období
       output: Na výstupu
@@ -23,6 +26,7 @@ vat:
       result: Výsledek
       due: Splatnost
       state: Stav
+    no_due: Bez splatnosti
     result:
       payable: K zaplacení
       refund: Nadměrný odpočet
