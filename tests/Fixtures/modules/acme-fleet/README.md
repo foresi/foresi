@@ -16,6 +16,8 @@ another vendor fails there. It is not installed in the repository otherwise.
   answering with its own OpenAPI schema `AcmeFleetVehicle`
   (`config/api/schemas.yaml`, module API 3.1).
 - The read tool `acme_fleet_list_vehicles`, scope `acme_fleet_vehicles:read`.
+- A paragraph of the MCP server's instructions (`Infrastructure/Mcp/FleetMcpInstructions`,
+  module API 3.6).
 - The event `acme-fleet.vehicle.added`, and a listener of Party's
   `contacts.contact.archived` that takes the archived contact off as a driver.
 - The setting `acme_fleet.max_vehicles` (bundle configuration, default 25).
