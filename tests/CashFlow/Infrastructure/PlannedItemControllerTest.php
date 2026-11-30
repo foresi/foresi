@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\CashFlow\Infrastructure;
 
+use Foresi\CashFlow\Application\View\PlannedItemLists;
 use Foresi\CashFlow\Contract\PlannedVatMode;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\ExchangeRate\Contract\RateSource;
@@ -22,10 +23,14 @@ use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatStatus;
 use Foresi\Party\Domain\VatStatusPeriod;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Tests\CashFlow\Support\ExamplePlannedItemSection;
 use Foresi\Tests\ExchangeRate\Support\FakeRateSource;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Party\Support\FirmAccounts;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -41,6 +46,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class PlannedItemControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private const string HEADER = 'HTTP_X_FORESI_DIALOG';
 
     private KernelBrowser $client;
@@ -78,8 +85,8 @@ final class PlannedItemControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Planned costs');
         self::assertSame('/cash-flow/planned-costs/new', $crawler->filter('header [data-planned-new][data-dialog]')->attr('href'));
         self::assertSelectorTextContains('[data-planned-items="out"]', 'No planned costs yet');
-        self::assertCount(1, $crawler->filter('nav a[href="/cash-flow/planned-income"]'));
-        self::assertCount(1, $crawler->filter('nav a[href="/cash-flow/planned-costs"][aria-current="page"]'));
+        self::assertCount(1, $crawler->filter('#sidebar nav a[href="/cash-flow/planned-income"]'));
+        self::assertCount(1, $crawler->filter('#sidebar nav a[href="/cash-flow/planned-costs"][aria-current="page"]'));
 
         $crawler = $this->client->request('GET', '/cash-flow/planned-income');
         self::assertSelectorTextContains('h1', 'Planned income');
@@ -103,6 +110,42 @@ final class PlannedItemControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/cash-flow/planned-costs/'.$id);
         self::assertResponseIsSuccessful();
         self::assertSame('Example section', $crawler->filter('[data-example-planned-item-section="'.$id.'"]')->text());
+    }
+
+    public function testBothPagesAreOneListWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(PlannedItemLists::class), 'cash_flow.planned_items', ['name', 'counterparty', 'category', 'next', 'included'], ['all' => false]);
+
+        $values = $this->dialogForm('/cash-flow/planned-costs/new');
+        $path = '/cash-flow/planned-costs';
+        foreach ([['Office rent', 'rent', '2026-12-01', '1'], ['Cloud Host', 'software', '2026-11-25', ''], ['Old licence', 'software', '2026-11-01', '1']] as [$name, $category, $on, $included]) {
+            $this->dialogPost($path.'/new', ['name' => $name, 'category' => $category, 'amount' => '100', 'on' => $on, 'included' => $included] + $values);
+        }
+        $names = static fn (Crawler $crawler): array => $crawler->filter('[data-planned-items] tbody tr td:first-child a')->each(static fn (Crawler $cell): string => $cell->text());
+
+        $crawler = $this->client->request('GET', $path);
+        self::assertListTable($crawler, '[data-planned-items]', ['widths' => '']);
+        // The next first, the finished last; the locked name leads today's columns.
+        self::assertSame(['Cloud Host', 'Office rent', 'Old licence'], $names($crawler));
+        self::assertSame(['Name', 'Contact', 'Category', 'Repeats', 'Next', 'Amount', 'In forecast'], $crawler->filter('[data-planned-items] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        self::assertStringContainsString('No contact', $crawler->filter('[data-planned-items] tbody tr')->text());
+        self::assertStringContainsString('None left', $crawler->filter('[data-planned-items] tbody tr')->eq(2)->text());
+
+        $kept = fn (string $field, string $op, mixed $value = null): array => $names($this->client->request('GET', $path.'?'.http_build_query(['f' => WorkingFilter::encode(ViewFilter::all(new Condition($field, $op, $value)))])));
+        self::assertSame(['Office rent'], $names($this->client->request('GET', $path.'?q=RENT')));
+        self::assertSame(['Office rent'], $names(self::applyBuilder($this->client, $path, 'name', 'office')));
+        self::assertSame(['Cloud Host', 'Old licence'], $kept('category', 'is', 'software'));
+        self::assertSame(['Cloud Host'], $kept('included', 'is', false));
+        self::assertSame(['Old licence'], $kept('next', 'is_empty'));
+        self::assertSame([], $kept('counterparty', 'is_not_empty'));
+        // The columns a person picks are the list's, for both pages.
+        $this->client->request('GET', $path.'?cols=name,amount');
+        $this->dialogPost('/cash-flow/planned-income/new', ['name' => 'Grant', 'category' => 'revenue', 'amount' => '100', 'on' => '2026-12-01'] + $this->dialogForm('/cash-flow/planned-income/new'));
+        self::assertSame(['Name', 'Amount'], $this->client->request('GET', '/cash-flow/planned-income')->filter('[data-planned-items] thead th')->each(static fn (Crawler $head): string => $head->text()));
+        // A filter that keeps none offers to clear it, not the first item.
+        $crawler = $this->client->request('GET', $path.'?q=nothing');
+        self::assertCount(0, $crawler->filter('[data-planned-items] [data-planned-new]'));
+        self::assertStringNotContainsString('No planned costs yet', $crawler->text());
     }
 
     public function testTheNewDialogTakesTheDirectionOfItsPage(): void
@@ -156,7 +199,7 @@ final class PlannedItemControllerTest extends WebTestCase
         $occurrences = $crawler->filter('[data-occurrence]');
         self::assertCount(6, $occurrences);
         $page = $this->client->request('GET', '/cash-flow/planned-costs/'.$id);
-        self::assertCount(1, $page->filter('nav a[href="/cash-flow/planned-costs"][aria-current="page"]'));
+        self::assertCount(1, $page->filter('#sidebar nav a[href="/cash-flow/planned-costs"][aria-current="page"]'));
         self::assertSame('2026-11-25', $occurrences->eq(0)->attr('data-occurrence'));
         $token = $crawler->filter('[data-planned-include] input[name="_token"]')->attr('value');
 

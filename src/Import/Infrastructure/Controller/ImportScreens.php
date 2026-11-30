@@ -16,6 +16,7 @@ use Foresi\Import\Application\RowReader;
 use Foresi\Import\Application\Source\Encoding;
 use Foresi\Import\Application\Source\SourceSettings;
 use Foresi\Import\Application\Target\TargetRegistry;
+use Foresi\Import\Application\View\ImportLists;
 use Foresi\Import\Contract\BlankCells;
 use Foresi\Import\Contract\FieldDefinition;
 use Foresi\Import\Contract\FieldType;
@@ -39,8 +40,10 @@ use Foresi\Import\Domain\MatchReason;
 use Foresi\Import\Domain\NormalisationOptions;
 use Foresi\Import\Domain\ReplaceScope;
 use Foresi\Import\Domain\ValueNormaliser;
+use Foresi\Import\Infrastructure\Column\HistoryRow;
 use Foresi\Shared\Domain\Countries;
 use Foresi\Ui\Contract\Opens;
+use Foresi\Ui\Contract\WorkingState;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -56,9 +59,6 @@ final readonly class ImportScreens
 
     /** Rows of one outcome the check previews. */
     public const int PREVIEW_ROWS = 50;
-
-    /** Mapped columns the check preview shows beside the row number. */
-    private const int PREVIEW_COLUMNS = 4;
 
     /** Unknown values listed per field; a free text column mapped to a choice would list thousands. */
     private const int VALUE_LIMIT = 50;
@@ -168,48 +168,47 @@ final readonly class ImportScreens
     /**
      * @param list<Import> $imports
      *
-     * @return list<array<string, mixed>>
+     * @return list<HistoryRow>
      */
-    public function historyRows(array $imports): array
+    public function history(array $imports): array
     {
         $names = [];
 
-        return array_map(function (Import $import) use (&$names): array {
+        return array_map(function (Import $import) use (&$names): HistoryRow {
             $actor = $import->actorUserId();
             $names[$actor] ??= $this->users->findById($actor)?->displayName() ?? '';
 
-            return [
-                'id' => $import->id(),
-                'href' => $this->urls->generate('app_import_show', ['id' => $import->id()]),
-                // An import is a wizard to work through: it opens as a page (docs/design/overlays.md).
-                'opens' => Opens::PAGE,
-                'label' => $import->originalName(),
-                'cells' => [
-                    'file' => $import->originalName(),
-                    'when' => $this->dateTime($import->createdAt()),
-                    'who' => $names[$actor],
-                    'target' => $this->targetLabel($import->targetKey()),
-                    'mode' => $this->trans('import.mode.'.$import->options()->mode->value.'.label'),
-                    'created' => $this->ran($import) ? $this->number($import->created()) : '',
-                    'updated' => $this->ran($import) ? $this->number($import->updated() + $import->restored()) : '',
-                    'failed' => $this->ran($import) ? $this->number($import->failed()) : '',
-                    'state' => $this->stateBadge($import->state()),
-                ],
-            ];
+            return new HistoryRow($import, $names[$actor], $this->targetLabel($import->targetKey()), $this->trans('import.mode.'.$import->options()->mode->value.'.label'), $this->stateBadge($import->state()));
         }, $imports);
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * A row of Ui:DataTable.
+     *
+     * @return array<string, mixed>
      */
-    public function historyColumns(): array
+    public function historyRow(HistoryRow $row, WorkingState $working): array
     {
-        $columns = [];
-        foreach (['file' => 'left', 'when' => 'left', 'who' => 'left', 'target' => 'left', 'mode' => 'left', 'created' => 'right', 'updated' => 'right', 'failed' => 'right', 'state' => 'left'] as $key => $align) {
-            $columns[] = ['key' => $key, 'label' => $this->trans('import.history.column.'.$key), 'align' => $align];
-        }
+        return [
+            'id' => $row->import->id(),
+            'href' => $this->urls->generate('app_import_show', ['id' => $row->import->id()]),
+            // An import is a wizard to work through: it opens as a page (docs/design/overlays.md).
+            'opens' => Opens::PAGE,
+            'label' => $row->import->originalName(),
+            'cells' => $working->display->cells($row),
+        ];
+    }
 
-        return $columns;
+    public function historyField(HistoryRow $row, string $field): mixed
+    {
+        return match ($field) {
+            ImportLists::FILE => $row->import->originalName(),
+            ImportLists::WHO => $row->who,
+            ImportLists::TARGET => $row->target,
+            ImportLists::MODE => $row->import->options()->mode->value,
+            ImportLists::STATE => $row->import->state()->value,
+            default => null,
+        };
     }
 
     /**
@@ -339,11 +338,11 @@ final readonly class ImportScreens
     }
 
     /**
-     * Everything the check screen shows.
+     * Everything the check screen shows, the rows found by the text searched for.
      *
-     * @return array<string, mixed>
+     * @return array{kpis: list<array<string, mixed>>, tabs: list<array<string, mixed>>, outcome: string|null, preview: array{rows: list<ImportRow>, errors: list<array{row: string, title: string, messages: list<string>}>, more: bool}|null, archive: int, unidentified: int, hasErrors: bool}
      */
-    public function check(Import $import, ?string $outcome): array
+    public function check(Import $import, ?string $outcome, string $text): array
     {
         $counts = [
             RowOutcome::Create->value => $import->created(),
@@ -375,7 +374,7 @@ final readonly class ImportScreens
             'kpis' => $kpis,
             'tabs' => $tabs,
             'outcome' => $chosen?->value,
-            'preview' => $chosen instanceof RowOutcome ? $this->preview($import, $chosen) : null,
+            'preview' => $chosen instanceof RowOutcome ? $this->preview($import, $chosen, $text) : null,
             'archive' => $import->needsArchiveConfirmation() ? $import->archiveCandidates() : 0,
             'unidentified' => $import->unidentified(),
             'hasErrors' => $import->failed() > 0 && null !== $import->fileKey(),
@@ -765,55 +764,40 @@ final readonly class ImportScreens
     }
 
     /**
-     * The first rows of one outcome: the row number, a few mapped values and, for errors, the messages.
+     * The first rows of one outcome: those the list of the rows shows, or the messages of the
+     * refused ones. A text looks in every row of the outcome, not only in the first ones.
      *
-     * @return array{columns: list<array<string, mixed>>, rows: list<array<string, mixed>>, errors: list<array{row: string, title: string, messages: list<string>}>, more: bool}
+     * @return array{rows: list<ImportRow>, errors: list<array{row: string, title: string, messages: list<string>}>, more: bool}
      */
-    private function preview(Import $import, RowOutcome $outcome): array
+    private function preview(Import $import, RowOutcome $outcome, string $text): array
     {
-        $target = $this->targets->get($import->targetKey());
-        $fields = $this->fieldsByKey($target);
-        $headers = $import->headers();
-        $mapping = $import->mapping();
-        $mapped = array_filter($mapping->columns, static fn (?string $key): bool => null !== $key && isset($fields[$key]));
-        $shown = \array_slice($mapped, 0, self::PREVIEW_COLUMNS, true);
+        $found = $this->imports->previewRows($import, $outcome, self::PREVIEW_ROWS + 1, RowOutcome::Error === $outcome ? '' : $text);
+        $rows = \array_slice($found, 0, self::PREVIEW_ROWS);
         $errors = RowOutcome::Error === $outcome;
 
-        $columns = [['key' => 'row', 'label' => $this->trans('import.check.column_row'), 'align' => 'right']];
-        foreach (array_keys($shown) as $column) {
-            $columns[] = ['key' => 'c'.$column, 'label' => $headers[$column] ?? (string) $column];
-        }
+        return ['rows' => $errors ? [] : $rows, 'errors' => $errors ? $this->failures($import, $rows) : [], 'more' => \count($found) > self::PREVIEW_ROWS];
+    }
+
+    /**
+     * Messages are sentences; they are listed in full rather than cut off in a table cell.
+     *
+     * @param list<ImportRow> $rows
+     *
+     * @return list<array{row: string, title: string, messages: list<string>}>
+     */
+    private function failures(Import $import, array $rows): array
+    {
+        $fields = $this->fieldsByKey($this->targets->get($import->targetKey()));
+        $headers = $import->headers();
+        $mapped = array_filter($import->mapping()->columns, static fn (?string $key): bool => null !== $key && isset($fields[$key]));
         $columnOf = array_flip(array_map(strval(...), $mapped));
+        $first = array_key_first($mapped);
 
-        $rows = [];
-        $failures = [];
-        $found = $this->imports->previewRows($import, $outcome, self::PREVIEW_ROWS);
-        foreach ($found as $row) {
-            if ($errors) {
-                // Messages are sentences; they are listed in full rather than cut off in a table cell.
-                $first = array_key_first($shown);
-                $failures[] = [
-                    'row' => $this->trans('import.check.row', ['number' => $row->rowNumber()]),
-                    'title' => null === $first ? '' : trim($row->raw()[$first] ?? ''),
-                    'messages' => array_map(fn (RowError $error): string => $this->errorText($error, $headers, $columnOf), $row->errors()),
-                ];
-                continue;
-            }
-            $cells = ['row' => $this->number($row->rowNumber())];
-            foreach (array_keys($shown) as $column) {
-                $cells['c'.$column] = trim($row->raw()[$column] ?? '');
-            }
-            $rows[] = ['id' => (string) $row->rowNumber(), 'cells' => $cells];
-        }
-        $count = match ($outcome) {
-            RowOutcome::Create => $import->created(),
-            RowOutcome::Update => $import->updated(),
-            RowOutcome::Restore => $import->restored(),
-            RowOutcome::Skip => $import->skipped(),
-            default => $import->failed(),
-        };
-
-        return ['columns' => $columns, 'rows' => $rows, 'errors' => $failures, 'more' => $count > \count($found)];
+        return array_map(fn (ImportRow $row): array => [
+            'row' => $this->trans('import.check.row', ['number' => $row->rowNumber()]),
+            'title' => null === $first ? '' : trim($row->raw()[$first] ?? ''),
+            'messages' => array_map(fn (RowError $error): string => $this->errorText($error, $headers, $columnOf), $row->errors()),
+        ], $rows);
     }
 
     /**

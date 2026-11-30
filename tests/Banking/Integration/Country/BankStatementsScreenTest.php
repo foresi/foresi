@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Banking\Integration\Country;
 
+use Foresi\Banking\Application\View\StatementLists;
 use Foresi\Banking\Contract\BankStatement;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Contract\MovementProvenance;
@@ -15,13 +16,19 @@ use Foresi\Banking\Contract\ParsedMovement;
 use Foresi\Banking\Contract\StatementIntake;
 use Foresi\Banking\Contract\StatementSequence;
 use Foresi\Identity\Domain\Role;
+use Foresi\Shared\Application\View\Condition;
+use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Banking\Support\BankScreenTestCase;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Symfony\Component\DomCrawler\Crawler;
 
 final class BankStatementsScreenTest extends BankScreenTestCase
 {
+    use ListPageAssertions;
+
     public function testWithoutStatementsThereIsNoTabAndThePageSaysSo(): void
     {
         $this->signedIn();
@@ -55,6 +62,41 @@ final class BankStatementsScreenTest extends BankScreenTestCase
         self::assertStringContainsString("The entries add up to a closing balance of 10.00\u{a0}Kč, the statement states 5.00\u{a0}Kč", $chains->eq(1)->text());
         // The bank screen says it in its tab, so the shell does not repeat it there.
         self::assertCount(0, $crawler->filter('[data-shell-notices]'));
+    }
+
+    public function testTheStatementsAreOneListWithViewsAcrossTheChains(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(StatementLists::class), 'banking.statements', ['number', 'account', 'source', 'period_end', 'gap'], ['all' => false]);
+        $this->signedIn();
+        $this->submit(42, '2026-09', '900.00', '1000.00', ['100.00']);
+        $this->submit(44, '2026-11', '1000.00', '1000.00', []);
+        $this->submit(1, '2026-10', '0.00', '5.00', ['10.00'], 'test.other');
+        $path = '/bank/statements';
+        $numbers = static fn (Crawler $crawler): array => $crawler->filter('[data-statement-chain]')->each(static fn (Crawler $chain): array => $chain->filter('tbody tr td:first-child')->each(static fn (Crawler $cell): string => (string) preg_replace('/[^0-9\/].*$/s', '', trim($cell->text()))));
+        $kept = fn (string $field, string $op, mixed $value): array => $numbers($this->page($path.'?f='.WorkingFilter::encode(ViewFilter::all(new Condition($field, $op, $value)))));
+
+        $crawler = $this->page($path);
+        self::assertSame([['44/2026', '42/2026'], ['1/2026']], $numbers($crawler));
+        self::assertListTable($crawler, '[data-statements]', ['widths' => '']);
+        // One list: both tables have the same columns and their widths are dragged together.
+        self::assertCount(2, $crawler->filter('[data-statements] [data-column-resize-param-value="widths"]'));
+        self::assertSame(['Number', 'Period', 'Opening balance', 'Closing balance', 'Entries', 'Received'], $crawler->filter('[data-statement-chain]')->last()->filter('thead th')->each(static fn (Crawler $head): string => $head->text()));
+        self::assertSame(['Bank views', 'Views of Bank statements'], $crawler->filter('[data-list-toolbar] nav')->each(static fn (Crawler $nav): string => (string) $nav->attr('aria-label')));
+
+        self::assertCount(1, $this->page($path.'?q=TEST.OTHER')->filter('[data-statement-chain]'));
+        self::assertSame([['42/2026']], $numbers($this->page($path.'?q=42/')));
+        self::assertSame([['42/2026']], $numbers(self::applyBuilder($this->client, $path, 'number', '42')));
+        self::assertSame([['42/2026']], $kept('gap', 'is', false));
+        self::assertCount(1, $kept('source', 'is', 'test.other'));
+        self::assertSame([['44/2026']], $kept('period_end', 'after', '2026-10-31'));
+        self::assertSame([], $kept('account', 'is', 'nothing'));
+        self::assertStringNotContainsString('No statements yet', $this->page($path.'?q=nothing')->text());
+
+        // A gap whose column is hidden is said under the number.
+        $crawler = $this->page($path.'?cols=number,period');
+        self::assertStringContainsString('is missing.', $crawler->filter('[data-statement-chain] tbody tr td:first-child [data-row-alert]')->text());
+        // The chain's tab still counts the gaps of every statement, whatever the list shows.
+        self::assertSame('Statements2', $this->tabs($this->page($path.'?q=nothing'))[6]);
     }
 
     public function testABalanceGapSaysTheDifference(): void

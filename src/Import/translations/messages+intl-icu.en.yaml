@@ -36,6 +36,9 @@ import:
       text: The records will match the file. Found ones are updated and new ones are added.
       warning: Records that are not in the file are archived.
   history:
+    search: Search the imports
+    tab:
+      all: All
     title: Imports
     empty:
       title: No imports yet
@@ -179,6 +182,8 @@ import:
     comma: Comma (1.234,50)
     point: Point (1,234.50)
   check:
+    search: Search the rows
+    view_all: All
     unidentified: '{count, plural, one {# row has a match key} other {# rows have a match key}} we could not read. The records to archive are counted without {count, plural, one {it} other {them}}.'
     intro: 'The check went through the whole file and wrote nothing. This is how the import in the mode {mode} will turn out.'
     kpi:

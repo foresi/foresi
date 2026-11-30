@@ -17,13 +17,20 @@ use Foresi\CashFlow\Application\EndPlannedItemInput;
 use Foresi\CashFlow\Application\PlannedItemReads;
 use Foresi\CashFlow\Application\PlannedItemWrites;
 use Foresi\CashFlow\Application\SkipPlannedOccurrenceInput;
+use Foresi\CashFlow\Application\View\PlannedItemLists;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Domain\PlannedItem;
+use Foresi\CashFlow\Infrastructure\Column\PlannedItemColumns;
+use Foresi\CashFlow\Infrastructure\Column\PlannedItemRow;
 use Foresi\CashFlow\Infrastructure\Screen\PlannedItemScreen;
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Infrastructure\Http\TypedNumber;
+use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\WorkingState;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -54,6 +61,10 @@ final class PlannedItemController extends AbstractController
         private readonly PlannedItemReads $reads,
         private readonly PlannedItemWrites $writes,
         private readonly PlannedItemScreen $screen,
+        private readonly PlannedItemLists $lists,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
+        private readonly FilterSheet $filterSheet,
         private readonly CashFlowAccess $access,
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
@@ -62,20 +73,37 @@ final class PlannedItemController extends AbstractController
 
     #[Route('/cash-flow/planned-income', name: 'app_cash_flow_planned_income', defaults: ['direction' => 'in'], methods: ['GET'])]
     #[Route('/cash-flow/planned-costs', name: 'app_cash_flow_planned_costs', defaults: ['direction' => 'out'], methods: ['GET'])]
-    public function index(string $direction): Response
+    public function index(string $direction, Request $request): Response
     {
         $direction = FlowDirection::from($direction);
+        $route = PlannedItemScreen::listRoute($direction);
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->lists->list();
         $items = $this->guarded(fn (): array => $this->reads->all());
         if (null === $items) {
             return $this->render('@CashFlow/planned/index.html.twig', ['noFirm' => true, 'direction' => $direction->value, 'title' => $this->screen->title($direction)]);
         }
+        // The builder's rows (spec D11) become the list's working filter, in its address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute($route, $built, Response::HTTP_SEE_OTHER);
+        }
+        $records = $this->screen->rows(array_values(array_filter($items, static fn (PlannedItem $item): bool => $item->direction() === $direction)));
+        $valueOf = static fn (PlannedItemRow $row, string $field): mixed => match ($field) {
+            PlannedItemLists::NAME => $row->item->name(),
+            PlannedItemLists::COUNTERPARTY => $row->item->counterparty()?->displayName(),
+            PlannedItemLists::CATEGORY => $row->item->category()->value,
+            PlannedItemLists::NEXT => $row->next,
+            PlannedItemLists::INCLUDED => $row->item->isIncluded(),
+            default => null,
+        };
+        $page = $this->listTable->of($slot, $list, PlannedItemColumns::LIST, $route, 'planned-items', $records, $this->screen->row(...), $valueOf, static fn (PlannedItemRow $row): string => $row->item->name().' '.$row->item->counterparty()?->displayName(), $this->translator->trans('cash_flow.planned.search'));
 
         return $this->render('@CashFlow/planned/index.html.twig', [
             'noFirm' => false,
             'direction' => $direction->value,
             'title' => $this->screen->title($direction),
-            'columns' => $this->screen->columns(),
-            'rows' => $this->screen->rows(array_values(array_filter($items, static fn (PlannedItem $item): bool => $item->direction() === $direction))),
+            'planned' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
         ]);
     }
 

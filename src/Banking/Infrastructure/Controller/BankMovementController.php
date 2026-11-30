@@ -26,16 +26,21 @@ use Foresi\Banking\Application\StatementChain;
 use Foresi\Banking\Application\UnknownBankMovement;
 use Foresi\Banking\Application\UnpairMovement;
 use Foresi\Banking\Application\View\BankMovementLists;
+use Foresi\Banking\Application\View\StatementLists;
 use Foresi\Banking\Contract\MovementTrust;
 use Foresi\Banking\Domain\BankMovement;
 use Foresi\Banking\Domain\MovementState;
 use Foresi\Banking\Domain\ReceivedStatement;
 use Foresi\Banking\Domain\UnmatchedReason;
 use Foresi\Banking\Infrastructure\Column\MovementColumns;
+use Foresi\Banking\Infrastructure\Column\StatementColumns;
+use Foresi\Banking\Infrastructure\Column\StatementRow;
 use Foresi\Banking\Infrastructure\View\BankMovementViews;
 use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Mail\Contract\AddressIssuer;
 use Foresi\Shared\Application\View\FilterRows;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -114,6 +119,9 @@ final class BankMovementController extends AbstractController
         private readonly FilterSheet $filterSheet,
         private readonly ReceivedStatements $statements,
         private readonly StatementRows $statementRows,
+        private readonly StatementLists $statementLists,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
     ) {
     }
 
@@ -177,16 +185,28 @@ final class BankMovementController extends AbstractController
      * the bank screen, shown once a statement came in.
      */
     #[Route('/bank/statements', name: 'app_bank_statements', methods: ['GET'])]
-    public function statements(): Response
+    public function statements(Request $request): Response
     {
         $this->denyUnlessStaff();
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->statementLists->list();
+        // The builder's rows (spec D11) become the list's working filter, in its address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute('app_bank_statements', $built, Response::HTTP_SEE_OTHER);
+        }
         $statements = $this->statements->all();
         $views = $this->views->views();
         $tabs = $this->tabs($views, '', $this->screen->counts('', $this->counted($views)), [], false, $statements);
+        $records = $this->statementRows->records($statements);
+        $page = $this->listTable->of($slot, $list, StatementColumns::LIST, 'app_bank_statements', 'bank-statements', $records, $this->statementRows->row(...), $this->statementRows->field(...), static fn (StatementRow $row): string => $row->number.' '.$row->account.' '.$row->statement->sourceId(), $this->translator->trans('bank.statement.search'));
+        /** @var list<array<string, mixed>> $rows */
+        $rows = $page->table['rows'];
 
         return $this->render('@Banking/statements.html.twig', [
-            ...$tabs,
-            'chains' => $this->statementRows->chains($statements),
+            'screenTabs' => $tabs,
+            'statements' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
+            'chains' => $this->statementRows->chains($records, $rows),
         ]);
     }
 

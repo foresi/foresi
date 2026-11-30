@@ -23,11 +23,22 @@ use Foresi\Import\Application\Source\SourceSettings;
 use Foresi\Import\Application\StartImport;
 use Foresi\Import\Application\Target\TargetRegistry;
 use Foresi\Import\Application\UndoImport;
+use Foresi\Import\Application\View\ImportLists;
+use Foresi\Import\Application\View\ImportPreviewLists;
 use Foresi\Import\Contract\ImportTarget;
+use Foresi\Import\Contract\RowOutcome;
 use Foresi\Import\Contract\SourceFormat;
 use Foresi\Import\Domain\Import;
+use Foresi\Import\Domain\ImportRow;
 use Foresi\Import\Domain\ImportState;
+use Foresi\Import\Infrastructure\Column\HistoryRow;
+use Foresi\Import\Infrastructure\Column\ImportColumns;
+use Foresi\Import\Infrastructure\Column\ImportPreviewColumns;
+use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\WorkingState;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -52,7 +63,8 @@ final class ImportController extends AbstractController
     public const string TOKEN = 'import_action';
 
     private const int MAX_UPLOAD_BYTES = 50 * 1_048_576;
-    private const int HISTORY_LIMIT = 100;
+    private const int HISTORY_LIMIT = 500;
+    private const int MAX_SEARCH = 100;
     private const int MAX_HEADER_ROW = 50;
 
     public function __construct(
@@ -67,6 +79,12 @@ final class ImportController extends AbstractController
         private readonly ProfileRepository $profiles,
         private readonly TargetRegistry $targets,
         private readonly ImportScreens $screens,
+        private readonly ImportLists $importLists,
+        private readonly ImportPreviewLists $previewLists,
+        private readonly ImportPreviewColumns $previewColumns,
+        /** @var ListTables<WorkingState> */
+        private readonly ListTables $listTable,
+        private readonly FilterSheet $filterSheet,
         private readonly AuditActor $actor,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
@@ -75,11 +93,20 @@ final class ImportController extends AbstractController
     }
 
     #[Route('/imports', name: 'app_imports', methods: ['GET'])]
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->importLists->list();
+        // The builder's rows (spec D11) become the list's working filter, in its address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute('app_imports', $built, Response::HTTP_SEE_OTHER);
+        }
+        $records = $this->screens->history($this->imports->history(self::HISTORY_LIMIT));
+        $page = $this->listTable->of($slot, $list, ImportColumns::LIST, 'app_imports', 'imports', $records, $this->screens->historyRow(...), $this->screens->historyField(...), static fn (HistoryRow $row): string => $row->import->originalName().' '.$row->who.' '.$row->target, $this->translator->trans('import.history.search'));
+
         return $this->render('@Import/index.html.twig', [
-            'columns' => $this->screens->historyColumns(),
-            'rows' => $this->screens->historyRows($this->imports->history(self::HISTORY_LIMIT)),
+            'imports' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
             'newTarget' => $this->defaultTarget()?->key(),
             // The move from iDoklad is the owner's, as the invoicing settings are.
             'idoklad' => $this->owner->isOwner(),
@@ -146,7 +173,13 @@ final class ImportController extends AbstractController
             return $this->screen('@Import/mapping.html.twig', $import, $this->screens->mapping($import, editSource: ImportState::Mapping === $state && 'edit' === $request->query->getString('source')), $editingMapping);
         }
         if (ImportState::Checked === $state) {
-            return $this->screen('@Import/check.html.twig', $import, $this->screens->check($import, $request->query->getString('outcome')));
+            // The builder's rows (spec D11) become the working filter of the rows, in their address.
+            $built = $this->listTable->built(ListSlot::first($request->query->all()), $this->previewLists->list());
+            if (null !== $built) {
+                return $this->redirectToRoute('app_import_show', ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+            }
+
+            return $this->checkScreen($import, $request);
         }
 
         // Opening the summary of one's own import that ended answers its notice.
@@ -254,7 +287,7 @@ final class ImportController extends AbstractController
             if ('import.refused.archive_not_confirmed' === $refused->reason && ImportState::Checked === $import->state()) {
                 $import = $this->import($id);
 
-                return $this->screen('@Import/check.html.twig', $import, $this->screens->check($import, null), false, ['confirmationError' => $this->refusal($refused)], Response::HTTP_UNPROCESSABLE_ENTITY);
+                return $this->checkScreen($import, $request, $this->refusal($refused));
             }
 
             return $this->refused($id, $refused);
@@ -357,6 +390,27 @@ final class ImportController extends AbstractController
         $response->setStatusCode($status);
 
         return $response;
+    }
+
+    /**
+     * The check of an import: the rows of the outcome chosen are a list with views, the import and
+     * the outcome its context (docs/design/list-pages.md, rule 10).
+     */
+    private function checkScreen(Import $import, Request $request, ?string $confirmationError = null): Response
+    {
+        $slot = ListSlot::first($request->query->all());
+        $text = trim(mb_substr($slot->input()->getString('q'), 0, self::MAX_SEARCH));
+        $data = $this->screens->check($import, $request->query->getString('outcome'), $text);
+        $rows = null;
+        if (null !== $data['preview'] && null !== $data['outcome'] && RowOutcome::Error->value !== $data['outcome']) {
+            $list = $this->previewLists->list();
+            $context = $this->previewColumns->context($import);
+            $row = static fn (ImportRow $row, WorkingState $working): array => ['id' => (string) $row->rowNumber(), 'cells' => $working->display->cells($row)];
+            $page = $this->listTable->of($slot, $list, ImportPreviewColumns::LIST, 'app_import_show', 'import-preview', $data['preview']['rows'], $row, static fn (ImportRow $row): int => $row->rowNumber(), static fn (ImportRow $row): string => implode(' ', $row->raw()), $this->translator->trans('import.check.search'), context: static fn (): array => $context, parameters: ['id' => $import->id(), 'outcome' => $data['outcome']]);
+            $rows = $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot));
+        }
+
+        return $this->screen('@Import/check.html.twig', $import, $data, false, ['rows' => $rows, 'confirmationError' => $confirmationError], null === $confirmationError ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     /**

@@ -361,6 +361,13 @@ bank:
       unmatched: '{count, plural, one {An incoming payment is not paired with an invoice.} other {# incoming payments are not paired with an invoice.}}'
       link: Show
   statement:
+    search: Search the statements
+    view:
+      all: All
+    field:
+      source: Source
+      period_end: Period end
+      gap: Does not follow on
     title: Bank statements
     tab: Statements
     caption: 'Statements of {account}, {source}'

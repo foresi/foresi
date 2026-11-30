@@ -140,11 +140,12 @@ interface Imports
     public function firstRows(Import $import, int $limit): array;
 
     /**
-     * The first rows that ended with this outcome, in row order, for the preview of the check.
+     * The first rows that ended with this outcome, in row order, for the preview of the check;
+     * with a text those a cell of which holds it, whatever its case.
      *
      * @return list<ImportRow>
      */
-    public function previewRows(Import $import, RowOutcome $outcome, int $limit): array;
+    public function previewRows(Import $import, RowOutcome $outcome, int $limit, string $text = ''): array;
 
     /**
      * The distinct cell texts of the given columns over the whole source, with

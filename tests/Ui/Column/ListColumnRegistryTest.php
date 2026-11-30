@@ -87,6 +87,28 @@ final class ListColumnRegistryTest extends TestCase
         self::assertNull($registry->display(self::LIST, [], ['columns' => [], 'group_by' => 5])->groupBy);
     }
 
+    public function testTheContextMayLeaveADefaultColumnToThePersonToAdd(): void
+    {
+        $source = new class implements DataSource {
+            public function attributes(string $list): iterable
+            {
+                $value = static fn (): string => '';
+                $first = static fn (array $context): bool => true === ($context['first'] ?? false);
+
+                return [
+                    new Attribute('name', 'name', AttributeType::Text, $value, defaultVisible: true, locked: true, default: static fn (): bool => false),
+                    new Attribute('city', 'city', AttributeType::Text, $value, defaultVisible: true, default: $first),
+                    new Attribute('note', 'note', AttributeType::Text, $value, default: $first),
+                ];
+            }
+        };
+        $registry = TestColumns::registry($source);
+
+        self::assertSame(['name', 'city'], $registry->display('example.list', ['first' => true])->keys());
+        self::assertSame(['name'], $registry->display('example.list')->keys());
+        self::assertSame(['name', 'city'], $registry->display('example.list', [], ['columns' => ['name', 'city']])->keys());
+    }
+
     public function testADisplayWithoutColumnsKeepsTheDefaultColumns(): void
     {
         self::assertSame(['number', 'customer', 'due_date', 'payable'], $this->registry()->display(self::LIST, [], ['group_by' => 'status'])->keys());

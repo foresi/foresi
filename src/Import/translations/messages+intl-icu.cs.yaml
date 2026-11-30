@@ -36,6 +36,9 @@ import:
       text: Záznamy budou odpovídat souboru. Nalezené se aktualizují a nové se přidají.
       warning: Záznamy, které v souboru nejsou, se archivují.
   history:
+    search: Hledat v importech
+    tab:
+      all: Vše
     title: Importy
     empty:
       title: Zatím žádný import
@@ -179,6 +182,8 @@ import:
     comma: Čárka (1 234,50)
     point: Tečka (1,234.50)
   check:
+    search: Hledat v řádcích
+    view_all: Vše
     unidentified: '{count, plural, one {# řádek má klíč, který} few {# řádky mají klíč, který} other {# řádků má klíč, který}} neumíme přečíst. Záznamy k archivaci počítáme bez {count, plural, one {něj} other {nich}}.'
     intro: 'Kontrola prošla celý soubor a nic nezapsala. Takhle dopadne import v režimu {mode}.'
     kpi:
