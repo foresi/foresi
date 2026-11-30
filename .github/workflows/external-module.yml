@@ -98,7 +98,7 @@ jobs:
             echo "app:modules:check --api=4.0 passed, but no installed module is written for 4.0."
             exit 1
           fi
-          grep -F 'acme-fleet (acme/fleet) requires foresi/module-api ^3.8.' api-4.0.log
+          grep -F 'acme-fleet (acme/fleet) requires foresi/module-api ^3.9.' api-4.0.log
 
       - name: Container and routes
         run: |

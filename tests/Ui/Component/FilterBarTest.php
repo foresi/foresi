@@ -214,7 +214,8 @@ final class FilterBarTest extends KernelTestCase
         $folded = $this->render(['pinned' => []])->filter('[data-filter-bar]');
         self::assertNotNull($folded->attr('data-collapsed'));
         self::assertNull($folded->attr('data-filtered'));
-        self::assertStringContainsString('[@media(scripting:enabled)]:data-[collapsed]:hidden', (string) $folded->attr('class'));
+        self::assertStringContainsString('[@media(scripting:enabled)]:data-[collapsed]:contents [@media(scripting:enabled)]:data-[collapsed]:[&>:not(dialog)]:hidden', (string) $folded->attr('class'), 'Its sheet still opens.');
+        self::assertCount(1, $folded->filter('[data-filter-bar] > dialog'));
 
         self::assertNull($folded->attr('data-row'));
 

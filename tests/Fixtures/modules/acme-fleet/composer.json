@@ -11,7 +11,7 @@
         "foresi/contacts": "*",
         "foresi/identity": "*",
         "foresi/invoicing": "*",
-        "foresi/module-api": "^3.8",
+        "foresi/module-api": "^3.9",
         "foresi/party": "*",
         "foresi/shared": "*",
         "foresi/ui": "*",

@@ -3,18 +3,17 @@
     The page Money → VAT, for the owners and the members. The years are tabs, places rather than saved
     views (docs/design/list-pages.md, 7), as on the Taxes and contributions page. Above the table, what to
     check first (the firm's VAT statuses, documents without a CZK amount, planned items that may count the
-    VAT twice) and the bank payments that pay no period yet. One row per period, its result and its state
+    VAT twice) and the bank payments that pay no period yet. The periods are a list with views,
+    one row each, its result and its state
     in a neutral or brand badge: a past period is "not yet paid", never overdue and never red. A row opens
     its period in the side sheet (docs/design/overlays.md). Where the firm pays its VAT is the header's
-    action, a dialog. Variables: year, tabs, reason, rows, warnings, duplicates, unassigned, footer.
+    action, a dialog. Variables: year, tabs, reason, periods, warnings, duplicates, unassigned, footer.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
 {% set crumbs = [{label: 'nav.group.money'|trans}, {label: 'vat.title'|trans}] %}
 {% set focus = constant('Foresi\\Ui\\Component\\Style::FOCUS') %}
 {% set link = 'text-current underline decoration-control-line underline-offset-2 hover:decoration-ink ' ~ focus %}
-{% set head = 'h-row whitespace-nowrap border-b border-divider bg-head px-4 text-caption font-medium text-muted' %}
-{% set cell = 'num h-row whitespace-nowrap border-b border-divider px-4 text-right' %}
 
 {% block title %}{{ 'vat.title'|trans }}{% endblock %}
 
@@ -74,37 +73,10 @@
 
         {% if reason is not null %}
             <twig:Ui:EmptyState icon="percent" :title="('vat.page.reason.' ~ reason ~ '.title')|trans" :text="('vat.page.reason.' ~ reason ~ '.text')|trans" data-vat-empty="{{ reason }}" />
-        {% elseif rows is empty %}
-            <twig:Ui:EmptyState icon="percent" :title="'vat.page.reason.empty.title'|trans({year: year})" :text="'vat.page.reason.empty.text'|trans({year: year})" data-vat-empty="empty" />
         {% else %}
-            <div class="relative overflow-x-auto rounded-panel border border-container bg-white" data-vat-periods>
-                <table class="w-full border-collapse text-small">
-                    <caption class="sr-only">{{ 'vat.page.table'|trans }}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" class="{{ head }} w-full text-left">{{ 'vat.page.column.period'|trans }}</th>
-                            <th scope="col" class="{{ head }} text-right">{{ 'vat.page.column.output'|trans }}</th>
-                            <th scope="col" class="{{ head }} text-right">{{ 'vat.page.column.input'|trans }}</th>
-                            <th scope="col" class="{{ head }} text-right">{{ 'vat.page.column.result'|trans }}</th>
-                            <th scope="col" class="{{ head }} text-left">{{ 'vat.page.column.due'|trans }}</th>
-                            <th scope="col" class="{{ head }} text-left">{{ 'vat.page.column.state'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in rows %}
-                            <tr class="relative hover:bg-head" data-vat-period="{{ row.key }}" data-state="{{ row.state }}">
-                                <th scope="row" class="h-row whitespace-nowrap border-b border-divider px-4 text-left font-medium text-ink">
-                                    <a href="{{ row.href }}" data-sheet aria-haspopup="dialog" class="text-ink no-underline after:absolute after:inset-0 hover:text-green {{ focus }}">{{ row.label }}<span class="sr-only"> {{ 'vat.page.open_period'|trans }}</span></a>
-                                </th>
-                                <td class="{{ cell }} text-text" data-vat-output>{{ row.output }}</td>
-                                <td class="{{ cell }} text-text" data-vat-input>{{ row.input }}</td>
-                                <td class="{{ cell }} text-ink" data-vat-result><span class="text-caption text-muted">{{ row.resultLabel }}</span> <span class="font-medium">{{ row.result }}</span></td>
-                                <td class="num h-row whitespace-nowrap border-b border-divider px-4 text-left text-text" data-vat-due>{{ row.due ?? '' }}</td>
-                                <td class="h-row whitespace-nowrap border-b border-divider px-4" data-vat-state><twig:Ui:Badge :tone="row.tone">{{ row.stateLabel }}</twig:Ui:Badge></td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+            {% set periods_empty %}<twig:Ui:EmptyState icon="percent" :title="'vat.page.reason.empty.title'|trans({year: year})" :text="'vat.page.reason.empty.text'|trans({year: year})" data-vat-empty="empty" />{% endset %}
+            <div class="contents" data-vat-periods>
+                {{ include('@Ui/components/_list_table.html.twig', {t: periods, caption: 'vat.page.table'|trans, empty: periods_empty, rowHeader: true}) }}
             </div>
         {% endif %}
 

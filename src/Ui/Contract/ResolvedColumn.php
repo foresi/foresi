@@ -10,11 +10,11 @@ namespace Foresi\Ui\Contract;
 
 /**
  * A column as one list shows it: its declaration, its translated label and the width the view
- * gives it (null sizes it to its content).
+ * gives it (null sizes it to its content), and the second line of its header, if it has one.
  */
 final readonly class ResolvedColumn
 {
-    public function __construct(public Column $column, public string $label, public ?int $width = null)
+    public function __construct(public Column $column, public string $label, public ?int $width = null, public string $detail = '')
     {
     }
 
@@ -36,6 +36,9 @@ final readonly class ResolvedColumn
     {
         $column = $this->column;
         $table = ['key' => $column->key, 'label' => $this->label, 'align' => $column->align, 'phone' => $column->phone, 'minWidth' => $column->minWidth];
+        if ('' !== $this->detail) {
+            $table['detail'] = $this->detail;
+        }
         if ($column->wide) {
             $table['wide'] = true;
         }

@@ -13,12 +13,14 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
- * @phpstan-type Cell array{key: string, align: string, numeric: bool, text: string, tone: ?string, title: ?string, link: ?string, opens: string, hint: ?string, phone: bool, wide: bool, truncate: bool, plain: bool, icon: ?string, iconClass: string, links: list<array{text: string, href: string, opens: string}>, avatar: ?array{name: string, seed: string, user: ?string}, badges: list<array{label: string, tone: string}>, flag: ?array{label: string, tone: string, icon: ?string}, flags: list<array{label: string, tone: string}>, edit: ?array<array-key, mixed>, empty: ?string, toggle: ?array{action: string, token: string, pressed: bool, label: string, icon: string, fields: array<string, string>}}
+ * @phpstan-type Cell array{key: string, align: string, numeric: bool, text: string, tone: ?string, title: ?string, link: ?string, opens: string, hint: ?string, phone: bool, wide: bool, truncate: bool, plain: bool, icon: ?string, iconClass: string, links: list<array{text: string, href: string, opens: string}>, avatar: ?array{name: string, seed: string, user: ?string}, badges: list<array{label: string, tone: string}>, flag: ?array{label: string, tone: string, icon: ?string}, flags: list<array{label: string, tone: string}>, edit: ?array<array-key, mixed>, empty: ?string, toggle: ?array{action: string, token: string, pressed: bool, label: string, icon: string, fields: array<string, string>}, figure: ?Figure}
+ * @phpstan-type Figure array{text: string, href: ?string, opens: string, label: ?string, badge: ?array{label: string, tone: string}, alert: ?string, none: ?string}
  * @phpstan-type Confirm array{title: string, text: ?string, accept: ?string, cancel: ?string, tone: ?string, overlay: bool}
  * @phpstan-type Action array{label: string, href: string, method: string, confirm: ?Confirm, icon: ?string, plain: bool, dialog: bool, fields: array<string, string>}
  * @phpstan-type RowAlert array{text: string, column: string, href: ?string, action: ?string}
- * @phpstan-type RowView array{id: string, href: ?string, label: string, selected: bool, child: bool, unread: ?bool, cells: list<Cell>, actions: list<Action>, secondary: ?string, alert: ?RowAlert}
- * @phpstan-type ColumnView array{key: string, label: string, align: string, sort: ?string, href: ?string, sortable: bool, phone: bool, wide: bool, truncate: bool, width: ?int, minWidth: int}
+ * @phpstan-type RowView array{id: string, href: ?string, label: string, selected: bool, child: bool, unread: ?bool, cells: list<Cell>, actions: list<Action>, secondary: ?string, alert: ?RowAlert, kind: ?string, group: ?RowGroup}
+ * @phpstan-type RowGroup array{key: string, label: string, badge: ?array{label: string, tone: string}}
+ * @phpstan-type ColumnView array{key: string, label: string, detail: ?string, align: string, sort: ?string, href: ?string, sortable: bool, phone: bool, wide: bool, truncate: bool, width: ?int, minWidth: int}
  */
 #[AsTwigComponent]
 final class DataTable
@@ -32,6 +34,17 @@ final class DataTable
     /** The widest a column is dragged to (WorkingDisplay::MAX_WIDTH). */
     public const int MAX_WIDTH = 1200;
     /**
+     * The kinds of rows of a report and how they read: a detail is indented under the row it adds
+     * up to and quieter, a subtotal is as indented as the details it closes and strong, a total is strong,
+     * and a closing is a strong row on the header's tint.
+     */
+    public const array KINDS = [
+        'detail' => ['head' => 'pl-8 font-normal text-muted', 'cell' => 'text-text', 'surface' => 'bg-white'],
+        'subtotal' => ['head' => 'pl-8 font-semibold text-ink', 'cell' => 'font-semibold text-ink', 'surface' => 'bg-white'],
+        'total' => ['head' => 'font-semibold text-ink', 'cell' => 'font-semibold text-ink', 'surface' => 'bg-white'],
+        'closing' => ['head' => 'font-semibold text-ink', 'cell' => 'font-semibold text-ink', 'surface' => 'bg-head'],
+    ];
+    /**
      * The share of the room left by the other columns that each truncating column takes, by
      * how many there are. The browser scales the shares down to the room there is.
      */
@@ -40,7 +53,7 @@ final class DataTable
     private const array ICON_TONES = ['gray' => 'text-muted', 'green' => 'text-green', 'amber' => 'text-badge-amber-text', 'red' => 'text-badge-red-text'];
 
     /**
-     * @var list<array<string, mixed>> each with a string key and label, optional align, sortable, sort (asc|desc), href,
+     * @var list<array<string, mixed>> each with a string key and label, optional detail (the second line of its header, such as a month's year), align, sortable, sort (asc|desc), href,
      *                                 phone (false leaves the column out on a phone), wide (true shows the column on a wide
      *                                 screen only, for one of low value) and truncate (true lets a column of long text give
      *                                 way, cut with an ellipsis and its full text in a title, so the table fits its frame;
@@ -66,6 +79,11 @@ final class DataTable
      *                                 A cell value with "toggle" is a button that switches something of the row on or off
      *                                 with one POST, such as a star: its action, token, pressed, label (what a press does),
      *                                 icon and optional fields (hidden values).
+     *                                 In a report a row has a kind (KINDS) and may belong to a group (its key, label and
+     *                                 an optional badge): the rows of one group follow each other under a row that names
+     *                                 it. A cell value with "figure" is a number of a report: its text ("" for none, a dash
+     *                                 that "none" says in words), an optional href it opens (with opens and label, what the link
+     *                                 says beyond its number), a badge before it, and an alert, a red cell and what it warns of in words.
      */
     public array $rows = [];
 
@@ -111,6 +129,12 @@ final class DataTable
      */
     public ?array $reorder = null;
 
+    /**
+     * Whether the first column names its row, as in a report: its cells are row headers (th scope=row),
+     * and it stays in place while the other columns scroll under it.
+     */
+    public bool $rowHeader = false;
+
     /** The count of the footer, such as "12 invoices". */
     public ?string $count = null;
 
@@ -128,6 +152,9 @@ final class DataTable
     {
         if (!isset(self::ROW_HEIGHTS[$this->rowStyle])) {
             throw new \InvalidArgumentException(\sprintf('Unknown row style "%s", expected one of: %s.', $this->rowStyle, implode(', ', array_keys(self::ROW_HEIGHTS))));
+        }
+        if ($this->rowHeader && ($this->selectable || null !== $this->reorder)) {
+            throw new \InvalidArgumentException('A table whose first column stays in place has no column before it.');
         }
         foreach ($this->columns as $column) {
             $this->columnViews[] = $this->column($column);
@@ -151,6 +178,27 @@ final class DataTable
     public function rowViews(): array
     {
         return $this->rowViews;
+    }
+
+    /**
+     * The rows as the bodies of the table: those of one group under the row that names it, the
+     * rows of none as they come.
+     *
+     * @return list<array{group: ?RowGroup, rows: list<RowView>}>
+     */
+    public function bodies(): array
+    {
+        $bodies = [];
+        foreach ($this->rowViews as $row) {
+            $last = array_key_last($bodies);
+            if (null === $last || ($bodies[$last]['group']['key'] ?? null) !== ($row['group']['key'] ?? null)) {
+                $bodies[] = ['group' => $row['group'], 'rows' => [$row]];
+            } else {
+                $bodies[$last]['rows'][] = $row;
+            }
+        }
+
+        return $bodies;
     }
 
     public function hasActions(): bool
@@ -255,6 +303,7 @@ final class DataTable
         return [
             'key' => Style::requireString($column, 'key', 'A column'),
             'label' => Style::requireString($column, 'label', 'A column'),
+            'detail' => is_string($column['detail'] ?? null) && '' !== $column['detail'] ? $column['detail'] : null,
             'align' => $align,
             'sort' => $sortable && is_string($sort) ? $sort : null,
             'href' => $href,
@@ -388,6 +437,10 @@ final class DataTable
             throw new \InvalidArgumentException('Row actions must be a list.');
         }
         $secondary = $row['secondary'] ?? null;
+        $kind = $row['kind'] ?? null;
+        if (null !== $kind && (!is_string($kind) || !isset(self::KINDS[$kind]))) {
+            throw new \InvalidArgumentException(sprintf('The kind of a row is one of: %s.', implode(', ', array_keys(self::KINDS))));
+        }
 
         return [
             'id' => $id,
@@ -400,6 +453,59 @@ final class DataTable
             'actions' => array_values(array_map($this->action(...), $actions)),
             'secondary' => is_string($secondary) && '' !== $secondary ? $secondary : null,
             'alert' => $this->alert($row['alert'] ?? null),
+            'kind' => $kind,
+            'group' => $this->group($row['group'] ?? null),
+        ];
+    }
+
+    /**
+     * @return RowGroup|null
+     */
+    private function group(mixed $group): ?array
+    {
+        if (null === $group) {
+            return null;
+        }
+        if (!is_array($group)) {
+            throw new \InvalidArgumentException('The group of a row must be an array.');
+        }
+        $badge = $group['badge'] ?? null;
+
+        return [
+            'key' => Style::requireString($group, 'key', 'A row group'),
+            'label' => Style::requireString($group, 'label', 'A row group'),
+            'badge' => null === $badge ? null : Style::badge($badge, 'The badge of a row group'),
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     *
+     * @return Figure
+     */
+    private function figure(array $value): array
+    {
+        $text = $value['figure'] ?? null;
+        if (!is_string($text)) {
+            throw new \InvalidArgumentException('A figure of a cell is a text, empty for none.');
+        }
+        $optional = static fn (string $key): ?string => isset($value[$key]) && is_string($value[$key]) && '' !== $value[$key] ? $value[$key] : null;
+        $href = $optional('href');
+        Style::href($href);
+        $opens = $value['opens'] ?? Opens::SHEET;
+        if (!in_array($opens, Opens::ALL, true)) {
+            throw new \InvalidArgumentException(sprintf('A figure opens as one of: %s.', implode(', ', Opens::ALL)));
+        }
+        $badge = $value['badge'] ?? null;
+
+        return [
+            'text' => $text,
+            'href' => $href,
+            'opens' => $opens,
+            'label' => $optional('label'),
+            'badge' => null === $badge ? null : Style::badge($badge, 'The badge of a figure'),
+            'alert' => $optional('alert'),
+            'none' => $optional('none'),
         ];
     }
 
@@ -513,6 +619,11 @@ final class DataTable
         $flags = [];
         $edit = null;
         $toggle = null;
+        $figure = null;
+        if (is_array($value) && array_key_exists('figure', $value)) {
+            $figure = $this->figure($value);
+            $value = $figure['text'];
+        }
         if (is_array($value) && isset($value['toggle'])) {
             $toggle = $this->toggle($value['toggle']);
             $value = null;
@@ -601,6 +712,7 @@ final class DataTable
             'edit' => $edit,
             'empty' => $empty,
             'toggle' => $toggle,
+            'figure' => $figure,
         ];
     }
 

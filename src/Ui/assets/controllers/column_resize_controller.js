@@ -153,7 +153,8 @@ export default class extends Controller {
         let widest = this.contentWidth(th);
         this.tableTarget.querySelectorAll('tbody tr, tfoot tr').forEach((row) => {
             const cell = row.children[index];
-            if (cell) {
+            // The name of a row group spans the columns and sizes none of them.
+            if (cell && cell.colSpan === 1) {
                 widest = Math.max(widest, this.contentWidth(cell));
             }
         });
@@ -232,7 +233,7 @@ export default class extends Controller {
         const scope = `[data-column-resize-param-value="${CSS.escape(this.paramValue)}"]`;
         const kept = { x: scroller.scrollLeft, y: window.scrollY, main: main ? main.scrollTop : 0, key: grip.dataset.key, focused: document.activeElement === grip };
         // The list comes back where it was, the grip still focused for the next key.
-        document.addEventListener(own ? 'turbo:frame-load' : 'turbo:load', () => {
+        const restore = () => {
             const table = document.querySelector(`${scope} [data-column-resize-target="table"]`);
             if (table) {
                 table.parentElement.scrollLeft = kept.x;
@@ -245,7 +246,15 @@ export default class extends Controller {
             if (kept.focused) {
                 document.querySelector(`${scope} [data-column-resize-target="grip"][data-key="${CSS.escape(kept.key)}"]`)?.focus();
             }
-        }, { once: true });
+        };
+        // A list in a record shown in an overlay loads again in that overlay, as its links do (data-in-place).
+        const record = own ? null : this.element.closest('dialog[data-overlay-record]');
+        const host = record && this.application.getControllerForElementAndIdentifier(record, 'dialog');
+        if (host) {
+            host.swap(url.toString()).then(restore);
+            return;
+        }
+        document.addEventListener(own ? 'turbo:frame-load' : 'turbo:load', restore, { once: true });
         if (window.Turbo && typeof window.Turbo.visit === 'function') {
             window.Turbo.visit(url.toString(), own ? { frame: frame.id } : { action: 'replace' });
         } else {

@@ -29,13 +29,13 @@ final class RememberedDisplayTest extends TestCase
     {
         $query = $this->queryOf(['columns' => [['key' => 'name'], 'not a column', ['key' => 'email', 'width' => 200]], 'density' => 'dense', 'group_by' => 'kind', 'pinned' => ['city', 7, 'kind']], ['q' => 'example']);
 
-        self::assertSame(['cols' => 'name,email', 'widths' => 'email:200', 'group' => 'kind', 'pins' => 'city,kind', 'q' => 'example'], $query, 'A density stored before is left out.');
+        self::assertSame(['cols' => 'name,email', 'widths' => 'email:200', 'hidden_cols' => '', 'group' => 'kind', 'pins' => 'city,kind', 'q' => 'example'], $query, 'A density stored before is left out.');
     }
 
     public function testWhatTheDisplayLeavesOutIsTheViewsOwn(): void
     {
-        self::assertSame(['cols' => 'name,kind', 'widths' => ''], $this->queryOf(['columns' => [['key' => 'name'], ['key' => 'kind', 'width' => 0]], 'pinned' => 'not a list', 'group_by' => 7]), 'A width of no px is none.');
-        self::assertSame(['cols' => '', 'widths' => '', 'pins' => ''], $this->queryOf(['pinned' => []]), 'A display that pins none pins none.');
+        self::assertSame(['cols' => 'name,kind', 'widths' => '', 'hidden_cols' => ''], $this->queryOf(['columns' => [['key' => 'name'], ['key' => 'kind', 'width' => 0]], 'pinned' => 'not a list', 'group_by' => 7]), 'A width of no px is none.');
+        self::assertSame(['cols' => '', 'widths' => '', 'hidden_cols' => '', 'pins' => ''], $this->queryOf(['pinned' => []]), 'A display that pins none pins none.');
     }
 
     public function testTheSettingsSheetsColumnsKeepTheWidthsDragged(): void
@@ -50,14 +50,23 @@ final class RememberedDisplayTest extends TestCase
     {
         $remembered = ['columns' => [['key' => 'name', 'width' => 240], ['key' => 'email']], 'pinned' => ['city']];
 
-        self::assertSame(['widths' => 'name:300', 'cols' => 'name,email', 'pins' => 'city'], $this->queryOf($remembered, ['widths' => 'name:300'], named: true));
+        self::assertSame(['widths' => 'name:300', 'cols' => 'name,email', 'hidden_cols' => '', 'pins' => 'city'], $this->queryOf($remembered, ['widths' => 'name:300'], named: true));
+    }
+
+    public function testTheColumnsOfASeriesARememberedDisplayHidesAreNamedApartFromThoseItDoesNotKnow(): void
+    {
+        $remembered = ['columns' => [['key' => 'name'], ['key' => 'month_1', 'width' => 90], ['key' => 'month_2', 'hidden' => true], ['key' => 'month_3', 'hidden' => true]]];
+
+        self::assertSame(['cols' => 'name,month_1', 'widths' => 'month_1:90', 'hidden_cols' => 'month_2,month_3'], $this->queryOf($remembered));
+        self::assertSame(['widths' => 'name:300', 'cols' => 'name,month_1', 'hidden_cols' => 'month_2,month_3'], $this->queryOf($remembered, ['widths' => 'name:300'], named: true), 'A dragged column keeps the hidden ones.');
+        self::assertSame(['cols' => 'name,month_2', 'widths' => 'month_1:90'], $this->queryOf($remembered, ['cols' => 'name,month_2'], named: true), 'Columns the address names say by themselves which are off.');
     }
 
     public function testOnAListWithACalendarARememberedDisplayNamesItsLayoutAndWeekends(): void
     {
-        self::assertSame(['cols' => '', 'widths' => '', 'layout' => 'calendar', 'weekends' => '0'], $this->queryOf(['layout' => 'calendar', 'weekends' => false], calendar: true));
-        self::assertSame(['cols' => '', 'widths' => '', 'layout' => 'list', 'weekends' => '1'], $this->queryOf([], calendar: true), 'A remembered table wins over a view\'s calendar.');
-        self::assertSame(['cols' => '', 'widths' => ''], $this->queryOf(['layout' => 'calendar', 'weekends' => false]), 'A list without a calendar names neither.');
+        self::assertSame(['cols' => '', 'widths' => '', 'hidden_cols' => '', 'layout' => 'calendar', 'weekends' => '0'], $this->queryOf(['layout' => 'calendar', 'weekends' => false], calendar: true));
+        self::assertSame(['cols' => '', 'widths' => '', 'hidden_cols' => '', 'layout' => 'list', 'weekends' => '1'], $this->queryOf([], calendar: true), 'A remembered table wins over a view\'s calendar.');
+        self::assertSame(['cols' => '', 'widths' => '', 'hidden_cols' => ''], $this->queryOf(['layout' => 'calendar', 'weekends' => false]), 'A list without a calendar names neither.');
     }
 
     /**

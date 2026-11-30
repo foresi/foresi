@@ -370,6 +370,7 @@ catalogue:
   interaction_note: Najetí myší a zaměření se ukazují na živé komponentě. Zaměření z klávesnice je vždy viditelné.
   state:
     list_toolbar: Řádek seznamu
+    report: Výkaz
     quick: Rychlé filtry
     quick_only: Jen rychlé filtry
     modified: Změněno, neuloženo

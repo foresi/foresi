@@ -27,6 +27,12 @@ use Foresi\Shared\Domain\View\AttributeType;
  * it names another, read within a correlated related row when "within" names one, such as an
  * e-mail of a contact. An enum may give a value a badge tone, neutral unless it does. An attribute is shown by default only when defaultVisible; the rest is what
  * a person can add (DS5). A locked attribute, the one that names the row, cannot be hidden.
+ *
+ * An attribute of a series is one of a run whose length the list's context decides, such as the
+ * months of a report: the first, the second and so on, named by the context ("November",
+ * "2026") and keyed by their place. A display that keeps some of the run shows the rest too,
+ * unless it keeps them hidden, so a longer range or the next month is never left out of a view
+ * saved on a shorter one.
  */
 final readonly class Attribute
 {
@@ -50,24 +56,29 @@ final readonly class Attribute
     /** @var (\Closure(array<string, mixed>): bool)|null */
     private ?\Closure $default;
 
+    /** @var (\Closure(array<string, mixed>): array{string, string})|null */
+    private ?\Closure $named;
+
     /**
-     * @param string                                      $label        the translation key of its name
-     * @param callable                                    $value        the raw value of one row, given the row as the list passes it and the list's context:
-     *                                                                  a string, int, bool, Money, date, backed enum or null; a datetime in the zone it is shown in
-     * @param string|null                                 $sort         the DQL expression the list's query sorts by; null when it cannot
-     * @param int|null                                    $defaultWidth in px; null sizes the column to its content
-     * @param array<string, string>                       $options      of an enum: the translation key of each value's label, by value
-     * @param callable|null                               $cell         a cell of its own, given the row and the context, as Ui:DataTable reads it; null formats the value by its type
-     * @param list<string>                                $aliases      older keys that name the attribute too
-     * @param bool                                        $phone        false leaves the column out on a phone
-     * @param bool                                        $wide         true shows the column on a wide screen only
-     * @param bool                                        $truncate     true lets the column give way, cut with an ellipsis
-     * @param (callable(array<string, mixed>): bool)|null $available    whether the list's context offers the attribute at all
-     * @param bool                                        $filterable   true makes the attribute a field of the list's filters
-     * @param string|null                                 $filter       the DQL expression a condition compares; null compares the sort
-     * @param string|null                                 $within       a correlated "<entity> <alias> WHERE <correlation>" the filter reads in, for a value of a related row
-     * @param array<string, string>                       $tones        of an enum: the badge tone of a value (one of TONES), by value; the rest is neutral
-     * @param (callable(array<string, mixed>): bool)|null $default      whether the list's context shows a defaultVisible attribute by default, such as the first columns of a file
+     * @param string                                                       $label        the translation key of its name
+     * @param callable                                                     $value        the raw value of one row, given the row as the list passes it and the list's context:
+     *                                                                                   a string, int, bool, Money, date, backed enum or null; a datetime in the zone it is shown in
+     * @param string|null                                                  $sort         the DQL expression the list's query sorts by; null when it cannot
+     * @param int|null                                                     $defaultWidth in px; null sizes the column to its content
+     * @param array<string, string>                                        $options      of an enum: the translation key of each value's label, by value
+     * @param callable|null                                                $cell         a cell of its own, given the row and the context, as Ui:DataTable reads it; null formats the value by its type
+     * @param list<string>                                                 $aliases      older keys that name the attribute too
+     * @param bool                                                         $phone        false leaves the column out on a phone
+     * @param bool                                                         $wide         true shows the column on a wide screen only
+     * @param bool                                                         $truncate     true lets the column give way, cut with an ellipsis
+     * @param (callable(array<string, mixed>): bool)|null                  $available    whether the list's context offers the attribute at all
+     * @param bool                                                         $filterable   true makes the attribute a field of the list's filters
+     * @param string|null                                                  $filter       the DQL expression a condition compares; null compares the sort
+     * @param string|null                                                  $within       a correlated "<entity> <alias> WHERE <correlation>" the filter reads in, for a value of a related row
+     * @param array<string, string>                                        $tones        of an enum: the badge tone of a value (one of TONES), by value; the rest is neutral
+     * @param (callable(array<string, mixed>): bool)|null                  $default      whether the list's context shows a defaultVisible attribute by default, such as the first columns of a file
+     * @param bool                                                         $series       true makes it one of a run whose length the context decides, such as the months of a report
+     * @param (callable(array<string, mixed>): array{string, string})|null $named        what the list's context calls it, and the second line of its header ('' for none); null is its label
      */
     public function __construct(
         public string $key,
@@ -92,6 +103,8 @@ final readonly class Attribute
         public ?string $within = null,
         public array $tones = [],
         ?callable $default = null,
+        public bool $series = false,
+        ?callable $named = null,
     ) {
         if (1 !== preg_match(self::KEY, $key)) {
             throw new \InvalidArgumentException(\sprintf('An attribute key is a stable snake_case identifier such as "due_date", not "%s".', $key));
@@ -130,6 +143,7 @@ final readonly class Attribute
         $this->cell = null === $cell ? null : \Closure::fromCallable($cell);
         $this->available = null === $available ? null : $available(...);
         $this->default = null === $default ? null : $default(...);
+        $this->named = null === $named ? null : $named(...);
     }
 
     /**
@@ -169,6 +183,19 @@ final readonly class Attribute
     public function available(array $context = []): bool
     {
         return null === $this->available || ($this->available)($context);
+    }
+
+    /**
+     * What the list's context calls it and the second line of its header ('' for none), or null
+     * for its label.
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return array{string, string}|null
+     */
+    public function named(array $context = []): ?array
+    {
+        return $this->named instanceof \Closure ? ($this->named)($context) : null;
     }
 
     public function sortable(): bool

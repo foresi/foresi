@@ -23,11 +23,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * how one list shows them: the registry's defaults, or a view's display payload read leniently,
  * as a stored view may name a column a disabled module took away.
  *
- * The payload is {columns: [{key, width?}], group_by?}. Its order is the column order
- * and presence means visible; a width is in px and an absent one sizes the column to its content.
+ * The payload is {columns: [{key, width?, hidden?}], group_by?}. Its order is the column order
+ * and presence means visible, but for one kept as hidden; a width is in px and an absent one sizes the column to its content.
  * Reading it resolves an alias to its key (DS2), drops unknown and repeated keys and the columns
  * the context makes unavailable, and re-adds the locked columns it leaves out, first, in their
- * default order.
+ * default order. An attribute of a series (Attribute::$series) it neither shows nor keeps hidden
+ * is shown after the one before it, as wide as that one.
  */
 final class ListColumnRegistry
 {
@@ -112,20 +113,26 @@ final class ListColumnRegistry
         $wanted = null === $display ? null : ($display['columns'] ?? null);
 
         if (!\is_array($wanted)) {
-            $columns = array_map(fn (Column $column): ResolvedColumn => $this->resolved($column, $column->defaultWidth), array_values(array_filter($available, static fn (Column $column): bool => $column->visibleByDefault($context) || $column->locked)));
+            $columns = array_map(fn (Column $column): ResolvedColumn => $this->resolved($column, $column->defaultWidth, $context), array_values(array_filter($available, static fn (Column $column): bool => $column->visibleByDefault($context) || $column->locked)));
         } else {
             $columns = [];
+            $hidden = [];
             foreach ($wanted as $entry) {
                 $key = \is_array($entry) ? ($entry['key'] ?? null) : $entry;
                 $key = \is_string($key) ? $this->key($list, $key) : null;
                 if (null === $key || !isset($byKey[$key]) || isset($columns[$key])) {
                     continue;
                 }
+                if (self::isHidden($entry)) {
+                    $hidden[$key] = true;
+                    continue;
+                }
                 $column = $byKey[$key];
                 $width = \is_array($entry) && \is_int($entry['width'] ?? null) && $entry['width'] > 0 ? max($entry['width'], $column->minWidth) : null;
-                $columns[$key] = $this->resolved($column, $width);
+                $columns[$key] = $this->resolved($column, $width, $context);
             }
-            $locked = array_map(fn (Column $column): ResolvedColumn => $this->resolved($column, $column->defaultWidth), array_filter($available, static fn (Column $column): bool => $column->locked && !isset($columns[$column->key])));
+            $columns = $this->completed($columns, array_filter($available, static fn (Column $column): bool => $column->attribute->series && !isset($hidden[$column->key])), $context);
+            $locked = array_map(fn (Column $column): ResolvedColumn => $this->resolved($column, $column->defaultWidth, $context), array_filter($available, static fn (Column $column): bool => $column->locked && !isset($columns[$column->key])));
             $columns = [...$locked, ...array_values($columns)];
         }
 
@@ -176,8 +183,56 @@ final class ListColumnRegistry
         return $this->lists[$list] = ['columns' => $columns, 'keys' => $keys];
     }
 
-    private function resolved(Column $column, ?int $width): ResolvedColumn
+    /**
+     * Whether a display keeps a column hidden: the one of a series the person took off.
+     */
+    public static function isHidden(mixed $entry): bool
     {
-        return new ResolvedColumn($column, $this->translator->trans($column->label), $width);
+        return \is_array($entry) && true === ($entry['hidden'] ?? null);
+    }
+
+    /**
+     * The shown columns with those of a series the display does not know yet, each after the shown
+     * one of the series before it, as wide as it, or before the first that comes after it by default.
+     *
+     * @param array<string, ResolvedColumn> $shown
+     * @param array<array-key, Column>      $series  in the default order
+     * @param array<string, mixed>          $context
+     *
+     * @return array<string, ResolvedColumn>
+     */
+    private function completed(array $shown, array $series, array $context): array
+    {
+        $before = null;
+        foreach ($series as $column) {
+            if (isset($shown[$column->key])) {
+                $before = $column->key;
+                continue;
+            }
+            $keys = array_keys($shown);
+            if (null !== $before) {
+                $at = (int) array_search($before, $keys, true) + 1;
+            } else {
+                $at = array_find_key($keys, static fn (string $key): bool => $shown[$key]->column->defaultPosition > $column->defaultPosition) ?? \count($keys);
+            }
+            $shown = \array_slice($shown, 0, $at, true)
+                + [$column->key => $this->resolved($column, null === $before ? $column->defaultWidth : $shown[$before]->width, $context)]
+                + \array_slice($shown, $at, null, true);
+            $before = $column->key;
+        }
+
+        return $shown;
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function resolved(Column $column, ?int $width, array $context): ResolvedColumn
+    {
+        $named = $column->attribute->named($context);
+
+        return null === $named
+            ? new ResolvedColumn($column, $this->translator->trans($column->label), $width)
+            : new ResolvedColumn($column, $named[0], $width, $named[1]);
     }
 }

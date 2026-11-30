@@ -77,6 +77,16 @@ final class ViewRulesTest extends TestCase
         );
     }
 
+    public function testAColumnOfARunIsKeptHidden(): void
+    {
+        self::assertSame(
+            ['columns' => [['key' => 'month_1', 'width' => 90, 'hidden' => true], ['key' => 'month_2'], ['key' => 'month_3']]],
+            ViewRules::display([['key' => 'month_1', 'width' => 90, 'hidden' => true], ['key' => 'month_2', 'hidden' => false], ['key' => 'month_3', 'hidden' => null]]),
+        );
+        $this->assertInvalid('columns[0].hidden', static fn (): ?array => ViewRules::display([['key' => 'a', 'hidden' => 1]]));
+        $this->assertInvalid('columns[0]', static fn (): ?array => ViewRules::display([['key' => 'a', 'shown' => true]]));
+    }
+
     public function testAWidthIsFromOneToTwoThousandPixels(): void
     {
         self::assertSame(['columns' => [['key' => 'a', 'width' => 1]]], ViewRules::display([['key' => 'a', 'width' => 1]]));

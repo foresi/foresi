@@ -39,7 +39,8 @@ const isType = (response, type) => (response.headers.get('Content-Type') || '').
  *   loaded again once it closes.
  *   The same code runs on Turbo and on plain pages.
  * - Focus goes to the first problem, else the autofocus element, else the first
- *   field, else the title; on close it returns to the opener, or to the field a
+ *   field, else the title (the search of a list in a record is not a form to fill in:
+ *   a record is read from its top); on close it returns to the opener, or to the field a
  *   result was put in.
  * - A changed form asks inside the dialog before it is closed. Only a dialog
  *   without fields closes on a click on the backdrop (Safari has no closedby).
@@ -98,8 +99,33 @@ export default class extends Controller {
     }
 
     disconnect() {
-        if (current[this.layerValue] === this) {
-            current[this.layerValue] = null;
+        this.free();
+    }
+
+    // The layer this host takes. A sheet of the page inside a record shown in the side sheet (the
+    // Filter or Settings of a list in the record) is the one level over it, as a dialog is.
+    get layer() {
+        return this.element.parentElement?.closest('dialog') ? 'dialog' : this.layerValue;
+    }
+
+    // The record in the side sheet this one stands in. Stimulus gives each nested host its own
+    // events, so what is asked here for the record's list is handed to the record.
+    get around() {
+        const sheet = current.sheet;
+
+        return sheet !== null && sheet !== this && sheet.record && sheet.element.contains(this.element) ? sheet : null;
+    }
+
+    // Holds no layer any more, wherever it stands by now.
+    free() {
+        Object.keys(current).filter((layer) => current[layer] === this).forEach((layer) => { current[layer] = null; });
+    }
+
+    // Closes what is open over this host inside it, which its next content replaces.
+    async closeInner() {
+        const inner = current.dialog;
+        if (inner !== null && inner !== this && this.element.contains(inner.element)) {
+            await inner.close();
         }
     }
 
@@ -169,6 +195,7 @@ export default class extends Controller {
             return;
         }
         this.loading = true;
+        await this.closeInner();
         this.element.setAttribute('aria-busy', 'true');
         let html = null;
         try {
@@ -176,6 +203,14 @@ export default class extends Controller {
             if (response.ok && isType(response, 'application/json')) {
                 const { location } = await response.json();
                 this.loading = false;
+                const asked = new URL(url, window.location.href);
+                const next = new URL(location || url, window.location.href);
+                // The same record at another address: the state a list in it was given, such as its applied filter.
+                if (this.record && next.pathname === asked.pathname && next.href !== asked.href) {
+                    this.element.removeAttribute('aria-busy');
+                    await this.swap(next.href);
+                    return;
+                }
                 await this.leave(location || url);
                 return;
             }
@@ -251,13 +286,13 @@ export default class extends Controller {
     open(opener = document.activeElement) {
         // A host taken out of the page never holds the layer: showModal() would throw, and the
         // layer would stay taken, so that no dialog or sheet opens again until a full reload.
-        if (!this.element.isConnected || (current[this.layerValue] !== null && current[this.layerValue] !== this) || this.blocked()) {
+        if (!this.element.isConnected || (current[this.layer] !== null && current[this.layer] !== this) || this.blocked()) {
             return false;
         }
         if (this.element.open) {
             return true;
         }
-        current[this.layerValue] = this;
+        current[this.layer] = this;
         this.afterClose = null;
         this.opener = opener instanceof HTMLElement ? opener : null;
         this.returnTo = null;
@@ -274,7 +309,7 @@ export default class extends Controller {
 
     // A sheet never opens over a dialog.
     blocked() {
-        return this.layerValue === 'sheet' && current.dialog !== null;
+        return this.layer === 'sheet' && current.dialog !== null;
     }
 
     // Puts the dialog of a server answer into this host, which may be open already.
@@ -302,7 +337,7 @@ export default class extends Controller {
         const target = shown('[data-error-summary][autofocus]')
             || shown('[aria-invalid="true"]')
             || shown('[autofocus]')
-            || (this.hasBodyTarget ? Array.from(this.bodyTarget.querySelectorAll(FIELDS)).find(visible) : null)
+            || (this.hasBodyTarget ? Array.from(this.bodyTarget.querySelectorAll(FIELDS)).find((field) => visible(field) && !field.closest('[data-list-search]')) : null)
             || (this.hasTitleTarget ? this.titleTarget : shown(FOCUSABLE));
         if (target) {
             target.focus();
@@ -348,9 +383,7 @@ export default class extends Controller {
         if (event && event.target !== this.element) {
             return;
         }
-        if (current[this.layerValue] === this) {
-            current[this.layerValue] = null;
-        }
+        this.free();
         this.dirty = false;
         this.hideDiscard();
         if (!this.navigating) {
@@ -391,6 +424,10 @@ export default class extends Controller {
     }
 
     clicked(event) {
+        if (!this.remoteValue && this.around && event.target instanceof Element && event.target.closest('a[href]:not([href^="#"])')) {
+            this.around.clicked(event);
+            return;
+        }
         const step = this.record && event.button === 0 && !event.defaultPrevented && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
             && event.target instanceof Element ? event.target.closest('a[href]') : null;
         const area = step ? step.closest('[data-in-place]') : null;
@@ -463,6 +500,11 @@ export default class extends Controller {
     async submit(event) {
         const form = event.target;
         // A form's own controller may hold its submit back: confirm-submit until the answer, a second click on Save.
+        if (!this.remoteValue && form instanceof HTMLFormElement && form.method === 'get' && this.around) {
+            // The Filter or Settings of a list in the record.
+            await this.around.submit(event);
+            return;
+        }
         if (!this.remoteValue || !(form instanceof HTMLFormElement) || event.defaultPrevented) {
             return;
         }
@@ -625,7 +667,7 @@ export default class extends Controller {
             this.popping();
             return;
         }
-        if (popper !== null || (this.layerValue === 'sheet' && current.dialog !== null)) {
+        if (popper !== null || (this.layer === 'sheet' && current.dialog !== null)) {
             // Another one steps back out of its own entry, or a dialog over this sheet takes Back.
             return;
         }

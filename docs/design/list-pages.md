@@ -77,6 +77,18 @@ same controls in the same places. A person who learns one list knows them all.
    which its links, forms and dragged widths load in. What other modules add to a row (the rebill
    of an invoice line) is data the row shows, badges under its text and entries of its menu,
    never a template of theirs.
+11. **A report is a list too.** A table of figures (the VAT periods, the margin by client, the cash
+   flow forecast) is a list with views whose rows add up (`Ui:DataTable :rowHeader="true"`):
+   - The first column names each row (`th scope="row"`) and stays in place while the figures scroll
+     under it; the scroll stays inside the card.
+   - Rows that belong together stand under a row that names them (`th scope="rowgroup"`). A detail is
+     indented under what it adds up to, a subtotal, a total and a closing row are strong.
+   - Months and weeks are a series of columns (`Attribute::$series`), keyed by their place and named by
+     the range shown. A view can hide some; those it does not know yet, such as the months of a longer
+     range, show.
+   - A total adds up the rows the filter keeps; a hidden column never changes it.
+   - A figure can open what is behind it, carry a badge and warn in red, always with words beside the
+     colour.
 
 ## Why
 
@@ -102,6 +114,19 @@ know:
   Salesforce's dynamic related lists let an admin "choose the list's columns, sort order, actions"
   on the object's record page, the record shown as the parent of the list
   ([Trailhead: optimize Lightning dynamic related lists](https://trailhead.salesforce.com/content/learn/projects/upgrade-to-dynamic-related-lists/get-started-with-dynamic-related-lists)).
+- Reports as lists (rule 11): Google Sheets freezes rows or columns "to pin data in the same place and
+  see it when you scroll" ([Google Sheets: freeze rows or columns](https://support.google.com/docs/answer/9060449)),
+  and MUI's pinned columns "are visible at all times while scrolling the Data Grid horizontally"
+  ([MUI X: column pinning](https://mui.com/x/react-data-grid/column-pinning/)). Row headers and row groups
+  are marked up as the W3C says: the scope of "header cells spanning rows has to be set to rowgroup"
+  ([WAI: irregular headers](https://www.w3.org/WAI/tutorials/tables/irregular/)). The compact form of an
+  Excel PivotTable "uses indentation to distinguish between the items from different fields"
+  ([Excel: PivotTable layout](https://support.microsoft.com/en-us/excel/design-the-layout-and-format-of-a-pivottable)).
+  A PivotField that tracks what is excluded shows new items, "because they are not in the collection of
+  items that Excel is tracking"
+  ([Excel: IncludeNewItemsInFilter](https://learn.microsoft.com/en-us/office/vba/api/excel.pivotfield.includenewitemsinfilter)).
+  SUBTOTAL "ignores any rows that are not included in the result of a filter", and "hiding a column does
+  not affect the subtotal" ([Excel: SUBTOTAL](https://support.microsoft.com/en-us/office/subtotal-function-7b027003-f060-4ade-9040-e478765b9939)).
 
 The decisions are D1–D14 and D-display in the spec "Quick filters and saved views".
 

@@ -36,6 +36,11 @@ interface WorkingDisplay
     public const string LAYOUT = 'layout';
     /** On a list that offers a calendar: 0 hides Saturday and Sunday, 1 shows them, kept in the payload as weekends. */
     public const string WEEKENDS = 'weekends';
+    /**
+     * The columns of a series (Attribute::$series) a remembered display keeps hidden, comma separated. The
+     * address never carries it: there the columns of a series cols leaves out are the hidden ones.
+     */
+    public const string HIDDEN = 'hidden_cols';
     /** The query keys of the working state, which a link to another view leaves out. */
     public const array KEYS = [self::COLUMNS, self::GROUP, self::PINNED, self::WIDTHS, self::LAYOUT, self::WEEKENDS];
     /** No column is dragged wider than this many px. */

@@ -111,8 +111,8 @@
     </form>
 {% endif %}
 {% if bar.shown %}
-    {# The row is there while it has chips, a filter set or unsaved changes; without JavaScript it is always open. #}
-    <div {{ attributes.defaults({id: id, class: 'grid min-w-0 gap-2 [@media(scripting:enabled)]:data-[collapsed]:hidden', 'data-controller': 'filter-bar', 'data-filter-bar-dialog-outlet': '#' ~ id ~ '-sheet', 'data-filter-bar': ''}) }}{% if not bar.hasRow %} data-collapsed{% endif %}{% if bar.hasRow %} data-row{% endif %}{% if bar.narrowed %} data-filtered{% endif %}{% if setCount > 0 %} data-filters-set{% endif %}>
+    {# The row is there while it has chips, a filter set or unsaved changes; without JavaScript it is always open. Folded it has no box, but its sheet still opens: a dialog in a hidden element never shows. #}
+    <div {{ attributes.defaults({id: id, class: 'grid min-w-0 gap-2 [@media(scripting:enabled)]:data-[collapsed]:contents [@media(scripting:enabled)]:data-[collapsed]:[&>:not(dialog)]:hidden', 'data-controller': 'filter-bar', 'data-filter-bar-dialog-outlet': '#' ~ id ~ '-sheet', 'data-filter-bar': ''}) }}{% if not bar.hasRow %} data-collapsed{% endif %}{% if bar.hasRow %} data-row{% endif %}{% if bar.narrowed %} data-filtered{% endif %}{% if setCount > 0 %} data-filters-set{% endif %}>
         {% if hasSheet or bar.narrowed or bar.modified %}
             <div class="flex min-w-0 flex-wrap items-center gap-2" data-filter-chips>
                 {% if hasSheet %}

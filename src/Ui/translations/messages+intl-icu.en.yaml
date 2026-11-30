@@ -370,6 +370,7 @@ catalogue:
   interaction_note: Hover and focus are shown by interacting with the live component; the focus ring is always visible on the keyboard.
   state:
     list_toolbar: List toolbar
+    report: Report
     quick: Quick filters
     quick_only: Quick filters only
     modified: Changed, not saved
