@@ -8,7 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Shared\Integration\Work;
 
+use Foresi\Catalog\Application\ProductQueries;
 use Foresi\Catalog\Contract\Field\ProductExtension;
+use Foresi\Deals\Application\View\DealQueries;
 use Foresi\Deals\Contract\Field\DealExtension;
 use Foresi\Events\Infrastructure\Dbal\EventLogTable;
 use Foresi\Identity\Application\ApiTokens;
@@ -19,12 +21,15 @@ use Foresi\Identity\Domain\ApiTokenSecret;
 use Foresi\Identity\Domain\OAuth\OAuthClient;
 use Foresi\Identity\Domain\OAuth\OAuthClientKind;
 use Foresi\Identity\Domain\Role;
+use Foresi\Party\Application\PartyQuery;
+use Foresi\Party\Application\PartyRow;
 use Foresi\Party\Application\View\ContactLists;
 use Foresi\Party\Contract\Field\ContactExtension;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Application\View\CreateViewInput;
 use Foresi\Shared\Application\View\ListDefinitions;
 use Foresi\Shared\Application\View\SavedViews;
+use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Foresi\Tests\Work\Infrastructure\Api\WorkApiTestCase;
@@ -41,7 +46,8 @@ use Psr\Clock\ClockInterface;
  * sends, and a refusal names custom_fields.<key> with its reason. A field off the API
  * is left out and refused, a guest sees only the fields open to guests, and the
  * definitions are listed and described in the schemas. A field hidden from the actor
- * is no filter of theirs either: not of a list, a search tool or a saved view.
+ * is no filter of theirs either: not of a list, a search tool or a saved view, and
+ * the text search does not read it.
  */
 final class CustomFieldApiTest extends WorkApiTestCase
 {
@@ -443,6 +449,47 @@ final class CustomFieldApiTest extends WorkApiTestCase
 
         // The staff still filter by it after the token's requests in this kernel.
         self::assertArrayHasKey('test_fields_code', $this->as(fn (): array => $this->service(ListDefinitions::class)->get(ContactLists::KEY)->fields));
+    }
+
+    public function testAFieldOffTheApiIsNotSearchedByATokenAndIsOnTheScreens(): void
+    {
+        $fields = $this->lend(ContactExtension::RECORD, offApi: ['test_fields_code']);
+        $id = $this->createdContact(['test_fields_long_note' => 'Before noon']);
+        $fields->write(ContactExtension::RECORD, $id, ['test_fields_code' => 'QX-17']);
+        $this->em()->flush();
+
+        foreach (['qx-17' => [], 'noon' => [$id]] as $text => $found) {
+            $this->get('/api/v1/contacts', ['q' => $text], $this->writer);
+            self::assertResponseIsSuccessful();
+            self::assertSame($found, $this->column('id', 'data'), $text);
+            self::assertSame($found, array_column($this->listAt($this->mcpTool('foresi_search_contacts', ['query' => $text]), 'structuredContent', 'data', 'items'), 'id'), $text);
+        }
+        $staff = $this->as(fn (): array => $this->service(PartyQuery::class)->search('qx-17', null, false, 'name', 1)->rows);
+        self::assertSame(['Petra Example'], array_map(static fn (PartyRow $row): string => $row->displayName, $staff));
+    }
+
+    public function testTheSearchOfDealsAndProductsReadsOnlyTheFieldsTheActorSees(): void
+    {
+        $guest = $this->fixtures->user('guest@example.com');
+        $this->fixtures->join($guest, Role::Guest);
+        $this->send('POST', '/api/v1/deal-stages', ['name' => 'Inquiry']);
+        $fields = $this->lend(DealExtension::RECORD);
+        $this->send('POST', '/api/v1/deals', ['title' => 'Roof audit', 'client_party_id' => $this->customerId]);
+        self::assertResponseStatusCodeSame(201);
+        $fields->write(DealExtension::RECORD, $this->text($this->at('data'), 'id'), ['test_fields_code' => 'QX-17']);
+        $this->em()->flush();
+        $deals = fn (): int => \count($this->service(DealQueries::class)->index(ViewFilter::all(), text: 'qx-17'));
+
+        self::assertSame([1, 0], [$this->as($deals), $this->as($deals, $guest)]);
+
+        $fields = $this->lend(ProductExtension::RECORD);
+        $this->send('POST', '/api/v1/catalog/products', ['name' => 'Roof audit']);
+        self::assertResponseStatusCodeSame(201);
+        $fields->write(ProductExtension::RECORD, $this->text($this->at('data'), 'id'), ['test_fields_code' => 'QX-18']);
+        $this->em()->flush();
+        $products = fn (): int => \count($this->service(ProductQueries::class)->index(ViewFilter::all(), text: 'qx-18'));
+
+        self::assertSame([1, 0], [$this->as($products), $this->as($products, $guest)]);
     }
 
     public function testAGuestFiltersOnlyByTheFieldsOpenToGuests(): void

@@ -14,6 +14,7 @@ use Foresi\Deals\Application\View\DealQueries;
 use Foresi\Deals\Contract\Field\DealExtension;
 use Foresi\Deals\Domain\Deal;
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Field\Fields;
@@ -28,7 +29,7 @@ final readonly class DoctrineDealQueries implements DealQueries
         DealLists::STAGE => 'd.stageId',
     ];
 
-    public function __construct(private EntityManagerInterface $entityManager, private DealLists $lists, private InstanceClock $clock, private Fields $fields)
+    public function __construct(private EntityManagerInterface $entityManager, private DealLists $lists, private InstanceClock $clock, private Fields $fields, private VisibleFields $visibleFields)
     {
     }
 
@@ -45,7 +46,7 @@ final readonly class DoctrineDealQueries implements DealQueries
         $found = '';
         if ('' !== $text) {
             $found = " AND (LOWER(d.title) LIKE :text ESCAPE '!'".([] === $clientIds ? '' : ' OR d.clientPartyId IN (:clients)')
-                .implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->fields->searched(DealExtension::RECORD, 'd', 'text'))).')';
+                .implode('', array_map(static fn (string $field): string => ' OR '.$field, $this->visibleFields->searched(DealExtension::RECORD, 'd', 'text'))).')';
         }
         $query = $this->entityManager->createQuery('SELECT d FROM '.Deal::class.' d WHERE '.$trashed.$condition.$found.' ORDER BY d.title '.$direction.', d.id '.$direction);
         if ('' !== $text) {

@@ -19,11 +19,13 @@ use Foresi\Meetings\Application\Api\SetMinutesInput;
 use Foresi\Meetings\Application\Api\TrashMeetingInput;
 use Foresi\Meetings\Application\Api\UpdateMeetingInput;
 use Foresi\Meetings\Application\Api\UpdateSeriesInput;
+use Foresi\Meetings\Contract\Field\MeetingExtension;
 use Foresi\Meetings\Infrastructure\Mcp\GetMeetingTool;
 use Foresi\Meetings\Infrastructure\Mcp\ListSeriesTool;
 use Foresi\Meetings\Infrastructure\Mcp\SearchMeetingsTool;
 use Foresi\Shared\Contract\Mcp\StaffOnlyTool;
 use Foresi\Shared\Contract\Operation\Operation;
+use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
 
 /**
@@ -111,6 +113,27 @@ final class MeetingsApiTest extends ApiTestCase
         $this->get('/api/v1/meetings/'.$meetingId, secret: $this->writer);
         self::assertSame($this->json()['data'], $this->in($one, 'structuredContent', 'data'));
         self::assertSame(['Shipped the roof order.', 2], [$this->at('data', 'minutes'), $this->at('data', 'version')]);
+    }
+
+    public function testAFieldOffTheApiIsNotSearched(): void
+    {
+        $this->client->disableReboot();
+        $fields = LentFields::lend(self::getContainer(), MeetingExtension::RECORD, offApi: ['test_fields_code']);
+        $this->send('POST', '/api/v1/meetings', ['title' => 'Kick-off', 'held_on' => '2026-11-30']);
+        self::assertResponseStatusCodeSame(201);
+        $id = $this->at('data', 'id');
+        self::assertIsString($id);
+        $fields->write(MeetingExtension::RECORD, $id, ['test_fields_code' => 'QX-17', 'test_fields_long_note' => 'Before noon']);
+        $this->em()->flush();
+
+        foreach (['qx-17' => [], 'noon' => [$id]] as $text => $expected) {
+            $this->get('/api/v1/meetings', ['q' => $text], $this->writer);
+            self::assertResponseIsSuccessful();
+            self::assertSame($expected, array_column($this->listed('data'), 'id'), $text);
+            $items = $this->in($this->tool('foresi_search_meetings', ['query' => $text]), 'structuredContent', 'data', 'items');
+            self::assertIsArray($items);
+            self::assertSame($expected, array_column($items, 'id'), $text);
+        }
     }
 
     public function testAnActionItemOverMcpTakesTheQuoteOrIsAppended(): void
