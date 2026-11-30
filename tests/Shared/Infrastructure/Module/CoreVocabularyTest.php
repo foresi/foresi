@@ -39,7 +39,7 @@ final class CoreVocabularyTest extends TestCase
         $allowed = $this->allowed();
         $found = [];
         foreach ($this->coreFiles($this->graph()) as $name => $file) {
-            foreach (self::wordsIn(self::withoutComments($file), array_keys($words)) as $word) {
+            foreach ($this->wordsIn($this->withoutComments($file), array_keys($words)) as $word) {
                 if ([] === array_filter($allowed, static fn (array $entry): bool => self::allows($entry, $word, $name))) {
                     $found[] = \sprintf('%s: "%s" belongs to the module %s', $name, $word, $words[$word]);
                 }
@@ -55,7 +55,7 @@ final class CoreVocabularyTest extends TestCase
         $guarded = array_keys($this->words($graph));
         $uses = [];
         foreach ($this->coreFiles($graph) as $name => $file) {
-            foreach (self::wordsIn(self::withoutComments($file), $guarded) as $word) {
+            foreach ($this->wordsIn($this->withoutComments($file), $guarded) as $word) {
                 $uses[$word][] = $name;
             }
         }
@@ -87,7 +87,7 @@ final class CoreVocabularyTest extends TestCase
     #[DataProvider('texts')]
     public function testMatchesWholeWordsAndThePartsOfANameInAnyCase(array $expected, string $text): void
     {
-        self::assertSame($expected, self::wordsIn($text, ['invoice', 'cash-flow', 'mail_address']));
+        self::assertSame($expected, $this->wordsIn($text, ['invoice', 'cash-flow', 'mail_address']));
     }
 
     /**
@@ -197,7 +197,7 @@ final class CoreVocabularyTest extends TestCase
         return $files;
     }
 
-    private static function withoutComments(string $file): string
+    private function withoutComments(string $file): string
     {
         $text = (string) file_get_contents($file);
 
@@ -214,7 +214,7 @@ final class CoreVocabularyTest extends TestCase
      *
      * @return list<string> those the text holds
      */
-    private static function wordsIn(string $text, array $words): array
+    private function wordsIn(string $text, array $words): array
     {
         return array_values(array_filter($words, static fn (string $word): bool => 1 === preg_match('/(?<![\p{L}\p{N}])'.preg_replace('/[-_]/', '[-_ ]?', $word).'(?![\p{L}\p{N}])/iu', $text)));
     }
