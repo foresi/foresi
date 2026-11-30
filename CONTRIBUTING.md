@@ -61,6 +61,12 @@ The tests of the invoice PDF read its text and attachment with Poppler (`pdftote
 
 The tests of the ISDOC file validate it against the published XSD. The package states no licence, so it is not in the repository: `composer isdoc:schema` downloads it into `var/isdoc-schema/` and refuses a file whose SHA-256 differs from the one pinned in `bin/fetch-isdoc-schema`. Without it, these checks are skipped locally with a message. CI sets `REQUIRE_ISDOC_SCHEMA=1`.
 
+### Peppol file: UBL schema and Schematron
+
+The tests of the Peppol BIS Billing 3.0 file validate it against the OASIS UBL 2.1 XSD, which `composer ubl:schema` downloads (55 MB, of which it keeps the schemas) into `var/ubl-schema/` with a pinned SHA-256. Without it, these checks are skipped locally with a message. CI sets `REQUIRE_UBL_SCHEMA=1`.
+
+The rules of EN 16931 and of Peppol are Schematron compiled to XSLT, which PHP cannot run. `composer peppol:validate` (`bin/validate-peppol`, Java 11 or newer) writes the file of every document in `tests/Support/PeppolDocuments.php` and validates them with the CEN rules 1.3.17 and the Peppol BIS 3.0.22 rules, compiled by SchXslt2 and run by Saxon-HE; every download is pinned by SHA-256. It exits with 1 and prints the id and text of a fatal rule that fails. `bin/validate-peppol FILE` checks a file of your own. The Peppol workflow runs it on changes of the file; it is not a required check. A new case of the file goes into `PeppolDocuments`, so both the XSD and the Schematron check it.
+
 The bundled PDF fonts (Inter, SIL Open Font License) are committed under `src/Shared/resources/pdf-fonts/`. `bin/build-pdf-fonts` regenerates them from the Inter TTF release; you only need it to change the fonts.
 
 ### Mutation testing

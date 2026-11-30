@@ -38,9 +38,9 @@ final class PageQueryCountTest extends WebTestCase
         // A person's membership role is read once a request (DoctrineMembershipDirectory), so
         // the many role checks of a page cost one query between them.
         'dashboard' => 68,
-        'contacts' => 71,
-        'contacts search' => 46,
-        'contact' => 40,
+        'contacts' => 72,
+        'contacts search' => 47,
+        'contact' => 41,
         'invoices' => 95,
         // An invoice's lines are a list with views, which reads its views and the person's
         // remembered display.
@@ -62,7 +62,7 @@ final class PageQueryCountTest extends WebTestCase
         'time report' => 71,
         'deals' => 79,
         'cash flow' => 66,
-        'api contacts' => 9,
+        'api contacts' => 10,
         'api invoices' => 9,
         'api time entries' => 8,
     ];

@@ -16,6 +16,7 @@ How to set up Foresi on your own machine, build its assets, run the worker and t
 composer install
 bin/console about
 composer isdoc:schema   # the ISDOC schema for the tests, fetched and checked by SHA-256, never committed
+composer ubl:schema     # the UBL 2.1 schema of the Peppol file, in the same way
 composer qa
 ```
 

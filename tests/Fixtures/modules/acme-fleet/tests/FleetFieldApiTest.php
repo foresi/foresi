@@ -45,8 +45,10 @@ final class FleetFieldApiTest extends ApiTestCase
         self::assertResponseIsSuccessful();
         $fields = $this->at('data');
         self::assertIsArray($fields);
+        // Foresi's own modules add fields to a contact too.
+        $fields = array_values(array_filter($fields, static fn (mixed $field): bool => \is_array($field) && 'acme-fleet' === $field['module']));
         self::assertSame(self::KEYS, array_column($fields, 'key'));
-        self::assertSame(['select', 'acme-fleet', ['logistics', 'construction', 'retail']], [$this->at('data', 0, 'kind'), $this->at('data', 0, 'module'), array_column((array) $this->at('data', 0, 'options'), 'key')]);
+        self::assertSame(['select', 'acme-fleet', ['logistics', 'construction', 'retail']], [$fields[0]['kind'], $fields[0]['module'], array_column((array) $fields[0]['options'], 'key')]);
     }
 
     public function testTheFleetsFieldsAreWrittenAndReadOverRestAndMcp(): void
@@ -56,13 +58,15 @@ final class FleetFieldApiTest extends ApiTestCase
         self::assertResponseStatusCodeSame(201);
         $id = $this->at('data', 'id');
         self::assertIsString($id);
+        $custom = $this->at('data', 'custom_fields');
+        self::assertIsArray($custom);
         self::assertSame([
             'acme_fleet_industry' => 'logistics',
             'acme_fleet_contract_until' => '2027-06-30',
             'acme_fleet_account_code' => null,
             'acme_fleet_services' => ['leasing'],
             'acme_fleet_fleet_manager' => $this->user->id(),
-        ], $this->at('data', 'custom_fields'));
+        ], array_intersect_key($custom, array_flip(self::KEYS)));
 
         $call = $this->tool('foresi_update_contact', ['contact_id' => $id, 'custom_fields' => ['acme_fleet_account_code' => 'FL-7', 'acme_fleet_industry' => null]]);
         self::assertFalse($call['isError'] ?? false, json_encode($call, \JSON_THROW_ON_ERROR));

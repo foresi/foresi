@@ -291,6 +291,11 @@ deptrac:
       collectors:
         - type: directory
           value: src/ExchangeRate/Infrastructure/Schedule/.*
+    # What the Country module keeps of its own: the Peppol address of a contact (custom fields).
+    - name: CountryDomain
+      collectors:
+        - type: directory
+          value: src/Country/Domain/.*
     - name: CountryCzechRepublic
       collectors:
         - type: directory
@@ -1087,6 +1092,9 @@ deptrac:
       - AttachmentDomain
       - AttachmentApplication
       - Ui
+    CountryDomain:
+      - Contract
+      - VendorDoctrineOrmMapping
     # A country module may implement the ports of Party Application (company and
     # tax registers). It reaches registers only through the shared registry client,
     # the one place that talks HTTP to public registers. It plugs its banks' mail
@@ -1098,6 +1106,7 @@ deptrac:
       - PartyApplication
     # Of the module it serves, an integration uses the contract only.
     CountryIntegration:
+      - CountryDomain
       - CountryCzechRepublic
       - Contract
       - SharedDomain

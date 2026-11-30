@@ -49,7 +49,10 @@ final class FleetFieldsTest extends WebTestCase
     {
         $definitions = [];
         foreach ($this->fields()->definitions(ContactExtension::RECORD) as $definition) {
-            $definitions[$definition->key] = $definition;
+            // Foresi's own modules add fields to a contact too.
+            if (str_starts_with($definition->key, 'acme_fleet_')) {
+                $definitions[$definition->key] = $definition;
+            }
         }
 
         self::assertSame(['acme_fleet_industry', 'acme_fleet_contract_until', 'acme_fleet_account_code', 'acme_fleet_services', 'acme_fleet_fleet_manager'], array_keys($definitions));

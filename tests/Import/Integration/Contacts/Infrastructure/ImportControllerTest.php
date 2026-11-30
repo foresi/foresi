@@ -149,7 +149,8 @@ final class ImportControllerTest extends WebTestCase
         // A column the preset leaves out is proposed as "do not import".
         $discount = $this->row($crawler, 'Sleva');
         self::assertSame('', $discount->filter('option[selected]')->attr('value'));
-        self::assertSame(['Contact', 'Billing address', 'Delivery address', 'Bank account', 'Contact person'], $firma->filter('optgroup')->each(static fn (Crawler $group): string => (string) $group->attr('label')));
+        // The custom fields of the installed modules come after them.
+        self::assertSame(['Contact', 'Billing address', 'Delivery address', 'Bank account', 'Contact person'], \array_slice($firma->filter('optgroup')->each(static fn (Crawler $group): string => (string) $group->attr('label')), 0, 5));
         self::assertCount(3, $crawler->filter('input[type="radio"][name="mode"]'));
         self::assertSelectorTextContains('label[for="mode-full_replace"]', 'Records that are not in the file are archived.');
         self::assertNotNull($crawler->filter('[data-missing-alert]')->attr('hidden'));
