@@ -13,6 +13,7 @@ use Foresi\Shared\Domain\Module\ModuleNamespace;
 use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemaFile;
 use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemas;
 use Foresi\Shared\Infrastructure\Api\Schema\ModuleSchemasPass;
+use Foresi\Shared\SharedBundle;
 use Foresi\Vat\VatBundle;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -101,6 +102,15 @@ final class ModuleSchemasTest extends TestCase
         $schemas = $container->getDefinition(ModuleSchemas::class)->getArgument('$schemas');
         self::assertIsArray($schemas);
         self::assertSame(['VatThing', 'MarginThing'], array_keys($schemas));
+    }
+
+    public function testTheSharedBundleRegistersThePass(): void
+    {
+        $container = new ContainerBuilder();
+        new SharedBundle()->build($container);
+
+        $passes = array_map(static fn (object $pass): string => $pass::class, $container->getCompilerPassConfig()->getBeforeOptimizationPasses());
+        self::assertContains(ModuleSchemasPass::class, $passes);
     }
 
     private function container(): ContainerBuilder
