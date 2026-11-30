@@ -31,6 +31,7 @@ use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Foresi\Tests\Support\InstalledFields;
 
 /**
  * The custom fields of the contacts in the import and the export: offered as fields
@@ -58,7 +59,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
     public function testEveryFieldIsOfferedInAGroupOfItsOwnWithATypeByItsKind(): void
     {
         $fields = $this->byKey();
-        $custom = array_filter($fields, static fn (FieldDefinition $field): bool => 'custom' === $field->group);
+        $custom = array_filter($fields, static fn (FieldDefinition $field): bool => 'custom' === $field->group && str_starts_with($field->key, 'custom_test_fields_'));
 
         self::assertCount(14, $custom);
         self::assertSame([
@@ -231,7 +232,7 @@ final class ContactCustomFieldImportTest extends KernelTestCase
         $this->em->flush();
         $before = $result->before->data['custom_fields'] ?? null;
         self::assertIsArray($before);
-        self::assertCount(14, $before, 'with Clear, every column of the export');
+        self::assertCount(14, InstalledFields::lent($before), 'with Clear, every column of the export');
         foreach ($before as $key => $value) {
             self::assertIsString($key);
             self::assertEquals($value, CustomFieldPayload::encoded($this->definition($key), $this->value($id, $key)), $key.': the export imports again without a change');

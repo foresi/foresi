@@ -246,7 +246,7 @@ final class PeppolBisWriterTest extends TestCase
     public function testACorrectionWithoutItsDocumentIsAMistakeOfTheCode(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('A corrective tax document names the document it corrects.');
+        $this->expectExceptionMessageIsOrContains('A corrective tax document names the document it corrects.');
 
         $this->xml(PeppolDocuments::document([PeppolDocuments::line('-1', '1.00')], kind: DocumentKind::CorrectionDocument));
     }
@@ -378,7 +378,7 @@ final class PeppolBisWriterTest extends TestCase
 
     public function testTheLargestQuantityAndAmountFit(): void
     {
-        $path = $this->path(PeppolDocuments::document([PeppolDocuments::line('999999999.9999', '1000.00', net: '999999999999.99', vat: '0.00', rate: '0')]));
+        $path = $this->path(PeppolDocuments::document([PeppolDocuments::line('999999999.9999', '1000.00', rate: '0', net: '999999999999.99', vat: '0.00')]));
 
         self::assertEqualsWithDelta(999999999999.99, 999999999.9999 * $this->number($path, '//cbc:PriceAmount'), 0.02);
     }

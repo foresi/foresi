@@ -94,7 +94,7 @@ final class PeppolDocuments
             'card' => self::document([self::line('1', '1000.00')], method: PaymentMethod::Card, iban: null),
             'no-account' => self::document([self::line('1', '1000.00')], iban: null),
             'no-order-number' => self::document([self::line('1', '1000.00')], order: ''),
-            'awkward-text' => self::document([self::line('1', '1000.00', text: "A&B <b>\u{159}</b>\u{1}\nsecond line"), self::line('1', '1.00', text: "\u{1}", unit: 'bottle')]),
+            'awkward-text' => self::document([self::line('1', '1000.00', text: "A&B <b>\u{159}</b>\u{1}\nsecond line"), self::line('1', '1.00', unit: 'bottle', text: "\u{1}")]),
             'bare-parties' => self::document(
                 [self::line('1', '1000.00')],
                 customer: new DocumentParty('Example Person', null, null, new Address('', '', '', 'DE'), '', null, '', '', null, null),
@@ -116,7 +116,7 @@ final class PeppolDocuments
      */
     public static function creditNote(?array $lines = null, string $rounding = '0.00'): IssuedDocument
     {
-        return self::document($lines ?? [self::line('-2', '500.00', unit: 'h')], kind: DocumentKind::CorrectionDocument, corrected: self::corrected(), rounding: $rounding);
+        return self::document($lines ?? [self::line('-2', '500.00', unit: 'h')], kind: DocumentKind::CorrectionDocument, rounding: $rounding, corrected: self::corrected());
     }
 
     /**
@@ -136,8 +136,8 @@ final class PeppolDocuments
     {
         return self::document(
             [self::line('1', '1000.00', treatment: TaxTreatment::NotApplicable)],
-            regime: VatRegime::NonPayer,
             issuer: $issuer ?? self::issuer(vatId: null),
+            regime: VatRegime::NonPayer,
         );
     }
 
@@ -153,8 +153,8 @@ final class PeppolDocuments
     {
         return self::document(
             [self::line('1', '1000.00'), self::deduction('500.00', '0.00', self::ADVANCE, TaxTreatment::NotApplicable), self::deduction('100.50', '0.00', self::ADVANCE, TaxTreatment::NotApplicable)],
-            deposits: self::deposits(),
             rounding: '0.50',
+            deposits: self::deposits(),
         );
     }
 

@@ -63,7 +63,7 @@ final class PeppolContactImportTest extends KernelTestCase
         $this->em->clear();
 
         $fields = self::getContainer()->get(Fields::class);
-        \assert($fields instanceof Fields);
+        $this->assertInstanceOf(Fields::class, $fields);
         self::assertSame($scheme, $fields->value(ContactExtension::RECORD, $id, 'country_peppol_scheme'));
         self::assertSame('1548079098355', $fields->value(ContactExtension::RECORD, $id, 'country_peppol_id'));
         $row = [...$this->target->export([$id])][0];

@@ -114,7 +114,7 @@ final class PeppolInvoiceTest extends AdvanceTestCase
     private function address(?string $scheme, ?string $id): void
     {
         $fields = self::getContainer()->get(Fields::class);
-        \assert($fields instanceof Fields);
+        $this->assertInstanceOf(Fields::class, $fields);
         $fields->write(ContactExtension::RECORD, $this->customer->id(), ['country_peppol_scheme' => $scheme, 'country_peppol_id' => $id]);
         $this->em->flush();
     }

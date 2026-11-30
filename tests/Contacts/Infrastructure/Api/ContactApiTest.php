@@ -26,6 +26,8 @@ use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\Api\Cursor;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Foresi\Tests\Support\InstalledFields;
+use Foresi\Party\Contract\Field\ContactExtension;
 
 /**
  * GET /api/v1/contacts and /api/v1/contacts/{id}: the address book of the token's
@@ -54,7 +56,7 @@ final class ContactApiTest extends ApiTestCase
                 'email' => 'alpha@example.com',
                 'billing_address' => ['street' => 'Example Street 1', 'city' => 'Example City', 'postal_code' => '100 00', 'country_code' => 'CZ'],
                 'archived' => false,
-                'custom_fields' => [],
+                'custom_fields' => InstalledFields::unset(self::getContainer(), ContactExtension::RECORD),
             ]],
             'next_cursor' => Cursor::encode($contact->id()),
             'applied_view' => null,
@@ -83,7 +85,7 @@ final class ContactApiTest extends ApiTestCase
             'email' => null,
             'billing_address' => null,
             'archived' => false,
-            'custom_fields' => [],
+            'custom_fields' => InstalledFields::unset(self::getContainer(), ContactExtension::RECORD),
         ], $this->at('data', 0));
     }
 
@@ -146,7 +148,7 @@ final class ContactApiTest extends ApiTestCase
                 'position' => 'Accountant',
                 'primary' => true,
             ]],
-            'custom_fields' => [],
+            'custom_fields' => InstalledFields::unset(self::getContainer(), ContactExtension::RECORD),
         ]], $this->json());
     }
 

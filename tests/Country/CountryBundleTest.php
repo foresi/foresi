@@ -51,7 +51,7 @@ final class CountryBundleTest extends TestCase
     public function testAnIncompleteOrUnknownAddressIsRefused(array $seller, string $message): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         $this->seller(['peppol' => ['seller' => $seller]]);
     }

@@ -33,6 +33,7 @@ use Foresi\Work\Application\View\ProjectTaskLists;
 use Foresi\Work\Contract\Field\ProjectExtension;
 use Foresi\Work\Contract\Field\TaskExtension;
 use Psr\Clock\ClockInterface;
+use Foresi\Tests\Support\InstalledFields;
 
 /**
  * The custom fields of contacts, deals, products, projects and tasks over the REST
@@ -102,13 +103,13 @@ final class CustomFieldApiTest extends WorkApiTestCase
         self::assertIsString($id);
         $fields = $this->at('data', 'custom_fields');
         self::assertIsArray($fields);
-        self::assertSame(array_keys(self::EMPTY), array_keys($fields));
+        self::assertSame(array_keys(self::EMPTY), array_keys(InstalledFields::lent($fields)));
         $seen = $fields['test_fields_seen_at'];
         self::assertIsString($seen);
         self::assertSame(new \DateTimeImmutable('2026-11-26T14:30:00+01:00')->getTimestamp(), new \DateTimeImmutable($seen)->getTimestamp());
         $expected = ['test_fields_seen_at' => $seen] + $sent + self::EMPTY;
         ksort($expected);
-        $read = $fields;
+        $read = InstalledFields::lent($fields);
         ksort($read);
         self::assertSame($expected, $read);
         self::assertNull($fields['test_fields_ratio']);
@@ -122,7 +123,10 @@ final class CustomFieldApiTest extends WorkApiTestCase
         self::assertSame($fields, self::in($this->mcpTool('foresi_search_contacts', ['limit' => 1]), 'structuredContent', 'data', 'items', 0, 'custom_fields'));
         // A contact without values has every field, each null.
         $this->get('/api/v1/contacts/'.$this->customerId, secret: $this->writer);
-        self::assertSame(self::EMPTY, $this->at('data', 'custom_fields'));
+        $empty = $this->at('data', 'custom_fields');
+        self::assertIsArray($empty);
+        self::assertSame(self::EMPTY, InstalledFields::lent($empty));
+        self::assertSame([null], array_values(array_unique($empty)));
     }
 
     public function testAnUpdateChangesTheKeysItSendsAndNullClearsOne(): void
@@ -252,7 +256,11 @@ final class CustomFieldApiTest extends WorkApiTestCase
         $this->get('/api/v1/fields', [], $this->writer);
         self::assertResponseIsSuccessful();
         // The fields of every record kind the token reads: the contacts', those of the test-only record, and the one Timesheet gives a project.
-        self::assertSame([...array_fill(0, 14, 'contact'), ...array_fill(0, 14, 'fixture_note'), 'project'], $this->column('record', 'data'));
+        $data = $this->at('data');
+        self::assertIsArray($data);
+        // The fields the country module gives a contact aside.
+        $data = array_values(array_filter($data, static fn (mixed $field): bool => \is_array($field) && 'country' !== $field['module']));
+        self::assertSame([...array_fill(0, 14, 'contact'), ...array_fill(0, 14, 'fixture_note'), 'project'], array_column($data, 'record'));
         self::assertSame([
             'key' => 'test_fields_size',
             'record' => 'contact',
@@ -267,10 +275,10 @@ final class CustomFieldApiTest extends WorkApiTestCase
             'guests' => true,
             'currency' => null,
             'minor_units' => null,
-        ], $this->at('data', 9));
-        self::assertSame(['money', 'EUR', 2], [$this->at('data', 13, 'kind'), $this->at('data', 13, 'currency'), $this->at('data', 13, 'minor_units')]);
+        ], $data[9]);
+        self::assertSame(['money', 'EUR', 2], [$data[13]['kind'], $data[13]['currency'], $data[13]['minor_units']]);
         $this->get('/api/v1/fields', ['record' => 'contact'], $this->writer);
-        self::assertSame(array_keys(self::EMPTY), $this->column('key', 'data'));
+        self::assertSame(array_keys(self::EMPTY), array_keys(InstalledFields::lent(array_flip(array_filter($this->column('key', 'data'), \is_string(...))))));
         $this->get('/api/v1/fields', ['record' => 'deal'], $this->writer);
         self::assertSame([], $this->at('data'));
         $this->get('/api/v1/fields', ['record' => 'invoice'], $this->writer);
@@ -284,7 +292,7 @@ final class CustomFieldApiTest extends WorkApiTestCase
         $this->assertProblem(403, 'insufficient_scope');
 
         $listed = $this->mcpTool('foresi_list_fields', ['record' => 'contact']);
-        self::assertSame(array_keys(self::EMPTY), array_column($this->listAt($listed, 'structuredContent', 'data', 'items'), 'key'));
+        self::assertSame(array_keys(self::EMPTY), array_keys(InstalledFields::lent(array_column($this->listAt($listed, 'structuredContent', 'data', 'items'), null, 'key'))));
         self::assertStringContainsString('record', $this->text($this->mcpRequest('tools/call', ['name' => 'foresi_list_fields', 'arguments' => ['record' => 'invoice']]), 'error', 'message'));
     }
 
