@@ -135,7 +135,7 @@ at the top of its minor version, with the same text (see
       foresi.default_language: cs
   ```
 
-  With `ops/deploy.sh`, put the file at `shared/config/packages/foresi.yaml` and set `SHARED_FILES=".env.local config/packages/foresi.yaml"` in `deploy.env`, so that each release links it. With the Ploi script, link it the same way (the script links it when it exists). The parameter is read when the container is built, so it cannot be an environment variable. See [The default language](operations.md#the-default-language).
+  With `ops/deploy.sh`, put the file at `shared/config/packages/foresi.yaml` and set `SHARED_FILES=".env.local config/packages/foresi.yaml"` in `deploy.env`, so that each release links it; the script refuses to deploy while a file named there is missing. With the Ploi script, link it the same way (the script links it when it exists). The parameter is read when the container is built, so it cannot be an environment variable. See [The default language](operations.md#the-default-language).
 - A text that is missing in a language is now shown in English (it was Czech).
 - For module authors: module API 3.8 adds `Foresi\Shared\Contract\Language\LanguageSource`, `Language` and `Languages`, see [Add a language](modules.md#add-a-language). `User::LOCALES` is gone; ask `Languages` instead. `Countries::find()` takes the list of language codes whose country names it reads. The OpenAPI and MCP enum of the profile language follows the installed languages.
 

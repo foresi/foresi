@@ -76,7 +76,7 @@ final class ProfileController extends AbstractController
     {
         $user = $this->user($me);
         $name = $user->displayName();
-        $language = $user->locale();
+        $language = $this->languages->has($user->locale()) ? $user->locale() : $this->languages->default()->code;
         $errors = [];
         if ($request->isMethod('POST')) {
             $this->checkToken($request);
