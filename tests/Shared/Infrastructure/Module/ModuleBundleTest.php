@@ -210,7 +210,7 @@ final class ModuleBundleTest extends KernelTestCase
         yield 'mail' => [MailBundle::class, 'prod', ['Mail'], []];
         yield 'inbox' => [InboxBundle::class, 'prod', ['Inbox'], []];
         yield 'cash flow' => [CashFlowBundle::class, 'prod', ['CashFlow'], []];
-        yield 'country' => [CountryBundle::class, 'prod', [], []];
+        yield 'country' => [CountryBundle::class, 'prod', ['Country'], []];
         yield 'exchange rate' => [ExchangeRateBundle::class, 'prod', ['ExchangeRate'], []];
         yield 'idoklad' => [IdokladBundle::class, 'prod', ['Idoklad'], [ProcessIdokladJob::class => 'async']];
         yield 'import' => [ImportBundle::class, 'prod', ['Import'], [
