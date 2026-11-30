@@ -17,22 +17,19 @@ use Foresi\CashFlow\Application\ForecastLine;
 use Foresi\CashFlow\Application\RecordCheckpointInput;
 use Foresi\CashFlow\Application\SetExpectedDateInput;
 use Foresi\CashFlow\Application\SetMinimumBalanceInput;
+use Foresi\CashFlow\Application\View\ForecastLists;
 use Foresi\CashFlow\Contract\FlowCategory;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowFlag;
 use Foresi\CashFlow\Infrastructure\Screen\ExpectedDocumentsScreen;
 use Foresi\CashFlow\Infrastructure\Screen\ForecastScreen;
+use Foresi\CashFlow\Infrastructure\Screen\ForecastTable;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Domain\FirmBankAccount;
-use Foresi\Shared\Application\View\FilterRows;
-use Foresi\Shared\Application\View\ViewFilter;
-use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
 use Foresi\Shared\Infrastructure\Http\TypedNumber;
-use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\View\QuickPins;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,44 +52,33 @@ final class CashFlowController extends AbstractController
     public const string BALANCE_TOKEN = 'cash_flow_balance';
     public const string MINIMUM_TOKEN = 'cash_flow_minimum';
     public const string EXPECTED_TOKEN = 'cash_flow_expected';
-    private const int MAX_SEARCH = 100;
 
     public function __construct(
         private readonly ForecastScreen $screen,
+        private readonly ForecastTable $table,
         private readonly ExpectedDocumentsScreen $documents,
         private readonly BalanceWrites $balances,
         private readonly CashFlowAccess $access,
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
-        private readonly FilterSheet $filterSheet,
     ) {
     }
 
     #[Route('/cash-flow', name: self::ROUTE, methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $input = $request->query;
-        $view = ForecastScreen::WEEKS === $input->getString('view') ? ForecastScreen::WEEKS : ForecastScreen::MONTHS;
-        $list = ForecastScreen::filterList();
         // The builder's rows (saved views D11) become the page's filter, in its address.
-        if ($input->has(FilterRows::MARKER)) {
-            $built = FilterRows::parse($input->all(FilterRows::PARAM), $list);
-
-            return $this->redirectToRoute(self::ROUTE, array_filter([
-                'view' => ForecastScreen::WEEKS === $view ? $view : null,
-                WorkingFilter::PARAM => [] === $built->conditions ? null : WorkingFilter::encode($built),
-            ], static fn (?string $value): bool => null !== $value), Response::HTTP_SEE_OTHER);
+        $built = $this->table->built($request);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::ROUTE, $built, Response::HTTP_SEE_OTHER);
         }
-        $filter = ForecastScreen::filterOf($input->getString(WorkingFilter::PARAM));
-        $text = trim(mb_substr($input->getString('q'), 0, self::MAX_SEARCH));
-        $keep = ([] === $filter->conditions ? [] : [WorkingFilter::PARAM => WorkingFilter::encode($filter)]) + ('' === $text ? [] : ['q' => $text]);
-        $forecast = $this->forecastOrNull($view, ForecastScreen::certaintiesOf($filter), $text);
-        if (!$forecast instanceof Forecast) {
+        try {
+            [$forecast, $table] = $this->table->of($request);
+        } catch (CashFlowRefused $refused) {
+            $this->denyIfForbidden($refused);
+
             return $this->render('@CashFlow/index.html.twig', ['noFirm' => true]);
         }
-        // The page keeps no view: its quick filters, pinned in the Settings sheet, stay in its address.
-        $pins = QuickPins::read($input->all(), [ForecastScreen::CERTAINTY => $this->translator->trans('cash_flow.filter.certainty')], $list->pinned);
-        $here = (ForecastScreen::WEEKS === $view ? ['view' => $view] : []) + ('' === $text ? [] : ['q' => $text]) + $pins->query;
 
         return $this->render('@CashFlow/index.html.twig', [
             'noFirm' => false,
@@ -100,23 +86,11 @@ final class CashFlowController extends AbstractController
             // The accounts are added on the bank tab of Banking; without it the page only says so.
             'bankUrl' => [] === $forecast->accounts ? $this->bankUrl() : null,
             'empty' => !$forecast->isFiltered() && $this->screen->isEmpty($forecast),
-            'text' => $text,
-            'filtered' => $forecast->isFiltered() || [] !== $filter->conditions,
-            'noFlows' => !$this->screen->hasFlows($forecast),
-            'filterKeep' => $here,
-            'resetHref' => $this->generateUrl(self::ROUTE, $here),
-            ...$this->filterSheet->of($list, $filter, fn (ViewFilter $next): string => $this->generateUrl(self::ROUTE, $here + ([] === $next->conditions ? [] : [WorkingFilter::PARAM => WorkingFilter::encode($next)])), pinned: $pins->pinned),
-            'picker' => [
-                'keep' => array_diff_key($here, $pins->query) + $keep,
-                'resetHref' => $this->generateUrl(self::ROUTE, array_diff_key($here, $pins->query) + $keep),
-                'modified' => $pins->modified,
-            ],
+            'noMatch' => $forecast->isFiltered() && !$this->screen->hasFlows($forecast),
             'kpis' => $this->screen->kpis($forecast),
             'alert' => $this->screen->alert($forecast),
-            'table' => $this->screen->table($forecast, $keep),
+            'table' => $table,
             'chart' => $this->screen->chart($forecast),
-            'views' => $this->screen->views($view, $keep),
-            'minimumSet' => $forecast->minimum instanceof Money,
         ]);
     }
 
@@ -124,9 +98,7 @@ final class CashFlowController extends AbstractController
     public function items(Request $request): Response
     {
         $key = $request->query->getString('period');
-        $certainties = ForecastScreen::certaintiesOf(ForecastScreen::filterOf($request->query->getString(WorkingFilter::PARAM)));
-        $text = trim(mb_substr($request->query->getString('q'), 0, self::MAX_SEARCH));
-        $forecast = $this->forecastOrNull(ForecastScreen::viewOf($key), $certainties, $text) ?? throw new NotFoundHttpException();
+        $forecast = $this->forecastOrNull(ForecastScreen::viewOf($key), ForecastLists::certainties($this->table->filter($request)), $this->table->text($request)) ?? throw new NotFoundHttpException();
         $direction = FlowDirection::tryFrom($request->query->getString('direction')) ?? throw new NotFoundHttpException();
         $category = $request->query->has('category') ? (FlowCategory::tryFrom($request->query->getString('category')) ?? throw new NotFoundHttpException()) : null;
         if (ForecastScreen::UNDATED === $key) {

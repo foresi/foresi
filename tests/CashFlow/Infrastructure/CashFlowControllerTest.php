@@ -10,6 +10,8 @@ namespace Foresi\Tests\CashFlow\Infrastructure;
 
 use Foresi\CashFlow\Application\CreatePlannedItemInput;
 use Foresi\CashFlow\Application\PlannedItemWrites;
+use Foresi\CashFlow\Application\View\ForecastLists;
+use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\ExchangeRate\Contract\RateSource;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
@@ -24,7 +26,9 @@ use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Tests\ExchangeRate\Support\FakeRateSource;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Party\Support\FirmAccounts;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Clock;
@@ -41,6 +45,8 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
  */
 final class CashFlowControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private const string IBAN = 'CZ6508000000192000145399';
 
     private KernelBrowser $client;
@@ -115,14 +121,13 @@ final class CashFlowControllerTest extends WebTestCase
         self::assertStringContainsString('Entered balance of Nov 19', $kpis->eq(0)->text());
         self::assertStringContainsString('Not set; set it under', $kpis->eq(2)->text());
         // Twelve calendar months and no week in front of them; the first starts today.
-        $periods = $crawler->filter('[data-cash-flow-table] th[data-period]');
+        $periods = $crawler->filter('[data-cash-flow-table] th[data-key^="period_"]');
         self::assertCount(12, $periods);
-        self::assertSame('2026-11', $periods->eq(0)->attr('data-period'));
         // Two lines in every column: the month alone, then the days of a partial month or the year.
-        self::assertSame(['November', 'Nov 19–30'], $periods->eq(0)->filter('span')->each(static fn ($line): string => $line->text()));
-        self::assertSame(['December', '2026'], $periods->eq(1)->filter('span')->each(static fn ($line): string => $line->text()));
-        self::assertSame(['January', '2027'], $periods->eq(2)->filter('span')->each(static fn ($line): string => $line->text()));
-        self::assertSame('2027-10', $periods->eq(11)->attr('data-period'));
+        self::assertSame('November Nov 19–30', $periods->eq(0)->text());
+        self::assertSame('December 2026', $periods->eq(1)->text());
+        self::assertSame('January 2027', $periods->eq(2)->text());
+        self::assertSame('October 2027', $periods->eq(11)->text());
     }
 
     public function testThreeMonthsAreThirteenWeeksForTheChartAndTheTable(): void
@@ -137,12 +142,11 @@ final class CashFlowControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('3 months', $crawler->filter('[data-cash-flow-views] a[aria-current="page"]')->text());
-        $periods = $crawler->filter('[data-cash-flow-table] th[data-period]');
+        $periods = $crawler->filter('[data-cash-flow-table] th[data-key^="period_"]');
         self::assertCount(13, $periods);
-        self::assertSame('2026-W47', $periods->eq(0)->attr('data-period'));
-        self::assertSame(['Week 47', 'Nov 19–22'], $periods->eq(0)->filter('span')->each(static fn ($line): string => $line->text()));
-        self::assertSame(['Week 49', 'Nov 30 – Dec 6'], $periods->eq(2)->filter('span')->each(static fn ($line): string => $line->text()));
-        self::assertSame('2027-W06', $periods->eq(12)->attr('data-period'));
+        self::assertSame('Week 47 Nov 19–22', $periods->eq(0)->text());
+        self::assertSame('Week 49 Nov 30 – Dec 6', $periods->eq(2)->text());
+        self::assertStringContainsString('Week 6', $periods->eq(12)->text());
         self::assertCount(13, $crawler->filter('[data-cash-flow-chart] [data-balance-chart-target="period"]'));
         self::assertSame('Money in and out and the closing balance of each week; the table below has the figures.', $crawler->filter('[data-cash-flow-chart] svg')->attr('aria-label'));
         // The lowest point and the end are those of the thirteen weeks: the March rent is past them.
@@ -151,14 +155,14 @@ final class CashFlowControllerTest extends WebTestCase
         self::assertStringContainsString('on Dec 15', $kpis->eq(1)->text());
         self::assertStringContainsString('Feb 14', $kpis->eq(3)->text());
         // A week's cell opens its items in the sheet.
-        $link = $crawler->filter('[data-cash-flow-table] tr[data-row="category"] a[data-sheet]');
+        $link = $crawler->filter('[data-cash-flow-table] tr[data-row-kind="detail"] a[data-sheet]');
         self::assertCount(1, $link);
         self::assertSame('/cash-flow/items?period=2026-W51&direction=out&category=rent', $link->attr('href'));
         $this->client->request('GET', $link->attr('href'));
         self::assertResponseIsSuccessful();
 
         $months = $this->client->request('GET', '/cash-flow');
-        self::assertCount(12, $months->filter('[data-cash-flow-table] th[data-period]'));
+        self::assertCount(12, $months->filter('[data-cash-flow-table] th[data-key^="period_"]'));
         self::assertCount(12, $months->filter('[data-cash-flow-chart] [data-balance-chart-target="period"]'));
         self::assertStringContainsString('-50,000', $months->filter('[data-kpi]')->eq(1)->text());
     }
@@ -185,9 +189,9 @@ final class CashFlowControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/cash-flow');
 
         self::assertStringContainsString('Below on Dec 15', $crawler->filter('[data-kpi]')->eq(2)->text());
-        $closing = $crawler->filter('[data-cash-flow-table] tr[data-row="closing"] td');
-        self::assertNull($closing->eq(0)->attr('data-below-minimum'));
-        self::assertNotNull($closing->eq(1)->attr('data-below-minimum'));
+        $closing = $crawler->filter('[data-cash-flow-table] tr[data-id="closing"] td');
+        self::assertNull($closing->eq(0)->attr('data-cell-alert'));
+        self::assertNotNull($closing->eq(1)->attr('data-cell-alert'));
     }
 
     public function testACellOpensItsItemsInTheSheet(): void
@@ -196,7 +200,7 @@ final class CashFlowControllerTest extends WebTestCase
         $this->dialogPost('/cash-flow/balance', ['amount' => '60000'] + $this->dialogForm('/cash-flow/balance', '#cash-flow-balance-form'));
         $this->plan('2026-12-15', '20000.00');
         $crawler = $this->client->request('GET', '/cash-flow');
-        $link = $crawler->filter('[data-cash-flow-table] tr[data-row="category"] a[data-sheet]');
+        $link = $crawler->filter('[data-cash-flow-table] tr[data-row-kind="detail"] a[data-sheet]');
         self::assertCount(1, $link);
         self::assertSame('/cash-flow/items?period=2026-12&direction=out&category=rent', $link->attr('href'));
 
@@ -224,7 +228,7 @@ final class CashFlowControllerTest extends WebTestCase
         $this->plan('2026-12-15', '20000.00');
 
         // The builder's rows become the filter in the address, the view kept.
-        $this->client->request('GET', '/cash-flow', ['view' => 'weeks', 'conditions' => '1', 'c' => [['field' => 'certainty', 'op' => 'is_any_of', 'values' => ['document', 'estimate']]]]);
+        $this->client->request('GET', '/cash-flow', ['view' => 'weeks', 'conditions' => '1', 'c' => [['field' => 'period', 'op' => 'is', 'values' => ['weeks']], ['field' => 'certainty', 'op' => 'is_any_of', 'values' => ['document', 'estimate']]]]);
         self::assertResponseStatusCodeSame(303);
         $location = (string) $this->client->getResponse()->headers->get('Location');
         self::assertStringStartsWith('/cash-flow?view=weeks&f=', $location);
@@ -239,10 +243,10 @@ final class CashFlowControllerTest extends WebTestCase
 
         $f = WorkingFilter::encode(new ViewFilter([new Condition('certainty', 'is', 'plan')]));
         $crawler = $this->client->request('GET', '/cash-flow', ['f' => $f]);
-        $link = $crawler->filter('[data-cash-flow-table] tr[data-row="category"] a[data-sheet]');
+        $link = $crawler->filter('[data-cash-flow-table] tr[data-row-kind="detail"] a[data-sheet]');
         self::assertCount(1, $link);
         self::assertSame('/cash-flow/items?period=2026-12&direction=out&category=rent&f='.$f, $link->attr('href'));
-        self::assertStringContainsString('f='.$f, (string) $crawler->filter('[data-cash-flow-views] a')->first()->attr('href'));
+        self::assertSame('/cash-flow', $crawler->filter('[data-cash-flow-views] a')->first()->attr('href'), 'A view opens with its own filter.');
         $sheet = $this->client->request('GET', $link->attr('href'));
         self::assertStringContainsString('Office rent', $sheet->filter('[data-cash-flow-item]')->text());
 
@@ -251,6 +255,90 @@ final class CashFlowControllerTest extends WebTestCase
         $sheet = $this->client->request('GET', '/cash-flow/items?period=2026-12&direction=out&category=rent&f='.$none);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $sheet->filter('[data-cash-flow-item]'));
+    }
+
+    public function testTheForecastIsAListWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(ForecastLists::class), 'cash_flow.forecast', ['certainty', 'period'], ['all' => false, 'weeks' => false]);
+        self::assertSame(['certainty'], self::getContainer()->get(ForecastLists::class)->list()->pinned);
+        $this->signedIn();
+        $this->dialogPost('/cash-flow/balance', ['amount' => '60000'] + $this->dialogForm('/cash-flow/balance', '#cash-flow-balance-form'));
+        $this->plan('2026-12-15', '20000.00');
+
+        $crawler = $this->client->request('GET', '/cash-flow');
+        self::assertCount(1, $crawler->filter('[data-list-toolbar]'));
+        self::assertSame('widths', $crawler->filter('[data-column-resize-param-value]')->attr('data-column-resize-param-value'));
+        self::assertSame(['widths' => ''], self::queryOf((string) $crawler->filter('[data-column-picker-reset]')->attr('href')));
+        self::assertSame(['view' => 'weeks', 'widths' => ''], self::queryOf((string) $this->client->request('GET', '/cash-flow?view=weeks')->filter('[data-column-picker-reset]')->attr('href')));
+        // The rows in their order: balances and directions strong, a category indented under its direction, the closing last.
+        self::assertSame(['opening total', 'in total', 'out total', 'out.rent detail', 'closing closing'], $crawler->filter('[data-cash-flow-table] tr[data-id]')->each(static fn (Crawler $row): string => $row->attr('data-id').' '.$row->attr('data-row-kind')));
+        self::assertSame(['Opening balance', 'Money in', 'Money out', 'Rent', 'Closing balance'], $crawler->filter('[data-cash-flow-table] tr[data-id] th[scope="row"]')->each(static fn (Crawler $head): string => trim($head->text())));
+        // Without anything undated there is no such column.
+        self::assertCount(0, $crawler->filter('[data-cash-flow-table] th[data-key="undated"]'));
+
+        // The search narrows what is forecast and goes with the links to the items, and with the other view.
+        $crawler = $this->client->request('GET', '/cash-flow?q=%20office%20');
+        $link = $crawler->filter('[data-cash-flow-table] tr[data-row-kind="detail"] a[data-sheet]');
+        self::assertSame('/cash-flow/items?period=2026-12&direction=out&category=rent&q=office', $link->attr('href'));
+        self::assertSame('/cash-flow?view=weeks&q=office', $crawler->filter('[data-cash-flow-views] a')->last()->attr('href'));
+        self::assertCount(1, $this->client->request('GET', $link->attr('href'))->filter('[data-cash-flow-item]'));
+        self::assertCount(0, $this->client->request('GET', '/cash-flow/items?period=2026-12&direction=out&category=rent&q=nothing')->filter('[data-cash-flow-item]'));
+        $crawler = $this->client->request('GET', '/cash-flow?q=nothing');
+        self::assertCount(1, $crawler->filter('[data-cash-flow-table-empty]'));
+        self::assertSame('/cash-flow', $crawler->filter('[data-cash-flow-table-empty] a')->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-list-toolbar]'));
+
+        // The periods are a field: weeks as a working filter of All, which its tab marks as changed, and months in the view of weeks.
+        $this->client->request('GET', '/cash-flow', ['conditions' => '1', 'c' => [['field' => 'period', 'op' => 'is', 'values' => ['weeks']], ['field' => 'certainty', 'op' => 'is', 'values' => ['plan']]]]);
+        $crawler = $this->client->followRedirect();
+        self::assertCount(13, $crawler->filter('[data-cash-flow-table] th[data-key^="period_"]'));
+        // The items are of the certainty only: which periods are shown is in the key of the period.
+        self::assertSame('/cash-flow/items?period=2026-W51&direction=out&category=rent&f='.WorkingFilter::encode(new ViewFilter([new Condition('certainty', 'is', 'plan')])), $crawler->filter('[data-cash-flow-table] tr[data-row-kind="detail"] a[data-sheet]')->attr('href'));
+        $this->client->request('GET', '/cash-flow', ['view' => 'weeks', 'conditions' => '1', 'c' => [['field' => 'period', 'op' => 'is_not', 'values' => ['weeks']]]]);
+        self::assertCount(12, $this->client->followRedirect()->filter('[data-cash-flow-table] th[data-key^="period_"]'));
+
+        // A hidden period changes no figure and is remembered per view; the weeks keep theirs.
+        $heads = static fn (Crawler $page): array => $page->filter('[data-cash-flow-table] thead th')->each(static fn (Crawler $head): string => (string) $head->attr('data-key'));
+        $crawler = $this->client->request('GET', '/cash-flow?cols=period_2,period_3');
+        self::assertSame(['row', 'period_2', 'period_3'], $heads($crawler));
+        self::assertSame(["Closing balance 40,000\u{a0}CZK 40,000\u{a0}CZK"], $crawler->filter('[data-cash-flow-table] tr[data-id="closing"]')->each(static fn (Crawler $row): string => (string) preg_replace('/[ \n]+/', ' ', trim($row->text(null, false)))));
+        self::assertSame(['row', 'period_2', 'period_3'], $heads($this->client->request('GET', '/cash-flow')));
+        self::assertCount(14, $heads($this->client->request('GET', '/cash-flow?view=weeks')));
+    }
+
+    /**
+     * @param list<Condition>   $conditions
+     * @param list<string>|null $certainties
+     */
+    #[DataProvider('filters')]
+    public function testAFilterSaysWhatIsForecast(array $conditions, ?array $certainties, string $periods): void
+    {
+        $filter = new ViewFilter($conditions);
+
+        $kept = ForecastLists::certainties($filter);
+        self::assertSame($certainties, null === $kept ? null : array_map(static fn (FlowCertainty $certainty): string => $certainty->value, $kept));
+        self::assertSame($periods, ForecastLists::periods($filter));
+    }
+
+    /**
+     * @return iterable<string, array{list<Condition>, list<string>|null, string}>
+     */
+    public static function filters(): iterable
+    {
+        $all = FlowCertainty::values();
+
+        yield 'nothing' => [[], null, 'months'];
+        yield 'one' => [[new Condition('certainty', 'is', 'plan')], ['plan'], 'months'];
+        yield 'not one' => [[new Condition('certainty', 'is_not', 'plan')], array_values(array_diff($all, ['plan'])), 'months'];
+        yield 'some' => [[new Condition('certainty', 'is_any_of', ['plan', 'document'])], array_values(array_intersect($all, ['plan', 'document'])), 'months'];
+        yield 'none of some' => [[new Condition('certainty', 'is_none_of', ['plan', 'document'])], array_values(array_diff($all, ['plan', 'document'])), 'months'];
+        yield 'each narrows' => [[new Condition('certainty', 'is_any_of', ['plan', 'document']), new Condition('certainty', 'is_not', 'plan')], ['document'], 'months'];
+        yield 'nothing is left' => [[new Condition('certainty', 'is', 'document'), new Condition('certainty', 'is', 'plan')], [], 'months'];
+        yield 'weeks' => [[new Condition('period', 'is', 'weeks')], null, 'weeks'];
+        yield 'no months' => [[new Condition('period', 'is_not', 'months')], null, 'weeks'];
+        yield 'both' => [[new Condition('period', 'is_any_of', ['months', 'weeks'])], null, 'months'];
+        yield 'neither' => [[new Condition('period', 'is', 'weeks'), new Condition('period', 'is', 'months')], null, 'months'];
+        yield 'weeks of plans' => [[new Condition('period', 'is', 'weeks'), new Condition('certainty', 'is', 'plan')], ['plan'], 'weeks'];
     }
 
     public function testAGuestMayNotSeeTheCashFlow(): void

@@ -15,10 +15,12 @@ use Foresi\CashFlow\Application\Forecasts;
 use Foresi\CashFlow\Application\PeriodForecast;
 use Foresi\CashFlow\Application\RecordCheckpointInput;
 use Foresi\CashFlow\Application\UndatedLine;
+use Foresi\CashFlow\Application\View\ForecastLists;
 use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\CashFlow\Contract\ForecastQuery;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\CashFlow\Infrastructure\Api\CashFlowJson;
+use Foresi\CashFlow\Infrastructure\Column\ForecastRow;
 use Foresi\CashFlow\Infrastructure\Screen\ForecastScreen;
 use Foresi\Deals\Application\Api\AddDealLineInput;
 use Foresi\Deals\Application\Api\CreateDealInput;
@@ -33,6 +35,7 @@ use Foresi\Deals\Application\StageWrites;
 use Foresi\Deals\Domain\Deal;
 use Foresi\Deals\Integration\CashFlow\BillingPlanFlows;
 use Foresi\Tests\CashFlow\Support\CashFlowTestCase;
+use Foresi\Ui\Column\ListColumnRegistry;
 
 /**
  * A won deal in the cash-flow forecast (D1): without a day it is in the No
@@ -63,12 +66,18 @@ final class BillingPlanForecastTest extends CashFlowTestCase
 
         // The page: a No date column after the last period, with its own total, and a tile.
         $screen = self::getContainer()->get(ForecastScreen::class);
-        $table = $screen->table($forecast);
-        $last = $this->last($table['columns']);
-        self::assertSame([ForecastScreen::UNDATED, true], [$last['key'], $last['undated']]);
-        $in = array_values(array_filter($table['rows'], static fn (array $row): bool => 'total' === $row['kind']))[0];
-        self::assertMatchesRegularExpression('/^10\D000\D/u', $this->last($in['cells'])['text']);
-        self::assertNotNull($this->last($in['cells'])['href']);
+        $registry = self::getContainer()->get(ListColumnRegistry::class);
+        $display = $registry->display(ForecastLists::KEY, ['forecast' => $forecast]);
+        self::assertSame(ForecastScreen::UNDATED, $this->last($display->keys()));
+        $in = array_find($screen->rows($forecast), static fn (ForecastRow $row): bool => 'in' === $row->key);
+        self::assertInstanceOf(ForecastRow::class, $in);
+        $cell = $display->cells($in)[ForecastScreen::UNDATED];
+        self::assertIsArray($cell);
+        self::assertIsString($cell['figure']);
+        self::assertMatchesRegularExpression('/^10\D000\D/u', $cell['figure']);
+        self::assertSame('/cash-flow/items?period=undated&direction=in', $cell['href']);
+        self::assertSame(['figure' => '', 'none' => $cell['none']], $display->cells($screen->rows($forecast)[0])[ForecastScreen::UNDATED], 'A balance has no figure without a day.');
+        self::assertSame(1_000_000, $in->undated?->amount?->minor());
         $tiles = $screen->kpis($forecast);
         self::assertCount(5, $tiles);
         self::assertNotNull($tiles[4]['href'] ?? null);
@@ -86,6 +95,7 @@ final class BillingPlanForecastTest extends CashFlowTestCase
 
         $forecast = $this->forecast();
         self::assertTrue($forecast->undated->isEmpty());
+        self::assertNotContains(ForecastScreen::UNDATED, $registry->display(ForecastLists::KEY, ['forecast' => $forecast])->keys());
         self::assertSame([['2026-12-15', 1_000_000, FlowCertainty::Deal, 'Initial e-shop audit']], array_map(
             static fn (ForecastLine $line): array => [$line->countedOn->format('Y-m-d'), $line->amount->minor(), $line->flow->certainty, $line->flow->label],
             $this->dealLines($forecast),

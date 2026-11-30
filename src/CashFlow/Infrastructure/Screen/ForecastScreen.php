@@ -16,19 +16,16 @@ use Foresi\CashFlow\Application\HiddenTotal;
 use Foresi\CashFlow\Application\PeriodForecast;
 use Foresi\CashFlow\Application\UndatedForecast;
 use Foresi\CashFlow\Application\UndatedLine;
+use Foresi\CashFlow\Application\View\ForecastLists;
 use Foresi\CashFlow\Contract\FlowCategory;
 use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowFlag;
 use Foresi\CashFlow\Contract\PeriodKind;
+use Foresi\CashFlow\Infrastructure\Column\ForecastFigure;
+use Foresi\CashFlow\Infrastructure\Column\ForecastRow;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Domain\FirmBankAccount;
-use Foresi\Shared\Application\View\DefaultView;
-use Foresi\Shared\Application\View\Field;
-use Foresi\Shared\Application\View\FieldType;
-use Foresi\Shared\Application\View\ListDefinition;
-use Foresi\Shared\Application\View\ViewFilter;
-use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
 use Foresi\Ui\Format\MoneyText;
@@ -47,13 +44,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class ForecastScreen
 {
     /** The view of twelve calendar months: no week in front of them. */
-    public const string MONTHS = 'months';
+    public const string MONTHS = ForecastLists::MONTHS;
     /** The view of thirteen weeks, about three months, as Float's weekly view and Agicap's display frequency. */
-    public const string WEEKS = 'weeks';
+    public const string WEEKS = ForecastLists::WEEKS;
+    public const int MONTH_COUNT = 12;
     public const int WEEK_COUNT = 13;
-    /** The filter builder's list of the page: one condition, the certainty of a flow. */
-    public const string FILTER_LIST = 'cash_flow.forecast';
-    public const string CERTAINTY = 'certainty';
     /** The key of the "No date" column, after the last period: what is expected without a day, outside the balance. */
     public const string UNDATED = 'undated';
 
@@ -117,7 +112,7 @@ final readonly class ForecastScreen
     {
         $today = $this->clock->today();
         if (self::WEEKS !== $view) {
-            return $this->forecasts->of(null, 12, $today->modify('-1 day')->format('Y-m-d'), $certainties, $text);
+            return $this->forecasts->of(null, self::MONTH_COUNT, $today->modify('-1 day')->format('Y-m-d'), $certainties, $text);
         }
         $lastWeek = $today->modify('monday this week')->modify(\sprintf('+%d weeks', self::WEEK_COUNT - 1));
         $lastDay = $lastWeek->modify('+6 days');
@@ -127,72 +122,11 @@ final readonly class ForecastScreen
     }
 
     /**
-     * The list the filter builder of the page reads (saved views D11), with one
-     * field, Certainty, and its four values: the chips and the filter sheet
-     * as on the other pages, its conditions in the address under "f". The page
-     * stores no view of it.
-     */
-    public static function filterList(): ListDefinition
-    {
-        $labels = [];
-        foreach (FlowCertainty::values() as $certainty) {
-            $labels[$certainty] = 'cash_flow.certainty.'.$certainty;
-        }
-
-        return new ListDefinition(self::FILTER_LIST, [
-            new Field(self::CERTAINTY, FieldType::Enum, 'cash_flow.filter.certainty', options: FlowCertainty::values(), optionLabels: $labels),
-        ], [new DefaultView(ListDefinition::ALL, 'cash_flow.filter.all')], [self::CERTAINTY]);
-    }
-
-    /**
-     * The filter of an address's "f", or none when it carries none the page reads.
-     */
-    public static function filterOf(string $param): ViewFilter
-    {
-        return '' === $param ? new ViewFilter() : (WorkingFilter::decode($param, self::filterList()) ?? new ViewFilter());
-    }
-
-    /**
-     * The certainties a filter keeps: each condition narrows them, "is" and
-     * "is any of" to its values, "is not" and "is none of" to the others; null
-     * without a condition, when every flow counts.
-     *
-     * @return list<FlowCertainty>|null
-     */
-    public static function certaintiesOf(ViewFilter $filter): ?array
-    {
-        $kept = FlowCertainty::values();
-        $narrowed = false;
-        foreach ($filter->on(self::CERTAINTY) as $condition) {
-            $values = array_values(array_filter(\is_array($condition->value) ? $condition->value : [$condition->value], \is_string(...)));
-            $kept = \in_array($condition->op, ['is_not', 'is_none_of'], true) ? array_diff($kept, $values) : array_intersect($kept, $values);
-            $narrowed = true;
-        }
-
-        return $narrowed ? array_values(array_filter(array_map(FlowCertainty::tryFrom(...), $kept))) : null;
-    }
-
-    /**
      * The view a period key belongs to: "2026-W48" is a week, "2026-12" a month.
      */
     public static function viewOf(string $key): string
     {
         return str_contains($key, '-W') ? self::WEEKS : self::MONTHS;
-    }
-
-    /**
-     * The two views as the tabs over the chart, the one shown marked.
-     *
-     * @param array<string, string> $keep what the address keeps from one view to the other: the filter
-     *
-     * @return list<array{label: string, href: string, active: bool}>
-     */
-    public function views(string $view, array $keep = []): array
-    {
-        return [
-            ['label' => $this->trans('cash_flow.view.weeks'), 'href' => $this->urls->generate('app_cash_flow', ['view' => self::WEEKS] + $keep), 'active' => self::WEEKS === $view],
-            ['label' => $this->trans('cash_flow.view.months'), 'href' => $this->urls->generate('app_cash_flow', $keep), 'active' => self::WEEKS !== $view],
-        ];
     }
 
     /**
@@ -329,56 +263,74 @@ final readonly class ForecastScreen
     }
 
     /**
-     * The periods as columns and opening, money in and out by category and the
-     * closing as rows. A cell with money links to its items, which open in the sheet.
+     * What a period column of the table is called and the second line of its header.
+     *
+     * @return array{string, string}
+     */
+    public function column(PeriodForecast $period): array
+    {
+        return [$this->columnLabel($period), $this->columnDetail($period)];
+    }
+
+    /**
+     * What the "No date" column after the last period is called: what it holds is in no balance.
+     *
+     * @return array{string, string}
+     */
+    public function undatedColumn(): array
+    {
+        return [$this->trans('cash_flow.table.undated'), $this->trans('cash_flow.table.undated_detail')];
+    }
+
+    /**
+     * The rows of the table, opening, money in and out by category and the closing, with a figure for
+     * each period and, when something has no day, one of the "No date" column, which has no balance.
+     * A figure of money in or out links to its items, which open in the sheet.
      *
      * @param array<string, string> $keep what the links to the items keep of the address: the filter
      *
-     * @return array{columns: list<array{key: string, label: string, detail: string, undated: bool}>, rows: list<array{kind: string, label: string, cells: list<array{text: string, href: ?string, below: bool}>}>}
+     * @return list<ForecastRow>
      */
-    public function table(Forecast $forecast, array $keep = []): array
+    public function rows(Forecast $forecast, array $keep = []): array
     {
-        $columns = [];
-        foreach ($forecast->periods as $period) {
-            $columns[] = ['key' => $period->period->key(), 'label' => $this->columnLabel($period), 'detail' => $this->columnDetail($period), 'undated' => false];
-        }
-        // The "No date" column after the last period, only when something has no day; it has no balance.
         $undated = $forecast->undated->isEmpty() ? null : $forecast->undated;
-        if ($undated instanceof UndatedForecast) {
-            $columns[] = ['key' => self::UNDATED, 'label' => $this->trans('cash_flow.table.undated'), 'detail' => $this->trans('cash_flow.table.undated_detail'), 'undated' => true];
-        }
-        $none = ['text' => '', 'href' => null, 'below' => false];
-        $rows = [['kind' => 'opening', 'label' => $this->trans('cash_flow.table.opening'), 'cells' => [...array_map(fn (PeriodForecast $period): array => $this->cell($period->opening), $forecast->periods), ...($undated instanceof UndatedForecast ? [$none] : [])]]];
+        $flows = fn (string $key, string $label, FlowDirection $direction, ?FlowCategory $category): ForecastRow => new ForecastRow(
+            $key,
+            $category instanceof FlowCategory ? 'detail' : 'total',
+            $this->trans($label),
+            array_map(fn (PeriodForecast $period): ForecastFigure => $this->flowFigure($period, $direction, $category, $keep), $forecast->periods),
+            $undated instanceof UndatedForecast ? $this->undatedFigure($undated, $direction, $category, $keep) : null,
+        );
+        // A balance has no figure in the "No date" column.
+        $none = $undated instanceof UndatedForecast ? new ForecastFigure() : null;
+        $rows = [new ForecastRow(ForecastRow::OPENING, 'total', $this->trans('cash_flow.table.opening'), array_map(fn (PeriodForecast $period): ForecastFigure => new ForecastFigure($period->opening, $this->whole($period->opening)), $forecast->periods), $none)];
         foreach ([FlowDirection::In, FlowDirection::Out] as $direction) {
-            $rows[] = [
-                'kind' => 'total',
-                'label' => $this->trans(FlowDirection::In === $direction ? 'cash_flow.table.in' : 'cash_flow.table.out'),
-                'cells' => [
-                    ...array_map(fn (PeriodForecast $period): array => $this->flowCell($period, $direction, null, $keep), $forecast->periods),
-                    ...($undated instanceof UndatedForecast ? [$this->undatedCell($undated, $direction, null, $keep)] : []),
-                ],
-            ];
+            $rows[] = $flows($direction->value, 'cash_flow.table.'.$direction->value, $direction, null);
             foreach (FlowCategory::cases() as $category) {
-                if (!array_any($forecast->periods, static fn (PeriodForecast $period): bool => isset(self::flows($period, $direction)[$category->value]))
-                    && !isset((FlowDirection::In === $direction ? $forecast->undated->inflows : $forecast->undated->outflows)[$category->value])) {
-                    continue;
+                if (array_any($forecast->periods, static fn (PeriodForecast $period): bool => isset(self::flows($period, $direction)[$category->value]))
+                    || isset((FlowDirection::In === $direction ? $forecast->undated->inflows : $forecast->undated->outflows)[$category->value])) {
+                    $rows[] = $flows($direction->value.'.'.$category->value, 'cash_flow.category.'.$category->value, $direction, $category);
                 }
-                $rows[] = [
-                    'kind' => 'category',
-                    'label' => $this->trans('cash_flow.category.'.$category->value),
-                    'cells' => [
-                        ...array_map(fn (PeriodForecast $period): array => $this->flowCell($period, $direction, $category, $keep), $forecast->periods),
-                        ...($undated instanceof UndatedForecast ? [$this->undatedCell($undated, $direction, $category, $keep)] : []),
-                    ],
-                ];
             }
         }
-        $rows[] = ['kind' => 'closing', 'label' => $this->trans('cash_flow.table.closing'), 'cells' => [...array_map(
-            fn (PeriodForecast $period): array => $this->cell($period->closing, below: $forecast->minimum instanceof Money && $period->closing->minor() < $forecast->minimum->minor()),
-            $forecast->periods,
-        ), ...($undated instanceof UndatedForecast ? [$none] : [])]];
+        $rows[] = new ForecastRow(ForecastRow::CLOSING, 'closing', $this->trans('cash_flow.table.closing'), array_map(fn (PeriodForecast $period): ForecastFigure => new ForecastFigure($period->closing, $this->whole($period->closing), below: $forecast->minimum instanceof Money && $period->closing->minor() < $forecast->minimum->minor()), $forecast->periods), $none);
 
-        return ['columns' => $columns, 'rows' => $rows];
+        return $rows;
+    }
+
+    /**
+     * A figure as Ui:DataTable shows it; a closing below the minimum balance warns in red and in words.
+     *
+     * @return array<string, mixed>
+     */
+    public function figure(?ForecastFigure $figure): array
+    {
+        return array_filter([
+            'figure' => $figure->text ?? '',
+            'href' => $figure?->href,
+            'none' => $this->trans('cash_flow.table.none'),
+            'alert' => true === $figure?->below ? $this->trans('cash_flow.table.below_minimum') : null,
+        ], static fn (?string $value): bool => null !== $value);
     }
 
     /**
@@ -563,13 +515,11 @@ final readonly class ForecastScreen
     }
 
     /**
-     * A cell of the "No date" column, linking to its items when the caller may read one.
+     * A figure of the "No date" column, linking to its items when the caller may read one.
      *
      * @param array<string, string> $keep
-     *
-     * @return array{text: string, href: ?string, below: bool}
      */
-    private function undatedCell(UndatedForecast $undated, FlowDirection $direction, ?FlowCategory $category, array $keep): array
+    private function undatedFigure(UndatedForecast $undated, FlowDirection $direction, ?FlowCategory $category, array $keep): ForecastFigure
     {
         $amount = null;
         foreach (FlowDirection::In === $direction ? $undated->inflows : $undated->outflows as $key => $sum) {
@@ -578,7 +528,7 @@ final readonly class ForecastScreen
             }
         }
         if (!$amount instanceof Money || $amount->isZero()) {
-            return ['text' => '', 'href' => null, 'below' => false];
+            return new ForecastFigure();
         }
         $readable = array_any($undated->lines, static fn (UndatedLine $line): bool => $line->flow->direction === $direction && (!$category instanceof FlowCategory || $line->flow->category === $category));
         $href = $readable ? $this->urls->generate('app_cash_flow_items', array_filter([
@@ -587,7 +537,7 @@ final readonly class ForecastScreen
             'category' => $category?->value,
         ], static fn (?string $value): bool => null !== $value) + $keep) : null;
 
-        return ['text' => $this->whole($amount), 'href' => $href, 'below' => false];
+        return new ForecastFigure($amount, $this->whole($amount), $href);
     }
 
     /**
@@ -625,10 +575,8 @@ final readonly class ForecastScreen
 
     /**
      * @param array<string, string> $keep
-     *
-     * @return array{text: string, href: ?string, below: bool}
      */
-    private function flowCell(PeriodForecast $period, FlowDirection $direction, ?FlowCategory $category, array $keep): array
+    private function flowFigure(PeriodForecast $period, FlowDirection $direction, ?FlowCategory $category, array $keep): ForecastFigure
     {
         $flows = self::flows($period, $direction);
         $amount = null;
@@ -638,7 +586,7 @@ final readonly class ForecastScreen
             }
         }
         if (!$amount instanceof Money || $amount->isZero()) {
-            return ['text' => '', 'href' => null, 'below' => false];
+            return new ForecastFigure();
         }
         $readable = array_any($period->lines, static fn (ForecastLine $line): bool => $line->flow->direction === $direction && (!$category instanceof FlowCategory || $line->flow->category === $category));
         $href = $readable ? $this->urls->generate('app_cash_flow_items', array_filter([
@@ -647,15 +595,7 @@ final readonly class ForecastScreen
             'category' => $category?->value,
         ], static fn (?string $value): bool => null !== $value) + $keep) : null;
 
-        return ['text' => $this->whole($amount), 'href' => $href, 'below' => false];
-    }
-
-    /**
-     * @return array{text: string, href: ?string, below: bool}
-     */
-    private function cell(Money $amount, bool $below = false): array
-    {
-        return ['text' => $this->whole($amount), 'href' => null, 'below' => $below];
+        return new ForecastFigure($amount, $this->whole($amount), $href);
     }
 
     /**

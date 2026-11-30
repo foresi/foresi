@@ -15,7 +15,7 @@ test.describe('the cash flow', () => {
 
   test('the certainty filter "Odhad" without estimates shows the empty state of the table', async ({ page }) => {
     await page.goto('/cash-flow');
-    await expect(page.locator('[data-cash-flow-table]')).toBeVisible();
+    await expect(page.locator('[data-cash-flow-table] table')).toBeVisible();
 
     // Certainty is a field of the filter sheet, sent with Apply as a condition in f=, as on the list pages.
     // The filter icon at the end of the tabs opens the filter sheet at once (Shopify Polaris IndexFilters).
@@ -34,7 +34,7 @@ test.describe('the cash flow', () => {
 
     // The empty state clears the filter; the chip of the condition has its own ✕ ("Zrušit filtr Zdroj").
     await page.locator('[data-cash-flow-table-empty]').getByRole('link', { name: 'Zrušit filtr', exact: true }).click();
-    await expect(page.locator('[data-cash-flow-table]')).toBeVisible();
+    await expect(page.locator('[data-cash-flow-table] table')).toBeVisible();
   });
 
   // Twelve months are wider than the card: the table scrolls in its own box and the page never sideways,
@@ -43,7 +43,7 @@ test.describe('the cash flow', () => {
     test(`the 12 months table scrolls in its box, not the page, at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/cash-flow');
-      const table = page.locator('[data-cash-flow-table]');
+      const table = page.locator('[data-cash-flow-table] table');
       await expect(table).toBeVisible();
 
       const box = await table.evaluate((element) => ({ scroll: element.parentElement!.scrollWidth, client: element.parentElement!.clientWidth }));

@@ -25,6 +25,7 @@ const LISTS: string[] = [
   '/time/report',
   '/notifications',
   '/cash-flow',
+  '/margin',
   '/documents',
   '/imports',
 ];

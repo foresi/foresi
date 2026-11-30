@@ -16,7 +16,9 @@ use Foresi\Margin\Application\MarginFigures;
 use Foresi\Margin\Application\MarginRowView;
 use Foresi\Margin\Application\MarginTableView;
 use Foresi\Margin\Application\UnrebilledOccurrence;
+use Foresi\Margin\Application\View\MarginClientLists;
 use Foresi\Margin\Contract\CostDocument;
+use Foresi\Margin\Infrastructure\Column\MarginLine;
 use Foresi\Margin\Infrastructure\Controller\MarginPageController;
 use Foresi\Shared\Domain\Money;
 use Foresi\Ui\Format\MoneyText;
@@ -49,48 +51,127 @@ final readonly class MarginScreen
     }
 
     /**
-     * @return array{
-     *     range: string,
-     *     months: list<array{key: string, label: string}>,
-     *     empty: bool,
-     *     groups: list<array{key: string, kind: string, label: string, badge: ?string, lines: list<array{kind: string, label: string, cells: list<array{text: string, href: ?string, label: ?string, unrebilled: ?string}>, total: string}>}>,
-     *     totals: list<array{kind: string, label: string, cells: list<array{text: string, href: ?string, label: ?string, unrebilled: ?string}>, total: string}>,
-     *     gaps: ?array{text: string, documents: list<array{label: string, href: ?string}>}
-     * }
+     * @return array{range: string, gaps: ?array{text: string, documents: list<array{label: string, href: ?string}>}}
      */
     public function table(MarginTableView $table): array
     {
-        $groups = [];
-        foreach ($table->rows as $row) {
-            $client = $this->isClient($row->key);
-            $groups[] = [
-                'key' => $row->key,
-                'kind' => $row->kind,
-                'label' => $this->rowLabel($row->key, $row->name),
-                'badge' => MarginRowView::UNASSIGNED === $row->key && $table->unassignedDocuments > 0 ? $this->trans('margin.table.unassigned_documents', ['count' => $table->unassignedDocuments]) : null,
-                // Costs are all a row of the firm's own use or of unassigned has, so it has no revenue and no margin line.
-                'lines' => $client ? $this->lines($row, $table->months) : [$this->line('costs', $row, $table->months)],
-            ];
-        }
-        $everything = array_map(static fn (string $month): array => [$month, $table->monthTotals[$month] ?? MarginFigures::none()], $table->months);
-
         return [
             'range' => $this->monthLabel($table->from).' – '.$this->monthLabel($table->to),
-            'months' => array_map(fn (string $month): array => ['key' => $month, 'label' => $this->monthLabel($month)], $table->months),
-            // Only when no row has a figure, Unassigned included: a cost nobody claimed always shows the table.
-            'empty' => array_all($table->rows, fn (MarginRowView $row): bool => !$this->isClient($row->key) && $row->total->isEmpty()),
-            'groups' => $groups,
-            'totals' => array_map(
-                fn (string $kind): array => [
-                    'kind' => $kind,
-                    'label' => $this->trans('margin.table.line.'.$kind),
-                    'cells' => array_map(fn (array $month): array => ['text' => $this->amount($this->figure($month[1], $kind)), 'href' => null, 'label' => null, 'unrebilled' => null], $everything),
-                    'total' => $this->amount($this->figure($table->total, $kind)),
-                ],
-                ['revenue', 'costs', 'margin'],
-            ),
             'gaps' => $this->gaps($table->knownGaps),
         ];
+    }
+
+    /**
+     * Every line of the table in its order; none when no row has a figure, Unassigned included:
+     * a cost nobody claimed always shows the table.
+     *
+     * @return list<MarginLine>
+     */
+    public function lines(MarginTableView $table): array
+    {
+        if (array_all($table->rows, fn (MarginRowView $row): bool => !$this->isClient($row->key) && $row->total->isEmpty())) {
+            return [];
+        }
+        $lines = [];
+        foreach ($table->rows as $row) {
+            $figures = array_map(static fn (string $month): MarginFigures => $row->cells[$month] ?? MarginFigures::none(), $table->months);
+            // Costs are all a row of the firm's own use or of unassigned has, so it has no revenue and no margin line.
+            foreach ($this->isClient($row->key) ? MarginClientLists::LINES : [MarginClientLists::COSTS] as $line) {
+                $lines[] = new MarginLine($row->key, $row->kind, $this->rowLabel($row->key, $row->name), $line, $table->months, $figures, $row->total);
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * The lines a filter kept with their totals after them, which add up the rows kept: a line a
+     * filter takes off has no total, and a row it takes off is in none.
+     *
+     * @param list<MarginLine> $kept
+     *
+     * @return list<MarginLine>
+     */
+    public function withTotals(array $kept, bool $all): array
+    {
+        if ([] === $kept) {
+            return [];
+        }
+        // Each line of a row carries the figures of the whole row, so one line a row is added up.
+        $rows = array_values(array_column($kept, null, 'key'));
+        $months = $kept[0]->months;
+        $figures = array_map(static fn (int $index): MarginFigures => array_reduce($rows, static fn (MarginFigures $sum, MarginLine $row): MarginFigures => $sum->plus($row->figures[$index]), MarginFigures::none()), array_keys($months));
+        $total = array_reduce($rows, static fn (MarginFigures $sum, MarginLine $row): MarginFigures => $sum->plus($row->total), MarginFigures::none());
+        $label = $this->trans($all ? 'margin.table.all' : 'margin.table.shown');
+        $shown = array_column($kept, 'line');
+        foreach (MarginClientLists::LINES as $line) {
+            if (\in_array($line, $shown, true)) {
+                $kept[] = new MarginLine(MarginLine::TOTAL, MarginLine::TOTAL, $label, $line, $months, $figures, $total);
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * A row of Ui:DataTable without its cells: the line under the client, the margin closing it.
+     *
+     * @return array{id: string, kind: string, group: array{key: string, label: string, badge?: array{label: string}}}
+     */
+    public function row(MarginLine $line, int $unassignedDocuments): array
+    {
+        $badge = MarginRowView::UNASSIGNED === $line->key && $unassignedDocuments > 0 ? ['badge' => ['label' => $this->trans('margin.table.unassigned_documents', ['count' => $unassignedDocuments])]] : [];
+
+        return [
+            'id' => $line->id(),
+            'kind' => MarginClientLists::MARGIN === $line->line ? 'subtotal' : 'detail',
+            'group' => ['key' => $line->key, 'label' => $line->label] + $badge,
+        ];
+    }
+
+    /**
+     * The figure of one month. The revenue and the costs open what stands behind them; the margin is
+     * their difference and says nothing more, as the totals. A cost that was paid and not rebilled is
+     * behind the costs of its client too, even when the client bears no other.
+     *
+     * @return array<string, mixed>
+     */
+    public function figure(MarginLine $line, int $index): array
+    {
+        $figures = $line->figures[$index];
+        $amount = $this->amount($line->amount($figures));
+        $unrebilled = MarginClientLists::COSTS === $line->line && MarginLine::TOTAL !== $line->key ? $figures->unrebilled : 0;
+        $none = $this->trans('margin.table.none');
+        $cell = ['figure' => $amount, 'none' => $none];
+        if ($unrebilled > 0) {
+            // A neutral note, not an alarm: the cost may be rebilled later.
+            $cell['badge'] = ['label' => $this->trans('margin.table.unrebilled', ['count' => $unrebilled])];
+        }
+        if (MarginLine::TOTAL === $line->key || MarginClientLists::MARGIN === $line->line || ('' === $amount && 0 === $unrebilled)) {
+            return $cell;
+        }
+        $month = $line->months[$index];
+
+        return $cell + [
+            'href' => $this->cellUrl($line->key, $month),
+            // A link that reads as a bare number says whose, which month and which line.
+            'label' => $this->trans('margin.table.cell', ['row' => $line->label, 'month' => $this->monthLabel($month), 'line' => $this->lineLabel($line->line), 'amount' => '' === $amount ? $none : $amount]),
+        ];
+    }
+
+    /**
+     * The figure of the whole range.
+     *
+     * @return array{figure: string, none: string}
+     */
+    public function totalFigure(MarginLine $line): array
+    {
+        return ['figure' => $this->amount($line->amount($line->total)), 'none' => $this->trans('margin.table.none')];
+    }
+
+    public function lineLabel(string $line): string
+    {
+        return $this->trans('margin.table.line.'.$line);
     }
 
     /**
@@ -159,53 +240,6 @@ final readonly class MarginScreen
             MarginRowView::OWN => $this->trans('margin.screen.own'),
             MarginRowView::UNASSIGNED => $this->trans('margin.table.unassigned'),
             default => MarginRowView::labelOf($key, $name),
-        };
-    }
-
-    /**
-     * @param list<string> $months
-     *
-     * @return list<array{kind: string, label: string, cells: list<array{text: string, href: ?string, label: ?string, unrebilled: ?string}>, total: string}>
-     */
-    private function lines(MarginRowView $row, array $months): array
-    {
-        return array_map(fn (string $kind): array => $this->line($kind, $row, $months), ['revenue', 'costs', 'margin']);
-    }
-
-    /**
-     * @param list<string> $months
-     *
-     * @return array{kind: string, label: string, cells: list<array{text: string, href: ?string, label: ?string, unrebilled: ?string}>, total: string}
-     */
-    private function line(string $kind, MarginRowView $row, array $months): array
-    {
-        $cells = [];
-        foreach ($months as $month) {
-            $figures = $row->cells[$month] ?? MarginFigures::none();
-            $money = $this->figure($figures, $kind);
-            // The revenue and the costs open what stands behind them; the margin is their difference and says nothing more.
-            // A cost that was paid and not rebilled is behind the costs of its client too, even when the client bears no other.
-            $unrebilled = 'costs' === $kind ? $figures->unrebilled : 0;
-            $opens = 'margin' !== $kind && (!$money->isZero() || $unrebilled > 0);
-            $cells[] = [
-                'text' => $this->amount($money),
-                // A neutral note, not an alarm: the cost may be rebilled later.
-                'unrebilled' => $unrebilled > 0 ? $this->trans('margin.table.unrebilled', ['count' => $unrebilled]) : null,
-                'href' => $opens ? $this->cellUrl($row->key, $month) : null,
-                // A link that reads as a bare number says whose, which month and which line.
-                'label' => $opens ? $this->trans('margin.table.cell', ['row' => $this->rowLabel($row->key, $row->name), 'month' => $this->monthLabel($month), 'line' => $this->trans('margin.table.line.'.$kind), 'amount' => '' === $this->amount($money) ? $this->trans('margin.table.none') : $this->amount($money)]) : null,
-            ];
-        }
-
-        return ['kind' => $kind, 'label' => $this->trans('margin.table.line.'.$kind), 'cells' => $cells, 'total' => $this->amount($this->figure($row->total, $kind))];
-    }
-
-    private function figure(MarginFigures $figures, string $kind): Money
-    {
-        return match ($kind) {
-            'revenue' => $figures->revenue,
-            'costs' => $figures->costs,
-            default => $figures->margin,
         };
     }
 

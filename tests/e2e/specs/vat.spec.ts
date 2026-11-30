@@ -80,7 +80,7 @@ test.describe('VAT', () => {
   test('the VAT line in the cash flow is an estimate and the source filter leaves it out', async ({ page }) => {
     await signIn(page, OWNER);
     await page.goto('/cash-flow');
-    const vat = page.locator('[data-cash-flow-table] tr[data-row="category"]', { hasText: 'DPH' }).first();
+    const vat = page.locator('[data-cash-flow-table] tr[data-row-kind="detail"]', { hasText: 'DPH' }).first();
     await expect(vat).toBeVisible();
     await vat.locator('a[data-sheet]').first().click();
     const sheet = page.locator('dialog#sheet');
@@ -98,7 +98,7 @@ test.describe('VAT', () => {
     await page.getByRole('button', { name: 'Použít' }).click();
     await expect(page).toHaveURL(/[?&]f=/);
     await expect(page.locator('[data-cash-flow-filter]')).toContainText('Zdroj: není Odhad daní, pojištění a DPH');
-    await expect(page.locator('[data-cash-flow-table] tr[data-row="category"]', { hasText: 'DPH' })).toHaveCount(0);
+    await expect(page.locator('[data-cash-flow-table] tr[data-row-kind="detail"]', { hasText: 'DPH' })).toHaveCount(0);
   });
 
   test('a guest does not see the menu item', async ({ page }) => {

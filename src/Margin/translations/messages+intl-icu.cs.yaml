@@ -40,6 +40,12 @@ margin:
     from: Od měsíce
     to: Do měsíce
     apply: Zobrazit
+  list:
+    all: Vše
+    search: Hledat klienty
+    clients: Klienti
+    kind: Řádek
+    line: Položka
   table:
     title: Marže podle klientů
     caption: "Tržby, náklady a marže podle klientů a měsíců, {range}"
@@ -48,6 +54,8 @@ margin:
     cell: "{row}, {month}, {line}: {amount}"
     total: Celkem
     all: Všichni klienti a náklady
+    shown: Všechny zobrazené řádky
+    month: Měsíc
     none: Nic
     unassigned: Nepřiřazeno
     unassigned_documents: "{count, plural, one {# doklad} few {# doklady} many {# dokladu} other {# dokladů}}"

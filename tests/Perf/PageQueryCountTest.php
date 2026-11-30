@@ -61,7 +61,8 @@ final class PageQueryCountTest extends WebTestCase
         // The totals of the report are a list with views beside the entries, whose views are read.
         'time report' => 71,
         'deals' => 79,
-        'cash flow' => 66,
+        // The forecast is a list with views, which are read with the columns the person keeps.
+        'cash flow' => 77,
         'api contacts' => 10,
         'api invoices' => 9,
         'api time entries' => 8,

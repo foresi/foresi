@@ -155,10 +155,10 @@ final class RebillScreensTest extends ApiTestCase
 
         $page = $this->client->request('GET', '/margin?from=2026-12&to=2026-12');
         self::assertResponseIsSuccessful();
-        $badges = $page->filter('[data-margin-unrebilled]');
+        $badges = $page->filter('[data-figure-badge]');
         self::assertCount(1, $badges);
         self::assertSame('Not rebilled 1', trim($badges->text()));
-        self::assertSame('costs', $badges->ancestors()->filter('tr')->attr('data-line'));
+        self::assertSame('client:'.$this->customerId.'.costs', $badges->ancestors()->filter('tr')->attr('data-id'));
 
         $sheet = $this->client->request('GET', '/margin/cell?row=client:'.$this->customerId.'&month=2026-12');
         self::assertResponseIsSuccessful();
@@ -170,7 +170,7 @@ final class RebillScreensTest extends ApiTestCase
         // Paired by hand, it is rebilled: no badge, no list.
         $this->send('POST', '/api/v1/margin/rebills', ['invoice_line_id' => $this->invoiceLine, 'planned_item_id' => $this->item, 'occurrence_on' => '2026-12-05']);
         self::assertResponseStatusCodeSame(201);
-        self::assertCount(0, $this->client->request('GET', '/margin?from=2026-12&to=2026-12')->filter('[data-margin-unrebilled]'));
+        self::assertCount(0, $this->client->request('GET', '/margin?from=2026-12&to=2026-12')->filter('[data-figure-badge]'));
         self::assertCount(0, $this->client->request('GET', '/margin/cell?row=client:'.$this->customerId.'&month=2026-12')->filter('[data-margin-unrebilled-item]'));
     }
 
