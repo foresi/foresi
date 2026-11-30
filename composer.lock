@@ -2355,7 +2355,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Country",
-                "reference": "4990bddeec962c586ae7dbe1c83c4577125c365d"
+                "reference": "5778b49db875bc64dc26bacb86e4df1397b9772e"
             },
             "require": {
                 "chillerlan/php-qrcode": "^6.0.1",
@@ -2363,7 +2363,7 @@
                 "doctrine/migrations": "^3.9",
                 "doctrine/orm": "^3.7.5",
                 "foresi/contacts": "self.version",
-                "foresi/module-api": "^3.3",
+                "foresi/module-api": "^3.4",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
@@ -3481,7 +3481,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "ac412a12879d1802c53796817aeec3398b4b1b35"
+                "reference": "ffb5033223ae19c9be19f81167744110cef59205"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3537,7 +3537,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.3.0"
+                "foresi/module-api": "3.4.0"
             },
             "type": "foresi-module",
             "extra": {

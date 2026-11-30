@@ -26,7 +26,7 @@ final readonly class IssuedDocument
      *                                                                                                   a tax document is taxed, an advance invoice is not
      * @param string|null                                                               $correctedNumber the document a corrective tax document corrects
      * @param CorrectedDocument|null                                                    $corrected       the same document, for the electronic file
-     * @param string|null                                                               $customerId      the contact the document was issued to, since module API 3.3; customer is its frozen copy
+     * @param string|null                                                               $customerId      the contact the document was issued to, since module API 3.4; customer is its frozen copy
      */
     public function __construct(
         public string $id,
