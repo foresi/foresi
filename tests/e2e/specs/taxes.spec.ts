@@ -57,7 +57,7 @@ test.describe('taxes and contributions', () => {
 
     // In the cash flow the advances are estimates, in their own outlined badge.
     await page.goto('/cash-flow');
-    const insurance = page.locator('[data-cash-flow-table] tr[data-row="category"]', { hasText: 'Pojištění' }).first();
+    const insurance = page.locator('[data-cash-flow-table] tr[data-row-kind="detail"]', { hasText: 'Pojištění' }).first();
     await expect(insurance).toBeVisible();
     await insurance.locator('a[data-sheet]').first().click();
     const sheet = page.locator('dialog#sheet');

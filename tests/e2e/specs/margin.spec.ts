@@ -19,16 +19,16 @@ test.describe('the margin', () => {
     // The months are fixed in the address, so the spec does not depend on the day it runs.
     await page.goto('/margin?from=2026-10&to=2026-11');
     const table = page.locator('[data-margin-table]');
-    await expect(table).toBeVisible();
-    await expect(table.locator('th[data-month]')).toHaveCount(2);
+    await expect(table.locator('table')).toBeVisible();
+    await expect(table.locator('th[data-key^="month_"]')).toHaveCount(2);
 
     // Client A first, Unassigned last, with the number of documents in a neutral badge.
-    await expect(table.locator('tbody[data-row]:not([data-row="total"])').first()).toContainText('Client A s.r.o.');
-    await expect(table.locator('tbody[data-row]:not([data-row="total"])').last()).toHaveAttribute('data-row', 'unassigned');
-    await expect(table.locator('[data-margin-unassigned-badge]')).toHaveText('1 doklad');
+    await expect(table.locator('tbody[data-row-group]:not([data-row-group="total"])').first()).toContainText('Client A s.r.o.');
+    await expect(table.locator('tbody[data-row-group]:not([data-row-group="total"])').last()).toHaveAttribute('data-row-group', 'unassigned');
+    await expect(table.locator('[data-row-group-badge]')).toHaveText('1 doklad');
 
     // The revenue of Client A in November: the invoice, in the sheet.
-    await table.locator('tbody[data-row^="client:"] tr[data-line="revenue"] a[data-sheet]').click();
+    await table.locator('tbody[data-row-group^="client:"] tr[data-id$=".revenue"] a[data-sheet]').click();
     const sheet = page.locator('dialog#sheet');
     // The revenue section: in November Client A also bears a cost, which has its own section.
     await expect(sheet.locator('[data-margin-section="revenue"] [data-margin-item]')).toHaveCount(1);
@@ -38,7 +38,7 @@ test.describe('the margin', () => {
     await expect(sheet).toBeHidden();
 
     // The cost nobody has claimed in October: the document, and Přiřadit as on the document page.
-    await table.locator('tbody[data-row="unassigned"] tr[data-line="costs"] a[data-sheet]').click();
+    await table.locator('tbody[data-row-group="unassigned"] tr[data-id$=".costs"] a[data-sheet]').click();
     await expect(sheet.locator('[data-margin-item]')).toHaveCount(1);
     await expect(sheet.locator('[data-margin-item]').first()).toContainText('R20260001');
     await expect(sheet.locator('[data-margin-total="costs"]')).toContainText(/1.500,00/);
@@ -54,13 +54,13 @@ test.describe('the margin', () => {
     await dialog.getByRole('button', { name: 'Zobrazit' }).click();
 
     await expect(page).toHaveURL(/\/margin\?from=2026-10&to=2026-11/);
-    await expect(page.locator('[data-margin-table] th[data-month]')).toHaveCount(2);
+    await expect(page.locator('[data-margin-table] th[data-key^="month_"]')).toHaveCount(2);
   });
 
   test('a paid cost that no invoice rebills is a neutral badge on the client and listed in the sheet, with its template', async ({ page }) => {
     await page.goto('/margin?from=2026-10&to=2026-11');
-    const costs = page.locator('[data-margin-table] tbody[data-row^="client:"] tr[data-line="costs"]');
-    await expect(costs.locator('[data-margin-unrebilled]')).toHaveText('Nepřefakturováno 1');
+    const costs = page.locator('[data-margin-table] tbody[data-row-group^="client:"] tr[data-id$=".costs"]');
+    await expect(costs.locator('[data-figure-badge]')).toHaveText('Nepřefakturováno 1');
 
     await costs.locator('a[data-sheet]').last().click();
     const sheet = page.locator('dialog#sheet');
