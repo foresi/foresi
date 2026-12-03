@@ -104,6 +104,7 @@ $marginVoice = $marginDocument->create(new ReceivedDocumentInput(
     null, null, [new VatRecapLine(VatRate::of('21'), Money::of('1000.00', Currency::of('CZK')), Money::of('210.00', Currency::of('CZK')))],
 ));
 $container->get(DocumentPairings::class)->pair(new FlowSubject('received_document', $marginVoice->document->id()), $marginCost->id(), $margin20);
+// The first issue follows the calendar: a template cannot start in the past.
 $marginSave = $container->get('e2e.save_recurring');
 \assert($marginSave instanceof SaveRecurringInvoice);
 $marginSave->create(new RecurringInput(
