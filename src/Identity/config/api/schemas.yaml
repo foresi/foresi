@@ -26,3 +26,24 @@ components:
                 text_size: { type: string, enum: [small, standard, large], description: 'How large the text is in the whole app: 13, 14 or 16 px body text.' }
                 density: { type: string, enum: [compact, normal, spacious], description: 'How tall the table rows are in the whole app, and with a mouse the fields and buttons.' }
                 photo_url: { type: string, format: uri, nullable: true, description: 'Opens only in a signed-in Foresi session; null without a photo.' }
+        Invitation:
+            type: object
+            required: [id, email, name, role, contact_id, language, state, created_at, expires_at]
+            properties:
+                id: { type: string, format: uuid }
+                email: { type: string }
+                name: { type: string }
+                role: { type: string, enum: [member, guest] }
+                contact_id: { type: string, format: uuid, nullable: true, description: 'The contact the person represents; null for none.' }
+                language: { type: string, description: 'The language of the e-mail and of the person''s Foresi.' }
+                state: { type: string, enum: [pending, accepted, revoked, expired] }
+                created_at: { type: string, format: date-time }
+                expires_at: { type: string, format: date-time, description: 'When the link stops working.' }
+        IssuedInvitation:
+            allOf:
+                - $ref: '#/components/schemas/Invitation'
+                - type: object
+                  required: [mailed, link]
+                  properties:
+                      mailed: { type: boolean, description: 'Whether the invitation was e-mailed; false when this installation cannot send e-mail.' }
+                      link: { type: string, format: uri, nullable: true, description: 'The link to pass to the person when the invitation was not mailed, shown only now; null when it was mailed.' }

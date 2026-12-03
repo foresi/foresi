@@ -59,7 +59,7 @@ A scope says what a token may reach. A token has one or more:
 | `<resource>:read` | Reading one kind of record. |
 | `<resource>:write` | Changing one kind of record, and reading it. |
 
-The resources are `activities`, `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks` and `profile` (the person's own name and language, guests included); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
+The resources are `activities`, `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
 
 ## Using the API
 
@@ -444,6 +444,36 @@ What a write refuses:
 | 409 | `same_day` | A status already starts on that day. Remove it first. |
 | 409 | `vat_id_missing` | The status of today would need a VAT ID (a payer or an identified person), and the firm has none. |
 | 409 | `last_stretch` | The firm keeps at least one status: add the new one first. |
+
+## Invitations
+
+The owner invites a person to the organisation as on Settings > People: the same invitation, the same e-mail and the same link, which works once and for 7 days ([People](people.md#invitations)). The endpoints need the `people:write` scope (`people:read` to list), and only the **owner** may use them: anyone else is refused with `403 owner_only`. Bodies are JSON with snake case fields.
+
+| Method and path | Answer |
+| --- | --- |
+| `GET /api/v1/invitations` | `{"data": [...]}`: the pending invitations, the one that expires first first, each `{id, email, name, role, contact_id, language, state, created_at, expires_at}`. |
+| `POST /api/v1/invitations` | `201` with the invitation and `mailed` and `link`. `email` and `name` are required; `role` is `member` (the default) or `guest`; `contact_id` links the contact the person represents; `language` is that of the e-mail and of their Foresi, the owner's when left out. |
+| `POST /api/v1/invitations/{invitationId}/resend` | The invitation with a new link for another 7 days; the old link stops working. |
+| `DELETE /api/v1/invitations/{invitationId}` | The invitation, `revoked`. An accepted one stays `accepted`. |
+
+`mailed` is `false` when the installation cannot send e-mail: `link` is then the link to pass to the person, shown only in this answer. When the invitation was mailed, `link` is `null`. A pending invitation of the same address gives way to the new one.
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: invite-jane" \
+  -d '{"email": "jane@example.com", "name": "Jane Example", "role": "member"}' \
+  "https://app.example.com/api/v1/invitations"
+```
+
+What a write refuses:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_parameter` | A field breaks a rule. `parameter` names it and `reason` says which rule: `email`, `name`, `role` (an owner is never invited) or `contact` (no such contact). |
+| 403 | `owner_only` | The token's person is not the owner. |
+| 404 | `not_found` | No invitation has this id. |
+| 409 | `member` | The person already belongs to the organisation, even deactivated: reactivate them instead. |
+| 409 | `not_pending` | The invitation was accepted or revoked: invite the person again. |
 
 ## Work writes
 

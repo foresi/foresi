@@ -14,6 +14,10 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | --- | --- |
 | `foresi_whoami` | The person of the connection, and the name, scopes and expiry of its token. Use it first to check the set-up. |
 | `foresi_update_profile` | Changes the person's own name, language, text size (`small`, `standard`, `large`) or density (`compact`, `normal`, `spacious`). Needs `profile:write`. |
+| `foresi_list_invitations` | The pending invitations of the organisation, the one that expires first first. Needs `people:read`, owner only. |
+| `foresi_invite_person` | **Write.** Invites a person by e-mail (`email`, `name`, `role` `member` or `guest`, optional `contact_id` and `language`), as Settings > People does: Foresi e-mails the link. When `mailed` is false the installation cannot send e-mail and `link` is the link to pass on, shown only once. Needs `people:write`, owner only; see [Invitations](api.md#invitations). |
+| `foresi_resend_invitation` | **Write.** Sends an invitation again with a new link for another 7 days; the old link stops working. Needs `people:write`, owner only. |
+| `foresi_revoke_invitation` | **Write, destructive.** Revokes an invitation, so its link no longer works. Needs `people:write`, owner only. |
 | `foresi_get_firm` | The firm of the instance: id, name, registration number, VAT ID, the VAT status of today, its VAT statuses over time (`vat_statuses`), register entry and address. An instance holds one firm ([ADR 0039](adr/0039-one-firm-per-instance.md)), so no other tool takes a firm. Needs `firm:read`. |
 | `foresi_search_invoices` | Searches sales documents, newest first, with filters such as state, customer and issue dates, through a saved view (`view_id`) or conditions (`filter`). |
 | `foresi_get_invoice` | One document with its lines, payments, corrections and balances. |
