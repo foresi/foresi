@@ -62,8 +62,8 @@ final class TaxesControllerTest extends WebTestCase
 
         $rows = self::getContainer()->get(TaxesScreen::class)->payments($estimate);
 
-        self::assertSame([DuePayment::STATE_PAID, 'Zaplaceno 30. 10. 2026', 'green'], [$rows[0]['state'], $rows[0]['stateLabel'], $rows[0]['tone']]);
-        self::assertSame(['Očekává se', 'outline', 'Zdravotní pojištění – záloha 11/2026'], [$rows[1]['stateLabel'], $rows[1]['tone'], $rows[1]['label']]);
+        self::assertSame([DuePayment::STATE_PAID, 'Zaplaceno 30. 10. 2026', 'green'], [$rows[0]->state, $rows[0]->stateLabel, $rows[0]->tone]);
+        self::assertSame(['Očekává se', 'outline', 'Zdravotní pojištění – záloha 11/2026'], [$rows[1]->stateLabel, $rows[1]->tone, $rows[1]->label]);
     }
 
     public function testAMemberIsRefused(): void

@@ -11,6 +11,8 @@ namespace Foresi\TaxesAndContributions\Infrastructure\Screen;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
+use Foresi\TaxesAndContributions\Application\View\MethodComparisonLists;
+use Foresi\TaxesAndContributions\Application\View\TaxSummaryLists;
 use Foresi\TaxesAndContributions\Contract\AmountKind;
 use Foresi\TaxesAndContributions\Contract\CreditLine;
 use Foresi\TaxesAndContributions\Contract\DuePayment;
@@ -25,6 +27,11 @@ use Foresi\TaxesAndContributions\Contract\RegimeResult;
 use Foresi\TaxesAndContributions\Contract\Step;
 use Foresi\TaxesAndContributions\Contract\SwitchAdjustment;
 use Foresi\TaxesAndContributions\Contract\Totals;
+use Foresi\TaxesAndContributions\Infrastructure\Column\ComparisonRow;
+use Foresi\TaxesAndContributions\Infrastructure\Column\PaymentRow;
+use Foresi\TaxesAndContributions\Infrastructure\Column\SummaryRow;
+use Foresi\TaxesAndContributions\Infrastructure\Column\TaxFigure;
+use Foresi\TaxesAndContributions\Infrastructure\Column\TaxForecastRow;
 use Foresi\TaxesAndContributions\Infrastructure\Controller\TaxesController;
 use Foresi\Ui\Format\MoneyText;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -40,11 +47,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class TaxesScreen
 {
-    /** Every levy and the take-home, in the order of the summary; the flat rate only in a year that has it. */
-    private const array SUMMARY = ['income', 'costs', 'social', 'health', 'sickness', 'income_tax', 'flat_rate', 'child_bonus', 'levies', 'take_home'];
+    /**
+     * Every figure in the order of the summary: the levies close the levies, the child bonus comes
+     * back after them; the flat rate only in a year that has it.
+     */
+    private const array SUMMARY = ['income', 'costs', 'social', 'health', 'sickness', 'income_tax', 'flat_rate', 'levies', 'child_bonus', 'take_home'];
 
-    /** The rows of the comparison of the expense methods. */
-    private const array COMPARISON = ['profit', 'levies', 'take_home'];
+    /** How Ui:DataTable draws each row of the summary (DataTable::KINDS); the rest are plain. */
+    private const array KINDS = ['social' => 'detail', 'health' => 'detail', 'sickness' => 'detail', 'income_tax' => 'detail', 'flat_rate' => 'detail', 'levies' => 'subtotal', 'take_home' => 'total'];
 
     /** The steps a number of the page opens: its own, or the ones it is made of. */
     public const array CHAINS = [
@@ -111,11 +121,11 @@ final readonly class TaxesScreen
      *
      * The year end beside it uses the same method, and its numbers open the
      * steps of the year end. Next year has a year end only: its rows have no
-     * "to date" text, and the method follows the year end.
+     * "to date" figure, and the method follows the year end.
      *
      * The flat-rate tax has its own row in a year with flat-rate months.
      *
-     * @return ?array{method: string, why: string, rows: list<array{key: string, label: string, text: ?string, href: ?string, total: bool, yearEnd: ?array{text: string, href: string}}>}
+     * @return ?array{method: string, why: string, rows: list<SummaryRow>, toDate: bool, yearEnd: bool}
      */
     public function summary(EstimateView $estimate, ?ExpenseMethod $chosen): ?array
     {
@@ -133,31 +143,98 @@ final readonly class TaxesScreen
             if ('flat_rate' === $key && !$flatRate) {
                 continue;
             }
-            $rows[] = [
-                'key' => $key,
-                'label' => $this->trans('taxes.page.row.'.$key),
-                'text' => $shownToDate instanceof MethodResult ? $this->amount($this->total($shownToDate->totals, $key)) : null,
-                'href' => $shownToDate instanceof MethodResult ? $this->stepsHref($estimate->year, $shownToDate->method, self::OPENS[$key]) : null,
-                'total' => \in_array($key, ['levies', 'take_home'], true),
-                'yearEnd' => $yearEnd instanceof MethodResult ? [
-                    'text' => $this->amount($this->total($yearEnd->totals, $key)),
-                    'href' => $this->stepsHref($estimate->year, $yearEnd->method, self::OPENS[$key], true),
-                ] : null,
-            ];
+            $rows[] = new SummaryRow(
+                $key,
+                $this->trans('taxes.page.row.'.$key),
+                self::KINDS[$key] ?? null,
+                $shownToDate instanceof MethodResult ? new TaxFigure($this->total($shownToDate->totals, $key), $this->stepsHref($estimate->year, $shownToDate->method, self::OPENS[$key])) : null,
+                $yearEnd instanceof MethodResult ? new TaxFigure($this->total($yearEnd->totals, $key), $this->stepsHref($estimate->year, $yearEnd->method, self::OPENS[$key], true)) : null,
+            );
         }
 
         return [
             'method' => $this->methodLabel($result->method),
             'why' => $this->trans($result->method === $chosen ? 'taxes.page.summary.chosen' : 'taxes.page.summary.cheaper'),
             'rows' => $rows,
+            'toDate' => $shownToDate instanceof MethodResult,
+            'yearEnd' => $yearEnd instanceof MethodResult,
         ];
+    }
+
+    /**
+     * The rows of the summary a filter and the search keep, closed by the levies and what the owner
+     * keeps (docs/design/list-pages.md, rule 11). With every figure kept they are the estimate's own and
+     * open their steps; with some, they add up those kept, as the estimate adds them, open nothing and
+     * say they are of the rows shown. A hidden column never changes them.
+     *
+     * @param list<SummaryRow> $kept the figures kept, in their order, without the levies and the take-home
+     * @param list<SummaryRow> $rows every row of the summary
+     *
+     * @return list<SummaryRow>
+     */
+    public function withTotals(array $kept, array $rows): array
+    {
+        if ([] === $kept) {
+            return [];
+        }
+        $figures = array_values(array_filter($rows, static fn (SummaryRow $row): bool => !\in_array($row->key, ['levies', 'take_home'], true)));
+        if (\count($kept) === \count($figures)) {
+            return $rows;
+        }
+        $levies = array_values(array_filter($kept, static fn (SummaryRow $row): bool => \in_array($row->key, TaxSummaryLists::LEVIES, true)));
+        $leviesRow = new SummaryRow('levies', $this->trans('taxes.page.row.levies_shown'), 'subtotal', $this->sum($levies, 'toDate'), $this->sum($levies, 'yearEnd'));
+        $kept = [...array_values(array_filter($kept, static fn (SummaryRow $row): bool => 'child_bonus' !== $row->key)), ...([] === $levies ? [] : [$leviesRow]), ...array_values(array_filter($kept, static fn (SummaryRow $row): bool => 'child_bonus' === $row->key))];
+        $kept[] = new SummaryRow('take_home', $this->trans('taxes.page.row.take_home_shown'), 'total', $this->takeHome($kept, 'toDate'), $this->takeHome($kept, 'yearEnd'));
+
+        return $kept;
+    }
+
+    /**
+     * A figure of the page as Ui:DataTable shows it: its amount, a link to its steps in the side sheet
+     * when it has them, named in full for a screen reader.
+     *
+     * @return array<string, mixed>
+     */
+    public function figure(?TaxFigure $figure, bool $yearEnd): array
+    {
+        if (!$figure instanceof TaxFigure) {
+            return ['figure' => ''];
+        }
+        $text = $this->amount($figure->amount);
+
+        return null === $figure->href ? ['figure' => $text] : [
+            'figure' => $text,
+            'href' => $figure->href,
+            'opens' => 'sheet',
+            'label' => $text.' '.$this->trans($yearEnd ? 'taxes.page.open_steps_year_end' : 'taxes.page.open_steps'),
+        ];
+    }
+
+    /**
+     * The header of the year end: its name, and "forecast" under it while the forecast counts.
+     *
+     * @return array{string, string}
+     */
+    public function yearEndHeader(bool $forecast): array
+    {
+        return [$this->trans('taxes.page.summary.year_end'), $forecast ? $this->trans('taxes.page.summary.forecast') : ''];
+    }
+
+    /**
+     * The header of a method compared: its name, and "cheaper" under the cheaper one.
+     *
+     * @return array{string, string}
+     */
+    public function methodHeader(ExpenseMethod $method, bool $cheaper): array
+    {
+        return [$this->methodLabel($method), $cheaper ? $this->trans('taxes.page.comparison.cheaper') : ''];
     }
 
     /**
      * The expense methods side by side, the cheaper marked, with the
      * break-even sentence; null with fewer than two methods.
      *
-     * @return ?array{sentence: ?string, columns: list<array{key: string, label: string, cheaper: bool}>, rows: list<array{key: string, label: string, cells: list<array{text: string, href: string}>}>}
+     * @return ?array{sentence: ?string, methods: array<string, bool>, rows: list<ComparisonRow>}
      */
     public function comparison(EstimateView $estimate): ?array
     {
@@ -165,24 +242,20 @@ final readonly class TaxesScreen
         if (!$toDate instanceof RegimeResult || \count($toDate->methods) < 2) {
             return null;
         }
-        $columns = array_map(fn (MethodResult $result): array => [
-            'key' => $result->method->value,
-            'label' => $this->methodLabel($result->method),
-            'cheaper' => $result->method === $toDate->cheaperMethod,
-        ], $toDate->methods);
+        $methods = [];
+        foreach ($toDate->methods as $result) {
+            $methods[$result->method->value] = $result->method === $toDate->cheaperMethod;
+        }
         $rows = [];
-        foreach (self::COMPARISON as $key) {
-            $rows[] = [
-                'key' => $key,
-                'label' => $this->trans('taxes.page.row.'.$key),
-                'cells' => array_map(fn (MethodResult $result): array => [
-                    'text' => $this->amount($this->total($result->totals, $key)),
-                    'href' => $this->stepsHref($estimate->year, $result->method, self::OPENS[$key]),
-                ], $toDate->methods),
-            ];
+        foreach (MethodComparisonLists::ROWS as $key) {
+            $figures = [];
+            foreach ($toDate->methods as $result) {
+                $figures[$result->method->value] = new TaxFigure($this->total($result->totals, $key), $this->stepsHref($estimate->year, $result->method, self::OPENS[$key]));
+            }
+            $rows[] = new ComparisonRow($key, $this->trans('taxes.page.row.'.$key), 'take_home' === $key ? 'total' : null, $figures);
         }
 
-        return ['sentence' => $this->breakEven($toDate), 'columns' => $columns, 'rows' => $rows];
+        return ['sentence' => $this->breakEven($toDate), 'methods' => $methods, 'rows' => $rows];
     }
 
     /**
@@ -190,7 +263,7 @@ final readonly class TaxesScreen
      * it: income and costs of the open documents, the recurring invoices and
      * the plans, with what the forecast could not split; null without one.
      *
-     * @return ?array{rows: list<array{key: string, label: string, income: string, costs: string}>, notes: list<string>}
+     * @return ?array{rows: list<TaxForecastRow>, notes: list<string>}
      */
     public function forecast(EstimateView $estimate): ?array
     {
@@ -198,12 +271,12 @@ final readonly class TaxesScreen
         if (!$forecast instanceof ForecastView) {
             return null;
         }
-        $rows = array_map(fn (ForecastCertainty $certainty): array => [
-            'key' => $certainty->value,
-            'label' => $this->trans('taxes.page.forecast.certainty.'.$certainty->value),
-            'income' => $this->amount($forecast->totalOfCertainty($certainty, AmountKind::Income)->counted),
-            'costs' => $this->amount($forecast->totalOfCertainty($certainty, AmountKind::Cost)->counted),
-        ], ForecastCertainty::cases());
+        $rows = array_map(fn (ForecastCertainty $certainty): TaxForecastRow => new TaxForecastRow(
+            $certainty->value,
+            $this->trans('taxes.page.forecast.certainty.'.$certainty->value),
+            $forecast->totalOfCertainty($certainty, AmountKind::Income)->counted,
+            $forecast->totalOfCertainty($certainty, AmountKind::Cost)->counted,
+        ), ForecastCertainty::cases());
 
         return ['rows' => $rows, 'notes' => $this->notes('flag', $forecast->flags)];
     }
@@ -212,22 +285,23 @@ final readonly class TaxesScreen
      * The payments of the year by due day, each with its state: expected,
      * paid on the day the bank booked it, or overdue. An overpayment comes in.
      *
-     * @return list<array{key: string, due: string, label: string, amount: string, incoming: bool, state: string, stateLabel: string, tone: string}>
+     * @return list<PaymentRow>
      */
     public function payments(EstimateView $estimate): array
     {
-        return array_map(fn (DuePayment $payment): array => [
-            'key' => $payment->key(),
-            'due' => $this->date($payment->dueOn),
-            'label' => $this->trans('taxes.flow.'.$payment->kind, ['authority' => $this->trans('taxes.authority.'.$payment->authority->value), 'period' => $payment->periodLabel()]),
-            'amount' => ($payment->comesIn() ? '+' : '').$this->amount($payment->amount),
-            'incoming' => $payment->comesIn(),
-            'state' => $payment->state,
-            'stateLabel' => $payment->paidOn instanceof \DateTimeImmutable
+        return array_map(fn (DuePayment $payment): PaymentRow => new PaymentRow(
+            $payment->key(),
+            $payment->dueOn,
+            $this->date($payment->dueOn),
+            $this->trans('taxes.flow.'.$payment->kind, ['authority' => $this->trans('taxes.authority.'.$payment->authority->value), 'period' => $payment->periodLabel()]),
+            $payment->amount,
+            ($payment->comesIn() ? '+' : '').$this->amount($payment->amount),
+            $payment->state,
+            $payment->paidOn instanceof \DateTimeImmutable
                 ? $this->trans('taxes.page.payments.paid_on', ['day' => $this->date($payment->paidOn)])
                 : $this->trans('taxes.page.payments.state.'.$payment->state),
-            'tone' => self::STATE_TONES[$payment->state] ?? 'gray',
-        ], $estimate->payments);
+            self::STATE_TONES[$payment->state] ?? 'gray',
+        ), $estimate->payments);
     }
 
     /**
@@ -361,6 +435,47 @@ final readonly class TaxesScreen
         return $toDate->methods[0];
     }
 
+    /**
+     * What the owner keeps of some rows, as the estimate counts it: the income less the costs and the
+     * levies, with the child bonus back; null when none of them has a figure in the column.
+     *
+     * @param list<SummaryRow>   $rows
+     * @param 'toDate'|'yearEnd' $column
+     */
+    private function takeHome(array $rows, string $column): ?TaxFigure
+    {
+        $amount = null;
+        foreach ($rows as $row) {
+            $figure = $row->figure($column);
+            if (!$figure instanceof TaxFigure || 'levies' === $row->key) {
+                continue;
+            }
+            $amount ??= Money::ofMinor(0, $figure->amount->currency());
+            $amount = \in_array($row->key, ['costs', ...TaxSummaryLists::LEVIES], true) ? $amount->minus($figure->amount) : $amount->plus($figure->amount);
+        }
+
+        return $amount instanceof Money ? new TaxFigure($amount) : null;
+    }
+
+    /**
+     * The sum of a column of some rows; null when none of them has a figure there.
+     *
+     * @param list<SummaryRow>   $rows
+     * @param 'toDate'|'yearEnd' $column
+     */
+    private function sum(array $rows, string $column): ?TaxFigure
+    {
+        $amount = null;
+        foreach ($rows as $row) {
+            $figure = $row->figure($column);
+            if ($figure instanceof TaxFigure) {
+                $amount = $amount?->plus($figure->amount) ?? $figure->amount;
+            }
+        }
+
+        return $amount instanceof Money ? new TaxFigure($amount) : null;
+    }
+
     private function total(Totals $totals, string $key): Money
     {
         return match ($key) {
@@ -470,7 +585,7 @@ final readonly class TaxesScreen
     /**
      * Whole crowns when there are no hellers, "128 480 Kč"; else exact.
      */
-    private function amount(Money $money): string
+    public function amount(Money $money): string
     {
         $factor = MoneyFormat::factor($money->currency());
         if (0 !== $money->minor() % $factor) {

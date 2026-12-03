@@ -230,6 +230,14 @@ taxes:
     empty:
       filtered_title: Filtru nic neodpovídá
       reset: Zrušit filtr
+  list:
+    all: Vše
+    open: K zaplacení
+    paid: Zaplacené
+    row: Řádek
+    search_rows: Hledat v řádcích
+    search_sources: Hledat ve zdrojích
+    search_payments: Hledat v platbách
   page:
     years: Roky
     'yes': ano
@@ -257,6 +265,8 @@ taxes:
       child_bonus: Daňový bonus na děti
       levies: Odvody celkem
       take_home: Zůstane ti
+      levies_shown: Odvody zobrazených řádků
+      take_home_shown: Zůstane ti ze zobrazených řádků
     reason:
       year_not_started:
         title: Rok {year} ještě nezačal
@@ -298,7 +308,6 @@ taxes:
         paid: Zaplaceno
         overdue: Po splatnosti
       paid_on: 'Zaplaceno {day}'
-      paid: '{count, plural, one {# zaplacená platba} few {# zaplacené platby} other {# zaplacených plateb}}'
       duplicates: '{count, plural, one {Tato plánovaná položka v Cash flow může odvod započítat dvakrát. Pokud ho pokrývá odhad, ukonči ji tam:} few {Tyto plánované položky v Cash flow mohou odvod započítat dvakrát. Pokud ho pokrývá odhad, ukonči je tam:} other {Tyto plánované položky v Cash flow mohou odvod započítat dvakrát. Pokud ho pokrývá odhad, ukonči je tam:}}'
     comparison:
       title: Porovnání výdajů

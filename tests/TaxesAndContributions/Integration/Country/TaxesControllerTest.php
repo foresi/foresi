@@ -84,8 +84,9 @@ final class TaxesControllerTest extends WebTestCase
         // Next year has nothing to date: the column says why, and the year end is the forecast of all its months.
         self::assertCount(0, $crawler->filter('[data-taxes-empty]'));
         self::assertStringContainsString('The year 2027 has not started yet', $this->text($crawler, '[data-taxes-summary] [data-taxes-to-date-empty="year_not_started"]'));
-        self::assertCount(1, $crawler->filter('[data-taxes-year-end-cell="levies"] a[data-sheet]'));
-        self::assertCount(1, $crawler->filter('[data-taxes-forecast-badge]'));
+        self::assertSame(['row', 'year_end'], $crawler->filter('[data-taxes-summary-table] thead th')->each(static fn (Crawler $head): string => (string) $head->attr('data-key')), 'Next year has no column to date.');
+        self::assertCount(1, $crawler->filter('[data-taxes-summary-table] tr[data-id="levies"] td a[data-sheet]'));
+        self::assertStringEndsWith('Forecast', trim($crawler->filter('[data-taxes-summary-table] th[data-key="year_end"]')->text()));
         self::assertCount(0, $crawler->filter('[data-taxes-comparison], [data-taxes-credits]'));
         self::assertStringContainsString('An estimate, not a basis for the tax return.', $this->text($crawler, '[data-taxes-footer]'));
 
@@ -146,12 +147,12 @@ final class TaxesControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/taxes-and-contributions');
         self::assertResponseIsSuccessful();
-        self::assertSame(['income', 'costs', 'social', 'health', 'sickness', 'income_tax', 'flat_rate', 'child_bonus', 'levies', 'take_home'], $crawler->filter('[data-taxes-row]')->each(static fn (Crawler $row): string => (string) $row->attr('data-taxes-row')));
-        $row = $crawler->filter('[data-taxes-row="flat_rate"]');
+        self::assertSame(['income', 'costs', 'social', 'health', 'sickness', 'income_tax', 'flat_rate', 'levies', 'child_bonus', 'take_home'], $crawler->filter('[data-taxes-summary-table] tbody tr')->each(static fn (Crawler $row): string => (string) $row->attr('data-id')));
+        $row = $crawler->filter('[data-taxes-summary-table] tr[data-id="flat_rate"]');
         self::assertStringContainsString('Flat-rate tax', $row->text());
         self::assertStringContainsString("184,195\u{a0}CZK", $row->text(), 'Eleven months of 16,745.');
         self::assertSame('/taxes-and-contributions/steps/2026/actual/flat_rate', $row->filter('td a')->attr('href'));
-        self::assertStringContainsString('Flat-rate tax – advance 12/2026', $crawler->filter('[data-taxes-payment="flat_rate.advance.2026-12"]')->text());
+        self::assertStringContainsString('Flat-rate tax – advance 12/2026', $crawler->filter('[data-taxes-payments-table] tr[data-id="flat_rate.advance.2026-12"]')->text());
         self::assertCount(0, $crawler->filter('[data-taxes-credits]'), 'No credit applies.');
 
         $crawler = $this->client->request('GET', '/taxes-and-contributions/steps/2026/actual/flat_rate', server: [$this->dialogHeader() => DialogRequest::SHEET]);
@@ -184,9 +185,9 @@ final class TaxesControllerTest extends WebTestCase
         self::assertStringContainsString("its tax base changes by 50,000\u{a0}CZK, the receivables of 50,000\u{a0}CZK open on", $alert);
         self::assertStringContainsString("Its tax of 7,500\u{a0}CZK is due by", $alert);
         self::assertStringNotContainsString('tax base is adjusted with an additional return', $this->text($crawler, '[data-taxes-warnings]'), 'Said once, with the amount.');
-        self::assertStringContainsString("Income tax – method change, additional return 2027 7,500\u{a0}CZK", $this->text($crawler, '[data-taxes-payment="income_tax.switch_adjustment.2027"]'));
+        self::assertStringContainsString("Income tax – method change, additional return 2027 7,500\u{a0}CZK", $this->text($crawler, '[data-taxes-payments-table] tr[data-id="income_tax.switch_adjustment.2027"]'));
         self::assertStringContainsString("the adjustment of last year's base for the change of the expense method", $this->text($crawler, '[data-taxes-unverified]'));
-        self::assertNotContains('switch_adjustment', $crawler->filter('[data-taxes-row]')->each(static fn (Crawler $row): string => (string) $row->attr('data-taxes-row')), 'Never a row of the totals.');
+        self::assertNotContains('switch_adjustment', $crawler->filter('[data-taxes-summary-table] tbody tr')->each(static fn (Crawler $row): string => (string) $row->attr('data-id')), 'Never a row of the totals.');
 
         $crawler = $this->client->request('GET', '/taxes-and-contributions?year=2026');
         self::assertCount(0, $crawler->filter('[data-taxes-switch]'), 'The year adjusted shows nothing of it.');
@@ -221,6 +222,6 @@ final class TaxesControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/taxes-and-contributions?year=2026');
         self::assertSame('Method: Lump sum 60% (chosen in the profile)', $this->text($crawler, '[data-taxes-method]'));
-        self::assertSame('/taxes-and-contributions/steps/2026/lump_60/profit', $crawler->filter('[data-taxes-row="income"] a')->attr('href'));
+        self::assertSame('/taxes-and-contributions/steps/2026/lump_60/profit', $crawler->filter('[data-taxes-summary-table] tr[data-id="income"] a')->attr('href'));
     }
 }

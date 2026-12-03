@@ -109,7 +109,7 @@ $marginSave = $container->get('e2e.save_recurring');
 $marginSave->create(new RecurringInput(
     $marginSeries->id(), $marginClient->id(), PaymentMethod::BankTransfer, 'CZ6508000000192000145399', '', '', 'Voice API {month/year}', '', '', DocumentLanguage::Czech,
     [new LineInput('Voice API {month/year}', Quantity::fromString('1'), 'ks', Money::of('1000.00', Currency::of('CZK')), PriceType::WithoutVat, TaxTreatment::Standard, VatRateKind::Base, null, Percent::fromString('0'))],
-    new Recurrence(new DateTimeImmutable('2026-12-01'), RecurrenceUnit::Month, 1, false, RecurrenceEnd::Never, null, null),
+    new Recurrence(new DateTimeImmutable('first day of next month midnight'), RecurrenceUnit::Month, 1, false, RecurrenceEnd::Never, null, null),
     TaxPointRule::IssueDate, 14, RecurringDelivery::Review, 'Example Voice API',
 ));
 $marginLine = $entityManager->getRepository(RecurringInvoiceLine::class)->findOneBy([]) ?? throw new LogicException('The recurring invoice of the margin world has no line.');
