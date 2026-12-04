@@ -294,6 +294,9 @@ deals:
             hourly_lines: 'Hourly lines of the deal, never added into the totals (name, rate, expected_hours, expected_amount; the last two are empty without expected hours)'
     billing:
         title: Billing plan
+        search: Search the billing plan
+        tab:
+            all: All
         new: Plan invoice
         edit: Edit planned invoice
         add: Plan
