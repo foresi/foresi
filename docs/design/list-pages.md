@@ -77,7 +77,7 @@ same controls in the same places. A person who learns one list knows them all.
    which its links, forms and dragged widths load in. What other modules add to a row (the rebill
    of an invoice line) is data the row shows, badges under its text and entries of its menu,
    never a template of theirs.
-11. **A report is a list too.** A table of figures (the VAT periods, the margin by client, the cash
+11. **A report is a list too.** A table of figures (the VAT periods, the margin by client, the taxes, the cash
    flow forecast) is a list with views whose rows add up (`Ui:DataTable :rowHeader="true"`):
    - The first column names each row (`th scope="row"`) and stays in place while the figures scroll
      under it; the scroll stays inside the card.

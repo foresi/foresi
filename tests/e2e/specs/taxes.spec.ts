@@ -22,14 +22,14 @@ test.describe('taxes and contributions', () => {
     await expect(summary.getByRole('heading', { name: 'Kolik ti zůstane' })).toBeVisible();
     await expect(summary.getByRole('columnheader', { name: 'Zatím' })).toBeVisible();
     await expect(summary.getByRole('columnheader', { name: 'Na konci roku' })).toBeVisible();
-    // The year end is a forecast, apart from the facts, with its part split by certainty.
-    await expect(summary.locator('[data-taxes-year-end] [data-taxes-forecast-badge]')).toHaveText('Výhled');
-    await expect(summary.locator('[data-taxes-year-end-cell="social"] a')).toBeVisible();
-    await expect(summary.locator('[data-taxes-forecast]')).toContainText('Otevřené doklady');
+    // The year end is a forecast, said under its header, with its part split by certainty in a list of its own.
+    await expect(summary.locator('[data-taxes-summary-table] th[data-key="year_end"]')).toContainText('Výhled');
+    await expect(summary.locator('[data-taxes-summary-table] tr[data-id="social"] td:nth-of-type(2) a')).toBeVisible();
+    await expect(page.locator('[data-taxes-forecast]')).toContainText('Otevřené doklady');
     await expect(page.locator('[data-taxes-footer]')).toContainText('Odhad, ne podklad pro přiznání.');
 
     // A number opens its steps in the side sheet over the page, as a cell of Cash flow opens its items.
-    await page.locator('[data-taxes-row="social"] td:not([data-taxes-year-end-cell]) a').click();
+    await page.locator('[data-taxes-summary-table] tr[data-id="social"] td:nth-of-type(1) a').click();
     const sheet = page.locator('dialog#sheet');
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('heading', { name: 'Sociální pojištění · Skutečné výdaje' })).toBeVisible();
@@ -41,7 +41,7 @@ test.describe('taxes and contributions', () => {
     await expect(page.locator('[data-taxes-summary]')).toBeVisible();
 
     // A number of the year end opens the steps of the year end.
-    await page.locator('[data-taxes-year-end-cell="social"] a').click();
+    await page.locator('[data-taxes-summary-table] tr[data-id="social"] td:nth-of-type(2) a').click();
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('heading', { name: 'Sociální pojištění na konci roku · Skutečné výdaje' })).toBeVisible();
   });
@@ -52,8 +52,8 @@ test.describe('taxes and contributions', () => {
     const payments = page.locator('[data-taxes-payments]');
     await expect(payments.getByRole('heading', { name: 'Platby' })).toBeVisible();
     // No bank account pays them yet: what is past is overdue, the rest is expected.
-    await expect(payments.locator('tr[data-state="expected"]').first()).toContainText('Očekává se');
-    await expect(payments.locator('tr[data-taxes-payment^="social.advance."]').first()).toContainText('Sociální pojištění');
+    await expect(payments.locator('[data-taxes-payments-table] tbody tr', { hasText: 'Očekává se' }).first()).toBeVisible();
+    await expect(payments.locator('[data-taxes-payments-table] tr[data-id^="social.advance."]').first()).toContainText('Sociální pojištění');
 
     // In the cash flow the advances are estimates, in their own outlined badge.
     await page.goto('/cash-flow');

@@ -230,6 +230,14 @@ taxes:
     empty:
       filtered_title: Nothing matches the filter
       reset: Clear the filter
+  list:
+    all: All
+    open: To pay
+    paid: Paid
+    row: Row
+    search_rows: Search rows
+    search_sources: Search sources
+    search_payments: Search payments
   page:
     years: Years
     'yes': 'yes'
@@ -257,6 +265,8 @@ taxes:
       child_bonus: Child tax bonus
       levies: Levies in total
       take_home: You keep
+      levies_shown: Levies of the rows shown
+      take_home_shown: You keep of the rows shown
     reason:
       year_not_started:
         title: The year {year} has not started yet
@@ -298,7 +308,6 @@ taxes:
         paid: Paid
         overdue: Overdue
       paid_on: 'Paid {day}'
-      paid: '{count, plural, one {# payment paid} other {# payments paid}}'
       duplicates: '{count, plural, one {This planned item in Cash flow may count a levy twice. End it there if the estimate covers it:} other {These planned items in Cash flow may count a levy twice. End them there if the estimate covers them:}}'
     comparison:
       title: Expense methods compared
