@@ -141,8 +141,9 @@ export default class extends Controller {
     }
 
     // The table is as wide as its columns and the room the checkbox and actions need, or its frame.
+    // A column with no grip (a star's toggles) has no width of its own and counts the room it takes.
     sum() {
-        const total = this.colTargets.reduce((sum, col) => sum + (this.widthOf(col) ?? 0), 0);
+        const total = this.colTargets.reduce((sum, col) => sum + (this.widthOf(col) ?? Math.round(col.getBoundingClientRect().width)), 0);
         this.tableTarget.style.setProperty('--table-w', `${total + this.reserveValue}px`);
     }
 
