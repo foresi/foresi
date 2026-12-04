@@ -1,16 +1,16 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {#
     The page Money → Taxes and contributions, for the owner only (B7). The years are tabs, places rather
-    than saved views (docs/design/list-pages.md, 7). What the owner keeps is one compact table: the
-    actual figures to date, and beside them the year end, a forecast kept apart in its own dashed, shaded
-    column under the outline "forecast" badge, or the reason it is empty. Next year has the year end
-    only, from the forecast of all its months, and the "to date" column says the year has not started. Under it, the forecast part by
-    certainty in a dashed box of the same look. The payments of the year follow, then the expense methods
-    side by side and the credits.
+    than saved views (docs/design/list-pages.md, 7). Every table is a list with views in a slot of its
+    own (rules 9 and 11). What the owner keeps: the actual figures to date, and beside them the year end,
+    "forecast" under its header while the forecast counts; a column the year has no figures for is not
+    there, and a line above the table says why. Next year has the year end only, from the forecast of all
+    its months. Under it, the forecast part by source. The payments of the year follow, then the expense
+    methods side by side and the credits.
     Every number of both columns opens its steps in the side sheet, as a cell of Cash flow opens its items
     (docs/design/overlays.md). The profile is the header's action. Variables: year, tabs, reason,
-    yearEndReason, summary, forecast, payments, duplicates, comparison, credits, warnings, switchAdjustment,
-    footer. A change of the expense method is a warning of its own with its amounts, the same alert as
+    yearEndReason, summary, summaryTable, forecast, forecastTable, paymentsTable, duplicates, comparison,
+    comparisonTable, credits, warnings, switchAdjustment, footer. A change of the expense method is a warning of its own with its amounts, the same alert as
     the other warnings, never a row of the totals.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
@@ -18,8 +18,6 @@
 {% set crumbs = [{label: 'nav.group.money'|trans}, {label: 'taxes.title'|trans}] %}
 {% set focus = constant('Foresi\\Ui\\Component\\Style::FOCUS') %}
 {% set link = 'text-current underline decoration-control-line underline-offset-2 hover:decoration-ink ' ~ focus %}
-{% set head = 'h-row whitespace-nowrap border-b border-divider bg-head px-4 text-caption font-medium text-muted' %}
-{% set cell = 'num h-row whitespace-nowrap border-b border-divider px-4 text-right' %}
 
 {% block title %}{{ 'taxes.title'|trans }}{% endblock %}
 
@@ -48,94 +46,45 @@
         {% if summary is null %}
             <twig:Ui:EmptyState icon="calendar" :title="('taxes.page.reason.' ~ reason ~ '.title')|trans({year: year})" :text="('taxes.page.reason.' ~ reason ~ '.text')|trans({year: year})" data-taxes-empty="{{ reason }}" />
         {% else %}
-            <section aria-labelledby="taxes-summary-title" class="grid max-w-2xl grid-cols-1 gap-2" data-taxes-summary>
+            <section aria-labelledby="taxes-summary-title" class="grid grid-cols-1 gap-2" data-taxes-summary>
                 <div class="grid gap-0.5">
                     <h2 id="taxes-summary-title" class="m-0 text-body font-semibold text-ink">{{ 'taxes.page.summary.title'|trans }}</h2>
                     <p class="m-0 text-small text-muted" data-taxes-method>{{ 'taxes.page.summary.method'|trans({method: summary.method, why: summary.why}) }}</p>
+                    {% if not summary.toDate and reason %}
+                        {# Next year has nothing to date yet: the column is not there, and this says why. #}
+                        <p class="m-0 text-small text-muted" data-taxes-to-date-empty="{{ reason }}"><span class="font-medium text-text">{{ ('taxes.page.reason.' ~ reason ~ '.title')|trans({year: year}) }}</span> {{ ('taxes.page.reason.' ~ reason ~ '.text')|trans({year: year}) }}</p>
+                    {% endif %}
+                    {% if not summary.yearEnd and yearEndReason %}
+                        <p class="m-0 text-small text-muted" data-taxes-year-end-empty="{{ yearEndReason }}"><span class="font-medium text-text">{{ ('taxes.page.reason.' ~ yearEndReason ~ '.title')|trans({year: year}) }}</span> {{ ('taxes.page.reason.' ~ yearEndReason ~ '.text')|trans({year: year}) }}</p>
+                    {% endif %}
                 </div>
-                <div class="relative overflow-x-auto rounded-panel border border-container bg-white">
-                    <table class="w-full border-collapse text-small">
-                        <caption class="sr-only">{{ 'taxes.page.summary.title'|trans }}</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col" class="{{ head }} text-left"><span class="sr-only">{{ 'taxes.page.summary.item'|trans }}</span></th>
-                                <th scope="col" class="{{ head }} text-right" data-taxes-to-date>{{ 'taxes.page.summary.to_date'|trans }}</th>
-                                <th scope="col" class="{{ head }} border-l border-dashed border-l-control-line text-right" data-taxes-year-end>
-                                    {% if forecast %}<twig:Ui:Badge tone="outline" class="mr-1.5" data-taxes-forecast-badge>{{ 'taxes.page.summary.forecast'|trans }}</twig:Ui:Badge>{% endif %}{{ 'taxes.page.summary.year_end'|trans }}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for row in summary.rows %}
-                                <tr data-taxes-row="{{ row.key }}">
-                                    <th scope="row" class="h-row whitespace-nowrap border-b border-divider px-4 text-left {{ row.total ? 'font-semibold text-ink' : 'font-normal text-text' }}">{{ row.label }}</th>
-                                    {% if row.text is not null %}
-                                        <td class="{{ cell }} {{ row.total ? 'font-semibold text-ink' : 'text-ink' }}">
-                                            <a href="{{ row.href }}" data-sheet aria-haspopup="dialog" class="{{ link }}">{{ row.text }}<span class="sr-only"> {{ 'taxes.page.open_steps'|trans }}</span></a>
-                                        </td>
-                                    {% elseif loop.first %}
-                                        {# Next year has nothing to date yet: one column for all rows, saying why. #}
-                                        <td rowspan="{{ summary.rows|length }}" class="w-2/5 border-b border-divider px-4 py-3 align-top text-small text-muted" data-taxes-to-date-empty="{{ reason }}">
-                                            <span class="mb-1 block font-medium text-text">{{ ('taxes.page.reason.' ~ reason ~ '.title')|trans({year: year}) }}</span>
-                                            {{ ('taxes.page.reason.' ~ reason ~ '.text')|trans({year: year}) }}
-                                        </td>
-                                    {% endif %}
-                                    {% if row.yearEnd %}
-                                        {# The forecast is not a fact: a dashed, shaded column of its own. #}
-                                        <td class="{{ cell }} border-l border-dashed border-l-control-line bg-head {{ row.total ? 'font-semibold text-ink' : 'text-text' }}" data-taxes-year-end-cell="{{ row.key }}">
-                                            <a href="{{ row.yearEnd.href }}" data-sheet aria-haspopup="dialog" class="{{ link }}">{{ row.yearEnd.text }}<span class="sr-only"> {{ 'taxes.page.open_steps_year_end'|trans }}</span></a>
-                                        </td>
-                                    {% elseif loop.first %}
-                                        {# Without a year end: one dashed column for all rows, saying why it is empty. #}
-                                        <td rowspan="{{ summary.rows|length }}" class="w-2/5 border-b border-l border-dashed border-l-control-line bg-head px-4 py-3 align-top text-small text-muted" data-taxes-year-end-empty="{{ yearEndReason }}">
-                                            <span class="mb-1.5 block"><twig:Ui:Badge tone="outline">{{ 'taxes.page.summary.forecast'|trans }}</twig:Ui:Badge></span>
-                                            {{ ('taxes.page.reason.' ~ yearEndReason ~ '.text')|trans({year: year}) }}
-                                        </td>
-                                    {% endif %}
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                {#
+                    A list with views (docs/design/list-pages.md, rule 11): the figure names its row, the levies
+                    close the levies, what the owner keeps is the total. The year end says in its header when
+                    it is a forecast. Every number opens its steps in the side sheet (docs/design/overlays.md).
+                #}
+                <div class="contents" data-taxes-summary-table>
+                    {{ include('@Ui/components/_list_table.html.twig', {t: summaryTable, caption: 'taxes.page.summary.title'|trans, rowHeader: true}) }}
                 </div>
-                {% if forecast %}
-                    <div class="grid gap-1.5 rounded-panel border border-dashed border-control-line bg-head px-4 py-2.5" data-taxes-forecast>
-                        <table class="w-full border-collapse text-small">
-                            <caption class="pb-1 text-left text-caption font-medium text-muted">{{ 'taxes.page.forecast.title'|trans }}</caption>
-                            <thead class="sr-only">
-                                <tr>
-                                    <th scope="col">{{ 'taxes.page.forecast.certainty_column'|trans }}</th>
-                                    <th scope="col">{{ 'taxes.page.row.income'|trans }}</th>
-                                    <th scope="col">{{ 'taxes.page.row.costs'|trans }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in forecast.rows %}
-                                    <tr data-taxes-forecast-row="{{ item.key }}">
-                                        <th scope="row" class="py-0.5 text-left font-normal text-text">{{ item.label }}</th>
-                                        <td class="num py-0.5 text-right text-text"><span class="text-caption text-muted">{{ 'taxes.page.row.income'|trans }}</span> {{ item.income }}</td>
-                                        <td class="num py-0.5 pl-4 text-right text-text"><span class="text-caption text-muted">{{ 'taxes.page.row.costs'|trans }}</span> {{ item.costs }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                        {% if forecast.notes is not empty %}
-                            <p class="m-0 text-caption text-muted" data-taxes-forecast-notes>{{ forecast.notes|join(' · ') }}</p>
-                        {% endif %}
-                    </div>
-                {% endif %}
             </section>
+            {% if forecastTable %}
+                <section aria-labelledby="taxes-forecast-title" class="grid grid-cols-1 gap-2" data-taxes-forecast>
+                    <h2 id="taxes-forecast-title" class="m-0 text-body font-semibold text-ink">{{ 'taxes.page.forecast.title'|trans }}</h2>
+                    {{ include('@Ui/components/_list_table.html.twig', {t: forecastTable, caption: 'taxes.page.forecast.title'|trans, rowHeader: true}) }}
+                    {% if forecast.notes is not empty %}
+                        <p class="m-0 text-caption text-muted" data-taxes-forecast-notes>{{ forecast.notes|join(' · ') }}</p>
+                    {% endif %}
+                </section>
+            {% endif %}
         {% endif %}
 
-        {% if payments is not empty or duplicates is not empty %}
+        {% if paymentsTable or duplicates is not empty %}
             {#
-                What falls due and what the bank already paid (B4), compact: the payments still open in one
-                table, the paid ones folded under it in a native disclosure, the progressive disclosure of
-                iDoklad's "show more details". Planned items that may count a levy twice are named with a link,
-                and only the owner ends them in Cash flow (B5).
+                What falls due and what the bank already paid (B4): a list with views by due day, the open
+                and the paid ones its shipped views. Planned items that may count a levy twice are named with
+                a link, and only the owner ends them in Cash flow (B5).
             #}
-            {% set open = payments|filter(p => p.state != 'paid') %}
-            {% set paid = payments|filter(p => p.state == 'paid') %}
-            <section aria-labelledby="taxes-payments-title" class="grid max-w-2xl grid-cols-1 gap-2" data-taxes-payments>
+            <section aria-labelledby="taxes-payments-title" class="grid grid-cols-1 gap-2" data-taxes-payments>
                 <div class="grid gap-0.5">
                     <h2 id="taxes-payments-title" class="m-0 text-body font-semibold text-ink">{{ 'taxes.page.payments.title'|trans }}</h2>
                     <p class="m-0 text-small text-muted">{{ 'taxes.page.payments.description'|trans }}</p>
@@ -150,77 +99,23 @@
                         </ul>
                     </twig:Ui:Alert>
                 {% endif %}
-                {% for rows in [open, paid] %}
-                    {% set table %}
-                        <div class="relative overflow-x-auto rounded-panel border border-container bg-white">
-                            <table class="w-full border-collapse text-small">
-                                <caption class="sr-only">{{ 'taxes.page.payments.title'|trans }}</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="{{ head }} text-left">{{ 'taxes.page.payments.due'|trans }}</th>
-                                        <th scope="col" class="{{ head }} w-full text-left">{{ 'taxes.page.payments.payment'|trans }}</th>
-                                        <th scope="col" class="{{ head }} text-right">{{ 'taxes.page.payments.amount'|trans }}</th>
-                                        <th scope="col" class="{{ head }} text-left">{{ 'taxes.page.payments.state_column'|trans }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for payment in rows %}
-                                        <tr data-taxes-payment="{{ payment.key }}" data-state="{{ payment.state }}">
-                                            <td class="num h-row whitespace-nowrap border-b border-divider px-4 text-left text-text">{{ payment.due }}</td>
-                                            <th scope="row" class="h-row whitespace-nowrap border-b border-divider px-4 text-left font-normal text-text">{{ payment.label }}</th>
-                                            <td class="{{ cell }} text-ink">{{ payment.amount }}</td>
-                                            <td class="h-row whitespace-nowrap border-b border-divider px-4"><twig:Ui:Badge :tone="payment.tone">{{ payment.stateLabel }}</twig:Ui:Badge></td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    {% endset %}
-                    {% if loop.first and rows is not empty %}
-                        {{ table }}
-                    {% elseif not loop.first and rows is not empty %}
-                        <twig:Ui:Disclosure :label="'taxes.page.payments.paid'|trans({count: rows|length})" data-taxes-paid>{{ table }}</twig:Ui:Disclosure>
-                    {% endif %}
-                {% endfor %}
+                {% if paymentsTable %}
+                    <div class="contents" data-taxes-payments-table>
+                        {{ include('@Ui/components/_list_table.html.twig', {t: paymentsTable, caption: 'taxes.page.payments.title'|trans}) }}
+                    </div>
+                {% endif %}
             </section>
         {% endif %}
 
         {% if summary is not null %}
-            {% if comparison %}
-                <section aria-labelledby="taxes-comparison-title" class="grid max-w-2xl grid-cols-1 gap-2" data-taxes-comparison>
+            {% if comparisonTable %}
+                <section aria-labelledby="taxes-comparison-title" class="grid grid-cols-1 gap-2" data-taxes-comparison>
                     <div class="grid gap-0.5">
                         <h2 id="taxes-comparison-title" class="m-0 text-body font-semibold text-ink">{{ 'taxes.page.comparison.title'|trans }}</h2>
                         {% if comparison.sentence %}<p class="m-0 text-small text-muted" data-taxes-break-even>{{ comparison.sentence }}</p>{% endif %}
                     </div>
-                    <div class="relative overflow-x-auto rounded-panel border border-container bg-white">
-                        <table class="w-full border-collapse text-small">
-                            <caption class="sr-only">{{ 'taxes.page.comparison.title'|trans }}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="{{ head }} text-left"><span class="sr-only">{{ 'taxes.page.summary.item'|trans }}</span></th>
-                                    {% for column in comparison.columns %}
-                                        <th scope="col" class="{{ head }} text-right" data-taxes-method-column="{{ column.key }}">
-                                            {{ column.label }}
-                                            {% if column.cheaper %}<twig:Ui:Badge tone="green" class="ml-1.5" data-taxes-cheaper>{{ 'taxes.page.comparison.cheaper'|trans }}</twig:Ui:Badge>{% endif %}
-                                        </th>
-                                    {% endfor %}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for row in comparison.rows %}
-                                    {% set strong = row.key == 'take_home' %}
-                                    <tr data-taxes-comparison-row="{{ row.key }}">
-                                        <th scope="row" class="h-row whitespace-nowrap border-b border-divider px-4 text-left {{ strong ? 'font-semibold text-ink' : 'font-normal text-text' }}">{{ row.label }}</th>
-                                        {% for item in row.cells %}
-                                            <td class="{{ cell }} {{ strong ? 'font-semibold' : '' }} text-ink">
-                                                <a href="{{ item.href }}" data-sheet aria-haspopup="dialog" class="{{ link }}">{{ item.text }}<span class="sr-only"> {{ 'taxes.page.open_steps'|trans }}</span></a>
-                                            </td>
-                                        {% endfor %}
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    {# One column a method, the cheaper one said in its header. #}
+                    {{ include('@Ui/components/_list_table.html.twig', {t: comparisonTable, caption: 'taxes.page.comparison.title'|trans, rowHeader: true}) }}
                 </section>
             {% endif %}
 

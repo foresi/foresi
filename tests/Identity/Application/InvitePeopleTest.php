@@ -222,7 +222,7 @@ final class InvitePeopleTest extends TestCase
     private function expectRefusal(string $reason): void
     {
         $this->expectException(InvitationRefused::class);
-        $this->expectExceptionMessageIsOrContains(sprintf('The invitation is refused: %s.', $reason));
+        $this->expectExceptionMessageIsOrContains(new InvitationRefused($reason)->getMessage());
     }
 
     private function service(): InvitePeople

@@ -17,6 +17,7 @@ use Foresi\TaxesAndContributions\Application\TaxesRefused;
 use Foresi\TaxesAndContributions\Contract\EstimateView;
 use Foresi\TaxesAndContributions\Contract\ExpenseMethod;
 use Foresi\TaxesAndContributions\Infrastructure\Screen\TaxesScreen;
+use Foresi\TaxesAndContributions\Infrastructure\Screen\TaxesTables;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,6 +46,7 @@ final class TaxesController extends AbstractController
         private readonly Estimates $estimates,
         private readonly ProfileReads $profiles,
         private readonly TaxesScreen $screen,
+        private readonly TaxesTables $tables,
         private readonly TaxesAccess $access,
         private readonly InstanceClock $clock,
     ) {
@@ -59,19 +61,31 @@ final class TaxesController extends AbstractController
         if (1 !== preg_match('/^[0-9]{1,4}$/', $year)) {
             throw new NotFoundHttpException();
         }
+        $built = $this->tables->built($request);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::ROUTE, $built, Response::HTTP_SEE_OTHER);
+        }
         $year = (int) $year;
         $estimate = $this->estimate($year);
+        $summary = $this->screen->summary($estimate, $this->profiles->year($year)->chosenMethod);
+        $forecast = $this->screen->forecast($estimate);
+        $payments = $this->screen->payments($estimate);
+        $comparison = $this->screen->comparison($estimate);
 
         return $this->render('@TaxesAndContributions/taxes/index.html.twig', [
             'year' => $year,
             'tabs' => $this->screen->tabs($year, $thisYear),
             'reason' => $estimate->toDateReason,
             'yearEndReason' => $estimate->yearEndReason,
-            'summary' => $this->screen->summary($estimate, $this->profiles->year($year)->chosenMethod),
-            'forecast' => $this->screen->forecast($estimate),
-            'payments' => $this->screen->payments($estimate),
+            'summary' => $summary,
+            // Each table is a list with views in a slot of its own (docs/design/list-pages.md, rules 9 and 11), built only when the page shows it.
+            'summaryTable' => null === $summary ? null : $this->tables->summary($request, $summary, null !== $forecast),
+            'forecast' => $forecast,
+            'forecastTable' => null === $summary || null === $forecast ? null : $this->tables->forecast($request, $forecast['rows']),
+            'paymentsTable' => [] === $payments ? null : $this->tables->payments($request, $payments),
             'duplicates' => $this->screen->duplicates($estimate),
-            'comparison' => $this->screen->comparison($estimate),
+            'comparison' => $comparison,
+            'comparisonTable' => null === $summary || null === $comparison ? null : $this->tables->comparison($request, $comparison),
             'credits' => $this->screen->credits($estimate),
             // The possible duplicates are named in the payments, with their links; the method change has its own warning with the amount.
             'warnings' => $this->screen->notes('warning', array_values(array_diff($estimate->warnings, [EstimateView::WARNING_POSSIBLE_DUPLICATES, self::WARNING_SWITCH_ADJUSTMENT]))),

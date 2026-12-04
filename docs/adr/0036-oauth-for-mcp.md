@@ -3,6 +3,7 @@
 * Status: accepted
 * Date: 2026-11-18
 * Supersedes: the deferral of OAuth in [ADR 0027](0027-api-and-mcp.md) ("OAuth 2.1 for remote MCP clients comes later, once the SDK and the bundle reach 1.0")
+* Amended by: [ADR 0053](0053-private-key-jwt-for-oauth-clients.md), a client with a metadata document may also authenticate with `private_key_jwt`
 
 ## Context and problem statement
 
@@ -36,7 +37,7 @@ Chosen option A. Foresi serves the authorization server itself, in the Identity 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /.well-known/oauth-protected-resource/mcp` (and without `/mcp`) | Protected resource metadata (RFC 9728). `resource` is the absolute URL of `/mcp`, `authorization_servers` is this installation. |
-| `GET /.well-known/oauth-authorization-server` | Authorization server metadata (RFC 8414): `S256` only, `client_id_metadata_document_supported: true`, `token_endpoint_auth_methods_supported: ["none"]`, the registration endpoint, `authorization_response_iss_parameter_supported: true`. |
+| `GET /.well-known/oauth-authorization-server` | Authorization server metadata (RFC 8414): `S256` only, `client_id_metadata_document_supported: true`, `token_endpoint_auth_methods_supported: ["none", "private_key_jwt"]` (ADR 0053), the registration endpoint, `authorization_response_iss_parameter_supported: true`. |
 | `POST /oauth/register` | Dynamic client registration (RFC 7591) for clients without CIMD. Public clients only, limited per address. |
 | `GET` and `POST /oauth/authorize` | The consent screen, behind the ordinary sign-in with two-factor authentication. |
 | `POST /oauth/token` | The `authorization_code` and `refresh_token` grants, form-encoded. |
@@ -45,7 +46,7 @@ The 401 of `/mcp` carries `WWW-Authenticate: Bearer resource_metadata="…/.well
 
 ### Clients
 
-* **CIMD first.** A `client_id` that is an `https` URL is a client ID metadata document. Foresi fetches it, checks that its `client_id` is that URL, that it lists `redirect_uris` and that it asks for no client secret, and keeps a copy for a day. The fetch only goes to `https` on public addresses (every resolved address is checked, private, loopback and link-local ones are refused), follows no redirects, stops after 5 seconds and refuses documents over 5 kB.
+* **CIMD first.** A `client_id` that is an `https` URL is a client ID metadata document. Foresi fetches it, checks that its `client_id` is that URL, that it lists `redirect_uris` and that it asks for no client secret, and keeps a copy for a day. Since ADR 0053 such a client may also prove itself at the token endpoint with a JWT signed by a key it publishes (`private_key_jwt`). The fetch only goes to `https` on public addresses (every resolved address is checked, private, loopback and link-local ones are refused), follows no redirects, stops after 5 seconds and refuses documents over 5 kB.
 * **DCR as the fallback.** A registered client gets a random `client_id`. It is a public client: no secret is issued, `token_endpoint_auth_method` is `none`.
 * **Redirect URIs match exactly**, with one exception from RFC 8252: a loopback redirect (`http://localhost`, `http://127.0.0.1`, `http://[::1]`) matches on any port, as native clients such as Claude Code pick a free port. Other `http` redirects are refused. A private-use scheme such as `cursor://` is allowed.
 
