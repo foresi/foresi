@@ -112,6 +112,14 @@ final class OAuthClientsTest extends TestCase
         self::assertNull($client->jwks());
     }
 
+    public function testAJwksUriMayBeAsLongAsAClientId(): void
+    {
+        $uri = 'https://client.example.com/'.str_repeat('k', OAuthClient::CLIENT_ID_MAX_LENGTH - 27);
+        $this->document = [...$this->document, 'token_endpoint_auth_method' => 'private_key_jwt', 'jwks_uri' => $uri];
+
+        self::assertSame($uri, $this->clients()->resolve(self::URL)->jwksUri());
+    }
+
     public function testADocumentMayGiveItsKeysInline(): void
     {
         $jwks = ['keys' => [['kty' => 'RSA', 'kid' => 'one', 'n' => 'AQAB', 'e' => 'AQAB']]];
@@ -154,6 +162,11 @@ final class OAuthClientsTest extends TestCase
         yield 'keys over http' => [[...$method, 'jwks_uri' => 'http://client.example.com/jwks.json'], 'The jwks_uri must be an https URL with a path.'];
         yield 'keys with no path' => [[...$method, 'jwks_uri' => 'https://client.example.com/'], 'The jwks_uri must be an https URL with a path.'];
         yield 'an empty key set' => [[...$method, 'jwks' => ['keys' => []]], 'The jwks must be a JWK Set with at least one key.'];
+        yield 'keys that are no list' => [[...$method, 'jwks' => ['keys' => ['one' => ['kty' => 'RSA']]]], 'The jwks must be a JWK Set with at least one key.'];
+        yield 'keys that are no array' => [[...$method, 'jwks' => ['keys' => 'x']], 'The jwks must be a JWK Set with at least one key.'];
+        yield 'a key set that is a list' => [[...$method, 'jwks' => [['kty' => 'RSA']]], 'The jwks must be a JWK Set with at least one key.'];
+        yield 'a jwks_uri too long' => [[...$method, 'jwks_uri' => 'https://client.example.com/'.str_repeat('k', OAuthClient::CLIENT_ID_MAX_LENGTH - 26)], 'The jwks_uri must be an https URL with a path.'];
+        yield 'a jwks_uri that is no string' => [[...$method, 'jwks_uri' => ['https://client.example.com/jwks.json']], 'The jwks_uri must be an https URL with a path.'];
         yield 'a symmetric algorithm' => [[...$method, 'jwks_uri' => $uri, 'token_endpoint_auth_signing_alg' => 'HS256'], 'token_endpoint_auth_signing_alg must be one of RS256, RS384, RS512, PS256, ES256, ES384, EdDSA.'];
         yield 'no algorithm' => [[...$method, 'jwks_uri' => $uri, 'token_endpoint_auth_signing_alg' => 'none'], 'token_endpoint_auth_signing_alg must be one of RS256, RS384, RS512, PS256, ES256, ES384, EdDSA.'];
     }

@@ -52,7 +52,7 @@ final readonly class ClientAssertions
     public static function clientIdOf(array $parameters): string
     {
         $assertion = $parameters['client_assertion'] ?? null;
-        $parts = \is_string($assertion) && \strlen($assertion) <= self::MAX_LENGTH ? explode('.', $assertion) : [];
+        $parts = \is_string($assertion) ? explode('.', $assertion, 4) : [];
         if (3 !== \count($parts)) {
             return '';
         }
@@ -131,7 +131,7 @@ final readonly class ClientAssertions
             $this->store->flush();
         }
 
-        return $keys ?? throw $this->refused('The client publishes no keys.');
+        return $keys ?? [];
     }
 
     /**
@@ -147,12 +147,12 @@ final readonly class ClientAssertions
         }
         $aud = $claims['aud'] ?? null;
         $named = \is_string($aud) ? [$aud] : (\is_array($aud) ? $aud : []);
-        if (!array_any($named, static fn (mixed $value): bool => \is_string($value) && \in_array(rtrim($value, '/'), array_map(static fn (string $audience): string => rtrim($audience, '/'), $audiences), true))) {
+        if (!array_any($named, static fn (mixed $value): bool => \in_array($value, $audiences, true))) {
             throw $this->refused('The client assertion is meant for another server: its aud must be the issuer or the token endpoint, '.implode(' or ', $audiences).'.');
         }
         $time = $now->getTimestamp();
         $exp = $claims['exp'] ?? null;
-        if (!\is_int($exp) && !\is_float($exp)) {
+        if (!\is_int($exp)) {
             throw $this->refused('The client assertion has no exp.');
         }
         if ($exp <= $time - self::LEEWAY_SECONDS) {
@@ -162,14 +162,14 @@ final readonly class ClientAssertions
             throw $this->refused('The client assertion lives too long: its exp must be within an hour.');
         }
         $iat = $claims['iat'] ?? null;
-        if (null !== $iat && (!\is_int($iat) && !\is_float($iat) || $iat > $time + self::LEEWAY_SECONDS || $iat < $time - self::MAX_LIFETIME_SECONDS - self::LEEWAY_SECONDS)) {
+        if (null !== $iat && (!\is_int($iat) || $iat > $time + self::LEEWAY_SECONDS || $iat < $time - self::MAX_LIFETIME_SECONDS - self::LEEWAY_SECONDS)) {
             throw $this->refused('The client assertion must have been issued within the last hour.');
         }
         $jti = $claims['jti'] ?? null;
         if (!\is_string($jti) || '' === $jti || \strlen($jti) > UsedClientAssertion::JTI_MAX_LENGTH) {
             throw $this->refused('The client assertion has no jti.');
         }
-        $keepUntil = new \DateTimeImmutable('@'.(int) ceil($exp))->modify(\sprintf('+%d seconds', self::LEEWAY_SECONDS));
+        $keepUntil = $now->setTimestamp($exp + self::LEEWAY_SECONDS);
         if (!$this->store->useAssertion(new UsedClientAssertion($client->id(), $jti, $keepUntil), $now)) {
             throw $this->refused('The client assertion was used already.');
         }

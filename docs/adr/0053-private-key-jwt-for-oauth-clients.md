@@ -53,7 +53,7 @@ A `private_key_jwt` client sends `client_assertion_type=urn:ietf:params:oauth:cl
 * its signature verifies with the key of the client's JWK Set that has its `kid` (or the only signing key when it names none). The key must be RSA, EC or OKP, for signing, and its own `alg`, when given, must be the header's;
 * `iss` and `sub` are both the `client_id` (RFC 7523, 3);
 * `aud` is the issuer or the token endpoint (OAuth 2.1 and `draft-ietf-oauth-rfc7523bis` recommend the issuer);
-* `exp` is present, not past, and at most an hour ahead; `iat`, when present, is within the last hour; `nbf`, when present, is reached. The clocks may differ by 60 seconds;
+* `exp` is present (whole seconds, as is `iat`), not past, and at most an hour ahead; `iat`, when present, is within the last hour; `nbf`, when present, is reached. The clocks may differ by 60 seconds;
 * its `jti` was never accepted for this client. Accepted jtis are kept in `oauth_client_assertion` until the assertion expires, with an insert that only one request can win.
 
 Any failure is `invalid_client` with HTTP 401 and a description of what failed. A public client that sends an assertion is refused too: a client uses one method (RFC 7591, 2). A request with an assertion may leave out `client_id`; the `sub` of the assertion names the client, and is then checked like any other.
