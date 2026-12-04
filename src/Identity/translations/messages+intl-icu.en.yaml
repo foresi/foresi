@@ -124,6 +124,7 @@ people:
     not_pending: This invitation was accepted or revoked already.
     user_exists: This e-mail address already has an account.
     other_user: This invitation is for another account.
+    owner_only: Only the owner of the organisation invites people.
     last_owner: The organisation must keep at least one active owner.
     self: You cannot deactivate yourself.
   mail:
@@ -176,6 +177,7 @@ api_tokens:
     resource_write: '{resource}: read and change'
   resource:
     profile: Your profile
+    people: People of the organisation
   state:
     expired: Expired
     revoked: Revoked

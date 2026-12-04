@@ -10,7 +10,9 @@ import { PROJECTS_OWNER_STATE } from '../support/session';
 // Example's 1 h on "Pick the colour palette", all billable at the project's 1 200 Kč an hour. The
 // organisation bills it from its one firm, "Example Agency s.r.o.". The flow issues, trashes and
 // restores one invoice of two of them; the phone check only opens the dialog, so the spec leaves
-// the time as it found it but for the invoice, and no other spec reads last month.
+// the time as it found it but for the invoice. Those three are in the first days of last month. Early
+// in a month the weeks the time spec reads reach back into last month too, so before it bills, the
+// spec narrows the dialog to its first ten days, which those weeks never reach.
 test.use({ storageState: PROJECTS_OWNER_STATE });
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -51,6 +53,15 @@ async function openDialog(page: Page): Promise<Locator> {
   return dialog;
 }
 
+// Narrows the period to the first ten days of its month (see the head of the file).
+// A change of the period sends the form back: the mark is gone once the new one has come.
+async function untilTenthDay(dialog: Locator): Promise<void> {
+  const from = await dialog.locator('#time-invoice-from').inputValue();
+  await dialog.locator('[data-time-invoice-form]').evaluate((form) => form.setAttribute('data-stale', ''));
+  await dialog.locator('#time-invoice-until').fill(`${from.slice(0, 8)}10`);
+  await expect(dialog.locator('[data-time-invoice-form][data-stale]')).toHaveCount(0);
+}
+
 function entry(dialog: Locator, note: string): Locator {
   return dialog.locator('[data-time-invoice-entry]').filter({ hasText: note });
 }
@@ -83,6 +94,7 @@ test.describe('invoicing time', () => {
     // A whole invoice life in one test: about thirty page loads, past the default budget on a CI runner.
     test.slow();
     const dialog = await openDialog(page);
+    await untilTenthDay(dialog);
     await expect(dialog.locator('[data-time-invoice-entry]')).toHaveCount(3);
     // The instance's one firm invoices the time: there is no firm to pick (ADR 0039).
     await expect(dialog.locator('[name="firm"]')).toHaveCount(0);

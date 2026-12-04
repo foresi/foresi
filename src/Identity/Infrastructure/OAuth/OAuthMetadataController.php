@@ -8,7 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Identity\Infrastructure\OAuth;
 
+use Foresi\Identity\Application\OAuth\ClientAssertions;
 use Foresi\Identity\Domain\ApiScope;
+use Foresi\Identity\Domain\OAuth\ClientAuthMethod;
 use Foresi\Shared\Application\Api\ApiResources;
 use Foresi\Shared\Infrastructure\Security\PublicRoute;
 use Symfony\Component\HttpFoundation\Request;
@@ -60,13 +62,14 @@ final readonly class OAuthMetadataController
         return OAuthEndpoints::json([
             'issuer' => $this->endpoints->issuer($request),
             ...(null === $authorize ? [] : ['authorization_endpoint' => $authorize]),
-            'token_endpoint' => $url(OAuthTokenController::ROUTE),
+            'token_endpoint' => $this->endpoints->tokenEndpoint(),
             'registration_endpoint' => $url(OAuthRegisterController::ROUTE),
             'scopes_supported' => $this->scopes(),
             'response_types_supported' => ['code'],
             'response_modes_supported' => ['query'],
             'grant_types_supported' => null === $authorize ? ['refresh_token'] : ['authorization_code', 'refresh_token'],
-            'token_endpoint_auth_methods_supported' => ['none'],
+            'token_endpoint_auth_methods_supported' => array_map(static fn (ClientAuthMethod $method): string => $method->value, ClientAuthMethod::cases()),
+            'token_endpoint_auth_signing_alg_values_supported' => ClientAssertions::ALGORITHMS,
             'code_challenge_methods_supported' => ['S256'],
             'client_id_metadata_document_supported' => true,
             'authorization_response_iss_parameter_supported' => true,

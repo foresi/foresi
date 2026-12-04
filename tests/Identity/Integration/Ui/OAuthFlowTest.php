@@ -53,7 +53,8 @@ final class OAuthFlowTest extends OAuthTestCase
         self::assertSame('http://localhost/oauth/token', $server['token_endpoint']);
         self::assertSame('http://localhost/oauth/register', $server['registration_endpoint']);
         self::assertSame(['S256'], $server['code_challenge_methods_supported']);
-        self::assertSame(['none'], $server['token_endpoint_auth_methods_supported']);
+        self::assertSame(['none', 'private_key_jwt'], $server['token_endpoint_auth_methods_supported']);
+        self::assertSame(['RS256', 'RS384', 'RS512', 'PS256', 'ES256', 'ES384', 'EdDSA'], $server['token_endpoint_auth_signing_alg_values_supported']);
         self::assertTrue($server['client_id_metadata_document_supported']);
         self::assertTrue($server['authorization_response_iss_parameter_supported']);
 

@@ -8,15 +8,18 @@ declare(strict_types=1);
 
 namespace Foresi\Identity\Infrastructure\Doctrine;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Identity\Application\OAuth\OAuthStore;
 use Foresi\Identity\Domain\OAuth\AuthorizationCode;
 use Foresi\Identity\Domain\OAuth\OAuthClient;
 use Foresi\Identity\Domain\OAuth\RefreshToken;
+use Foresi\Identity\Domain\OAuth\UsedClientAssertion;
 
 /**
  * The OAuth clients, codes and refresh tokens in the database. A code and a
- * refresh token are claimed with an update that only one request can win.
+ * refresh token are claimed with an update that only one request can win, and
+ * the jti of a client assertion with an insert that only one request can win.
  */
 final readonly class DoctrineOAuthStore implements OAuthStore
 {
@@ -76,6 +79,23 @@ final readonly class DoctrineOAuthStore implements OAuthStore
     public function claimRefreshToken(string $id, \DateTimeImmutable $now): bool
     {
         return 1 === $this->claim(RefreshToken::class, $id, $now);
+    }
+
+    public function useAssertion(UsedClientAssertion $assertion, \DateTimeImmutable $now): bool
+    {
+        $utc = new \DateTimeZone('UTC');
+        $connection = $this->entityManager->getConnection();
+        $connection->executeStatement(
+            'DELETE FROM oauth_client_assertion WHERE expires_at < :now',
+            ['now' => $now->setTimezone($utc)],
+            ['now' => Types::DATETIME_IMMUTABLE],
+        );
+
+        return 1 === $connection->executeStatement(
+            'INSERT INTO oauth_client_assertion (client_id, jti, expires_at) VALUES (:client, :jti, :expires) ON CONFLICT (client_id, jti) DO NOTHING',
+            ['client' => $assertion->clientId(), 'jti' => $assertion->jti(), 'expires' => $assertion->expiresAt()->setTimezone($utc)],
+            ['expires' => Types::DATETIME_IMMUTABLE],
+        );
     }
 
     public function flush(): void

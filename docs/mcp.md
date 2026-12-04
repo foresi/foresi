@@ -14,6 +14,10 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | --- | --- |
 | `foresi_whoami` | The person of the connection, and the name, scopes and expiry of its token. Use it first to check the set-up. |
 | `foresi_update_profile` | Changes the person's own name, language, text size (`small`, `standard`, `large`) or density (`compact`, `normal`, `spacious`). Needs `profile:write`. |
+| `foresi_list_invitations` | The pending invitations of the organisation, the one that expires first first. Needs `people:read`, owner only. |
+| `foresi_invite_person` | **Write.** Invites a person by e-mail (`email`, `name`, `role` `member` or `guest`, optional `contact_id` and `language`), as Settings > People does: Foresi e-mails the link. When `mailed` is false the installation cannot send e-mail and `link` is the link to pass on, shown only once. Needs `people:write`, owner only; see [Invitations](api.md#invitations). |
+| `foresi_resend_invitation` | **Write.** Sends an invitation again with a new link for another 7 days; the old link stops working. Needs `people:write`, owner only. |
+| `foresi_revoke_invitation` | **Write, destructive.** Revokes an invitation, so its link no longer works. Needs `people:write`, owner only. |
 | `foresi_get_firm` | The firm of the instance: id, name, registration number, VAT ID, the VAT status of today, its VAT statuses over time (`vat_statuses`), register entry and address. An instance holds one firm ([ADR 0039](adr/0039-one-firm-per-instance.md)), so no other tool takes a firm. Needs `firm:read`. |
 | `foresi_search_invoices` | Searches sales documents, newest first, with filters such as state, customer and issue dates, through a saved view (`view_id`) or conditions (`filter`). |
 | `foresi_get_invoice` | One document with its lines, payments, corrections and balances. |
@@ -367,7 +371,7 @@ The **MCP** tab under **Settings > API and MCP** shows all of this with the addr
 This is the default way to connect a remote client. Foresi is its own authorization server (OAuth 2.1 with PKCE `S256`); there is no identity provider to run.
 
 1. **Discovery.** A client calls `/mcp` without a token and gets `401` with `WWW-Authenticate: Bearer resource_metadata="https://app.example.com/.well-known/oauth-protected-resource/mcp"`. That document (RFC 9728) names Foresi as the authorization server, and `/.well-known/oauth-authorization-server` (RFC 8414) lists its endpoints.
-2. **The client.** A client that publishes a client ID metadata document (CIMD) uses its https URL as `client_id`; Foresi fetches the document and its name is verified by its domain. A client without one registers itself at `/oauth/register` (dynamic client registration, RFC 7591) and gets a random `client_id`; its name is only what it says. Every client is a public client without a secret, and its redirect URIs must match exactly (a loopback redirect on any port, for native clients).
+2. **The client.** A client that publishes a client ID metadata document (CIMD) uses its https URL as `client_id`; Foresi fetches the document and its name is verified by its domain. A client without one registers itself at `/oauth/register` (dynamic client registration, RFC 7591) and gets a random `client_id`; its name is only what it says. No client has a secret. Most are public clients that prove themselves with PKCE alone; a client with a metadata document may also sign its token requests with a key it publishes there (`private_key_jwt`, RFC 7523), as ChatGPT does. Its redirect URIs must match exactly (a loopback redirect on any port, for native clients).
 3. **Consent.** The client sends you to `/oauth/authorize`. You sign in as usual, two-factor step included; who has not set up two-factor sign-in cannot connect a client. The consent screen shows the client's name and the domain that verifies it (or that it is not verified), the account you sign in with and where it sends you back. The access comes as checkboxes, all data first and then each module with its resources, each with reading and changing: what the client asked for is ticked, read access it asked for stays ticked, anything else you can untick or add. A guest sees the same screen with only the scopes a guest may hold. When you allow or deny, the screen sends you back to the client's redirect URI; its page lets its form end only at that address (see [Security headers](operations.md#security-headers)).
 4. **Tokens.** The client exchanges the code for an **access token** (`foresi_oat_`), valid for **one hour** and accepted **on `/mcp` only**, never on the REST API, and a **refresh token** (`foresi_ort_`), valid for **30 days** and **rotated** on every use. A refresh token used twice disconnects the client.
 5. **Disconnecting.** Every connected client is listed under **Settings > API and MCP > Connected apps**, with its name, the domain that verified it, its access and its last use; an owner sees those of the other people too, guests included. A guest has their own **Connected apps** page in the sidebar. **Disconnect** revokes the connection at once: its access token stops at the next call and its refresh token is dead, so the client has to be connected again.
@@ -391,6 +395,10 @@ Then type `/mcp` in Claude Code, choose `foresi` and sign in in the browser.
 ### claude.ai and Claude Desktop
 
 Add a custom connector: **Settings > Connectors > Add custom connector**. Enter the name `Foresi` and the address of the server, and leave the OAuth fields (client ID and secret) empty. When you connect, Foresi signs you in and shows the consent screen. Claude Desktop uses the connectors of claude.ai. The server has to be reachable from the internet over https, because claude.ai connects from Anthropic's cloud. See [custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+### ChatGPT
+
+Add Foresi as a custom MCP server (a plugin, in developer mode): enter the address of the server, `https://app.example.com/mcp`, and choose **OAuth** as the authentication. Leave the client ID and secret empty. ChatGPT identifies itself with its client ID metadata document and signs its token requests with its own key, which Foresi checks against the keys ChatGPT publishes ([ADR 0053](adr/0053-private-key-jwt-for-oauth-clients.md)). The server has to be reachable from the internet over https.
 
 ### Cursor and VS Code
 
@@ -484,6 +492,7 @@ HTTP:
 | --- | --- |
 | `401` with `missing_token`, `invalid_token`, `token_expired` or `token_revoked` | The same as for the [REST API](api.md#errors). An OAuth client refreshes its access token on `token_expired` and signs in again when the refresh is refused. |
 | `invalid_grant` from `/oauth/token` | The code or refresh token is used, expired or revoked, or the app was disconnected. Connect the client again. |
+| `invalid_client` from `/oauth/token` | The client did not prove itself: a `private_key_jwt` client sent no assertion, or its signature, `aud`, `exp` or `jti` failed (the description says which). Check that the server's clock is right and that its address is the one the client uses as `aud`. |
 | `429` with `rate_limited` | The token spent its budget. Wait for `Retry-After` seconds. |
 | `403` with `Forbidden: Invalid Host header.` | The host is not in `MCP_ALLOWED_HOSTS`. |
 | `403` with `Forbidden: Invalid Origin header.` | A browser-style request from another origin. Command-line and desktop clients do not send one. |
