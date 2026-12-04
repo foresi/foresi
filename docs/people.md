@@ -69,6 +69,7 @@ The owner clicks **Invite** and enters the e-mail address, the name, the role (t
 - Inviting an address again replaces its pending invitation; the old link stops working. Someone who already belongs to the organisation (even deactivated) is not invited again: reactivate them instead.
 - The **Invitations** tab lists the pending invitations with their expiry. **Send again** issues a new link for another seven days; **Revoke** stops the link at once.
 - The link page is rate limited per client address.
+- The owner can also invite, list, send again and revoke over the API (`/api/v1/invitations`) and MCP (`foresi_invite_person` and the others), with the `people:write` scope; see [Invitations](api.md#invitations).
 
 Following the link:
 

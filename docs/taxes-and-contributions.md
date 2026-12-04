@@ -104,6 +104,15 @@ The payments not yet paid are the source `taxes-and-contributions.estimate` of C
 
 The flows come from the owner's personal profile, so only the owner with `taxes:read` reads them one by one; anyone else sees them in the category totals only. The year end inside the source reads the forecast without this source, so the forecast never asks it again.
 
+## The page
+
+**Money → Taxes and contributions** (`/taxes-and-contributions?year=2026`), for the owner only, shows the estimate of a year in four lists with views, each with its own toolbar, saved views, columns, density and widths (docs/design/list-pages.md, rule 11). Each but the first keeps its state under its own slot of the address (`forecast[…]`, `payments[…]`, `comparison[…]`), so a view of one leaves the others as they are.
+
+- **What you keep** (`taxes.summary`): income, costs, each levy, the levies, the child bonus and what the owner keeps, to date and at the year end, the year end headed "Forecast" while the forecast counts. A figure opens its steps in the side sheet. A filter or the search that keeps only some figures closes them with "Levies of the rows shown" and "You keep of the rows shown", which add up those kept and open no steps; a hidden column changes no total.
+- **Forecast to the year end by source** (`taxes.forecast`): the forecast part of the year end by certainty, its income and costs.
+- **Payments** (`taxes.payments`): what falls due, with the views All, To pay and Paid.
+- **Expense methods compared** (`taxes.comparison`): profit, levies and what the owner keeps under each expense method, the cheaper one marked under its name.
+
 ## The profile page
 
 **Money → Taxes and contributions** (`/taxes-and-contributions/profile`), for the owner only:

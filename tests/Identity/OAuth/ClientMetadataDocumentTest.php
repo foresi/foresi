@@ -16,6 +16,7 @@ use Foresi\Identity\Domain\OAuth\AuthorizationCode;
 use Foresi\Identity\Domain\OAuth\OAuthClient;
 use Foresi\Identity\Domain\OAuth\OAuthClientKind;
 use Foresi\Identity\Domain\OAuth\RefreshToken;
+use Foresi\Identity\Domain\OAuth\UsedClientAssertion;
 use Foresi\Identity\Infrastructure\OAuth\HttpClientMetadataDocuments;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -87,6 +88,11 @@ final class ClientMetadataDocumentTest extends TestCase
             }
 
             public function claimRefreshToken(string $id, \DateTimeImmutable $now): bool
+            {
+                return false;
+            }
+
+            public function useAssertion(UsedClientAssertion $assertion, \DateTimeImmutable $now): bool
             {
                 return false;
             }
@@ -163,6 +169,7 @@ final class ClientMetadataDocumentTest extends TestCase
         yield 'another client_id' => [['client_id' => 'https://evil.example.com/metadata']];
         yield 'a secret' => [['client_secret' => 'x']];
         yield 'secret authentication' => [['token_endpoint_auth_method' => 'client_secret_basic']];
+        yield 'private_key_jwt without keys' => [['token_endpoint_auth_method' => 'private_key_jwt']];
         yield 'no redirect' => [['redirect_uris' => []]];
         yield 'an unsafe redirect' => [['redirect_uris' => ['http://example.com/cb']]];
         yield 'a redirect that is no string' => [['redirect_uris' => [42]]];
@@ -201,6 +208,31 @@ final class ClientMetadataDocumentTest extends TestCase
             } catch (OAuthRefused $refused) {
                 self::assertSame(OAuthRefused::INVALID_CLIENT, $refused->error, $case);
                 self::assertNull($refused->redirectUri, $case);
+            }
+        }
+    }
+
+    public function testAKeySetIsReadWithTheSameCareButMayBeLarger(): void
+    {
+        $url = 'https://chatgpt.com/oauth/jwks.json';
+        $keys = '{"keys":[{"kty":"RSA","n":"'.str_repeat('x', HttpClientMetadataDocuments::MAX_BYTES).'","e":"AQAB"}]}';
+        $read = new HttpClientMetadataDocuments(new MockHttpClient(new MockResponse($keys, ['primary_ip' => '160.79.104.10'])))->fetchKeySet($url);
+        $readKeys = $read['keys'] ?? null;
+        self::assertIsArray($readKeys);
+        self::assertIsArray($readKeys[0] ?? null);
+        self::assertSame('AQAB', $readKeys[0]['e'] ?? null);
+
+        foreach ([
+            'private address' => [new MockResponse($keys), 'https://10.0.0.1/jwks.json'],
+            'redirect' => [new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location' => 'https://chatgpt.com/x']]), $url],
+            'too large' => [new MockResponse('{"a":"'.str_repeat('x', HttpClientMetadataDocuments::MAX_KEY_SET_BYTES).'"}'), $url],
+        ] as $case => [$response, $at]) {
+            try {
+                new HttpClientMetadataDocuments(new MockHttpClient($response))->fetchKeySet($at);
+                self::fail($case.' was read.');
+            } catch (OAuthRefused $refused) {
+                self::assertSame(OAuthRefused::INVALID_CLIENT, $refused->error, $case);
+                self::assertStringStartsWith('The JWK Set of the client could not be read: ', $refused->description, $case);
             }
         }
     }

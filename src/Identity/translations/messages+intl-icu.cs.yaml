@@ -124,6 +124,7 @@ people:
     not_pending: Tato pozvánka už byla přijata nebo zrušena.
     user_exists: Tato e-mailová adresa už má účet.
     other_user: Tato pozvánka je pro jiný účet.
+    owner_only: Lidi zve jen vlastník organizace.
     last_owner: Organizace musí mít alespoň jednoho aktivního vlastníka.
     self: Sami sebe deaktivovat nemůžete.
   mail:
@@ -176,6 +177,7 @@ api_tokens:
     resource_write: '{resource}: číst a měnit'
   resource:
     profile: Váš profil
+    people: Lidé organizace
   state:
     expired: Vypršel
     revoked: Zrušen
