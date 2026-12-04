@@ -2,7 +2,7 @@
 
 Foresi has a REST API. Scripts and other systems use it to read the data of an organisation and to change its contacts. The decisions behind it are in [ADR 0027](adr/0027-api-and-mcp.md) and [ADR 0032](adr/0032-api-writes.md). Assistants use the [MCP server](mcp.md), which is built on the same code.
 
-The API lists and shows invoices, contacts and payments, and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
+The API lists and shows invoices, contacts and payments, and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It sets up [the firm](#firm), writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
 
 ## Personal API tokens
 
@@ -110,7 +110,7 @@ A detail answers `{"data": {...}}`.
 
 ## Endpoints
 
-The endpoints below are `GET`. The writes of invoices are under [Invoice writes](#invoice-writes), recurring invoices under [Recurring invoices](#recurring-invoices), those of contacts under [Contact writes](#contact-writes), those of the firm's VAT statuses under [Firm VAT statuses](#firm-vat-statuses), those of saved views under [Saved views](#saved-views), those of the cash flow under [Cash flow](#cash-flow), those of documents under [Documents](#documents), those of received documents under [Received documents](#received-documents), those of projects, tasks and time under [Work writes](#work-writes), recurring tasks under [Recurring tasks](#recurring-tasks), those of the inbox under [Inbox](#inbox), and those of webhooks under [Webhooks](#webhooks).
+The endpoints below are `GET`. The writes of invoices are under [Invoice writes](#invoice-writes), recurring invoices under [Recurring invoices](#recurring-invoices), those of contacts under [Contact writes](#contact-writes), the setup and changes of the firm under [Firm](#firm), those of the firm's VAT statuses under [Firm VAT statuses](#firm-vat-statuses), those of saved views under [Saved views](#saved-views), those of the cash flow under [Cash flow](#cash-flow), those of documents under [Documents](#documents), those of received documents under [Received documents](#received-documents), those of projects, tasks and time under [Work writes](#work-writes), recurring tasks under [Recurring tasks](#recurring-tasks), those of the inbox under [Inbox](#inbox), and those of webhooks under [Webhooks](#webhooks).
 
 | Endpoint | Scope | What it returns |
 | --- | --- | --- |
@@ -414,6 +414,53 @@ What a contact write refuses:
 | 409 | `already_linked` | The person is linked to the company already. |
 
 There is no upsert. To keep a contact you may have created before, search for it first (`q` also matches e-mails), and on `duplicate` read the contact in `existing_ids` and update it.
+
+## Firm
+
+The firm of the instance, the company that issues its documents ([ADR 0039](adr/0039-one-firm-per-instance.md)). Nothing is issued before it exists, so a new instance starts by setting it up. `GET /api/v1/firm` reads it (`firm:read`).
+
+The writes need the `firm:write` scope, and only the **owner** of the organisation may use them, as on the firm settings page: anyone else, a team member or a guest, is refused with `403 owner_only`. They are **REST only**: there is no MCP tool for them, because who the firm is goes onto every later invoice (see [Safety](mcp.md#safety)). Do not give `firm:write` to a token meant for an assistant. Bodies are JSON with snake case fields; the answer is the firm as `GET /api/v1/firm` gives it.
+
+| Method and path | Answer |
+| --- | --- |
+| `POST /api/v1/firm` | `201` with the firm and `Location: /api/v1/firm`. The first-run setup; an instance that has its firm refuses it with `409 firm_exists`. |
+| `PATCH /api/v1/firm` | The firm as it is now. A field left out keeps its value; `"vat_id": null` removes the VAT ID and an empty `register_entry` the entry. `404 not_found` before the setup. Documents issued before keep the firm as it was then. |
+
+The fields:
+
+| Field | |
+| --- | --- |
+| `name` | Required on setup. The registered name. |
+| `registration_country` | Required on setup. The country of the registration number, ISO 3166-1 alpha-2, such as `CZ`. |
+| `registration_number` | Required on setup. Checked by the rules of that country. |
+| `vat_status` | Required on setup, and setup only: `registered`, `not_registered` or `identified_person`. Later statuses are added under [Firm VAT statuses](#firm-vat-statuses); `PATCH` refuses it. |
+| `vat_period_length` | Setup only. `month` (when left out) or `quarter`, for a registered payer only. |
+| `vat_valid_from` | Setup only. The first day of that status, `YYYY-MM-DD`; from the start when left out. |
+| `vat_id` | Required for `registered` and `identified_person`. |
+| `register_entry` | The entry in the commercial or trade register, printed on invoices. Optional here, but **an invoice cannot be issued without it**: set it on setup if the firm will invoice. |
+| `street`, `city`, `postal_code`, `country_code` | Required on setup. The address; `country_code` is ISO 3166-1 alpha-2. |
+
+The logo and the stamp are set on the firm settings page.
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"name": "Example s.r.o.", "registration_country": "CZ", "registration_number": "27082440", "vat_status": "registered", "vat_period_length": "quarter", "vat_id": "CZ27082440", "register_entry": "Example register, entry C 1", "street": "Example Street 1", "city": "Example City", "postal_code": "110 00", "country_code": "CZ"}' \
+  "https://app.example.com/api/v1/firm"
+```
+
+Two setups at the same moment make one firm: the other is refused with `409 firm_exists`. Two changes at once follow each other.
+
+What a write refuses:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_parameter` | A field breaks a rule. `parameter` names it and `reason` says which rule: `required`, `too_long`, `country_unsupported` (a country Foresi has no rules for), `registration_number_invalid`, `vat_id_required`, `vat_id_invalid`, `vat_status_invalid`, `period_length_invalid`, `period_length_not_allowed` or `date_invalid`. `vat_status` sent to `PATCH` is refused with `parameter` `vat_status`. |
+| 403 | `owner_only` | The token's person is not the owner. |
+| 403 | `insufficient_scope` | The token lacks `firm:write`. |
+| 404 | `not_found` | `PATCH` before the setup. |
+| 409 | `firm_exists` | `POST` when the instance has its firm. |
+| 409 | `vat_id_missing` | `PATCH` would remove the VAT ID while the status of today needs one. |
 
 ## Firm VAT statuses
 

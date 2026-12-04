@@ -101,7 +101,8 @@ final readonly class ReadToolLoader implements LoaderInterface
     }
 
     /**
-     * The write tools of the modules and one for each declared operation (ADR 0032).
+     * The write tools of the modules and one for each declared operation (ADR 0032)
+     * that is not REST only.
      *
      * @return list<WriteTool>
      */
@@ -110,6 +111,9 @@ final readonly class ReadToolLoader implements LoaderInterface
         $tools = [...$this->writeTools];
         if ($this->operations instanceof Operations && $this->runner instanceof OperationRunner) {
             foreach ($this->operations->all() as $definition) {
+                if (!$definition->operation->mcp) {
+                    continue;
+                }
                 $tools[] = new OperationTool($definition, $this->runner, $this->fields);
             }
         }

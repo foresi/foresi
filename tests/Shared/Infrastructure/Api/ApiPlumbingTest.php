@@ -247,7 +247,7 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/margin/suppliers/{contactId}/default-recipient' => ['get' => '200', 'put' => '200'],
             ],
             'party' => [
-                '/api/v1/firm' => ['get' => '200'],
+                '/api/v1/firm' => ['get' => '200', 'post' => '201', 'patch' => '200'],
                 '/api/v1/firm/vat-statuses' => ['post' => '201'],
                 '/api/v1/firm/vat-statuses/{vatStatusId}' => ['delete' => '200'],
             ],

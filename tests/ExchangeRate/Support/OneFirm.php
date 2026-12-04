@@ -48,6 +48,10 @@ final readonly class OneFirm implements LegalEntities
         return $this->get($id);
     }
 
+    public function lockForSetUp(): void
+    {
+    }
+
     public function add(LegalEntity $firm): void
     {
         throw new \LogicException('The firm is given.');

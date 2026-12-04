@@ -9,30 +9,34 @@ declare(strict_types=1);
 namespace Foresi\Party\Integration\Ui\Form;
 
 use Foresi\Party\Application\FirmImageType;
+use Foresi\Party\Application\FirmRules;
 use Foresi\Party\Application\LegalEntityInput;
-use Foresi\Party\Application\RegistrationNumberFactory;
-use Foresi\Party\Domain\Address;
-use Foresi\Party\Domain\InvalidRegistrationNumber;
-use Foresi\Party\Domain\InvalidVatId;
-use Foresi\Party\Domain\RegistrationNumber;
-use Foresi\Party\Domain\VatId;
 use Foresi\Party\Domain\VatStatus;
-use Foresi\Party\Infrastructure\Form\CountryOptions;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Reads and checks the firm form before anything is written, like the contact
- * form: an expected mistake is a form error, never an exception out of a write.
+ * Reads the firm form and checks it with FirmRules before anything is written,
+ * like the contact form: an expected mistake is a form error, never an
+ * exception out of a write.
  */
 final readonly class LegalEntitySubmissionReader
 {
-    /** The length limits of the columns. */
-    private const array REQUIRED = ['name' => 255, 'street' => 255, 'city' => 128, 'postalCode' => 32];
-    private const int MAX_REGISTER_ENTRY = 255;
     private const int MAX_IMAGE_BYTES = 1_048_576;
 
-    public function __construct(private RegistrationNumberFactory $registrationNumbers)
+    /** The message of each reason of FirmRules on the form. */
+    private const array MESSAGES = [
+        FirmRules::REQUIRED => 'party.error.required',
+        FirmRules::TOO_LONG => 'party.error.too_long',
+        FirmRules::COUNTRY => 'party.error.country',
+        FirmRules::REGISTRATION_NUMBER => 'party.error.registration_number',
+        FirmRules::VAT_ID => 'party.error.vat_id',
+        FirmRules::VAT_ID_REQUIRED => 'firm.error.vat_id_required',
+        FirmRules::VAT_STATUS => 'firm.error.vat_status',
+        FirmRules::DATE => 'firm.error.vat_valid_from',
+    ];
+
+    public function __construct(private FirmRules $rules)
     {
     }
 
@@ -59,44 +63,33 @@ final readonly class LegalEntitySubmissionReader
             'removeStamp' => $post->has('removeStamp') ? '1' : '',
         ];
 
+        $check = $this->rules->check([
+            'name' => $values['name'],
+            'registrationCountry' => $values['registrationCountry'],
+            'registrationNumber' => $values['registrationNumber'],
+            'vatStatus' => $values['vatStatus'],
+            'vatPeriodLength' => '',
+            'vatValidFrom' => $values['vatValidFrom'],
+            'vatId' => $values['vatId'],
+            'street' => $values['street'],
+            'city' => $values['city'],
+            'postalCode' => $values['postalCode'],
+            'countryCode' => $values['countryCode'],
+            'registerEntry' => $values['registerEntry'],
+        ]);
         $errors = [];
-        foreach (self::REQUIRED as $field => $max) {
-            if ('' === $values[$field]) {
-                $errors[$field] = ['party.error.required'];
-            } elseif (mb_strlen($values[$field]) > $max) {
-                $errors[$field] = ['party.error.too_long'];
-            }
+        foreach ($check->problems as $field => $reason) {
+            // The form has no field of its own for the country of the registration number.
+            $errors['registrationCountry' === $field ? 'registrationNumber' : $field] = [self::MESSAGES[$reason] ?? 'party.error.required'];
         }
-        if (mb_strlen($values['registerEntry']) > self::MAX_REGISTER_ENTRY) {
-            $errors['registerEntry'] = ['party.error.too_long'];
-        }
-        if (!CountryOptions::supports($values['countryCode'])) {
-            $errors['countryCode'] = ['party.error.country'];
-        }
-        $status = VatStatus::tryFrom($values['vatStatus']);
-        if (!$status instanceof VatStatus) {
-            $errors['vatStatus'] = ['firm.error.vat_status'];
-        }
-
-        $vatValidFrom = $this->vatValidFrom($values['vatValidFrom'], $errors);
-        $registrationNumber = $this->registrationNumber($values, $errors);
-        $vatId = $this->vatId($values, $status, $errors);
         $logo = $this->image($request, 'logo', $errors);
         $stamp = $this->image($request, 'stamp', $errors);
 
-        if ([] !== $errors || !$registrationNumber instanceof RegistrationNumber || !$status instanceof VatStatus) {
+        if ([] !== $errors || !$check->input instanceof LegalEntityInput) {
             return new LegalEntitySubmission($values, $errors, null);
         }
 
-        return new LegalEntitySubmission($values, [], new LegalEntityInput(
-            $values['name'],
-            $registrationNumber,
-            $vatId,
-            new Address($values['street'], $values['city'], $values['postalCode'], $values['countryCode']),
-            $status,
-            $values['registerEntry'],
-            $vatValidFrom,
-        ), $logo, $stamp);
+        return new LegalEntitySubmission($values, [], $check->input, $logo, $stamp);
     }
 
     /**
@@ -133,81 +126,10 @@ final readonly class LegalEntitySubmissionReader
         return $bytes;
     }
 
-    /**
-     * The optional first day of the VAT status on the first-run setup; empty means from the start.
-     *
-     * @param array<string, array{0: string, 1?: array<string, string>}> $errors
-     */
-    private function vatValidFrom(string $value, array &$errors): ?\DateTimeImmutable
-    {
-        if ('' === $value) {
-            return null;
-        }
-        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        if (false === $day || $day->format('Y-m-d') !== $value) {
-            $errors['vatValidFrom'] = ['firm.error.vat_valid_from'];
-
-            return null;
-        }
-
-        return $day;
-    }
-
     private function country(string $code): string
     {
         $code = strtoupper(trim($code));
 
         return '' === $code ? 'CZ' : $code;
-    }
-
-    /**
-     * @param array<string, string>                                      $values
-     * @param array<string, array{0: string, 1?: array<string, string>}> $errors
-     */
-    private function registrationNumber(array $values, array &$errors): ?RegistrationNumber
-    {
-        if ('' === $values['registrationNumber']) {
-            $errors['registrationNumber'] = ['party.error.required'];
-
-            return null;
-        }
-        if (!CountryOptions::supports($values['registrationCountry'])) {
-            $errors['registrationNumber'] = ['party.error.country'];
-
-            return null;
-        }
-
-        try {
-            return $this->registrationNumbers->create($values['registrationCountry'], $values['registrationNumber']);
-        } catch (InvalidRegistrationNumber) {
-            $errors['registrationNumber'] = ['party.error.registration_number'];
-
-            return null;
-        }
-    }
-
-    /**
-     * A non-payer has no VAT number to show; a payer and an identified person do.
-     *
-     * @param array<string, string>                                      $values
-     * @param array<string, array{0: string, 1?: array<string, string>}> $errors
-     */
-    private function vatId(array $values, ?VatStatus $status, array &$errors): ?VatId
-    {
-        if ('' === $values['vatId']) {
-            if ($status instanceof VatStatus && $status->requiresVatId()) {
-                $errors['vatId'] = ['firm.error.vat_id_required'];
-            }
-
-            return null;
-        }
-
-        try {
-            return VatId::fromString($values['vatId']);
-        } catch (InvalidVatId) {
-            $errors['vatId'] = ['party.error.vat_id'];
-
-            return null;
-        }
     }
 }
