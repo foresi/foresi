@@ -161,6 +161,25 @@ final class InvitationsApiTest extends ApiTestCase
         self::assertSame($this->customerId, $this->at('data', 'contact_id'));
     }
 
+    public function testTheInvitationTakesTheOwnersLanguageOrTheDefaultOne(): void
+    {
+        $owner = $this->em()->getRepository(\Foresi\Identity\Domain\User::class)->findOneBy(['email' => 'owner@example.com']);
+        self::assertInstanceOf(\Foresi\Identity\Domain\User::class, $owner);
+        foreach (['cs', 'en'] as $language) {
+            $owner->changeLocale($language);
+            $this->em()->flush();
+            $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => $language.'@example.com', 'name' => 'Jane Example']);
+            self::assertSame($language, $this->at('data', 'language'));
+        }
+
+        // A language the instance no longer offers gives way to its default.
+        $owner->changeLocale('zz');
+        $this->em()->flush();
+        $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => 'sam@example.com', 'name' => 'Sam Example']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('en', $this->at('data', 'language'));
+    }
+
     public function testAMemberIsRefusedWithOwnerOnly(): void
     {
         $this->send($this->memberWriter, 'POST', '/api/v1/invitations', ['email' => 'jane@example.com', 'name' => 'Jane Example']);
@@ -173,6 +192,10 @@ final class InvitationsApiTest extends ApiTestCase
         self::assertSame('owner_only', $this->in($invite, 'structuredContent', 'error', 'code'));
         $list = $this->tool($this->memberWriter, 'foresi_list_invitations', []);
         self::assertTrue($list['isError'] ?? false);
+        foreach (['foresi_resend_invitation', 'foresi_revoke_invitation'] as $tool) {
+            $refused = $this->tool($this->memberWriter, $tool, ['invitation_id' => '0193c0de-0000-7000-8000-000000000000']);
+            self::assertSame('owner_only', $this->in($refused, 'structuredContent', 'error', 'code'), $tool);
+        }
         self::assertSame([], $this->mails());
     }
 

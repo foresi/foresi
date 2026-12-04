@@ -39,13 +39,9 @@ final readonly class ManageInvitations
     public function invite(InvitePersonInput $input): InvitationIssued
     {
         $this->denyUnlessOwner();
-        $role = Role::tryFrom(trim($input->role));
-        if (!$role instanceof Role) {
-            throw new InvitationRefused('role');
-        }
-        $contactId = null === $input->contactId ? null : trim($input->contactId);
+        $role = Role::tryFrom($input->role) ?? throw new InvitationRefused('role');
 
-        return $this->inviting->invite($input->email, $input->name, $role, '' === $contactId ? null : $contactId, $input->language ?? $this->inviterLanguage());
+        return $this->inviting->invite($input->email, $input->name, $role, $input->contactId, $input->language ?? $this->inviterLanguage());
     }
 
     /**
@@ -55,7 +51,7 @@ final readonly class ManageInvitations
     {
         $this->denyUnlessOwner();
 
-        return $this->inviting->resend(trim($input->invitationId));
+        return $this->inviting->resend($input->invitationId);
     }
 
     /**
@@ -64,10 +60,11 @@ final readonly class ManageInvitations
     public function revoke(RevokeInvitationInput $input): Invitation
     {
         $this->denyUnlessOwner();
-        $id = trim($input->invitationId);
-        $this->inviting->revoke($id);
+        $this->inviting->revoke($input->invitationId);
+        $invitation = $this->invitations->find($input->invitationId);
+        \assert($invitation instanceof Invitation, 'InvitePeople refuses an unknown invitation.');
 
-        return $this->invitations->find($id) ?? throw new InvitationRefused('unknown');
+        return $invitation;
     }
 
     /**
