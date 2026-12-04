@@ -16,8 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The token endpoint (RFC 6749, 3.2; ADR 0036): form-encoded, public clients
- * only, so the client is named by client_id and proves itself with PKCE. The
+ * The token endpoint (RFC 6749, 3.2; ADR 0036): form-encoded. The client is
+ * named by client_id and proves itself with PKCE, and a private_key_jwt client
+ * also with a client assertion meant for the issuer or this endpoint. The
  * answer holds secrets and is never cached.
  */
 final readonly class OAuthTokenController
@@ -40,7 +41,7 @@ final readonly class OAuthTokenController
             return OAuthEndpoints::error(OAuthRefused::INVALID_REQUEST, 'Send the parameters form-encoded (application/x-www-form-urlencoded).');
         }
         try {
-            $issued = $this->tokens->grant($request->request->all(), $this->endpoints->resource());
+            $issued = $this->tokens->grant($request->request->all(), $this->endpoints->resource(), [$this->endpoints->issuer($request), $this->endpoints->tokenEndpoint()]);
         } catch (OAuthRefused $refused) {
             return OAuthEndpoints::error($refused->error, $refused->description, OAuthRefused::INVALID_CLIENT === $refused->error ? Response::HTTP_UNAUTHORIZED : Response::HTTP_BAD_REQUEST);
         }

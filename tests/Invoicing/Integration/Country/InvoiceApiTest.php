@@ -25,7 +25,7 @@ final class InvoiceApiTest extends ApiTestCase
 
     public function testAnItemOfTheListIsWrittenAsTheDocumentHoldsIt(): void
     {
-        $invoice = $this->flushed(fn (): Invoice => $this->invoice('2026-11-02', '2026-11-30'));
+        $invoice = $this->flushed(fn (): Invoice => $this->invoice('2026-11-02', '2099-12-31'));
 
         $this->get('/api/v1/invoices');
 
@@ -40,7 +40,7 @@ final class InvoiceApiTest extends ApiTestCase
                 'firm' => ['id' => $this->firmId, 'name' => 'Example Firm s.r.o.'],
                 'customer' => ['id' => $this->customerId, 'name' => 'Example Customer a.s.'],
                 'issue_date' => '2026-11-02',
-                'due_date' => '2026-11-30',
+                'due_date' => '2099-12-31',
                 'tax_point_date' => '2026-11-02',
                 'total' => ['amount_minor' => 242000, 'currency' => 'CZK', 'minor_units' => 2],
                 'paid' => ['amount_minor' => 0, 'currency' => 'CZK', 'minor_units' => 2],

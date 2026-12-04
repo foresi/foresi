@@ -207,4 +207,22 @@ final class OAuthDomainTest extends TestCase
     {
         return new OAuthClient($clientId, OAuthClientKind::Registered, $name, $redirectUris, new \DateTimeImmutable());
     }
+
+    public function testAPrivateKeyJwtClientHasExactlyOneSourceOfKeysOfAnAllowedLength(): void
+    {
+        $now = new \DateTimeImmutable('2026-12-04 10:00:00');
+        $client = new OAuthClient('https://chatgpt.example.com/client.json', OAuthClientKind::Metadata, 'ChatGPT', ['https://chatgpt.example.com/cb'], $now);
+        $longest = 'https://chatgpt.example.com/'.str_repeat('k', OAuthClient::CLIENT_ID_MAX_LENGTH - 28);
+        $client->authenticateWith(\Foresi\Identity\Domain\OAuth\ClientAuthMethod::PrivateKeyJwt, null, $longest, null, $now);
+        self::assertSame($longest, $client->jwksUri());
+
+        foreach ([[$longest.'k', null], [null, null], [$longest, ['keys' => []]]] as [$uri, $jwks]) {
+            try {
+                $client->authenticateWith(\Foresi\Identity\Domain\OAuth\ClientAuthMethod::PrivateKeyJwt, null, $uri, $jwks, $now);
+                self::fail('The keys were accepted.');
+            } catch (\InvalidArgumentException) {
+            }
+        }
+        self::assertSame($longest, $client->jwksUri());
+    }
 }

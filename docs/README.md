@@ -170,3 +170,4 @@ its status says so.
 - [0050. Currency as data](adr/0050-currency-as-data.md)
 - [0051. Payment codes and electronic files as formats](adr/0051-payment-codes-and-electronic-files-as-formats.md)
 - [0052. Modules contribute their API schemas, MCP instructions and languages](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)
+- [0053. private_key_jwt for OAuth clients with a metadata document](adr/0053-private-key-jwt-for-oauth-clients.md)

@@ -11,9 +11,11 @@ namespace Foresi\Identity\Application\OAuth;
 use Foresi\Identity\Domain\OAuth\AuthorizationCode;
 use Foresi\Identity\Domain\OAuth\OAuthClient;
 use Foresi\Identity\Domain\OAuth\RefreshToken;
+use Foresi\Identity\Domain\OAuth\UsedClientAssertion;
 
 /**
- * The OAuth clients, authorization codes and refresh tokens of the instance.
+ * The OAuth clients, authorization codes and refresh tokens of the instance,
+ * and the client assertions accepted lately.
  */
 interface OAuthStore
 {
@@ -47,6 +49,12 @@ interface OAuthStore
      * another refresh came first.
      */
     public function claimRefreshToken(string $id, \DateTimeImmutable $now): bool;
+
+    /**
+     * Remembers an accepted client assertion until it expires, and forgets
+     * those that have; false when its jti is remembered already for the client.
+     */
+    public function useAssertion(UsedClientAssertion $assertion, \DateTimeImmutable $now): bool;
 
     public function flush(): void;
 }

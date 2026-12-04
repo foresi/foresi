@@ -140,8 +140,8 @@ explains the feature. Settings of the installation are not here; they are
 
 - Where: Settings > People (`/settings/people`), with the views People and Invitations.
 - Who may change it: owners. Team members see the list, without invitations and rates.
-- REST: none.
-- MCP: none.
+- REST: the invitations, `GET` and `POST /api/v1/invitations`, `POST /api/v1/invitations/{id}/resend`, `DELETE /api/v1/invitations/{id}` (`people:write`, owners only).
+- MCP: `foresi_list_invitations`, `foresi_invite_person`, `foresi_resend_invitation`, `foresi_revoke_invitation`.
 - More: [People](../people.md).
 
 | Setting | Values |

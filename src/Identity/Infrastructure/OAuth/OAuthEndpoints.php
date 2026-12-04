@@ -35,6 +35,11 @@ final readonly class OAuthEndpoints
         return $request->getSchemeAndHttpHost();
     }
 
+    public function tokenEndpoint(): string
+    {
+        return $this->urls->generate(OAuthTokenController::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL);
+    }
+
     public function resource(): string
     {
         return $this->urls->generate(self::MCP_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL);

@@ -199,6 +199,9 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/inbox/items/{itemId}/suggestions' => ['post' => '201'],
                 '/api/v1/inbox/suggestions/accept' => ['post' => '200'],
                 '/api/v1/inbox/suggestions/{suggestionId}/reject' => ['post' => '200'],
+                '/api/v1/invitations' => ['get' => '200', 'post' => '201'],
+                '/api/v1/invitations/{invitationId}' => ['delete' => '200'],
+                '/api/v1/invitations/{invitationId}/resend' => ['post' => '200'],
                 // The inbox actions of the module only the tests have (tests/Inbox/Fixtures/Action).
                 '/api/v1/inbox/items/{inboxItemId}/fixture-notes' => ['post' => '201'],
                 '/api/v1/inbox/items/{inboxItemId}/fixture-contact-notes' => ['post' => '201'],

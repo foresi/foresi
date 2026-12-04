@@ -396,8 +396,9 @@ final class PerfData
 
     /**
      * The owner's time, spread evenly over the tasks and over the last year. The first
-     * entry goes through ManageTime; the rest are written with DBAL, as ManageTime
-     * writes them: the time_entry row and its "created" audit entry, one correlation
+     * entry is of today, so that the time report, which opens on this month, has time to
+     * show on every day, the first of a month too. It goes through ManageTime; the rest
+     * are written with DBAL, as ManageTime writes them: the time_entry row and its "created" audit entry, one correlation
      * each. Through the service a time entry takes about 9 ms (one transaction and
      * flush each), which is a quarter of an hour for the large size.
      *
@@ -410,7 +411,9 @@ final class PerfData
             return;
         }
         [$project, $task] = $tasks[0];
-        $this->service(ManageTime::class)->log($project, $task, $this->today->modify(\sprintf('-%d days', $this->random->getInt(0, self::TIME_DAYS))), $this->random->getInt(1, 32) * 15, note: 'Example work log 000001');
+        // The day once drawn for this entry: drawn still, so that the data after it stays the same.
+        $this->random->getInt(0, self::TIME_DAYS);
+        $this->service(ManageTime::class)->log($project, $task, $this->today, $this->random->getInt(1, 32) * 15, note: 'Example work log 000001');
         $this->step('time_entries', 1, $count);
         $connection = $this->em->getConnection();
         $membership = $this->em->getRepository(Membership::class)->findOneBy(['user' => $this->ownerId]) ?? throw new \LogicException('The owner has no membership.');

@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Identity\Application\OAuth;
 
+use Foresi\Identity\Domain\OAuth\ClientAuthMethod;
 use Foresi\Identity\Domain\OAuth\OAuthClient;
 use Foresi\Identity\Domain\OAuth\OAuthClientKind;
 use Foresi\Identity\Domain\OAuth\RedirectUri;
@@ -15,9 +16,10 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Who an OAuth client is (ADR 0036). A client id that is an https URL is a
- * client ID metadata document: it is read, checked and kept for a day. Any
- * other client id must have been registered (RFC 7591), which only public
- * clients can: no secret is ever issued.
+ * client ID metadata document: it is read, checked and kept for a day. Such a
+ * client is public (token_endpoint_auth_method "none") or signs a JWT with a
+ * key it publishes ("private_key_jwt"). Any other client id must have been
+ * registered (RFC 7591), which only public clients can: no secret is ever issued.
  */
 final readonly class OAuthClients
 {
@@ -49,14 +51,16 @@ final readonly class OAuthClients
         if ($known instanceof OAuthClient && $known->describedAt() > $now->modify(\sprintf('-%d seconds', self::METADATA_TTL_SECONDS))) {
             return $known;
         }
-        [$name, $redirectUris] = $this->readDocument($clientId);
+        [$name, $redirectUris, [$method, $algorithm, $jwksUri, $jwks]] = $this->readDocument($clientId);
         if ($known instanceof OAuthClient) {
             $known->describe($name, $redirectUris, $now);
+            $known->authenticateWith($method, $algorithm, $jwksUri, $jwks, $now);
             $this->store->flush();
 
             return $known;
         }
         $client = new OAuthClient($clientId, OAuthClientKind::Metadata, $name, $redirectUris, $now);
+        $client->authenticateWith($method, $algorithm, $jwksUri, $jwks, $now);
         $this->store->addClient($client);
         $this->store->flush();
 
@@ -106,7 +110,7 @@ final readonly class OAuthClients
     }
 
     /**
-     * @return array{string, list<string>} the name and the redirect URIs
+     * @return array{string, list<string>, array{ClientAuthMethod, ?string, ?string, ?array<string, mixed>}} the name, the redirect URIs and how it authenticates
      *
      * @throws OAuthRefused
      */
@@ -119,13 +123,54 @@ final readonly class OAuthClients
         if (($document['client_id'] ?? null) !== $url) {
             throw OAuthRefused::toPerson(OAuthRefused::INVALID_CLIENT, 'The client ID metadata document names another client_id.');
         }
-        if (isset($document['client_secret']) || ($document['token_endpoint_auth_method'] ?? 'none') !== 'none') {
-            throw OAuthRefused::toPerson(OAuthRefused::INVALID_CLIENT, 'Only public clients are supported: token_endpoint_auth_method must be "none".');
-        }
+        $authentication = $this->authentication($document);
         $redirectUris = $this->redirectUris($document, OAuthRefused::INVALID_CLIENT);
         $name = $document['client_name'] ?? null;
 
-        return [\is_string($name) && '' !== trim($name) ? $name : RedirectUri::displayHost($url), $redirectUris];
+        return [\is_string($name) && '' !== trim($name) ? $name : RedirectUri::displayHost($url), $redirectUris, $authentication];
+    }
+
+    /**
+     * How the client of a metadata document proves itself at the token endpoint:
+     * as its token_endpoint_auth_method says, "none" when it says nothing. A
+     * private_key_jwt client publishes its keys at a jwks_uri or in jwks, and may
+     * name the one algorithm it signs with. A secret is never accepted.
+     *
+     * @param array<string, mixed> $document
+     *
+     * @return array{ClientAuthMethod, ?string, ?string, ?array<string, mixed>} the method, the algorithm, the jwks_uri and the jwks
+     *
+     * @throws OAuthRefused
+     */
+    private function authentication(array $document): array
+    {
+        $method = $document['token_endpoint_auth_method'] ?? ClientAuthMethod::None->value;
+        $method = \is_string($method) ? ClientAuthMethod::tryFrom($method) : null;
+        if (isset($document['client_secret']) || !$method instanceof ClientAuthMethod) {
+            throw OAuthRefused::toPerson(OAuthRefused::INVALID_CLIENT, 'Only clients without a secret are supported: token_endpoint_auth_method must be "none" or "private_key_jwt".');
+        }
+        if (ClientAuthMethod::None === $method) {
+            return [$method, null, null, null];
+        }
+        $algorithm = $document['token_endpoint_auth_signing_alg'] ?? null;
+        if (null !== $algorithm && !\in_array($algorithm, ClientAssertions::ALGORITHMS, true)) {
+            throw OAuthRefused::toPerson(OAuthRefused::INVALID_CLIENT, 'token_endpoint_auth_signing_alg must be one of '.implode(', ', ClientAssertions::ALGORITHMS).'.');
+        }
+        $uri = $document['jwks_uri'] ?? null;
+        $jwks = $document['jwks'] ?? null;
+        $algorithm = \is_string($algorithm) ? $algorithm : null;
+        if ((null === $uri) === (null === $jwks)) {
+            throw OAuthRefused::toPerson(OAuthRefused::INVALID_CLIENT, 'A private_key_jwt client publishes its keys at a jwks_uri or in jwks, one of the two.');
+        }
+        if (null !== $uri && (!\is_string($uri) || \strlen($uri) > OAuthClient::CLIENT_ID_MAX_LENGTH || !self::isMetadataUrl($uri))) {
+            throw OAuthRefused::toPerson(OAuthRefused::INVALID_CLIENT, 'The jwks_uri must be an https URL with a path.');
+        }
+        $keySet = null === $jwks ? null : ClientAssertions::members($jwks);
+        if (null !== $jwks && (null === $keySet || !\is_array($keySet['keys'] ?? null) || [] === $keySet['keys'] || !array_is_list($keySet['keys']))) {
+            throw OAuthRefused::toPerson(OAuthRefused::INVALID_CLIENT, 'The jwks must be a JWK Set with at least one key.');
+        }
+
+        return [$method, $algorithm, \is_string($uri) ? $uri : null, $keySet];
     }
 
     /**
