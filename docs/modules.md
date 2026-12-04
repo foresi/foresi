@@ -763,7 +763,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.9.0), and `"provide": {"foresi/module-api": "3.9.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.10.0), and `"provide": {"foresi/module-api": "3.10.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -792,11 +792,12 @@ What each version brought:
 | 3.7 | `ProjectTrashSection::$table` of Work: a section of a project's trash as a list with views, its state under the list slot named as the section's key. A section without one keeps its columns and rows as a plain table. A module that passes it requires `^3.7`. |
 | 3.8 | Reports as lists with views (`Foresi\Ui\Contract`): `Attribute::$series`, one of a run of columns whose length the list's context decides, such as the months of a report, and `Attribute::$named`, what the context calls such a column, with the second line of its header (`ResolvedColumn::$detail`). `rowHeader` of `@Ui/components/_list_table.html.twig` and `Ui:DataTable`, rows with a `kind` and a `group`, and cells with a `figure`. A module that uses them requires `^3.8`. |
 | 3.9 | `Foresi\Shared\Contract\Language\LanguageSource` (tag `foresi.shared.language`), `Language` and `Languages`: a module adds a language to the instance, and a module reads the languages on offer and the instance's default, which is the parameter `foresi.default_language` ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). A module that adds a language requires `^3.9`. |
+| 3.10 | Deprecated: a `ProjectTrashSection` of Work without its table, a plain table of its columns and rows; every table of Foresi is a list with views ([list pages](design/list-pages.md), rule 8). It still shows until 4.0, which removes `$columns` and `$rows`. A module gives the section its `$table`, which needs `^3.7`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.9.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.10.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:

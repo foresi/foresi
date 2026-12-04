@@ -147,16 +147,9 @@
                     <section class="grid gap-2" aria-labelledby="deal-billing-title" data-deal-billing>
                         <h2 id="deal-billing-title" class="m-0 text-heading font-semibold text-ink">{{ 'deals.billing.title'|trans }}</h2>
                         {% if billing.note %}<p class="m-0 text-small text-muted" data-deal-billing-note>{{ billing.note }}</p>{% endif %}
-                        {% if billing.rows is not empty %}
-                            <twig:Ui:DataTable :caption="'deals.billing.title'|trans" :actionToken="token" :rows="billing.rows" :columns="[
-                                {key: 'text', label: 'deals.billing.column.text'|trans, truncate: true},
-                                {key: 'kind', label: 'deals.billing.column.kind'|trans, phone: false},
-                                {key: 'expected', label: 'deals.billing.column.expected_on'|trans, phone: false},
-                                {key: 'state', label: 'deals.billing.column.state'|trans, phone: false},
-                                {key: 'amount', label: 'deals.billing.column.amount'|trans, align: 'right'},
-                            ]" />
-                        {% elseif billing.editable %}
-                            <twig:Ui:EmptyState icon="receipt-text" :title="'deals.billing.empty_title'|trans" :text="'deals.billing.empty_text'|trans" />
+                        {% if billing.any or billing.editable %}
+                            {% set emptyBilling %}{% if billing.editable %}<twig:Ui:EmptyState icon="receipt-text" :title="'deals.billing.empty_title'|trans" :text="'deals.billing.empty_text'|trans" />{% endif %}{% endset %}
+                            {{ include('@Ui/components/_list_table.html.twig', {t: billing.table, caption: 'deals.billing.title'|trans, actionToken: token, empty: emptyBilling}) }}
                         {% endif %}
                         {% if billing.notPlanned or billing.notInvoiced %}
                             <p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted" data-deal-billing-totals>

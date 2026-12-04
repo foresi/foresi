@@ -24,6 +24,7 @@ use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ManageRecurringTasks;
 use Foresi\Work\Application\Projects;
 use Foresi\Work\Application\View\RecurringTaskLists;
+use Foresi\Work\Application\View\RecurringTaskOccurrenceLists;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Application\WorkRefused;
 use Foresi\Work\Application\WorkVisibility;
@@ -35,6 +36,8 @@ use Foresi\Work\Domain\RecurringTaskState;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Infrastructure\Api\RecurringTaskJson;
 use Foresi\Work\Infrastructure\Column\RecurringTaskColumns;
+use Foresi\Work\Infrastructure\Column\RecurringTaskOccurrenceColumns;
+use Foresi\Work\Infrastructure\Column\RecurringTaskOccurrenceRow;
 use Foresi\Work\Infrastructure\Column\RecurringTaskRow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -67,6 +70,7 @@ final class RecurringTaskController extends AbstractController
         private readonly Projects $projects,
         private readonly WorkVisibility $visibility,
         private readonly RecurringTaskLists $lists,
+        private readonly RecurringTaskOccurrenceLists $occurrenceLists,
         private readonly ListTable $listTable,
         private readonly FilterSheet $filterSheet,
         private readonly CustomFieldForm $customFields,
@@ -125,9 +129,15 @@ final class RecurringTaskController extends AbstractController
     }
 
     #[Route('/recurring-tasks/{id}', name: self::SHOW, requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
-    public function show(string $id): Response
+    public function show(string $id, Request $request): Response
     {
         $recurring = $this->find($id);
+        $slot = ListSlot::first($request->query->all());
+        // The builder's rows (spec D11) become the next tasks' working filter, in the page's address.
+        $built = $this->listTable->built($slot, $this->occurrenceLists->list());
+        if (null !== $built) {
+            return $this->redirectToRoute(self::SHOW, ['id' => $id] + $built, Response::HTTP_SEE_OTHER);
+        }
         $template = $recurring->template();
         $recurrence = $template->recurrence;
         $labels = [];
@@ -166,7 +176,7 @@ final class RecurringTaskController extends AbstractController
             'private' => $recurring->isPrivate(),
             'description' => $recurring->description(),
             'subtasks' => $recurring->subtasks(),
-            'next' => array_map(fn (array $next): array => $next + ['date' => $date(new \DateTimeImmutable($next['on'])), 'createDate' => $date(new \DateTimeImmutable($next['create_on'])), 'dueDate' => $date(new \DateTimeImmutable($next['due_on']))], RecurringTaskJson::occurrences($recurring, ManageRecurringTasks::PREVIEW)),
+            'next' => $this->occurrenceTable($recurring, $slot),
             'skipped' => array_map(static fn (string $day): ?string => $date(new \DateTimeImmutable($day)), array_values(array_filter($recurring->skippedOn(), static fn (string $day): bool => $day >= new \DateTimeImmutable('today')->format('Y-m-d')))),
             'tasks' => array_map(fn (Task $task): array => ['id' => $task->id(), 'title' => $task->title(), 'on' => $date($task->occurrenceOn()), 'done' => $task->isCompleted()], $this->recurring->tasks($recurring)),
             'failure' => null === $recurring->lastFailureCode() ? null : $this->translator->trans('work.recurring.failure.'.$recurring->lastFailureCode()),
@@ -233,6 +243,40 @@ final class RecurringTaskController extends AbstractController
         $on = $request->request->getString('on');
 
         return $this->act($id, $request, fn (): RecurringTask => $this->recurring->skip($id, $on), 'work.recurring.skipped');
+    }
+
+    /**
+     * The next tasks of a recurring task as a list with views (docs/design/list-pages.md, rule 10),
+     * each of which can be skipped from its row.
+     *
+     * @return array<string, mixed>
+     */
+    private function occurrenceTable(RecurringTask $recurring, ListSlot $slot): array
+    {
+        $records = array_map(static fn (array $next): RecurringTaskOccurrenceRow => new RecurringTaskOccurrenceRow(
+            new \DateTimeImmutable($next['on']),
+            $next['title'],
+            new \DateTimeImmutable($next['create_on']),
+            new \DateTimeImmutable($next['due_on']),
+        ), RecurringTaskJson::occurrences($recurring, ManageRecurringTasks::PREVIEW));
+        $skip = $this->generateUrl('app_work_recurring_task_skip', ['id' => $recurring->id()]);
+        $row = function (RecurringTaskOccurrenceRow $record, WorkingState $working) use ($skip): array {
+            $date = $record->on->format($this->translator->trans('format.date'));
+
+            return [
+                'id' => $record->on->format('Y-m-d'),
+                'label' => $date,
+                'secondary' => $record->title,
+                'cells' => $working->display->cells($record),
+                'actions' => [
+                    ['label' => $this->translator->trans('work.recurring.action.skip'), 'href' => $skip, 'method' => 'POST', 'fields' => ['on' => $record->on->format('Y-m-d')]],
+                ],
+            ];
+        };
+        $list = $this->occurrenceLists->list();
+        $page = $this->listTable->of($slot, $list, RecurringTaskOccurrenceColumns::LIST, self::SHOW, 'recurring-task-next', $records, $row, static fn (RecurringTaskOccurrenceRow $record, string $field): mixed => $record->value($field), static fn (RecurringTaskOccurrenceRow $record): string => $record->title, $this->translator->trans('work.recurring.next_search'), parameters: ['id' => $recurring->id()]);
+
+        return $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot));
     }
 
     private function act(string $id, Request $request, \Closure $action, string $done): RedirectResponse

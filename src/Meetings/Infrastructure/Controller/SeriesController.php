@@ -17,8 +17,14 @@ use Foresi\Meetings\Application\MeetingVisibility;
 use Foresi\Meetings\Application\SeriesReads;
 use Foresi\Meetings\Application\SeriesView;
 use Foresi\Meetings\Application\SeriesWrites;
+use Foresi\Meetings\Application\View\SeriesLists;
 use Foresi\Meetings\Domain\SeriesVisibility;
+use Foresi\Meetings\Infrastructure\Column\SeriesColumns;
+use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Contract\RefusalKind;
+use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\WorkingState;
+use Foresi\Ui\View\ListTable;
 use Foresi\Work\Application\WorkQueries;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -46,6 +52,9 @@ final class SeriesController extends AbstractController
         private readonly MeetingVisibility $visibility,
         private readonly MeetingPeople $people,
         private readonly WorkQueries $work,
+        private readonly SeriesLists $lists,
+        private readonly ListTable $listTable,
+        private readonly FilterSheet $filterSheet,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -54,38 +63,31 @@ final class SeriesController extends AbstractController
     public function index(Request $request): Response
     {
         $this->denyUnlessStaff();
-        $archived = '1' === $request->query->getString('archived');
-        $label = fn (string $key): string => $this->translator->trans($key);
-        $token = MeetingController::TOKEN;
+        // The address of the Archived tab before the series were a list with views.
+        if ('1' === $request->query->getString('archived')) {
+            return $this->redirectToRoute(self::ROUTE, ['view' => SeriesLists::ARCHIVED], Response::HTTP_MOVED_PERMANENTLY);
+        }
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->lists->list();
+        // The builder's rows (spec D11) become the list's working filter, in its address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute(self::ROUTE, $built, Response::HTTP_SEE_OTHER);
+        }
+        $valueOf = static fn (SeriesView $view, string $field): mixed => match ($field) {
+            SeriesLists::NAME => $view->series->name(),
+            SeriesLists::VISIBILITY => $view->series->visibility()->value,
+            SeriesLists::MEETINGS => $view->meetings,
+            SeriesLists::LAST => $view->lastHeldOn,
+            SeriesLists::ARCHIVED => $view->series->isArchived(),
+            default => null,
+        };
+        // Every series the person sees, the archived ones too: the list shows those only while a filter asks for them.
+        $page = $this->listTable->of($slot, $list, SeriesColumns::LIST, self::ROUTE, 'meeting-series', $this->reads->views(true), $this->row(...), $valueOf, static fn (SeriesView $view): string => $view->series->name(), $this->translator->trans('meetings.series.search'), hidden: SeriesLists::ARCHIVED);
 
         return $this->render('@Meetings/series/index.html.twig', [
-            'archived' => $archived,
-            'columns' => [
-                ['key' => 'name', 'label' => $label('meetings.series.column.name'), 'truncate' => true],
-                ['key' => 'visibility', 'label' => $label('meetings.series.column.visibility'), 'phone' => false],
-                ['key' => 'members', 'label' => $label('meetings.series.column.members'), 'truncate' => true, 'phone' => false],
-                ['key' => 'meetings', 'label' => $label('meetings.series.column.meetings'), 'align' => 'right'],
-                ['key' => 'last', 'label' => $label('meetings.series.column.last'), 'phone' => false],
-            ],
-            'rows' => array_map(fn (SeriesView $view): array => [
-                'id' => $view->series->id(),
-                'label' => $view->series->name(),
-                'href' => $this->generateUrl(MeetingController::ROUTE, ['f' => json_encode(['conditions' => [['field' => 'series', 'op' => 'is', 'value' => $view->series->id()]]], \JSON_THROW_ON_ERROR)]),
-                'secondary' => $label('meetings.series.visibility.'.$view->series->visibility()->value),
-                'cells' => [
-                    'name' => $view->series->name(),
-                    'visibility' => $label('meetings.series.visibility.'.$view->series->visibility()->value),
-                    'members' => implode(', ', array_column($view->members, 'name')),
-                    'meetings' => (string) $view->meetings,
-                    'last' => $view->lastHeldOn?->format($this->translator->trans('format.date')),
-                ],
-                'actions' => $view->changeable && !$view->series->isArchived() ? [
-                    ['label' => $label('meetings.meeting.new'), 'href' => $this->generateUrl('app_meetings_meeting_new', ['series' => $view->series->id()]), 'icon' => 'plus', 'dialog' => true],
-                    ['label' => $label('meetings.series.edit'), 'href' => $this->generateUrl('app_meetings_series_edit', ['id' => $view->series->id()]), 'icon' => 'pencil', 'dialog' => true],
-                    ['label' => $label('meetings.series.archive'), 'href' => $this->generateUrl('app_meetings_series_archive', ['id' => $view->series->id()]), 'method' => 'POST', 'icon' => 'archive'],
-                ] : [],
-            ], $this->reads->views($archived)),
-            'token' => $token,
+            'series' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
+            'token' => MeetingController::TOKEN,
         ]);
     }
 
@@ -158,6 +160,30 @@ final class SeriesController extends AbstractController
         $this->addFlash('success', $this->translator->trans('meetings.series.flash.archived', ['name' => $series->name()]));
 
         return $this->redirectToRoute(self::ROUTE, [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * A series as a row: it opens its meetings; its menu has New meeting, Edit and Archive for
+     * the owners and its members while it is not archived.
+     *
+     * @return array<string, mixed>
+     */
+    private function row(SeriesView $view, WorkingState $working): array
+    {
+        $series = $view->series;
+
+        return [
+            'id' => $series->id(),
+            'label' => $series->name(),
+            'href' => $this->generateUrl(MeetingController::ROUTE, ['f' => json_encode(['conditions' => [['field' => 'series', 'op' => 'is', 'value' => $series->id()]]], \JSON_THROW_ON_ERROR)]),
+            'secondary' => $this->translator->trans('meetings.series.visibility.'.$series->visibility()->value),
+            'cells' => $working->display->cells($view),
+            'actions' => $view->changeable && !$series->isArchived() ? [
+                ['label' => $this->translator->trans('meetings.meeting.new'), 'href' => $this->generateUrl('app_meetings_meeting_new', ['series' => $series->id()]), 'icon' => 'plus', 'dialog' => true],
+                ['label' => $this->translator->trans('meetings.series.edit'), 'href' => $this->generateUrl('app_meetings_series_edit', ['id' => $series->id()]), 'icon' => 'pencil', 'dialog' => true],
+                ['label' => $this->translator->trans('meetings.series.archive'), 'href' => $this->generateUrl('app_meetings_series_archive', ['id' => $series->id()]), 'method' => 'POST', 'icon' => 'archive'],
+            ] : [],
+        ];
     }
 
     private function view(string $id): SeriesView
