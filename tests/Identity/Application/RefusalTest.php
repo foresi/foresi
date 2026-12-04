@@ -10,6 +10,7 @@ namespace Foresi\Tests\Identity\Application;
 
 use Foresi\Identity\Application\InvitationRefused;
 use Foresi\Identity\Application\PeopleRefused;
+use Foresi\Shared\Contract\RefusalKind;
 use PHPUnit\Framework\TestCase;
 
 final class RefusalTest extends TestCase
@@ -19,7 +20,33 @@ final class RefusalTest extends TestCase
         $refusal = new InvitationRefused('not_pending');
 
         self::assertSame('not_pending', $refusal->reason);
-        self::assertSame('The invitation is refused: not_pending.', $refusal->getMessage());
+        self::assertSame('not_pending', $refusal->reason());
+        self::assertSame(RefusalKind::Conflict, $refusal->kind());
+        self::assertNull($refusal->field());
+        self::assertSame('This invitation was accepted or revoked already: invite the person again.', $refusal->getMessage());
+    }
+
+    public function testAnInvitationRefusalNamesItsKindAndField(): void
+    {
+        $kinds = [];
+        $fields = [];
+        foreach (InvitationRefused::REASONS as $reason) {
+            $refusal = new InvitationRefused($reason);
+            $kinds[$reason] = $refusal->kind();
+            $fields[$reason] = $refusal->field();
+            self::assertSame([], $refusal->details());
+            self::assertSame('unknown' === $reason ? 'not_found' : $reason, $refusal->reason(), 'an unknown invitation is not_found over the API');
+        }
+
+        self::assertSame([
+            'email' => RefusalKind::Invalid, 'name' => RefusalKind::Invalid, 'role' => RefusalKind::Invalid, 'contact' => RefusalKind::Invalid,
+            'member' => RefusalKind::Conflict, 'unknown' => RefusalKind::NotFound, 'not_pending' => RefusalKind::Conflict,
+            'user_exists' => RefusalKind::Conflict, 'other_user' => RefusalKind::Forbidden, 'owner_only' => RefusalKind::Forbidden,
+        ], $kinds);
+        self::assertSame([
+            'email' => 'email', 'name' => 'name', 'role' => 'role', 'contact' => 'contactId', 'member' => 'email',
+            'unknown' => null, 'not_pending' => null, 'user_exists' => null, 'other_user' => null, 'owner_only' => null,
+        ], $fields);
     }
 
     public function testAChangeRefusalSaysWhy(): void
