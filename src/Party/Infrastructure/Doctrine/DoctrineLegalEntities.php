@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Party\Infrastructure\Doctrine;
 
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Party\Application\LegalEntities;
 use Foresi\Party\Application\UnknownLegalEntity;
@@ -45,6 +46,18 @@ final readonly class DoctrineLegalEntities implements LegalEntities
         }
 
         return $this->get($id);
+    }
+
+    /**
+     * PostgreSQL locks the table against another writer, which waits; readers go
+     * on. SQLite takes the database's write lock with a write that changes nothing.
+     */
+    public function lockForSetUp(): void
+    {
+        $connection = $this->em->getConnection();
+        $connection->executeStatement($connection->getDatabasePlatform() instanceof PostgreSQLPlatform
+            ? 'LOCK TABLE legal_entity IN SHARE ROW EXCLUSIVE MODE'
+            : 'DELETE FROM legal_entity WHERE 1 = 0');
     }
 
     public function add(LegalEntity $firm): void

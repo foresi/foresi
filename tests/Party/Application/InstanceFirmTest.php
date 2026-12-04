@@ -108,6 +108,10 @@ final class InstanceFirmTest extends TestCase
                 return $this->get($id);
             }
 
+            public function lockForSetUp(): void
+            {
+            }
+
             public function add(LegalEntity $firm): void
             {
                 $this->stored[] = $firm;

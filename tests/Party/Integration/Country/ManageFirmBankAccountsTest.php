@@ -164,6 +164,11 @@ final class ManageFirmBankAccountsTest extends KernelTestCase
                 return $this->inner->lock($id);
             }
 
+            public function lockForSetUp(): void
+            {
+                $this->inner->lockForSetUp();
+            }
+
             public function add(LegalEntity $firm): void
             {
                 $this->inner->add($firm);

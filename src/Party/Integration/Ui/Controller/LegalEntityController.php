@@ -9,11 +9,11 @@ declare(strict_types=1);
 namespace Foresi\Party\Integration\Ui\Controller;
 
 use Foresi\Instance\Application\InstanceClock;
-use Foresi\Party\Application\FirmAlreadyExists;
 use Foresi\Party\Application\FirmImages;
+use Foresi\Party\Application\FirmRefused;
+use Foresi\Party\Application\FirmWrites;
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Party\Application\LegalEntityInput;
-use Foresi\Party\Application\VatStatusWrites;
 use Foresi\Party\Contract\FirmVatStatuses;
 use Foresi\Party\Contract\VatStretch;
 use Foresi\Party\Domain\LegalEntity;
@@ -23,7 +23,6 @@ use Foresi\Party\Integration\Ui\Form\LegalEntitySubmission;
 use Foresi\Party\Integration\Ui\Form\LegalEntitySubmissionReader;
 use Foresi\Party\Integration\Ui\View\VatStretchLabel;
 use Foresi\Shared\Application\ActorRole;
-use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Infrastructure\Http\SubmissionTokens;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -48,12 +47,11 @@ final class LegalEntityController extends AbstractController
     public function __construct(
         private readonly LegalEntitySubmissionReader $reader,
         private readonly SubmissionTokens $tokens,
-        private readonly TransactionalWork $transaction,
         private readonly ActorRole $role,
         private readonly TranslatorInterface $translator,
         private readonly FirmImages $images,
         private readonly InstanceFirm $instanceFirm,
-        private readonly VatStatusWrites $vatStatuses,
+        private readonly FirmWrites $writes,
         private readonly FirmVatStatuses $vatStretches,
         private readonly InstanceClock $clock,
         private readonly VatStretchLabel $vatLabel,
@@ -149,25 +147,17 @@ final class LegalEntityController extends AbstractController
 
         try {
             if ($firm instanceof LegalEntity) {
-                $this->transaction->run(static function () use ($firm, $input, $logo, $stamp): void {
-                    $firm->update($input->name, $input->registrationNumber, $input->vatId, $input->address, $input->vatStatus, $input->registerEntry);
-                    $firm->changeLogo($logo);
-                    $firm->changeStamp($stamp);
-                });
+                $this->writes->change($input, $logo, $stamp);
             } else {
-                $created = new LegalEntity($input->name, $input->registrationNumber, $input->vatId, $input->address, $input->vatStatus, $input->registerEntry);
-                $created->changeLogo($logo);
-                $created->changeStamp($stamp);
-                $this->transaction->run(function () use ($created, $input): void {
-                    $this->instanceFirm->create($created);
-                    $this->vatStatuses->start($created, $input->vatValidFrom);
-                });
+                $created = $this->writes->setUp($input, $logo, $stamp);
                 $this->tokens->complete($token, $created->id());
             }
-        } catch (FirmAlreadyExists) {
-            // Another request set up the firm after the check in new().
-            return $this->refuseAnotherFirm();
-        } catch (\DomainException) {
+        } catch (\DomainException $refused) {
+            // Another request set up the firm after the check in settings().
+            if ($refused instanceof FirmRefused && 'firm_exists' === $refused->reason()) {
+                return $this->refuseAnotherFirm();
+            }
+
             return $this->form($request, $firm, $submission->values, ['form' => ['firm.error.save_failed']], $token, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 

@@ -57,11 +57,14 @@ final readonly class InstanceFirm
 
     /**
      * The first-run setup. Call it inside TransactionalWork, which flushes.
+     * Two setups at once take turns: the second waits for the first to end and
+     * then finds its firm.
      *
      * @throws FirmAlreadyExists when the instance has a firm
      */
     public function create(LegalEntity $firm): void
     {
+        $this->firms->lockForSetUp();
         if ([] !== $this->firms->all()) {
             throw new FirmAlreadyExists();
         }
