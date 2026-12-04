@@ -12,6 +12,7 @@ use Foresi\Identity\Application\OAuth\OAuthStore;
 use Foresi\Identity\Domain\OAuth\AuthorizationCode;
 use Foresi\Identity\Domain\OAuth\OAuthClient;
 use Foresi\Identity\Domain\OAuth\RefreshToken;
+use Foresi\Identity\Domain\OAuth\UsedClientAssertion;
 
 /**
  * The OAuth clients, codes and refresh tokens in memory. A claim only succeeds
@@ -33,6 +34,9 @@ final class InMemoryOAuthStore implements OAuthStore
 
     /** @var array<string, string> the API token of each code, by code id */
     public array $attached = [];
+
+    /** @var list<UsedClientAssertion> the client assertions remembered */
+    public array $assertions = [];
 
     /** The id whose claim fails, as when another request came first. */
     public ?string $lostRace = null;
@@ -91,6 +95,17 @@ final class InMemoryOAuthStore implements OAuthStore
     public function claimRefreshToken(string $id, \DateTimeImmutable $now): bool
     {
         return $this->claim(array_find($this->refreshTokens, static fn (RefreshToken $token): bool => $token->id() === $id), $now);
+    }
+
+    public function useAssertion(UsedClientAssertion $assertion, \DateTimeImmutable $now): bool
+    {
+        $this->assertions = array_values(array_filter($this->assertions, static fn (UsedClientAssertion $kept): bool => $kept->expiresAt() >= $now));
+        if (array_any($this->assertions, static fn (UsedClientAssertion $kept): bool => $kept->clientId() === $assertion->clientId() && $kept->jti() === $assertion->jti())) {
+            return false;
+        }
+        $this->assertions[] = $assertion;
+
+        return true;
     }
 
     public function flush(): void

@@ -15,6 +15,7 @@ use Foresi\Identity\Domain\ApiScope;
 use Foresi\Identity\Domain\ApiToken;
 use Foresi\Identity\Domain\ApiTokenSecret;
 use Foresi\Identity\Domain\OAuth\AuthorizationCode;
+use Foresi\Identity\Domain\OAuth\OAuthClient;
 use Foresi\Identity\Domain\OAuth\Pkce;
 use Foresi\Identity\Domain\OAuth\RefreshToken;
 use Foresi\Identity\Domain\Role;
@@ -27,6 +28,8 @@ use Psr\Clock\ClockInterface;
  * row and replaces the refresh token. A code or a refresh token presented a
  * second time ends the connection, as it may have been stolen. A guest's
  * connection holds and answers only the scopes a guest may hold (ADR 0041).
+ * Before either, the client proves itself: with PKCE alone when it is public,
+ * with a signed client assertion as well when it uses private_key_jwt.
  */
 final readonly class OAuthTokens
 {
@@ -39,32 +42,53 @@ final readonly class OAuthTokens
         private MembershipDirectory $memberships,
         private ClockInterface $clock,
         private GuestScopes $guestScopes,
+        private ClientAssertions $assertions,
     ) {
     }
 
     /**
      * @param array<string, mixed> $parameters the form-encoded body
+     * @param list<string>         $audiences  what a client assertion may name as aud: the issuer and the token endpoint
      *
      * @throws OAuthRefused
      */
-    public function grant(array $parameters, string $resource): TokenResponse
+    public function grant(array $parameters, string $resource, array $audiences): TokenResponse
     {
         return match ($this->string($parameters, 'grant_type')) {
-            'authorization_code' => $this->exchange($parameters),
-            'refresh_token' => $this->refresh($parameters, $resource),
+            'authorization_code' => $this->exchange($parameters, $audiences),
+            'refresh_token' => $this->refresh($parameters, $resource, $audiences),
             '' => throw new OAuthRefused(OAuthRefused::INVALID_REQUEST, 'The grant_type is missing.'),
             default => throw new OAuthRefused(OAuthRefused::UNSUPPORTED_GRANT_TYPE, 'Only authorization_code and refresh_token are supported.'),
         };
     }
 
     /**
+     * The client of the request, once it has proved itself. A request with a
+     * client assertion may leave out client_id (RFC 7523, 3.1).
+     *
      * @param array<string, mixed> $parameters
+     * @param list<string>         $audiences
      *
      * @throws OAuthRefused
      */
-    private function exchange(array $parameters): TokenResponse
+    private function client(array $parameters, array $audiences): OAuthClient
     {
-        $client = $this->clients->known($this->string($parameters, 'client_id'));
+        $clientId = $this->string($parameters, 'client_id');
+        $client = $this->clients->known('' === $clientId ? ClientAssertions::clientIdOf($parameters) : $clientId);
+        $this->assertions->authenticate($client, $parameters, $audiences);
+
+        return $client;
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     * @param list<string>         $audiences
+     *
+     * @throws OAuthRefused
+     */
+    private function exchange(array $parameters, array $audiences): TokenResponse
+    {
+        $client = $this->client($parameters, $audiences);
         $secret = $this->string($parameters, 'code');
         $code = '' === $secret ? null : $this->store->codeByHash(ApiTokenSecret::hash($secret));
         if (!$code instanceof AuthorizationCode || $code->clientId() !== $client->id()) {
@@ -101,12 +125,13 @@ final readonly class OAuthTokens
 
     /**
      * @param array<string, mixed> $parameters
+     * @param list<string>         $audiences
      *
      * @throws OAuthRefused
      */
-    private function refresh(array $parameters, string $resource): TokenResponse
+    private function refresh(array $parameters, string $resource, array $audiences): TokenResponse
     {
-        $client = $this->clients->known($this->string($parameters, 'client_id'));
+        $client = $this->client($parameters, $audiences);
         $secret = $this->string($parameters, 'refresh_token');
         $refresh = str_starts_with($secret, RefreshToken::PREFIX) ? $this->store->refreshTokenByHash(ApiTokenSecret::hash($secret)) : null;
         $token = $refresh instanceof RefreshToken ? $this->tokens->find($refresh->apiTokenId()) : null;

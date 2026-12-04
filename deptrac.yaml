@@ -364,6 +364,11 @@ deptrac:
       collectors:
         - type: classLike
           value: ^OpenSpout\\
+    # JSON Web Tokens and keys; only the infrastructure of Identity (the client assertions of OAuth clients) may use it.
+    - name: VendorJwt
+      collectors:
+        - type: classLike
+          value: ^Firebase\\JWT\\
     # PDF rendering and barcodes; only the infrastructure of Invoicing (PDFs) and of Identity (the enrolment QR code) may use it.
     - name: VendorTecnick
       collectors:
@@ -658,6 +663,8 @@ deptrac:
       - SharedInfrastructure
       # The QR code of the two-factor enrolment.
       - VendorTecnick
+      # The signatures of client assertions (private_key_jwt).
+      - VendorJwt
       - IdentityDomain
       - IdentityApplication
       - VendorSymfony
