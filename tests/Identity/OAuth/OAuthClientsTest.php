@@ -11,6 +11,7 @@ namespace Foresi\Tests\Identity\OAuth;
 use Foresi\Identity\Application\OAuth\ClientMetadataDocuments;
 use Foresi\Identity\Application\OAuth\OAuthClients;
 use Foresi\Identity\Application\OAuth\OAuthRefused;
+use Foresi\Identity\Domain\OAuth\ClientAuthMethod;
 use Foresi\Identity\Domain\OAuth\OAuthClient;
 use Foresi\Identity\Domain\OAuth\OAuthClientKind;
 use Foresi\Tests\Identity\Support\InMemoryOAuthStore;
@@ -99,6 +100,79 @@ final class OAuthClientsTest extends TestCase
         self::assertSame('client.example.com', $this->clients()->resolve(self::URL)->name());
     }
 
+    public function testADocumentWithPrivateKeyJwtKeepsWhereItsKeysAre(): void
+    {
+        $this->document = [...$this->document, 'token_endpoint_auth_method' => 'private_key_jwt', 'token_endpoint_auth_methods_supported' => ['none', 'private_key_jwt'], 'token_endpoint_auth_signing_alg' => 'RS256', 'jwks_uri' => 'https://client.example.com/oauth/jwks.json'];
+
+        $client = $this->clients()->resolve(self::URL);
+
+        self::assertSame(ClientAuthMethod::PrivateKeyJwt, $client->authMethod());
+        self::assertSame('RS256', $client->signingAlg());
+        self::assertSame('https://client.example.com/oauth/jwks.json', $client->jwksUri());
+        self::assertNull($client->jwks());
+    }
+
+    public function testADocumentMayGiveItsKeysInline(): void
+    {
+        $jwks = ['keys' => [['kty' => 'RSA', 'kid' => 'one', 'n' => 'AQAB', 'e' => 'AQAB']]];
+        $this->document = [...$this->document, 'token_endpoint_auth_method' => 'private_key_jwt', 'jwks' => $jwks];
+
+        $client = $this->clients()->resolve(self::URL);
+
+        self::assertSame(ClientAuthMethod::PrivateKeyJwt, $client->authMethod());
+        self::assertNull($client->signingAlg());
+        self::assertNull($client->jwksUri());
+        self::assertSame($jwks, $client->jwks());
+        self::assertEquals($this->clock->now(), $client->jwksReadAt());
+    }
+
+    public function testADocumentThatTurnsPublicDropsItsKeys(): void
+    {
+        $this->document = [...$this->document, 'token_endpoint_auth_method' => 'private_key_jwt', 'jwks_uri' => 'https://client.example.com/oauth/jwks.json'];
+        $client = $this->clients()->resolve(self::URL);
+        $client->keysRead(['keys' => []], $this->clock->now());
+        $this->document['token_endpoint_auth_method'] = 'none';
+        $this->clock->sleep(OAuthClients::METADATA_TTL_SECONDS);
+
+        self::assertSame($client, $this->clients()->resolve(self::URL));
+        self::assertSame(ClientAuthMethod::None, $client->authMethod());
+        self::assertNull($client->jwksUri());
+        self::assertNull($client->jwks());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function refusedKeyDocuments(): iterable
+    {
+        $method = ['token_endpoint_auth_method' => 'private_key_jwt'];
+        $uri = 'https://client.example.com/oauth/jwks.json';
+        yield 'a secret' => [['client_secret' => 'x'], 'Only clients without a secret are supported: token_endpoint_auth_method must be "none" or "private_key_jwt".'];
+        yield 'secret authentication' => [['token_endpoint_auth_method' => 'client_secret_post'], 'Only clients without a secret are supported: token_endpoint_auth_method must be "none" or "private_key_jwt".'];
+        yield 'no keys' => [$method, 'A private_key_jwt client publishes its keys at a jwks_uri or in jwks, one of the two.'];
+        yield 'both kinds of keys' => [[...$method, 'jwks_uri' => $uri, 'jwks' => ['keys' => [['kty' => 'RSA']]]], 'A private_key_jwt client publishes its keys at a jwks_uri or in jwks, one of the two.'];
+        yield 'keys over http' => [[...$method, 'jwks_uri' => 'http://client.example.com/jwks.json'], 'The jwks_uri must be an https URL with a path.'];
+        yield 'keys with no path' => [[...$method, 'jwks_uri' => 'https://client.example.com/'], 'The jwks_uri must be an https URL with a path.'];
+        yield 'an empty key set' => [[...$method, 'jwks' => ['keys' => []]], 'The jwks must be a JWK Set with at least one key.'];
+        yield 'a symmetric algorithm' => [[...$method, 'jwks_uri' => $uri, 'token_endpoint_auth_signing_alg' => 'HS256'], 'token_endpoint_auth_signing_alg must be one of RS256, RS384, RS512, PS256, ES256, ES384, EdDSA.'];
+        yield 'no algorithm' => [[...$method, 'jwks_uri' => $uri, 'token_endpoint_auth_signing_alg' => 'none'], 'token_endpoint_auth_signing_alg must be one of RS256, RS384, RS512, PS256, ES256, ES384, EdDSA.'];
+    }
+
+    /**
+     * @param array<string, mixed> $change
+     */
+    #[DataProvider('refusedKeyDocuments')]
+    public function testADocumentMustSayWhereTheKeysOfAPrivateKeyJwtClientAre(array $change, string $description): void
+    {
+        $this->document = [...$this->document, ...$change];
+
+        $refused = $this->refusedResolve(self::URL);
+
+        self::assertSame(OAuthRefused::INVALID_CLIENT, $refused->error);
+        self::assertSame($description, $refused->description);
+        self::assertSame([], $this->store->clients);
+    }
+
     public function testRegistrationIssuesAPublicClientId(): void
     {
         $client = $this->clients()->register(['client_name' => 'Example', 'redirect_uris' => ['https://client.example.com/cb']]);
@@ -150,6 +224,7 @@ final class OAuthClientsTest extends TestCase
         yield 'grant types not a list' => [['grant_types' => 'authorization_code'], OAuthRefused::INVALID_CLIENT_METADATA];
         yield 'token response' => [['response_types' => ['token']], OAuthRefused::INVALID_CLIENT_METADATA];
         yield 'confidential' => [['token_endpoint_auth_method' => 'client_secret_basic'], OAuthRefused::INVALID_CLIENT_METADATA];
+        yield 'private key, which only a metadata document may use' => [['token_endpoint_auth_method' => 'private_key_jwt', 'jwks_uri' => 'https://client.example.com/jwks.json'], OAuthRefused::INVALID_CLIENT_METADATA];
         yield 'no redirects' => [['redirect_uris' => []], OAuthRefused::INVALID_REDIRECT_URI];
         yield 'too many redirects' => [['redirect_uris' => array_map(static fn (int $i): string => 'https://client.example.com/cb'.$i, range(0, OAuthClient::MAX_REDIRECT_URIS))], OAuthRefused::INVALID_REDIRECT_URI];
         yield 'unsafe redirect' => [['redirect_uris' => ['javascript:alert(1)']], OAuthRefused::INVALID_REDIRECT_URI];

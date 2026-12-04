@@ -13,6 +13,7 @@
         "doctrine/doctrine-bundle": "^3.3.4",
         "doctrine/migrations": "^3.9",
         "doctrine/orm": "^3.7.5",
+        "firebase/php-jwt": "^7.2",
         "foresi/audit": "self.version",
         "foresi/instance": "self.version",
         "foresi/module-api": "^3.0",
