@@ -44,18 +44,20 @@ final readonly class FirmWrites
     public function create(CreateFirmInput $input): LegalEntity
     {
         $this->denyUnlessOwner();
+        // The schema already refused a code of more than two characters and a status or length
+        // outside its values, so these are not trimmed.
         $check = $this->rules->check([
             'name' => trim($input->name),
-            'registrationCountry' => strtoupper(trim($input->registrationCountry)),
+            'registrationCountry' => strtoupper($input->registrationCountry),
             'registrationNumber' => trim($input->registrationNumber),
-            'vatStatus' => trim($input->vatStatus),
-            'vatPeriodLength' => trim($input->vatPeriodLength ?? ''),
+            'vatStatus' => $input->vatStatus,
+            'vatPeriodLength' => $input->vatPeriodLength ?? '',
             'vatValidFrom' => trim($input->vatValidFrom ?? ''),
             'vatId' => trim($input->vatId ?? ''),
             'street' => trim($input->street),
             'city' => trim($input->city),
             'postalCode' => trim($input->postalCode),
-            'countryCode' => strtoupper(trim($input->countryCode)),
+            'countryCode' => strtoupper($input->countryCode),
             'registerEntry' => trim($input->registerEntry),
         ]);
 

@@ -133,9 +133,8 @@ final readonly class FirmRules
             return null;
         }
         if ($status instanceof VatStatus && VatStatus::Registered !== $status) {
+            // The length is refused, and so the whole check.
             $problems['vatPeriodLength'] = self::PERIOD_LENGTH_NOT_ALLOWED;
-
-            return null;
         }
 
         return $length;

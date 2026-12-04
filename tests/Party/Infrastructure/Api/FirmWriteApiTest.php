@@ -175,7 +175,36 @@ final class FirmWriteApiTest extends ApiTestCase
         $this->withoutFirm();
         $this->send($member, 'POST', '/api/v1/firm', self::SETUP);
         $this->assertProblem(403, 'owner_only');
+        // Refused before its values are read, so it learns nothing of the rules.
+        $this->send($member, 'POST', '/api/v1/firm', ['name' => ''] + self::SETUP);
+        $this->assertProblem(403, 'owner_only');
         self::assertSame([], $this->em()->getRepository(LegalEntity::class)->findAll());
+    }
+
+    public function testTheSetUpTrimsWhatItIsSent(): void
+    {
+        $this->withoutFirm();
+        $padded = array_map(static fn (string $value): string => ' '.$value.' ', self::SETUP);
+
+        $this->send($this->owner, 'POST', '/api/v1/firm', ['vat_valid_from' => ' 2026-01-01 ', 'registration_country' => 'cz', 'country_code' => 'cz', 'vat_status' => 'registered', 'vat_period_length' => 'quarter'] + $padded);
+
+        self::assertResponseStatusCodeSame(201, (string) $this->client->getResponse()->getContent());
+        $created = $this->json()['data'];
+        self::assertIsArray($created);
+        self::assertSame(['Example Studio s.r.o.', 'CZ', '27082440', 'CZ27082440', 'registered', 'Example register, entry C 5'], [$created['name'], $created['registration_country'], $created['registration_number'], $created['vat_id'], $created['vat_status'], $created['register_entry']]);
+        self::assertSame(['street' => 'Example Street 5', 'city' => 'Example City', 'postal_code' => '110 00', 'country_code' => 'CZ'], $created['address']);
+        self::assertSame([['registered', 'quarter', '2026-01-01']], array_map(static fn (array $status): array => [$status['status'], $status['period_length'], $status['valid_from']], $this->list($created['vat_statuses'])));
+    }
+
+    public function testAChangeTrimsWhatItIsSent(): void
+    {
+        $this->send($this->owner, 'PATCH', '/api/v1/firm', ['city' => ' Example Town ', 'registration_country' => 'cz', 'country_code' => 'cz']);
+
+        self::assertResponseIsSuccessful();
+        $data = $this->json()['data'];
+        self::assertIsArray($data);
+        self::assertSame('CZ', $data['registration_country']);
+        self::assertSame(['street' => 'Example Street 1', 'city' => 'Example Town', 'postal_code' => '100 00', 'country_code' => 'CZ'], $data['address']);
     }
 
     public function testAGuestIsRefused(): void

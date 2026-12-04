@@ -40,6 +40,7 @@ final class InstanceFirmTest extends TestCase
 
         self::assertSame($created, $instance->get());
         self::assertSame([$created], $firms->all());
+        self::assertSame(1, $firms->setUpLocks, 'the setup waits for another one first');
     }
 
     public function testASecondFirmIsRefused(): void
@@ -77,9 +78,14 @@ final class InstanceFirmTest extends TestCase
         return new LegalEntity($name, new RegistrationNumber('CZ', $number), null, new Address('Example Street 1', 'Example City', '100 00', 'CZ'), VatStatus::NotRegistered, '');
     }
 
+    /**
+     * @return LegalEntities&object{setUpLocks: int}
+     */
     private function firms(LegalEntity ...$stored): LegalEntities
     {
         return new class(array_values($stored)) implements LegalEntities {
+            public int $setUpLocks = 0;
+
             /**
              * @param list<LegalEntity> $stored
              */
@@ -110,6 +116,7 @@ final class InstanceFirmTest extends TestCase
 
             public function lockForSetUp(): void
             {
+                ++$this->setUpLocks;
             }
 
             public function add(LegalEntity $firm): void
