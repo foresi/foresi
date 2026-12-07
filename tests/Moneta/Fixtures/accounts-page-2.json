@@ -1,0 +1,28 @@
+{
+  "accounts": [
+    {
+      "currency": "EUR",
+      "feePlanI18N": "Business account EUR",
+      "id": "0098765431",
+      "identification": {
+        "iban": "CZ5306000000000098765431",
+        "other": "98765431/0600"
+      },
+      "ownersNames": [
+        "JAN EXAMPLE"
+      ],
+      "productI18N": "Business account",
+      "relationship": {
+        "owner": true
+      },
+      "servicer": {
+        "bankCode": "0600",
+        "bic": "AGBACZPP",
+        "countryCode": "CZE"
+      }
+    }
+  ],
+  "pageCount": 2,
+  "pageNumber": 1,
+  "pageSize": 1
+}

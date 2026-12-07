@@ -1,0 +1,46 @@
+{
+  "balances": [
+    {
+      "amount": {
+        "currency": "CZK",
+        "value": 125000
+      },
+      "creditDebitIndicator": "CRDT",
+      "creditLine": {
+        "amount": {
+          "value": 0
+        },
+        "included": true
+      },
+      "date": {
+        "dateTime": "2026-12-07T19:18:13.751Z"
+      },
+      "type": {
+        "codeOrProprietary": {
+          "code": "CLAV"
+        }
+      }
+    },
+    {
+      "amount": {
+        "currency": "CZK",
+        "value": 125000
+      },
+      "creditDebitIndicator": "CRDT",
+      "creditLine": {
+        "amount": {
+          "value": 0
+        },
+        "included": true
+      },
+      "date": {
+        "dateTime": "2026-12-07T19:18:13.751Z"
+      },
+      "type": {
+        "codeOrProprietary": {
+          "code": "CLBD"
+        }
+      }
+    }
+  ]
+}
