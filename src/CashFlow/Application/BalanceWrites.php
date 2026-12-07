@@ -14,7 +14,6 @@ use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Domain\Currency;
-use Psr\Clock\ClockInterface;
 
 /**
  * The balance side of the cash flow over the API and MCP (ADR 0032): bank
@@ -28,7 +27,7 @@ final readonly class BalanceWrites
         private CashFlowStore $store,
         private TransactionalWork $transaction,
         private InstanceClock $instanceClock,
-        private ClockInterface $clock,
+        private RecordBalanceCheckpoint $checkpoints,
     ) {
     }
 
@@ -46,15 +45,8 @@ final readonly class BalanceWrites
                 throw CashFlowRefused::invalid('date_in_future', 'on', 'A balance is recorded for today or a day before; the forecast projects the days after it.');
             }
             $amount = PlannedItemRules::money($input->amount, $account->currency(), 'amount');
-            $checkpoint = $this->store->checkpoint($account, $on);
-            if ($checkpoint instanceof Checkpoint) {
-                $checkpoint->correct($amount, $this->clock->now());
-            } else {
-                $checkpoint = new Checkpoint($account, $on, $amount, $this->clock->now());
-                $this->store->add($checkpoint);
-            }
 
-            return $checkpoint;
+            return $this->checkpoints->store($account, $on, $amount);
         });
     }
 
