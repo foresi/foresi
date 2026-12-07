@@ -1,0 +1,68 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The MONETA connections of the organisation, for the owners. A token is connected in a dialog opened from
+    the header; each connection is a card whose header replaces its token (a dialog) or disconnects it
+    (after asking), with a table of the accounts the token sees: the firm account each is tied to by its
+    IBAN, and the switch that makes it download its movements. Variables: connections (see MonetaController::view()).
+#}
+{% extends '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: 'nav.group.settings'|trans}, {label: 'moneta.title'|trans}] %}
+
+{% block title %}{{ 'moneta.title'|trans }}{% endblock %}
+
+{% block actions %}
+    <twig:Ui:Button variant="primary" icon="plus" :href="path('app_moneta_connect')" id="moneta-connect" data-dialog aria-haspopup="dialog">{{ 'moneta.connect.action'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% for tone in ['success', 'error'] %}
+        {% for message in app.flashes(tone) %}
+            <twig:Ui:Alert :tone="tone" class="mb-4">{{ message }}</twig:Ui:Alert>
+        {% endfor %}
+    {% endfor %}
+
+    {% if connections is empty %}
+        <twig:Ui:Card :title="'moneta.title'|trans" icon="landmark" class="max-w-4xl">
+            <twig:Ui:EmptyState icon="landmark" :title="'moneta.empty.title'|trans" :text="'moneta.empty.text'|trans" class="py-10">
+                <twig:Ui:Button variant="primary" icon="plus" :href="path('app_moneta_connect')" data-dialog aria-haspopup="dialog">{{ 'moneta.connect.action'|trans }}</twig:Ui:Button>
+            </twig:Ui:EmptyState>
+        </twig:Ui:Card>
+    {% else %}
+        <div class="grid max-w-5xl grid-cols-1 gap-4">
+            {% for connection in connections %}
+                <twig:Ui:Card :title="connection.label" icon="landmark" data-moneta-connection="{{ connection.id }}">
+                    <twig:block name="actions">
+                        <twig:Ui:Badge :tone="connection.state.tone" data-moneta-state>{{ connection.state.label }}</twig:Ui:Badge>
+                        <twig:Ui:Button :href="connection.replaceUrl" size="sm" icon="key-round" data-dialog aria-haspopup="dialog">{{ 'moneta.action.replace'|trans }}</twig:Ui:Button>
+                        <form method="post" action="{{ connection.disconnectUrl }}" class="m-0" data-controller="confirm-submit" data-action="submit->confirm-submit#ask"
+                            data-confirm-title="{{ connection.confirm.title }}" data-confirm-text="{{ connection.confirm.text }}"
+                            data-confirm-accept="{{ connection.confirm.accept }}" data-confirm-cancel="{{ connection.confirm.cancel }}" data-confirm-tone="danger">
+                            <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Moneta\\Infrastructure\\Controller\\MonetaController::TOKEN')) }}">
+                            <twig:Ui:Button type="submit" size="sm" icon="x">{{ 'moneta.action.disconnect'|trans }}</twig:Ui:Button>
+                        </form>
+                    </twig:block>
+
+                    <p class="m-0 mb-3 text-small text-muted" data-moneta-facts>
+                        {%- if connection.expiresAt -%}
+                            {{ 'moneta.expiry.until'|trans({date: connection.expiresAt|date('format.date'|trans, false)}) }}
+                        {%- else -%}
+                            {{ 'moneta.expiry.unknown'|trans }}
+                        {%- endif %} ·
+                        {% if connection.lastPolledAt -%}
+                            <time datetime="{{ connection.lastPolledAt|date('c') }}">{{ 'moneta.polled.at'|trans({date: connection.lastPolledAt|date('format.datetime'|trans)}) }}</time>
+                        {%- else -%}
+                            {{ 'moneta.polled.never'|trans }}
+                        {%- endif %}
+                    </p>
+
+                    {% if connection.rows is empty %}
+                        <p class="m-0 text-small text-muted">{{ 'moneta.account.none'|trans }}</p>
+                    {% else %}
+                        <twig:Ui:DataTable :caption="'moneta.account.caption'|trans({label: connection.label})" :columns="connection.columns" :rows="connection.rows" rowStyle="lines" />
+                    {% endif %}
+                </twig:Ui:Card>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

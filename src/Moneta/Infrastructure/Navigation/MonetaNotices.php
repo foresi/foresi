@@ -14,7 +14,7 @@ use Foresi\Moneta\Application\ExpiryWarnings;
 use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Application\MonetaConnections;
 use Foresi\Moneta\Domain\ConnectionState;
-use Foresi\Moneta\Infrastructure\Http\MonetaController;
+use Foresi\Moneta\Infrastructure\Controller\MonetaController;
 use Foresi\Ui\Contract\Notice\ShellNotice;
 use Foresi\Ui\Contract\Notice\ShellNoticeProvider;
 use Psr\Clock\ClockInterface;

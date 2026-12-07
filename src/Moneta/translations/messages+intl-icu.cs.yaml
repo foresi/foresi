@@ -1,6 +1,78 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 moneta:
   title: MONETA
+  cancel: Zrušit
+  action:
+    replace: Vyměnit token
+    disconnect: Odpojit
+  connect:
+    action: Připojit token
+    title: Připojit token MONETY
+    intro: V Internet Bance MONETA vytvořte token, který smí jen číst účty a pohyby, a vložte ho sem. Uloží se zašifrovaný a nikde se nezobrazuje.
+    submit: Připojit
+  replace:
+    title: 'Vyměnit token „{label}“'
+    intro: Vložte nový token. Účty, které vidí, se spárují s těmi, které tu už jsou, takže se nic stažené neztratí.
+    submit: Vyměnit
+  field:
+    label: Název
+    label_help: Jak toto připojení nazýváte.
+    label_placeholder: Hlavní účet
+    token: Token
+    token_help: Před uložením se ověří v MONETĚ.
+  error:
+    label_required: Zadejte název připojení.
+    label: Název je jeden řádek o nejvýše 100 znacích.
+    token_required: Vložte token.
+  refused:
+    token_rejected: MONETA tento token nepřijala. Zkontrolujte, že je celý a že nevypršel.
+    bank_unavailable: MONETA teď není dostupná. Zkuste to za chvíli.
+    sealing_unavailable: Tento server nemá klíč k bezpečnému uložení tokenu, takže se neuloží. Nastavte klíč a zkuste to znovu.
+    no_firm_account: IBAN tohoto účtu není bankovní účet firmy. Nejdřív ho přidejte k účtům firmy.
+    firm_account_archived: Účet firmy s tímto IBAN je archivovaný. Nejdřív ho obnovte.
+    iban_synced_elsewhere: Tento účet už stahuje jiné připojení.
+    account_not_visible: Token už tento účet nevidí.
+    not_owner: MONETU připojuje jen vlastník organizace.
+    unknown: Takové připojení ani účet MONETY neexistuje.
+  flash:
+    connected: 'Připojeno „{label}“.'
+    replaced: 'Token „{label}“ byl vyměněn.'
+    disconnected: 'Odpojeno „{label}“. Už stažené pohyby zůstávají.'
+  confirm:
+    disconnect:
+      title: 'Odpojit „{label}“?'
+      text: Token se zapomene a další pohyby se nestahují. Už stažené pohyby zůstávají.
+  state:
+    active: Funguje
+    rejected: Token odmítnut
+    expired: Token vypršel
+  expiry:
+    until: 'Token platí do {date}'
+    unknown: Platnost tokenu není známa
+  polled:
+    at: 'Poslední stažení {date}'
+    never: Zatím nic nestaženo
+  empty:
+    title: Zatím žádný token MONETY
+    text: Připojte token a stahujte pohyby ze svých účtů v MONETĚ a udržujte jejich zůstatky aktuální.
+  account:
+    caption: 'Účty „{label}“'
+    none: Tento token nevidí žádné účty.
+    iban: IBAN
+    currency: Měna
+    product: Produkt
+    owner: Majitel
+    firm_account: Účet firmy
+    sync: Stahovat pohyby
+    add_to_firm: Přidat k účtům firmy
+    archived: Archivovaný
+  sync:
+    turn_on: 'Stahovat pohyby účtu {iban}'
+    turn_off: 'Přestat stahovat pohyby účtu {iban}'
+    reason:
+      unseen: Token už tento účet nevidí
+      no_firm_account: Nejdřív účet přidejte k firmě
+      firm_account_archived: Účet firmy je archivovaný
   notice:
     link: Otevřít MONETU
     expiring: 'MONETA token „{label}“ vyprší za {days, plural, one {# den} few {# dny} other {# dní}}. Přihlaste se do Internet Banky MONETA, tím se prodlouží, nebo vložte nový.'

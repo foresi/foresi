@@ -43,6 +43,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(MonetaClient::class, HttpMonetaClient::class);
 
     if ('test' === $container->env()) {
+        // A test puts a bank of its own in its place; nothing in a test reaches MONETA.
+        $services->get(HttpMonetaClient::class)->public();
         $services->alias(MonetaConnections::class, DoctrineMonetaConnections::class)->public();
         $services->alias(MonetaAccounts::class, DoctrineMonetaAccounts::class)->public();
     }

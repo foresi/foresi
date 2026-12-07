@@ -14,7 +14,7 @@ use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Application\MonetaConnections;
 use Foresi\Moneta\Domain\MonetaAccount;
 use Foresi\Moneta\Domain\MonetaConnection;
-use Foresi\Moneta\Infrastructure\Http\MonetaController;
+use Foresi\Moneta\Infrastructure\Controller\MonetaController;
 use Foresi\Moneta\Infrastructure\Navigation\MonetaNotices;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Tests\Moneta\Support\MonetaTestCase;
@@ -73,7 +73,7 @@ final class MonetaNoticesTest extends MonetaTestCase
         self::assertCount(1, $notices);
         self::assertSame('warning', $notices[0]->tone);
         self::assertStringContainsString('"Main" expires in 14 days', $notices[0]->text);
-        self::assertSame('/settings/moneta', $notices[0]->href);
+        self::assertSame('/settings/connections/moneta', $notices[0]->href);
     }
 
     public function testARejectedOrExpiredTokenIsAnError(): void

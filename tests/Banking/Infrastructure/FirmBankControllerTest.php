@@ -124,6 +124,24 @@ final class FirmBankControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('dialog#dialog-page'));
     }
 
+    public function testTheNewAccountFormIsPrefilledFromTheQuery(): void
+    {
+        $this->signedInFirm();
+
+        $crawler = $this->client->request('GET', $this->url().'/accounts/new?iban='.self::OTHER_IBAN.'&currency=EUR');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(self::OTHER_IBAN, $crawler->filter('#number')->attr('value'));
+        self::assertSame('EUR', $crawler->filter('#currency option[selected]')->attr('value'));
+
+        // What is not a valid IBAN or a known currency is left out, as when the query is not given.
+        $crawler = $this->client->request('GET', $this->url().'/accounts/new?iban=nonsense&currency=XXX');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('', $crawler->filter('#number')->attr('value'));
+        self::assertSame('CZK', $crawler->filter('#currency option[selected]')->attr('value'));
+    }
+
     public function testABadIbanAnswers422InTheDialog(): void
     {
         $this->signedInFirm();

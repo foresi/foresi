@@ -12,7 +12,7 @@ use Foresi\Identity\Contract\Owners;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Moneta\Application\WarningMails;
 use Foresi\Moneta\Domain\MonetaConnection;
-use Foresi\Moneta\Infrastructure\Http\MonetaController;
+use Foresi\Moneta\Infrastructure\Controller\MonetaController;
 use Foresi\Shared\Application\SystemMail;
 use Foresi\Shared\Application\SystemMailer;
 use Foresi\Shared\Application\SystemMailUnavailable;

@@ -179,7 +179,7 @@ final class ExpiryWarningsTest extends MonetaTestCase
             self::assertStringNotContainsString(self::TOKEN, $everything);
             self::assertStringNotContainsString($sealed, $everything);
             self::assertStringContainsString('Main account', $everything, 'The mail names the connection.');
-            self::assertMatchesRegularExpression('~https?://\S+/settings/moneta~', $mail->text, 'The mail links to the MONETA page, absolute.');
+            self::assertMatchesRegularExpression('~https?://\S+/settings/connections/moneta~', $mail->text, 'The mail links to the MONETA page, absolute.');
         }
         [$english, $czech, , $brokenCzech] = $system->sent;
         self::assertSame('owner@example.com', $english->to);

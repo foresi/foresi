@@ -35,6 +35,8 @@ use Foresi\Party\Application\ManageFirmBankAccounts;
 use Foresi\Party\Application\UnknownFirmBankAccount;
 use Foresi\Party\Contract\BankAccountUsage;
 use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Party\Domain\Iban;
+use Foresi\Party\Domain\InvalidIban;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Domain\Currencies;
@@ -156,7 +158,7 @@ final class FirmBankController extends AbstractController
         $first = [] === $this->accounts->all();
         $values = ['number' => '', 'currency' => Currency::of('CZK')->code(), 'label' => '', 'primary' => $first ? '1' : ''];
         if (!$request->isMethod('POST')) {
-            return $this->accountForm($firm, null, $values, [], Response::HTTP_OK);
+            return $this->accountForm($firm, null, $this->prefilled($request) + $values, [], Response::HTTP_OK);
         }
 
         $this->checkToken($request, self::ACCOUNT_TOKEN);
@@ -477,6 +479,28 @@ final class FirmBankController extends AbstractController
     private function grouped(string $iban): string
     {
         return trim(chunk_split($iban, 4, ' '));
+    }
+
+    /**
+     * The IBAN and the currency a link may give the form to start from, such as a bank account another
+     * module has seen: only a valid IBAN and a known currency are taken, the rest is left to the person.
+     *
+     * @return array<string, string>
+     */
+    private function prefilled(Request $request): array
+    {
+        $values = [];
+        try {
+            $values['number'] = Iban::fromString($request->query->getString('iban'))->toString();
+        } catch (InvalidIban) {
+            // Not an IBAN: the field stays empty.
+        }
+        $currency = strtoupper(trim($request->query->getString('currency')));
+        if (isset(Currencies::choices()[$currency])) {
+            $values['currency'] = $currency;
+        }
+
+        return $values;
     }
 
     /**

@@ -1,6 +1,78 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 moneta:
   title: MONETA
+  cancel: Cancel
+  action:
+    replace: Replace token
+    disconnect: Disconnect
+  connect:
+    action: Connect token
+    title: Connect a MONETA token
+    intro: Create a token in MONETA Internet Banking that may only read accounts and movements, and paste it here. It is stored encrypted and shown nowhere.
+    submit: Connect
+  replace:
+    title: 'Replace the token of "{label}"'
+    intro: Paste the new token. The accounts it sees are matched with the ones already here, so nothing that was downloaded is lost.
+    submit: Replace
+  field:
+    label: Name
+    label_help: What you call this connection.
+    label_placeholder: Main account
+    token: Token
+    token_help: It is checked with MONETA before it is saved.
+  error:
+    label_required: Enter a name for the connection.
+    label: The name is one line of up to 100 characters.
+    token_required: Paste the token.
+  refused:
+    token_rejected: MONETA did not accept this token. Check that it is whole and has not expired.
+    bank_unavailable: MONETA could not be reached just now. Try again in a while.
+    sealing_unavailable: This server has no key to keep the token safe, so it is not saved. Set the key and try again.
+    no_firm_account: "The IBAN of this account is not a bank account of the firm. Add it to the firm's accounts first."
+    firm_account_archived: The firm account with this IBAN is archived. Restore it first.
+    iban_synced_elsewhere: Another connection already downloads this account.
+    account_not_visible: The token no longer sees this account.
+    not_owner: Only an owner of the organisation connects MONETA.
+    unknown: There is no such MONETA connection or account.
+  flash:
+    connected: 'Connected "{label}".'
+    replaced: 'The token of "{label}" was replaced.'
+    disconnected: 'Disconnected "{label}". The movements already downloaded stay.'
+  confirm:
+    disconnect:
+      title: 'Disconnect "{label}"?'
+      text: The token is forgotten and no more movements are downloaded. The movements already downloaded stay.
+  state:
+    active: Working
+    rejected: Token refused
+    expired: Token expired
+  expiry:
+    until: 'Token valid until {date}'
+    unknown: The expiry of the token is not known
+  polled:
+    at: 'Last download {date}'
+    never: Nothing downloaded yet
+  empty:
+    title: No MONETA token yet
+    text: Connect a token to download the movements of your MONETA accounts and keep their balances up to date.
+  account:
+    caption: 'Accounts of "{label}"'
+    none: This token sees no accounts.
+    iban: IBAN
+    currency: Currency
+    product: Product
+    owner: Owner
+    firm_account: Firm account
+    sync: Download movements
+    add_to_firm: "Add to the firm's accounts"
+    archived: Archived
+  sync:
+    turn_on: 'Download movements of {iban}'
+    turn_off: 'Stop downloading movements of {iban}'
+    reason:
+      unseen: The token no longer sees this account
+      no_firm_account: Add the account to the firm first
+      firm_account_archived: The firm account is archived
   notice:
     link: Open MONETA
     expiring: 'The MONETA token "{label}" expires in {days, plural, one {# day} other {# days}}. Sign in to MONETA Internet Banking to extend it, or enter a new one.'
