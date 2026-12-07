@@ -40,7 +40,7 @@ final readonly class RecordBalanceCheckpoint implements BalanceCheckpoints
             try {
                 $account = $this->accounts->get($bankAccountId);
             } catch (UnknownFirmBankAccount $unknown) {
-                throw new \InvalidArgumentException('The firm has no bank account with this id.', previous: $unknown);
+                throw new \InvalidArgumentException('The firm has no bank account with this id.', $unknown->getCode(), previous: $unknown);
             }
             if (!$amount->currency()->equals($account->currency())) {
                 throw new \InvalidArgumentException(\sprintf('The account keeps %s; a balance in %s is refused.', $account->currency()->code(), $amount->currency()->code()));

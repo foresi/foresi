@@ -66,7 +66,7 @@ final class RecordBalanceCheckpointTest extends CashFlowTestCase
         $this->clock->modify('2026-12-07 10:00:00');
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('A balance is recorded for today');
+        $this->expectExceptionMessageIsOrContains('A balance is recorded for today');
         $this->checkpoints()->record($this->account->id(), new \DateTimeImmutable('2026-12-08'), Money::of('1.00', Currency::of('CZK')));
     }
 
@@ -75,7 +75,7 @@ final class RecordBalanceCheckpointTest extends CashFlowTestCase
         $this->clock->modify('2026-12-07 10:00:00');
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('The account keeps CZK');
+        $this->expectExceptionMessageIsOrContains('The account keeps CZK');
         $this->checkpoints()->record($this->account->id(), new \DateTimeImmutable('2026-12-05'), Money::of('1.00', Currency::of('EUR')));
     }
 
@@ -84,7 +84,7 @@ final class RecordBalanceCheckpointTest extends CashFlowTestCase
         $this->clock->modify('2026-12-07 10:00:00');
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('The firm has no bank account');
+        $this->expectExceptionMessageIsOrContains('The firm has no bank account');
         $this->checkpoints()->record('0198a4f0-8b1e-7000-8000-000000000001', new \DateTimeImmutable('2026-12-05'), Money::of('1.00', Currency::of('CZK')));
     }
 
