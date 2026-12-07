@@ -61,7 +61,6 @@ moneta:
     iban: IBAN
     currency: Currency
     product: Product
-    owner: Owner
     firm_account: Firm account
     sync: Download movements
     add_to_firm: "Add to the firm's accounts"
@@ -69,10 +68,11 @@ moneta:
   sync:
     turn_on: 'Download movements of {iban}'
     turn_off: 'Stop downloading movements of {iban}'
+    unavailable: Unavailable
     reason:
-      unseen: The token no longer sees this account
-      no_firm_account: Add the account to the firm first
-      firm_account_archived: The firm account is archived
+      unseen: The token no longer sees this account.
+      no_firm_account: The account is not among the firm's accounts. Add it first.
+      firm_account_archived: The firm account is archived. Restore it first.
   notice:
     link: Open MONETA
     expiring: 'The MONETA token "{label}" expires in {days, plural, one {# day} other {# days}}. Sign in to MONETA Internet Banking to extend it, or enter a new one.'

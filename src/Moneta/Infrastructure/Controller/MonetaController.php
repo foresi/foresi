@@ -183,8 +183,7 @@ final class MonetaController extends AbstractController
             'columns' => [
                 ['key' => 'iban', 'label' => $this->translator->trans('moneta.account.iban')],
                 ['key' => 'currency', 'label' => $this->translator->trans('moneta.account.currency')],
-                ['key' => 'product', 'label' => $this->translator->trans('moneta.account.product'), 'phone' => false],
-                ['key' => 'owner', 'label' => $this->translator->trans('moneta.account.owner'), 'phone' => false, 'wide' => true],
+                ['key' => 'product', 'label' => $this->translator->trans('moneta.account.product'), 'phone' => false, 'wide' => true],
                 ['key' => 'firm_account', 'label' => $this->translator->trans('moneta.account.firm_account')],
                 ['key' => 'sync', 'label' => $this->translator->trans('moneta.account.sync')],
             ],
@@ -219,7 +218,6 @@ final class MonetaController extends AbstractController
                 'iban' => $iban,
                 'currency' => $account->currency()->code(),
                 'product' => $account->product(),
-                'owner' => $account->owner(),
                 'firm_account' => $this->firmCell($account, $firm),
                 'sync' => $this->syncCell($account, $firm, $token),
             ],
@@ -245,8 +243,8 @@ final class MonetaController extends AbstractController
     }
 
     /**
-     * The switch of an account that may be switched; for one that may not be turned on, the reason
-     * in words. One that is on stays a switch, so it can always be turned off.
+     * The switch of an account that may be switched; for one that may not be turned on, a short word
+     * with the reason as its hint. One that is on stays a switch, so it can always be turned off.
      *
      * @return array<string, mixed>
      */
@@ -260,7 +258,7 @@ final class MonetaController extends AbstractController
             default => null,
         };
         if (null !== $reason) {
-            return ['icon' => 'minus', 'tone' => 'gray', 'text' => $this->translator->trans('moneta.sync.reason.'.$reason)];
+            return ['icon' => 'minus', 'tone' => 'gray', 'text' => $this->translator->trans('moneta.sync.unavailable'), 'hint' => $this->translator->trans('moneta.sync.reason.'.$reason)];
         }
         $on = $account->isSyncEnabled();
 

@@ -134,7 +134,6 @@ final class MonetaControllerTest extends WebTestCase
         self::assertStringContainsString('CZ65 0800 0000 1920 0014 5399', $row);
         self::assertStringContainsString('CZK', $row);
         self::assertStringContainsString('Business account', $row);
-        self::assertStringContainsString('Example Firm s.r.o.', $row);
         self::assertCount(1, $this->connections());
         self::assertSame([self::TOKEN], array_values(array_unique($this->bank->tokens)));
     }
@@ -304,9 +303,10 @@ final class MonetaControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/settings/connections/moneta');
 
         self::assertCount(0, $crawler->filter('main table [data-cell-toggle]'));
-        $text = $crawler->filter('main table tbody')->text();
-        self::assertStringContainsString('The firm account is archived', $text);
-        self::assertStringContainsString('The token no longer sees this account', $text);
+        $hints = $crawler->filter('main table tbody [data-icon-cell]')->each(static fn ($cell): string => (string) $cell->attr('title'));
+        self::assertContains('The firm account is archived. Restore it first.', $hints);
+        self::assertContains('The token no longer sees this account.', $hints);
+        self::assertStringContainsString('Unavailable', $crawler->filter('main table tbody')->text());
     }
 
     public function testASyncTheBankRefusesIsSaidOnThePage(): void
