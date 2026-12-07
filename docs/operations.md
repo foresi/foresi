@@ -244,6 +244,14 @@ when the result is failed or the time is older than a day (backup) or eight days
 (restore check). Errors of the application itself go to its log; see
 [docs/logging.md](logging.md).
 
+Where `foresi/moneta` is installed, the timed job `moneta-sync` reads the
+accounts of the MONETA connections once an hour. It runs on the worker that
+consumes `scheduler_foresi`, so that worker must run all the time, and it needs
+`MAIL_SECRET_KEYS`, which seals the tokens the owner enters; without a key a token
+is not saved, and a lost key makes the stored tokens unreadable. The warnings to
+the owners go out through the system mailer ([Notification e-mails](#notification-e-mails)).
+See [MONETA connector](moneta.md).
+
 ## Exchange rates
 
 Documents in a foreign currency are converted at the rate of the source the firm
