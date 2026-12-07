@@ -61,6 +61,17 @@ final class RecordBalanceCheckpointTest extends CashFlowTestCase
         self::assertSame(99900, $stored[0]->amount()->minor());
     }
 
+    public function testTodayIsTaken(): void
+    {
+        $this->clock->modify('2026-12-07 10:00:00');
+        $this->checkpoints()->record($this->account->id(), new \DateTimeImmutable('2026-12-07'), Money::of('42.00', Currency::of('CZK')));
+
+        $this->em->clear();
+        $stored = $this->em->getRepository(Checkpoint::class)->findAll();
+        self::assertCount(1, $stored);
+        self::assertSame(4200, $stored[0]->amount()->minor());
+    }
+
     public function testADayAfterTodayIsRefused(): void
     {
         $this->clock->modify('2026-12-07 10:00:00');
