@@ -1,0 +1,253 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Moneta\Application;
+
+use Foresi\Banking\Contract\MovementProvenance;
+use Foresi\Banking\Contract\StatementIntake;
+use Foresi\Banking\Contract\StatementRefused;
+use Foresi\Instance\Application\InstanceClock;
+use Foresi\Moneta\Application\Api\MonetaEntry;
+use Foresi\Moneta\Domain\ConnectionState;
+use Foresi\Moneta\Domain\MonetaAccount;
+use Foresi\Moneta\Domain\MonetaConnection;
+use Foresi\Party\Application\FirmBankAccounts;
+use Foresi\Shared\Application\Sealer;
+use Foresi\Shared\Application\SealerUnavailable;
+use Foresi\Shared\Application\TransactionalWork;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Reads the booked movements and the closing balance of every account that is
+ * switched on, for each active connection, and hands them to Banking as statements
+ * of the bank API. Accounts are independent: one that fails does not stop the
+ * others. A bank error is recorded on the account or the connection and never
+ * thrown, so the hour is not tried again at once; only a failure of Foresi itself
+ * is thrown. The token is opened for the run and is never in a log, an error or a
+ * message.
+ */
+final readonly class SyncMonetaAccounts
+{
+    public const string SOURCE = 'moneta';
+
+    /** The days before the last synced one that are read again, for movements the bank books with an earlier day. */
+    private const int OVERLAP_DAYS = 3;
+    private const int HISTORY_DAYS = 90;
+
+    public function __construct(
+        private MonetaConnections $connections,
+        private MonetaAccounts $accounts,
+        private MonetaClient $client,
+        private Sealer $sealer,
+        private StatementIntake $intake,
+        private FirmBankAccounts $firmAccounts,
+        private InstanceClock $instanceClock,
+        private TransactionalWork $transaction,
+        private ClockInterface $clock,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function syncAll(\DateTimeImmutable $now): void
+    {
+        $now = $now->setTimezone(new \DateTimeZone('UTC'));
+        $zone = $this->instanceClock->timezone();
+        $today = $now->setTimezone($zone)->setTime(0, 0);
+
+        foreach ($this->connections->all() as $connection) {
+            if (ConnectionState::Active === $connection->state()) {
+                $this->syncConnection($connection, $now, $today, $zone);
+            }
+        }
+    }
+
+    /**
+     * Reads one account and records what it has not recorded yet.
+     *
+     * @param \DateTimeImmutable $today midnight of today in the zone of the instance
+     *
+     * @throws MonetaFailure             what the bank answered, for the caller to place
+     * @throws StatementRefused          when Banking does not take the statement
+     * @throws \InvalidArgumentException when what the bank sent is not a statement
+     */
+    public function syncAccount(MonetaAccount $account, #[\SensitiveParameter] string $token, \DateTimeImmutable $today): void
+    {
+        $now = $this->utcNow();
+        $todayDay = StatementBuilder::day($today);
+
+        [$entries, $from] = $this->read($account, $token, $todayDay);
+        $balance = $this->client->balance($token, $account->monetaId());
+
+        foreach (StatementBuilder::build($account, $entries, $balance, $from, $today) as [$statement, $file]) {
+            $this->intake->submit($statement, MovementProvenance::bankApi(self::SOURCE), $file);
+        }
+
+        $through = $todayDay->modify('-1 day');
+        foreach ($entries as $entry) {
+            $booked = StatementBuilder::day($entry->bookedOn);
+            if ($booked > $through && $booked <= $todayDay) {
+                $through = $booked;
+            }
+        }
+        $this->transaction->run(static function () use ($account, $through, $now): void {
+            $account->synced($through, $now);
+        });
+    }
+
+    /**
+     * The booked entries of the window of the account; when the bank does not let the token
+     * read that far back, the history is limited and the shorter window is read once more.
+     *
+     * @return array{list<MonetaEntry>, \DateTimeImmutable} the entries and the first day of the window
+     */
+    private function read(MonetaAccount $account, #[\SensitiveParameter] string $token, \DateTimeImmutable $todayDay): array
+    {
+        $from = $this->windowStart($account, $todayDay);
+        try {
+            return [$this->client->bookedEntries($token, $account->monetaId(), $from, $todayDay), $from];
+        } catch (MonetaFailure $failure) {
+            if (MonetaFailure::HISTORY_NEEDS_APPROVAL !== $failure->code()) {
+                throw $failure;
+            }
+            $oldest = $failure->oldestAllowed();
+            $limit = $oldest instanceof \DateTimeImmutable ? StatementBuilder::day($oldest) : $todayDay->modify('-'.(self::HISTORY_DAYS - 1).' days');
+            $this->transaction->run(static function () use ($account, $limit): void {
+                $account->limitHistory($limit);
+            });
+            $this->logger->info('MONETA limits the history of an account; it is read from {day}.', ['account' => $account->id(), 'day' => $limit->format('Y-m-d')]);
+        }
+        $from = $this->windowStart($account, $todayDay);
+
+        return [$this->client->bookedEntries($token, $account->monetaId(), $from, $todayDay), $from];
+    }
+
+    private function syncConnection(MonetaConnection $connection, \DateTimeImmutable $now, \DateTimeImmutable $today, \DateTimeZone $zone): void
+    {
+        try {
+            $token = $this->sealer->open($connection->sealedToken());
+        } catch (SealerUnavailable) {
+            $this->reject($connection, 'sealing', 'No key opens the stored token.', $now);
+
+            return;
+        }
+
+        if (!$this->introspect($connection, $token, $now, $today, $zone)) {
+            return;
+        }
+
+        foreach ($this->accounts->ofConnection($connection->id()) as $account) {
+            if (!$this->isRead($account)) {
+                continue;
+            }
+            try {
+                $this->syncAccount($account, $token, $today);
+            } catch (MonetaFailure $failure) {
+                if (MonetaFailure::REJECTED === $failure->code()) {
+                    $this->reject($connection, $failure->code(), $failure->getMessage(), $now);
+
+                    return;
+                }
+                if (MonetaFailure::RATE_LIMITED === $failure->code()) {
+                    $this->logger->info('MONETA limits the requests; the connection is read again next hour.', ['connection' => $connection->id()]);
+
+                    return;
+                }
+                $this->fail($account, $failure->code(), $failure->getMessage(), $now);
+            } catch (StatementRefused|\InvalidArgumentException $refused) {
+                $this->fail($account, 'refused', $refused->getMessage(), $now);
+            }
+        }
+    }
+
+    /**
+     * Asks the bank for the expiry of the token, at most once a day.
+     *
+     * @return bool whether the connection is read on
+     */
+    private function introspect(MonetaConnection $connection, #[\SensitiveParameter] string $token, \DateTimeImmutable $now, \DateTimeImmutable $today, \DateTimeZone $zone): bool
+    {
+        $last = $connection->lastCheckedAt();
+        $checkedToday = $last instanceof \DateTimeImmutable
+            && new \DateTimeImmutable($last->format('Y-m-d H:i:s'), new \DateTimeZone('UTC'))->setTimezone($zone)->format('Y-m-d') >= $today->format('Y-m-d');
+
+        if (!$checkedToday) {
+            try {
+                $expiry = $this->client->expiry($token);
+            } catch (MonetaFailure $failure) {
+                if (MonetaFailure::REJECTED === $failure->code()) {
+                    $this->reject($connection, $failure->code(), $failure->getMessage(), $now);
+
+                    return false;
+                }
+
+                return MonetaFailure::RATE_LIMITED !== $failure->code();
+            }
+            $this->transaction->run(static function () use ($connection, $expiry, $now): void {
+                $connection->checked($expiry ?? $connection->expiresAt(), $now);
+            });
+        }
+
+        $expires = $connection->expiresAt();
+        if ($expires instanceof \DateTimeImmutable && $expires <= $now) {
+            $this->transaction->run(static function () use ($connection, $now): void {
+                $connection->expire($now);
+            });
+            $this->logger->warning('A MONETA token has expired.', ['connection' => $connection->id()]);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the account is read: seen by the token, switched on, and an active account of the firm.
+     */
+    private function isRead(MonetaAccount $account): bool
+    {
+        if ($account->isUnseen() || !$account->isSyncEnabled()) {
+            return false;
+        }
+        $firm = $this->firmAccounts->ofIban($account->iban());
+
+        return null !== $firm && !$firm->isArchived();
+    }
+
+    private function windowStart(MonetaAccount $account, \DateTimeImmutable $today): \DateTimeImmutable
+    {
+        $first = StatementBuilder::day($account->firstDay() ?? $today->modify('-'.self::HISTORY_DAYS.' days'));
+        $through = $account->syncedThrough();
+        if (!$through instanceof \DateTimeImmutable) {
+            return min($first, $today);
+        }
+
+        return min(max($first, StatementBuilder::day($through)->modify('-'.self::OVERLAP_DAYS.' days')), $today);
+    }
+
+    private function reject(MonetaConnection $connection, string $code, string $message, \DateTimeImmutable $now): void
+    {
+        $this->transaction->run(static function () use ($connection, $code, $message, $now): void {
+            $connection->reject($code, $message, $now);
+        });
+        $this->logger->warning('A MONETA connection is not read: {code}.', ['connection' => $connection->id(), 'code' => $code]);
+    }
+
+    private function fail(MonetaAccount $account, string $code, string $message, \DateTimeImmutable $now): void
+    {
+        $this->transaction->run(static function () use ($account, $code, $message, $now): void {
+            $account->failed($code, $message, $now);
+        });
+        $this->logger->warning('A MONETA account could not be read: {code}.', ['account' => $account->id(), 'code' => $code]);
+    }
+
+    private function utcNow(): \DateTimeImmutable
+    {
+        return \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'));
+    }
+}

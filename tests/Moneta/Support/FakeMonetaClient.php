@@ -10,6 +10,7 @@ namespace Foresi\Tests\Moneta\Support;
 
 use Foresi\Moneta\Application\Api\MonetaAccountInfo;
 use Foresi\Moneta\Application\Api\MonetaBalance;
+use Foresi\Moneta\Application\Api\MonetaEntry;
 use Foresi\Moneta\Application\MonetaClient;
 use Foresi\Moneta\Application\MonetaFailure;
 
@@ -24,8 +25,30 @@ final class FakeMonetaClient implements MonetaClient
     /** @var list<MonetaAccountInfo> */
     public array $accounts = [];
 
+    /** @var array<string, list<MonetaEntry>> the booked entries by account id */
+    public array $entries = [];
+
+    /** @var array<string, MonetaBalance> the closing balance by account id */
+    public array $balances = [];
+
+    /** @var array<string, MonetaFailure> what reading the entries of an account fails with */
+    public array $entryFailures = [];
+
+    /** @var ?\DateTimeImmutable the oldest day the token may read: older asks for the client's approval */
+    public ?\DateTimeImmutable $oldestAllowed = null;
+
+    /** @var list<array{string, string, string}> every read of entries: the account id, the first and the last day */
+    public array $reads = [];
+
+    /** @var list<string> the tokens that were used, in the order they were */
+    public array $tokens = [];
+
+    public int $introspections = 0;
+
     public function expiry(#[\SensitiveParameter] string $token): ?\DateTimeImmutable
     {
+        ++$this->introspections;
+        $this->tokens[] = $token;
         $this->failure instanceof MonetaFailure && throw $this->failure;
 
         return $this->expiry;
@@ -40,11 +63,23 @@ final class FakeMonetaClient implements MonetaClient
 
     public function balance(#[\SensitiveParameter] string $token, string $accountId): ?MonetaBalance
     {
-        return null;
+        return $this->balances[$accountId] ?? null;
     }
 
     public function bookedEntries(#[\SensitiveParameter] string $token, string $accountId, \DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
-        return [];
+        $this->tokens[] = $token;
+        $this->reads[] = [$accountId, $from->format('Y-m-d'), $to->format('Y-m-d')];
+        if (isset($this->entryFailures[$accountId])) {
+            throw $this->entryFailures[$accountId];
+        }
+        if ($this->oldestAllowed instanceof \DateTimeImmutable && $from->format('Y-m-d') < $this->oldestAllowed->format('Y-m-d')) {
+            throw MonetaFailure::historyNeedsApproval($this->oldestAllowed);
+        }
+
+        return array_values(array_filter(
+            $this->entries[$accountId] ?? [],
+            static fn (MonetaEntry $entry): bool => $entry->bookedOn->format('Y-m-d') >= $from->format('Y-m-d') && $entry->bookedOn->format('Y-m-d') <= $to->format('Y-m-d'),
+        ));
     }
 }
