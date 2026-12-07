@@ -190,6 +190,14 @@ class MonetaAccount implements Audited
         $this->syncEnabled = false;
     }
 
+    /**
+     * The token sees the account again. Sync stays off until someone switches it on.
+     */
+    public function markSeen(): void
+    {
+        $this->unseen = false;
+    }
+
     public function isUnseen(): bool
     {
         return $this->unseen;

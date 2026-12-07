@@ -3410,7 +3410,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Moneta",
-                "reference": "705db4a08a2a9daef41cb2004cf9e2725eea8849"
+                "reference": "f6b88b4018585b0ea64d40dced55c174b7b3b937"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3424,6 +3424,7 @@
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "foresi/ui": "self.version",
+                "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/http-client": "^7.4.24",

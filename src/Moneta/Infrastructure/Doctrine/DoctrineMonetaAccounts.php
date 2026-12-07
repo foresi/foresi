@@ -10,12 +10,19 @@ namespace Foresi\Moneta\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Moneta\Application\MonetaAccounts;
+use Foresi\Moneta\Domain\InvalidMonetaConnection;
 use Foresi\Moneta\Domain\MonetaAccount;
 
 final readonly class DoctrineMonetaAccounts implements MonetaAccounts
 {
     public function __construct(private EntityManagerInterface $em)
     {
+    }
+
+    public function get(string $id): MonetaAccount
+    {
+        return $this->em->find(MonetaAccount::class, $id)
+            ?? throw new InvalidMonetaConnection('There is no such MONETA account.');
     }
 
     public function ofConnection(string $connectionId): array

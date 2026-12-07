@@ -1,0 +1,95 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Tests\Moneta\Application;
+
+use Foresi\Moneta\Application\MonetaRefused;
+use Foresi\Tests\Moneta\Support\MonetaTestCase;
+use Foresi\Tests\Party\Support\FirmAccounts;
+use Foresi\Tests\Support\Scalars;
+
+final class AccountSyncTest extends MonetaTestCase
+{
+    public function testEnablingAndDisablingSwitchesTheSync(): void
+    {
+        $this->bank->accounts = [$this->info('A1')];
+        $this->connecting()->connect('Main', self::TOKEN);
+        $id = $this->accountId('A1');
+
+        $this->syncing()->enable($id);
+        $row = $this->em->getConnection()->fetchAssociative('SELECT sync_enabled, first_day FROM moneta_account');
+        self::assertIsArray($row);
+        self::assertTrue((bool) $row['sync_enabled']);
+        self::assertSame('2026-09-08', Scalars::text($row['first_day']));
+
+        $this->syncing()->disable($id);
+        self::assertFalse((bool) $this->em->getConnection()->fetchOne('SELECT sync_enabled FROM moneta_account'));
+    }
+
+    public function testSyncIsOnlyForAMatchedFirmAccount(): void
+    {
+        $this->bank->accounts = [$this->info('A1', 'CZ8606000000000000000019')];
+        $this->connecting()->connect('Main', self::TOKEN);
+
+        $this->assertRefused('no_firm_account', $this->accountId('A1'));
+    }
+
+    public function testSyncCannotBeSwitchedOnForAnArchivedAccount(): void
+    {
+        $this->bank->accounts = [$this->info('A1')];
+        $this->connecting()->connect('Main', self::TOKEN);
+        FirmAccounts::archiveAll($this->em);
+        $this->em->flush();
+
+        $this->assertRefused('firm_account_archived', $this->accountId('A1'));
+    }
+
+    public function testOnlyOneConnectionSyncsAnIban(): void
+    {
+        $this->bank->accounts = [$this->info('A1')];
+        $this->connecting()->connect('First', self::TOKEN);
+        $this->connecting()->connect('Second', 'another-token-value');
+        $ids = $this->em->getConnection()->fetchFirstColumn('SELECT a.id FROM moneta_account a JOIN moneta_connection c ON c.id = a.connection_id ORDER BY c.label');
+        self::assertCount(2, $ids);
+
+        $this->syncing()->enable(Scalars::text($ids[0]));
+        $this->syncing()->enable(Scalars::text($ids[0]));
+        $this->assertRefused('iban_synced_elsewhere', Scalars::text($ids[1]));
+    }
+
+    public function testAnAccountTheTokenNoLongerSeesCannotBeSwitchedOn(): void
+    {
+        $this->bank->accounts = [$this->info('A1')];
+        $connection = $this->connecting()->connect('Main', self::TOKEN);
+        $this->bank->accounts = [];
+        $this->connecting()->replace($connection->id(), 'second-token-value');
+
+        $this->assertRefused('account_not_visible', $this->accountId('A1'));
+    }
+
+    public function testAnUnknownAccountIsRefused(): void
+    {
+        $this->assertRefused('not_found', '00000000-0000-4000-8000-000000000000');
+    }
+
+    private function assertRefused(string $reason, string $accountId): void
+    {
+        try {
+            $this->syncing()->enable($accountId);
+            self::fail('The sync was switched on.');
+        } catch (MonetaRefused $refused) {
+            self::assertSame($reason, $refused->reason());
+        }
+        self::assertSame(0, Scalars::int($this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM moneta_account WHERE sync_enabled = true')) - ('iban_synced_elsewhere' === $reason ? 1 : 0));
+    }
+
+    private function accountId(string $monetaId): string
+    {
+        return Scalars::text($this->em->getConnection()->fetchOne('SELECT id FROM moneta_account WHERE moneta_account_id = ?', [$monetaId]));
+    }
+}

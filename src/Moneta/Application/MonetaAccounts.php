@@ -8,10 +8,16 @@ declare(strict_types=1);
 
 namespace Foresi\Moneta\Application;
 
+use Foresi\Moneta\Domain\InvalidMonetaConnection;
 use Foresi\Moneta\Domain\MonetaAccount;
 
 interface MonetaAccounts
 {
+    /**
+     * @throws InvalidMonetaConnection if there is no such account
+     */
+    public function get(string $id): MonetaAccount;
+
     /**
      * @return list<MonetaAccount> by IBAN
      */
