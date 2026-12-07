@@ -20,7 +20,6 @@ use Foresi\Party\Application\FirmBankAccounts;
 use Foresi\Shared\Application\Sealer;
 use Foresi\Shared\Application\SealerUnavailable;
 use Foresi\Shared\Application\TransactionalWork;
-use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -49,7 +48,6 @@ final readonly class SyncMonetaAccounts
         private FirmBankAccounts $firmAccounts,
         private InstanceClock $instanceClock,
         private TransactionalWork $transaction,
-        private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
     }
@@ -71,20 +69,24 @@ final readonly class SyncMonetaAccounts
      * Reads one account and records what it has not recorded yet.
      *
      * @param \DateTimeImmutable $today midnight of today in the zone of the instance
+     * @param \DateTimeImmutable $now   the instant of the run, in UTC
      *
-     * @throws MonetaFailure             what the bank answered, for the caller to place
-     * @throws StatementRefused          when Banking does not take the statement
-     * @throws \InvalidArgumentException when what the bank sent is not a statement
+     * @throws MonetaFailure    what the bank answered, for the caller to place
+     * @throws StatementRefused when Banking does not take the statement
      */
-    public function syncAccount(MonetaAccount $account, #[\SensitiveParameter] string $token, \DateTimeImmutable $today): void
+    public function syncAccount(MonetaAccount $account, #[\SensitiveParameter] string $token, \DateTimeImmutable $today, \DateTimeImmutable $now): void
     {
-        $now = $this->utcNow();
         $todayDay = StatementBuilder::day($today);
 
         [$entries, $from] = $this->read($account, $token, $todayDay);
         $balance = $this->client->balance($token, $account->monetaId());
 
-        foreach (StatementBuilder::build($account, $entries, $balance, $from, $today) as [$statement, $file]) {
+        try {
+            $statements = StatementBuilder::build($account, $entries, $balance, $from, $today);
+        } catch (\InvalidArgumentException) {
+            throw MonetaFailure::unexpected('MONETA sent entries or a balance that do not make a statement.');
+        }
+        foreach ($statements as [$statement, $file]) {
             $this->intake->submit($statement, MovementProvenance::bankApi(self::SOURCE), $file);
         }
 
@@ -146,7 +148,7 @@ final readonly class SyncMonetaAccounts
                 continue;
             }
             try {
-                $this->syncAccount($account, $token, $today);
+                $this->syncAccount($account, $token, $today, $now);
             } catch (MonetaFailure $failure) {
                 if (MonetaFailure::REJECTED === $failure->code()) {
                     $this->reject($connection, $failure->code(), $failure->getMessage(), $now);
@@ -159,7 +161,7 @@ final readonly class SyncMonetaAccounts
                     return;
                 }
                 $this->fail($account, $failure->code(), $failure->getMessage(), $now);
-            } catch (StatementRefused|\InvalidArgumentException $refused) {
+            } catch (StatementRefused $refused) {
                 $this->fail($account, 'refused', $refused->getMessage(), $now);
             }
         }
@@ -186,7 +188,13 @@ final readonly class SyncMonetaAccounts
                     return false;
                 }
 
-                return MonetaFailure::RATE_LIMITED !== $failure->code();
+                if (MonetaFailure::RATE_LIMITED === $failure->code()) {
+                    $this->logger->warning('MONETA limits the requests; the token of a connection is not checked now.', ['connection' => $connection->id()]);
+
+                    return false;
+                }
+
+                return true;
             }
             $this->transaction->run(static function () use ($connection, $expiry, $now): void {
                 $connection->checked($expiry ?? $connection->expiresAt(), $now);
@@ -244,10 +252,5 @@ final readonly class SyncMonetaAccounts
             $account->failed($code, $message, $now);
         });
         $this->logger->warning('A MONETA account could not be read: {code}.', ['account' => $account->id(), 'code' => $code]);
-    }
-
-    private function utcNow(): \DateTimeImmutable
-    {
-        return \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'));
     }
 }

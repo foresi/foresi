@@ -81,7 +81,7 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
         self::assertSame($movements, $this->rows('bank_movement'));
     }
 
-    public function testTheNextDayWithNothingNewLeavesNoTrace(): void
+    public function testAStableBankAnswerOnTheNextDayLeavesNoTrace(): void
     {
         $this->connect(['A1' => self::IBAN]);
         $this->bank->entries['A1'] = [$this->entry('R1', '1210.00', '2026-11-19', '20260001')];
@@ -93,6 +93,60 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
 
         self::assertSame($statements, $this->rows('bank_statement'));
         self::assertSame(1, $this->rows('bank_movement'));
+    }
+
+    public function testTwoPollsOnOneDayWithALiveBalanceLeaveNoTrace(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->entries['A1'] = [$this->entry('R1', '1210.00', '2026-11-19', '20260001'), $this->entry('R2', '100.00', '2026-11-20')];
+        $this->bank->liveBalances['A1'] = Money::of('5000.00', Currency::of('CZK'));
+        $this->sync();
+        self::assertSame(1, $this->rows('bank_statement'), 'the balance is dated today, so every entry is in the one statement');
+        self::assertSame(2, $this->rows('bank_movement'));
+
+        $this->sync('2026-11-20 13:00:00');
+
+        self::assertSame(1, $this->rows('bank_statement'));
+        self::assertSame(2, $this->rows('bank_movement'));
+    }
+
+    public function testTheNextDayWithALiveBalanceAddsOneStatementAndNoMovement(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->entries['A1'] = [$this->entry('R1', '1210.00', '2026-11-19', '20260001'), $this->entry('R2', '100.00', '2026-11-20')];
+        $this->bank->liveBalances['A1'] = Money::of('5000.00', Currency::of('CZK'));
+        $this->sync();
+        $this->sync('2026-11-20 13:00:00');
+        $statements = $this->rows('bank_statement');
+        $movements = $this->rows('bank_movement');
+
+        $this->sync('2026-11-21 06:00:00');
+        $this->sync('2026-11-21 07:00:00');
+
+        self::assertSame($statements + 1, $this->rows('bank_statement'), 'the checkpoint of the new day');
+        self::assertSame($movements, $this->rows('bank_movement'));
+    }
+
+    public function testATokenTheBankRefusesOnIntrospectionRejectsTheConnectionAndSkipsItsAccounts(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->failure = MonetaFailure::rejected();
+
+        $this->sync();
+
+        self::assertSame(ConnectionState::Rejected, $this->connection()->state());
+        self::assertSame([], $this->bank->reads);
+    }
+
+    public function testARateLimitedIntrospectionStopsTheConnectionWithoutRejectingIt(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->failure = MonetaFailure::rateLimited();
+
+        $this->sync();
+
+        self::assertSame(ConnectionState::Active, $this->connection()->state());
+        self::assertSame([], $this->bank->reads);
     }
 
     public function testAPendingEntryBookedLaterIsRecordedOnce(): void
@@ -371,6 +425,7 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
     private function sync(string $at = self::NOON): void
     {
         $now = new \DateTimeImmutable($at, new \DateTimeZone('UTC'));
+        $this->bank->at = $now;
         Clock::set(new MockClock($at, 'UTC'));
         $container = self::getContainer();
         $sync = new SyncMonetaAccounts(
@@ -382,7 +437,6 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
             $container->get(FirmBankAccounts::class),
             $container->get(InstanceClock::class),
             $container->get(TransactionalWork::class),
-            new MockClock($at, 'UTC'),
             new NullLogger(),
         );
 

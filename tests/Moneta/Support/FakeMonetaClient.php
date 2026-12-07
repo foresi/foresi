@@ -13,6 +13,7 @@ use Foresi\Moneta\Application\Api\MonetaBalance;
 use Foresi\Moneta\Application\Api\MonetaEntry;
 use Foresi\Moneta\Application\MonetaClient;
 use Foresi\Moneta\Application\MonetaFailure;
+use Foresi\Shared\Domain\Money;
 
 /**
  * Answers for one token what the test says the bank would; no network.
@@ -30,6 +31,12 @@ final class FakeMonetaClient implements MonetaClient
 
     /** @var array<string, MonetaBalance> the closing balance by account id */
     public array $balances = [];
+
+    /** @var array<string, Money> the balance by account id that the bank dates at the instant of the request, as the live API does */
+    public array $liveBalances = [];
+
+    /** The instant of the request, which the test moves with the clock. */
+    public ?\DateTimeImmutable $at = null;
 
     /** @var array<string, MonetaFailure> what reading the entries of an account fails with */
     public array $entryFailures = [];
@@ -63,6 +70,10 @@ final class FakeMonetaClient implements MonetaClient
 
     public function balance(#[\SensitiveParameter] string $token, string $accountId): ?MonetaBalance
     {
+        if (isset($this->liveBalances[$accountId])) {
+            return new MonetaBalance($this->liveBalances[$accountId], $this->at);
+        }
+
         return $this->balances[$accountId] ?? null;
     }
 
