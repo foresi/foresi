@@ -186,11 +186,26 @@ final class ExpiryWarningsTest extends MonetaTestCase
         self::assertSame('en', $english->locale);
         self::assertStringContainsString('14', $english->subject);
         self::assertStringContainsString('expires in 14 days', $english->text);
-        self::assertStringContainsString('2026', $english->text, 'The mail names the expiry date.');
+        self::assertStringContainsString('Dec 31, 2026', $english->text, 'The mail names the expiry date.');
+        self::assertStringContainsString('Dec 31, 2026', (string) $english->html);
         self::assertSame('cs', $czech->locale);
         self::assertStringContainsString('MONETA token vyprší za 14 dní', $czech->subject);
+        self::assertStringContainsString('31. 12. 2026', $czech->text);
         self::assertSame('MONETA token přestal fungovat', $brokenCzech->subject);
         self::assertStringContainsString('už nefunguje', $brokenCzech->text);
+    }
+
+    public function testTheSubjectCountsDaysInTheirLanguage(): void
+    {
+        $system = new RecordingSystemMailer();
+        $mailer = $this->mailer($system, new RecordingLogger());
+        $connection = $this->connection();
+
+        $mailer->expiring($connection, 1);
+        $mailer->expiring($connection, 2);
+
+        $subjects = array_map(static fn ($mail): string => $mail->subject, $system->sent);
+        self::assertSame(['The MONETA token expires in 1 day', 'MONETA token vyprší za 1 den', 'The MONETA token expires in 2 days', 'MONETA token vyprší za 2 dny'], $subjects);
     }
 
     private function connection(?string $sealed = null): MonetaConnection

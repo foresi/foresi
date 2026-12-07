@@ -10,7 +10,7 @@ moneta:
     open: Open MONETA in Foresi
     expiry: 'The token is valid until {date}.'
     expiring:
-      subject: 'The MONETA token expires in {days} days'
+      subject: 'The MONETA token expires in {days, plural, one {# day} other {# days}}'
       headline: 'The MONETA token "{label}" expires in {days, plural, one {# day} other {# days}}. Sign in to MONETA Internet Banking to extend it, or enter a new one.'
     broken:
       subject: 'The MONETA token stopped working'

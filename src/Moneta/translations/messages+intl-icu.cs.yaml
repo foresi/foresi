@@ -10,7 +10,7 @@ moneta:
     open: Otevřít MONETU ve Foresi
     expiry: 'Platnost tokenu: {date}.'
     expiring:
-      subject: 'MONETA token vyprší za {days} dní'
+      subject: 'MONETA token vyprší za {days, plural, one {# den} few {# dny} other {# dní}}'
       headline: 'MONETA token „{label}“ vyprší za {days, plural, one {# den} few {# dny} other {# dní}}. Přihlaste se do Internet Banky MONETA, tím se prodlouží, nebo vložte nový.'
     broken:
       subject: 'MONETA token přestal fungovat'
