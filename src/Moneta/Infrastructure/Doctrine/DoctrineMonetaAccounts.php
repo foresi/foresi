@@ -1,0 +1,58 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Moneta\Infrastructure\Doctrine;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Moneta\Application\MonetaAccounts;
+use Foresi\Moneta\Domain\MonetaAccount;
+
+final readonly class DoctrineMonetaAccounts implements MonetaAccounts
+{
+    public function __construct(private EntityManagerInterface $em)
+    {
+    }
+
+    public function ofConnection(string $connectionId): array
+    {
+        return $this->em->createQueryBuilder()
+            ->select('a')
+            ->from(MonetaAccount::class, 'a')
+            ->where('IDENTITY(a.connection) = :connection')
+            ->setParameter('connection', $connectionId)
+            ->orderBy('a.iban', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function syncing(): array
+    {
+        return $this->em->createQueryBuilder()
+            ->select('a')
+            ->from(MonetaAccount::class, 'a')
+            ->where('a.syncEnabled = true')
+            ->orderBy('a.iban', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function syncingIban(string $iban): ?MonetaAccount
+    {
+        return $this->em->getRepository(MonetaAccount::class)->findOneBy(['iban' => $iban, 'syncEnabled' => true]);
+    }
+
+    public function add(MonetaAccount $account): void
+    {
+        $this->em->persist($account);
+    }
+
+    public function remove(MonetaAccount $account): void
+    {
+        $this->em->remove($account);
+    }
+}
