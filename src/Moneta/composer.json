@@ -23,8 +23,14 @@
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
+        "symfony/framework-bundle": "7.4.*",
         "symfony/http-client": "^7.4.24",
-        "symfony/http-client-contracts": "^3.7"
+        "symfony/http-client-contracts": "^3.7",
+        "symfony/http-foundation": "^7.4 || ^8.0",
+        "symfony/http-kernel": "^7.4 || ^8.0",
+        "symfony/routing": "^7.4",
+        "symfony/translation-contracts": "^3.8",
+        "twig/twig": "^3.30"
     },
     "autoload": {
         "psr-4": {

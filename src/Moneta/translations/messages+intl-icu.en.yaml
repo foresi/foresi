@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+moneta:
+  title: MONETA
+  notice:
+    link: Open MONETA
+    expiring: 'The MONETA token "{label}" expires in {days, plural, one {# day} other {# days}}. Sign in to MONETA Internet Banking to extend it, or enter a new one.'
+    broken: 'The MONETA token "{label}" no longer works, so no movements are downloaded.'
+    stale: 'The account {iban} has not been downloaded from MONETA for over 24 hours.'
+  mail:
+    open: Open MONETA in Foresi
+    expiry: 'The token is valid until {date}.'
+    expiring:
+      subject: 'The MONETA token expires in {days} days'
+      headline: 'The MONETA token "{label}" expires in {days, plural, one {# day} other {# days}}. Sign in to MONETA Internet Banking to extend it, or enter a new one.'
+    broken:
+      subject: 'The MONETA token stopped working'
+      headline: 'The MONETA token "{label}" no longer works, so no movements are downloaded. Enter a new token.'

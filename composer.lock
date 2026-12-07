@@ -3410,7 +3410,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Moneta",
-                "reference": "f6b88b4018585b0ea64d40dced55c174b7b3b937"
+                "reference": "4cc00909d29ce84faeab820b7a5bcd7267094f8b"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3427,8 +3427,14 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "7.4.*",
                 "symfony/http-client": "^7.4.24",
-                "symfony/http-client-contracts": "^3.7"
+                "symfony/http-client-contracts": "^3.7",
+                "symfony/http-foundation": "^7.4 || ^8.0",
+                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/routing": "^7.4",
+                "symfony/translation-contracts": "^3.8",
+                "twig/twig": "^3.30"
             },
             "type": "foresi-module",
             "extra": {

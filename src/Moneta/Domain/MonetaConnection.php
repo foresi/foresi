@@ -58,6 +58,9 @@ class MonetaConnection implements Audited
     #[ORM\Column(name: 'warned_3', type: 'boolean', options: ['default' => false])]
     private bool $warned3 = false;
 
+    #[ORM\Column(name: 'warned_broken', type: 'boolean', options: ['default' => false])]
+    private bool $warnedBroken = false;
+
     public function __construct(
         string $label,
         string $sealedToken,
@@ -178,10 +181,24 @@ class MonetaConnection implements Audited
         }
     }
 
+    /**
+     * Whether the owners were told that the token stopped working.
+     */
+    public function brokenWarningSent(): bool
+    {
+        return $this->warnedBroken;
+    }
+
+    public function markBrokenWarningSent(): void
+    {
+        $this->warnedBroken = true;
+    }
+
     private function clearWarnings(): void
     {
         $this->warned14 = false;
         $this->warned3 = false;
+        $this->warnedBroken = false;
     }
 
     private function checkedWarningDays(int $daysBefore): int

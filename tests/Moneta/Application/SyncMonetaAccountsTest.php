@@ -14,6 +14,7 @@ use Foresi\Instance\Application\InstanceClock;
 use Foresi\Invoicing\Application\PaymentState;
 use Foresi\Moneta\Application\Api\MonetaBalance;
 use Foresi\Moneta\Application\Api\MonetaEntry;
+use Foresi\Moneta\Application\ExpiryWarnings;
 use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Application\MonetaConnections;
 use Foresi\Moneta\Application\MonetaFailure;
@@ -29,6 +30,7 @@ use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Banking\Integration\Invoicing\Support\InvoiceBankingTestCase;
 use Foresi\Tests\Moneta\Support\FakeMonetaClient;
+use Foresi\Tests\Moneta\Support\RecordingWarningMails;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Support\Scalars;
 use Psr\Log\NullLogger;
@@ -45,12 +47,14 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
     private const string NOON = '2026-11-20 12:00:00';
 
     private FakeMonetaClient $bank;
+    private RecordingWarningMails $warnings;
     private MonetaConnection $connection;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->bank = new FakeMonetaClient();
+        $this->warnings = new RecordingWarningMails();
     }
 
     public function testAnIncomingPaymentWithTheInvoicesSymbolAndAmountMarksItPaid(): void
@@ -365,6 +369,53 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
         self::assertSame([], $this->bank->reads);
     }
 
+    public function testATokenThatExpiresSoonIsWarnedOnceAcrossRuns(): void
+    {
+        $this->connect(['A1' => self::IBAN], expires: '2026-11-30 10:00:00');
+        $this->bank->expiry = new \DateTimeImmutable('2026-11-30 10:00:00');
+
+        $this->sync();
+        $this->sync('2026-11-20 13:00:00');
+        $this->sync('2026-11-21 13:00:00');
+
+        self::assertSame(['expiring:10'], $this->warnings->sent);
+    }
+
+    public function testARejectedTokenIsMailedOnceAcrossRuns(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->failure = MonetaFailure::rejected();
+
+        $this->sync();
+        $this->sync('2026-11-20 13:00:00');
+
+        self::assertSame(['broken'], $this->warnings->sent);
+    }
+
+    public function testAnExpiredTokenIsMailedAsBroken(): void
+    {
+        $this->connect(['A1' => self::IBAN], expires: '2026-11-19 10:00:00');
+        $this->bank->expiry = new \DateTimeImmutable('2026-11-19 10:00:00');
+
+        $this->sync();
+
+        self::assertSame(ConnectionState::Expired, $this->connection()->state());
+        self::assertSame(['broken'], $this->warnings->sent);
+    }
+
+    public function testAFailingWarningDoesNotStopTheRead(): void
+    {
+        $this->connect(['A1' => self::IBAN], expires: '2026-11-30 10:00:00');
+        $this->bank->expiry = new \DateTimeImmutable('2026-11-30 10:00:00');
+        $this->bank->entries['A1'] = [$this->entry('R1', '1210.00', '2026-11-19', '20260001')];
+        $this->bank->balances['A1'] = $this->balance('5000.00', '2026-11-19 12:00:00');
+        $this->warnings = new RecordingWarningMails(throws: true);
+
+        $this->sync();
+
+        self::assertSame(1, $this->rows('bank_movement'));
+    }
+
     public function testAnUnknownExpiryKeepsTheStoredOne(): void
     {
         $this->connect(['A1' => self::IBAN], expires: '2027-01-01 00:00:00');
@@ -437,6 +488,7 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
             $container->get(FirmBankAccounts::class),
             $container->get(InstanceClock::class),
             $container->get(TransactionalWork::class),
+            new ExpiryWarnings($this->warnings, $container->get(TransactionalWork::class)),
             new NullLogger(),
         );
 

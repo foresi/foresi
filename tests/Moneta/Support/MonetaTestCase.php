@@ -93,7 +93,7 @@ abstract class MonetaTestCase extends BankingTestCase
         };
     }
 
-    private function ownerCheck(): OwnerCheck
+    protected function ownerCheck(): OwnerCheck
     {
         $role = $this->role;
         $memberships = new class($role) implements MembershipDirectory {

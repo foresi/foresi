@@ -48,6 +48,7 @@ final readonly class SyncMonetaAccounts
         private FirmBankAccounts $firmAccounts,
         private InstanceClock $instanceClock,
         private TransactionalWork $transaction,
+        private ExpiryWarnings $warnings,
         private LoggerInterface $logger,
     ) {
     }
@@ -61,6 +62,9 @@ final readonly class SyncMonetaAccounts
         foreach ($this->connections->all() as $connection) {
             if (ConnectionState::Active === $connection->state()) {
                 $this->syncConnection($connection, $now, $today, $zone);
+            } else {
+                // A mail about a token that stopped working which could not go out is tried again.
+                $this->warn($connection, $today);
             }
         }
     }
@@ -134,7 +138,7 @@ final readonly class SyncMonetaAccounts
         try {
             $token = $this->sealer->open($connection->sealedToken());
         } catch (SealerUnavailable) {
-            $this->reject($connection, 'sealing', 'No key opens the stored token.', $now);
+            $this->reject($connection, 'sealing', 'No key opens the stored token.', $now, $today);
 
             return;
         }
@@ -142,6 +146,7 @@ final readonly class SyncMonetaAccounts
         if (!$this->introspect($connection, $token, $now, $today, $zone)) {
             return;
         }
+        $this->warn($connection, $today);
 
         foreach ($this->accounts->ofConnection($connection->id()) as $account) {
             if (!$this->isRead($account)) {
@@ -151,7 +156,7 @@ final readonly class SyncMonetaAccounts
                 $this->syncAccount($account, $token, $today, $now);
             } catch (MonetaFailure $failure) {
                 if (MonetaFailure::REJECTED === $failure->code()) {
-                    $this->reject($connection, $failure->code(), $failure->getMessage(), $now);
+                    $this->reject($connection, $failure->code(), $failure->getMessage(), $now, $today);
 
                     return;
                 }
@@ -183,7 +188,7 @@ final readonly class SyncMonetaAccounts
                 $expiry = $this->client->expiry($token);
             } catch (MonetaFailure $failure) {
                 if (MonetaFailure::REJECTED === $failure->code()) {
-                    $this->reject($connection, $failure->code(), $failure->getMessage(), $now);
+                    $this->reject($connection, $failure->code(), $failure->getMessage(), $now, $today);
 
                     return false;
                 }
@@ -207,6 +212,7 @@ final readonly class SyncMonetaAccounts
                 $connection->expire($now);
             });
             $this->logger->warning('A MONETA token has expired.', ['connection' => $connection->id()]);
+            $this->warn($connection, $today);
 
             return false;
         }
@@ -238,12 +244,26 @@ final readonly class SyncMonetaAccounts
         return min(max($first, StatementBuilder::day($through)->modify('-'.self::OVERLAP_DAYS.' days')), $today);
     }
 
-    private function reject(MonetaConnection $connection, string $code, string $message, \DateTimeImmutable $now): void
+    private function reject(MonetaConnection $connection, string $code, string $message, \DateTimeImmutable $now, \DateTimeImmutable $today): void
     {
         $this->transaction->run(static function () use ($connection, $code, $message, $now): void {
             $connection->reject($code, $message, $now);
         });
         $this->logger->warning('A MONETA connection is not read: {code}.', ['connection' => $connection->id(), 'code' => $code]);
+        $this->warn($connection, $today);
+    }
+
+    /**
+     * Mails the owners what is due about the token. A failure of the warning is logged and
+     * never stops the read.
+     */
+    private function warn(MonetaConnection $connection, \DateTimeImmutable $today): void
+    {
+        try {
+            $this->warnings->send($connection, $today);
+        } catch (\Throwable $e) {
+            $this->logger->error('The warning about a MONETA connection failed with {class}.', ['connection' => $connection->id(), 'class' => $e::class]);
+        }
     }
 
     private function fail(MonetaAccount $account, string $code, string $message, \DateTimeImmutable $now): void

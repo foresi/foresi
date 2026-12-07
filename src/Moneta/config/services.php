@@ -9,9 +9,11 @@ declare(strict_types=1);
 use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Application\MonetaClient;
 use Foresi\Moneta\Application\MonetaConnections;
+use Foresi\Moneta\Application\WarningMails;
 use Foresi\Moneta\Infrastructure\Doctrine\DoctrineMonetaAccounts;
 use Foresi\Moneta\Infrastructure\Doctrine\DoctrineMonetaConnections;
 use Foresi\Moneta\Infrastructure\Http\HttpMonetaClient;
+use Foresi\Moneta\Infrastructure\Mail\MonetaWarningMailer;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpClient\HttpClient;
@@ -27,6 +29,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
     $services->alias(MonetaConnections::class, DoctrineMonetaConnections::class);
     $services->alias(MonetaAccounts::class, DoctrineMonetaAccounts::class);
+    $services->alias(WarningMails::class, MonetaWarningMailer::class);
 
     // The API of MONETA: no redirects, short waits, and the name of this application, which MONETA asks for.
     $services->set('moneta.client', HttpClientInterface::class)

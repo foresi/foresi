@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+moneta:
+  title: MONETA
+  notice:
+    link: Otevřít MONETU
+    expiring: 'MONETA token „{label}“ vyprší za {days, plural, one {# den} few {# dny} other {# dní}}. Přihlaste se do Internet Banky MONETA, tím se prodlouží, nebo vložte nový.'
+    broken: 'MONETA token „{label}“ už nefunguje, pohyby se nestahují.'
+    stale: 'Účet {iban} se z MONETY nestáhl přes 24 hodin.'
+  mail:
+    open: Otevřít MONETU ve Foresi
+    expiry: 'Platnost tokenu: {date}.'
+    expiring:
+      subject: 'MONETA token vyprší za {days} dní'
+      headline: 'MONETA token „{label}“ vyprší za {days, plural, one {# den} few {# dny} other {# dní}}. Přihlaste se do Internet Banky MONETA, tím se prodlouží, nebo vložte nový.'
+    broken:
+      subject: 'MONETA token přestal fungovat'
+      headline: 'MONETA token „{label}“ už nefunguje, pohyby se nestahují. Vložte nový token.'
