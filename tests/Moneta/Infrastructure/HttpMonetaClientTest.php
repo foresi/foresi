@@ -11,7 +11,6 @@ namespace Foresi\Tests\Moneta\Infrastructure;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Moneta\Application\MonetaFailure;
 use Foresi\Moneta\Infrastructure\Http\HttpMonetaClient;
-use Foresi\Shared\Domain\Currency;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpClient\Exception\TransportException;
@@ -240,12 +239,31 @@ final class HttpMonetaClientTest extends TestCase
 
     public function testTheCurrencyOfTheEntryDecidesTheDecimals(): void
     {
-        $body = ['pageCount' => 1, 'transactions' => [$this->entry('a', 10.5, 'JPY'), $this->entry('b', 10.5, 'EUR')]];
+        $body = ['pageCount' => 1, 'transactions' => [$this->entry('a', 10, 'JPY'), $this->entry('b', 10.5, 'EUR')]];
 
         $entries = $this->client([$this->json(200, $body)])->bookedEntries(self::TOKEN, '1', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-07'));
 
-        self::assertSame(Currency::of('EUR')->code(), $entries[1]->amount->currency()->code());
+        self::assertSame(10, $entries[0]->amount->minor());
         self::assertSame(1050, $entries[1]->amount->minor());
+    }
+
+    public function testAnAmountWithMoreDecimalsThanItsCurrencyIsRefused(): void
+    {
+        foreach ([[10.5, 'JPY'], [0.125, 'CZK']] as [$value, $currency]) {
+            $failure = $this->failure([$this->json(200, ['pageCount' => 1, 'transactions' => [$this->entry('a', $value, $currency)]])]);
+
+            self::assertSame('unexpected', $failure->code());
+            self::assertStringNotContainsString((string) $value, $failure->getMessage());
+        }
+    }
+
+    public function testAZeroOrNegativeEntryAmountIsRefused(): void
+    {
+        foreach ([0, -5, -0.5] as $value) {
+            $failure = $this->failure([$this->json(200, ['pageCount' => 1, 'transactions' => [$this->entry('a', $value)]])]);
+
+            self::assertSame('unexpected', $failure->code());
+        }
     }
 
     public function test401IsRejected(): void

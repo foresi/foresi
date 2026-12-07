@@ -150,10 +150,15 @@ final readonly class HttpMonetaClient implements MonetaClient
         $iban = $this->path($row, [...$account, 'iban']);
         $symbol = $this->path($row, ['entryDetails', 'transactionDetails', 'remittanceInformation', 'structured', 'creditorReferenceInformation', 'reference']);
 
+        $amount = $this->money($row['amount'] ?? null, false);
+        if ($amount->isZero() || $amount->isNegative()) {
+            throw new \InvalidArgumentException('An entry amount is positive.');
+        }
+
         return new MonetaEntry(
             $reference,
             $direction,
-            $this->money($row['amount'] ?? null, false),
+            $amount,
             new \DateTimeImmutable($day),
             $this->text($name),
             $this->text($number),
@@ -178,7 +183,7 @@ final readonly class HttpMonetaClient implements MonetaClient
         $value = $amount['value'] ?? null;
         $decimal = match (true) {
             \is_int($value) => (string) $value,
-            \is_float($value) && is_finite($value) => number_format($value, $currency->minorUnits(), '.', ''),
+            \is_float($value) && is_finite($value) => $this->exactDecimal($value, $currency),
             \is_string($value) && is_numeric($value) => $value,
             default => throw new \InvalidArgumentException('An amount without a value.'),
         };
@@ -187,6 +192,19 @@ final readonly class HttpMonetaClient implements MonetaClient
         }
 
         return Money::of($decimal, $currency);
+    }
+
+    /**
+     * A float with more decimals than the currency has is refused, never rounded.
+     */
+    private function exactDecimal(float $value, Currency $currency): string
+    {
+        $decimal = number_format($value, $currency->minorUnits(), '.', '');
+        if ((float) $decimal !== $value) {
+            throw new \InvalidArgumentException('An amount with more decimals than its currency.');
+        }
+
+        return $decimal;
     }
 
     private function text(mixed $value): ?string
