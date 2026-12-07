@@ -39,7 +39,7 @@ final class CashFlowStatementBalancesTest extends TestCase
             }
         };
 
-        (new CashFlowStatementBalances($checkpoints, $logger))->closed('account-1', new \DateTimeImmutable('2026-12-08 00:00:00'), Money::of('10.00', Currency::of('CZK')));
+        new CashFlowStatementBalances($checkpoints, $logger)->closed('account-1', new \DateTimeImmutable('2026-12-08 00:00:00'), Money::of('10.00', Currency::of('CZK')));
 
         self::assertSame([[
             'warning',
