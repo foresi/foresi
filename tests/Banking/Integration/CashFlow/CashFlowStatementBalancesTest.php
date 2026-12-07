@@ -35,7 +35,7 @@ final class CashFlowStatementBalancesTest extends TestCase
 
             public function log($level, \Stringable|string $message, array $context = []): void
             {
-                $this->records[] = [(string) $level, (string) $message, $context];
+                $this->records[] = [\is_string($level) ? $level : '', (string) $message, $context];
             }
         };
 
