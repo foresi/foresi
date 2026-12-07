@@ -21,7 +21,8 @@ interface BalanceCheckpoints
     /**
      * The balance of a firm bank account at the end of $on. There is one per
      * account and day; a second record of the day corrects it, also one a
-     * person entered.
+     * person entered. The day is read as written in $on, without converting
+     * its zone.
      *
      * @throws \InvalidArgumentException for an unknown account, a day after today (in the instance's zone), or another currency than the account's
      */

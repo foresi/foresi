@@ -43,7 +43,7 @@ Changes record the events `cash-flow.planned_item.created`, `changed`, `occurren
 
 ## The balance
 
-A **checkpoint** is the balance of a firm bank account at the end of a day, in the currency of the account, entered by hand or through the API. Entering the same day again corrects it; a day after today is refused. The latest checkpoint of each account on or before today is where the forecast starts.
+A **checkpoint** is the balance of a firm bank account at the end of a day, in the currency of the account, entered by hand or through the API. Entering the same day again corrects it; a day after today is refused. Banking records one itself from each stored statement that states a closing balance and a period end, as the balance of the period's last day. The latest checkpoint of each account on or before today is where the forecast starts.
 
 A `BalanceSource` of another module may add what was booked after the checkpoint. Banking (`banking.movements`) adds the movements of the account booked after the checkpoint's day up to today, and the balance is then as of the last of them. It leaves out possible duplicates and movements in another currency than the account's, and does not answer for an account with no movement at all. Without one the checkpoint is the balance. The forecast says the balance is **stale** when the oldest balance of the firm's accounts is older than 7 days, or when there is none. An active account without a checkpoint has no balance and makes the forecast incomplete.
 
