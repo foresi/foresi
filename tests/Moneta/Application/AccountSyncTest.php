@@ -59,7 +59,7 @@ final class AccountSyncTest extends MonetaTestCase
 
         $this->syncing()->enable(Scalars::text($ids[0]));
         $this->syncing()->enable(Scalars::text($ids[0]));
-        $this->assertRefused('iban_synced_elsewhere', Scalars::text($ids[1]));
+        $this->assertRefused('iban_synced_elsewhere', Scalars::text($ids[1]), stillSyncing: 1);
     }
 
     public function testAnAccountTheTokenNoLongerSeesCannotBeSwitchedOn(): void
@@ -77,7 +77,7 @@ final class AccountSyncTest extends MonetaTestCase
         $this->assertRefused('not_found', '00000000-0000-4000-8000-000000000000');
     }
 
-    private function assertRefused(string $reason, string $accountId): void
+    private function assertRefused(string $reason, string $accountId, int $stillSyncing = 0): void
     {
         try {
             $this->syncing()->enable($accountId);
@@ -85,7 +85,7 @@ final class AccountSyncTest extends MonetaTestCase
         } catch (MonetaRefused $refused) {
             self::assertSame($reason, $refused->reason());
         }
-        self::assertSame(0, Scalars::int($this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM moneta_account WHERE sync_enabled = true')) - ('iban_synced_elsewhere' === $reason ? 1 : 0));
+        self::assertSame($stillSyncing, Scalars::int($this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM moneta_account WHERE sync_enabled = true')));
     }
 
     private function accountId(string $monetaId): string
