@@ -28,6 +28,7 @@ use Foresi\Party\Domain\InvalidIban;
 use Foresi\Shared\Application\ConflictRetry;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Contract\Event\EventRecorder;
+use Foresi\Shared\Domain\Money;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -55,6 +56,7 @@ final readonly class IntakeStatement implements StatementIntake
         private ClockInterface $clock,
         private EventRecorder $events,
         private InstanceFirm $firm,
+        private StatementBalances $balances,
     ) {
     }
 
@@ -112,6 +114,10 @@ final readonly class IntakeStatement implements StatementIntake
             foreach ($toPair as $movementId) {
                 $this->pairing->auto($movementId);
                 $this->pending->store();
+            }
+
+            if ($stored instanceof ReceivedStatement && $statement->to instanceof \DateTimeImmutable && $statement->closingBalance instanceof Money) {
+                $this->balances->closed($account->id(), $statement->to, $statement->closingBalance);
             }
 
             [$detected, $closed] = $stored instanceof ReceivedStatement ? $this->recordGaps($before, $this->gapsOf($account->id(), $provenance->sourceId), $account->id()) : [0, 0];

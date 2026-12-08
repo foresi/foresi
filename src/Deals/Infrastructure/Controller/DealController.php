@@ -35,6 +35,7 @@ use Foresi\Deals\Application\LineProjects;
 use Foresi\Deals\Application\SalesAccess;
 use Foresi\Deals\Application\SalesRefused;
 use Foresi\Deals\Application\SalesStore;
+use Foresi\Deals\Application\View\BillingPlanLists;
 use Foresi\Deals\Application\View\DealLineLists;
 use Foresi\Deals\Application\View\DealLists;
 use Foresi\Deals\Application\View\DealQueries;
@@ -48,6 +49,8 @@ use Foresi\Deals\Domain\DealLine;
 use Foresi\Deals\Domain\DealStatus;
 use Foresi\Deals\Domain\LostReason;
 use Foresi\Deals\Domain\Stage;
+use Foresi\Deals\Infrastructure\Column\BillingPlanColumns;
+use Foresi\Deals\Infrastructure\Column\BillingPlanRow;
 use Foresi\Deals\Infrastructure\Column\DealColumns;
 use Foresi\Deals\Infrastructure\Column\DealLineColumns;
 use Foresi\Deals\Infrastructure\Column\DealLineRow;
@@ -124,6 +127,8 @@ final class DealController extends AbstractController
     public const string PERSON_EXISTING = 'existing';
     public const string PERSON_NEW = 'new';
 
+    /** The billing plan's slot of the address, the lines being the page's first table. */
+    private const string BILLING_SLOT = 'billing';
     /** The list's one sort, by title; "-title" backwards. */
     private const string SORT_TITLE = 'title';
     private const int MAX_QUERY = 100;
@@ -149,6 +154,7 @@ final class DealController extends AbstractController
         private readonly LineProjects $lineProjects,
         private readonly CustomFieldForm $customFields,
         private readonly DealLineLists $lineLists,
+        private readonly BillingPlanLists $billingLists,
         /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly DealHistory $history,
@@ -337,12 +343,17 @@ final class DealController extends AbstractController
         $keys = array_column($sections, 'key');
         $tab = $request->query->getString('tab');
         $tab = \in_array($tab, $keys, true) ? $tab : ($keys[0] ?? null);
-        $slot = ListSlot::first($request->query->all());
+        $page = $request->query->all();
+        // Two tables on one page (list-pages.md, rule 8): the lines keep the bare keys, the billing plan its own under a slot.
+        $slot = ListSlot::first($page, self::BILLING_SLOT);
+        $billingSlot = ListSlot::named(self::BILLING_SLOT, $page);
         $parameters = ['id' => $id] + ($request->query->has('tab') && null !== $tab ? ['tab' => $tab] : []);
-        // The builder's rows (spec D11) become the lines' working filter, in the deal's address.
-        $built = $this->listTable->built($slot, $this->lineLists->list());
-        if (null !== $built) {
-            return $this->redirectToRoute(self::DEAL_ROUTE, $parameters + $built, Response::HTTP_SEE_OTHER);
+        // The builder's rows (spec D11) become the table's working filter, in its part of the deal's address.
+        foreach ([[$slot, $this->lineLists->list()], [$billingSlot, $this->billingLists->list()]] as [$one, $list]) {
+            $built = $this->listTable->built($one, $list);
+            if (null !== $built) {
+                return $this->redirectToRoute(self::DEAL_ROUTE, $parameters + $built, Response::HTTP_SEE_OTHER);
+            }
         }
 
         return $this->render('@Deals/deals/show.html.twig', [
@@ -353,7 +364,7 @@ final class DealController extends AbstractController
             'details' => $this->details($detail),
             'lines' => $this->lineTable($detail, $slot, $parameters),
             'totals' => $this->totalRows($detail->value),
-            'billing' => $this->billingSection($detail),
+            'billing' => $this->billingSection($detail, $billingSlot, $parameters),
             'links' => $this->linkViews($detail),
             'linkable' => !$deal->isTrashed() && [] !== $this->linkOptions($detail),
             'slotActions' => $deal->isTrashed() ? [] : $this->slotActions($context),
@@ -860,11 +871,13 @@ final class DealController extends AbstractController
      * an open or lost one that has a plan, read-only with a note that it is not
      * counted; null for a deal with nothing to show. Each row says what it is,
      * its amount, its day or "No date", and whether it is planned, overdue or
-     * invoiced, with a link to its document.
+     * invoiced, with a link to its document: a list with views (docs/design/list-pages.md, rule 10).
      *
-     * @return array{editable: bool, note: ?string, rows: list<array<string, mixed>>, notPlanned: string, notInvoiced: string}|null
+     * @param array<string, string> $parameters the deal's address
+     *
+     * @return array{editable: bool, note: ?string, any: bool, table: array<string, mixed>, notPlanned: string, notInvoiced: string}|null
      */
-    private function billingSection(DealDetail $detail): ?array
+    private function billingSection(DealDetail $detail, ListSlot $slot, array $parameters): ?array
     {
         $deal = $detail->deal;
         $won = DealStatus::Won === $deal->status();
@@ -873,9 +886,21 @@ final class DealController extends AbstractController
             return null;
         }
         $editable = $won && !$deal->isTrashed();
-        $rows = [];
-        foreach ($plan->entries as $view) {
+        $records = array_map(function (BillingEntryView $view): BillingPlanRow {
             $entry = $view->entry;
+            $on = $entry->expectedOn();
+
+            return new BillingPlanRow(
+                $view,
+                '' !== $entry->text() ? $entry->text() : ($view->line?->name() ?? $this->screen->trans('deals.billing.kind.'.$entry->kind()->value)),
+                $this->screen->trans('deals.billing.kind.'.$entry->kind()->value).(BillingEntryKind::Recurring === $entry->kind() && $view->line instanceof DealLine ? ' · '.$this->screen->billing($view->line) : ''),
+                $on instanceof \DateTimeImmutable ? ['text' => $this->screen->day($on)] : ['text' => '', 'empty' => $this->screen->trans('deals.billing.no_date')],
+                $this->billingState($view),
+                $view->amount instanceof Money ? $this->screen->money($view->amount) : '',
+            );
+        }, $plan->entries);
+        $row = function (BillingPlanRow $record, WorkingState $working) use ($deal, $editable): array {
+            $entry = $record->view->entry;
             $actions = [];
             $edit = $this->generateUrl('app_deal_billing_entry_edit', ['id' => $deal->id(), 'entryId' => $entry->id()]);
             if ($editable) {
@@ -888,24 +913,19 @@ final class DealController extends AbstractController
                 $actions[] = ['label' => $this->screen->trans('deals.billing.action.delete'), 'href' => $this->generateUrl('app_deal_billing_entry_delete', ['id' => $deal->id(), 'entryId' => $entry->id()]), 'method' => 'POST',
                     'confirm' => ['title' => $this->screen->trans('deals.billing.confirm.delete'), 'accept' => $this->screen->trans('deals.billing.action.delete'), 'cancel' => $this->screen->trans('deals.keep'), 'tone' => 'danger']];
             }
-            $label = '' !== $entry->text() ? $entry->text() : ($view->line?->name() ?? $this->screen->trans('deals.billing.kind.'.$entry->kind()->value));
-            $on = $entry->expectedOn();
-            $rows[] = [
+
+            return [
                 'id' => $entry->id(),
                 'href' => $editable ? $edit : null,
                 'opens' => Opens::DIALOG,
-                'label' => $label,
-                'secondary' => $view->amount instanceof Money ? $this->screen->money($view->amount) : '',
-                'cells' => [
-                    'text' => $label,
-                    'kind' => $this->screen->trans('deals.billing.kind.'.$entry->kind()->value).(BillingEntryKind::Recurring === $entry->kind() && $view->line instanceof DealLine ? ' · '.$this->screen->billing($view->line) : ''),
-                    'expected' => $on instanceof \DateTimeImmutable ? ['text' => $this->screen->day($on)] : ['text' => '', 'empty' => $this->screen->trans('deals.billing.no_date')],
-                    'state' => $this->billingState($view),
-                    'amount' => $view->amount instanceof Money ? $this->screen->money($view->amount) : '',
-                ],
+                'label' => $record->text,
+                'secondary' => $record->amount,
+                'cells' => $working->display->cells($record),
                 'actions' => $actions,
             ];
-        }
+        };
+        $list = $this->billingLists->list();
+        $page = $this->listTable->of($slot, $list, BillingPlanColumns::LIST, self::DEAL_ROUTE, 'deal-billing', $records, $row, static fn (BillingPlanRow $record, string $field): mixed => $record->value($field), static fn (BillingPlanRow $record): string => $record->text, $this->screen->trans('deals.billing.search'), parameters: $parameters);
         $note = match (true) {
             $deal->isTrashed() => null,
             $deal->isOpen() && [] === $plan->entries => $this->screen->trans('deals.billing.note.open'),
@@ -916,7 +936,8 @@ final class DealController extends AbstractController
         return [
             'editable' => $editable,
             'note' => $note,
-            'rows' => $rows,
+            'any' => [] !== $plan->entries,
+            'table' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
             'notPlanned' => $won ? $this->screen->amounts($plan->notPlanned) : '',
             'notInvoiced' => $this->screen->amounts($plan->notInvoiced()),
         ];

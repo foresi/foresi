@@ -522,6 +522,7 @@ work:
     edit_title: Edit recurring task
     views: Views of recurring tasks
     search: Search recurring tasks
+    next_search: Search the next tasks
     created: 'The recurring task {title} is set up.'
     saved: The recurring task is saved. The tasks to come follow it; those created stay.
     paused: The recurring task is paused.
