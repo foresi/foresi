@@ -522,6 +522,7 @@ work:
     edit_title: Upravit opakovaný úkol
     views: Pohledy na opakované úkoly
     search: Hledat v opakovaných úkolech
+    next_search: Hledat v dalších úkolech
     created: 'Opakovaný úkol {title} je nastavený.'
     saved: Opakovaný úkol je uložený. Další úkoly se založí podle něj, ty založené zůstávají.
     paused: Opakovaný úkol je pozastavený.

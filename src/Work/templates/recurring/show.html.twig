@@ -71,40 +71,10 @@
         </twig:Ui:Card>
 
         <twig:Ui:Card :title="'work.recurring.card.next'|trans" icon="calendar">
-            {% if next is empty %}
-                <p class="m-0 text-small text-muted">{{ (state == 'active' ? 'work.recurring.next_none' : 'work.recurring.next_' ~ state)|trans }}</p>
-            {% else %}
-                <div class="overflow-x-auto">
-                    <table class="w-full border-collapse text-small" data-recurring-task-next>
-                        <thead>
-                            <tr class="border-b border-divider text-left text-muted">
-                                <th scope="col" class="py-2 pr-3 font-medium">{{ 'work.recurring.column.on'|trans }}</th>
-                                <th scope="col" class="py-2 pr-3 font-medium">{{ 'work.recurring.column.title'|trans }}</th>
-                                <th scope="col" class="py-2 pr-3 font-medium">{{ 'work.recurring.column.created'|trans }}</th>
-                                <th scope="col" class="py-2 pr-3 font-medium">{{ 'work.recurring.column.due'|trans }}</th>
-                                <th scope="col" class="py-2 text-right font-medium"><span class="sr-only">{{ 'work.recurring.column.actions'|trans }}</span></th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-divider">
-                            {% for one in next %}
-                                <tr data-recurring-task-occurrence="{{ one.on }}">
-                                    <td class="whitespace-nowrap py-2 pr-3">{{ one.date }}</td>
-                                    <td class="py-2 pr-3 text-ink [overflow-wrap:anywhere]">{{ one.title }}</td>
-                                    <td class="whitespace-nowrap py-2 pr-3">{{ one.createDate }}</td>
-                                    <td class="whitespace-nowrap py-2 pr-3">{{ one.dueDate }}</td>
-                                    <td class="py-2 text-right">
-                                        <form method="post" action="{{ path('app_work_recurring_task_skip', doc) }}">
-                                            <input type="hidden" name="_token" value="{{ token }}">
-                                            <input type="hidden" name="on" value="{{ one.on }}">
-                                            <twig:Ui:Button type="submit" size="sm" variant="ghost" :aria-label="'work.recurring.action.skip_date'|trans({date: one.date})">{{ 'work.recurring.action.skip'|trans }}</twig:Ui:Button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
+            {% set noNext %}<p class="m-0 text-small text-muted">{{ (state == 'active' ? 'work.recurring.next_none' : 'work.recurring.next_' ~ state)|trans }}</p>{% endset %}
+            <div class="grid gap-2" data-recurring-task-next>
+                {{ include('@Ui/components/_list_table.html.twig', {t: next, caption: 'work.recurring.card.next'|trans, actionToken: token, empty: noNext}) }}
+            </div>
             {% if skipped is not empty %}<p class="m-0 mt-2 text-small text-muted" data-recurring-task-skipped>{{ 'work.recurring.skipped_list'|trans({dates: skipped|join(', ')}) }}</p>{% endif %}
         </twig:Ui:Card>
 

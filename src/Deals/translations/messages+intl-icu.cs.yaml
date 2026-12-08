@@ -294,6 +294,9 @@ deals:
             hourly_lines: 'Řádky po hodinách, nikdy nepřičtené do součtů (name, rate, expected_hours, expected_amount; poslední dvě jsou prázdné bez očekávaných hodin)'
     billing:
         title: Plán fakturace
+        search: Hledat v plánu fakturace
+        tab:
+            all: Vše
         new: Naplánovat fakturu
         edit: Upravit plánovanou fakturu
         add: Naplánovat

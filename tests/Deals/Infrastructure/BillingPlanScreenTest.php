@@ -10,9 +10,12 @@ namespace Foresi\Tests\Deals\Infrastructure;
 
 use Foresi\Deals\Application\Api\AddDealLineInput;
 use Foresi\Deals\Application\DealLineWrites;
+use Foresi\Deals\Application\View\BillingPlanLists;
 use Foresi\Deals\Domain\BillingPlanEntry;
 use Foresi\Deals\Domain\Deal;
 use Foresi\Tests\Deals\Support\SalesScreenTestCase;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The billing plan on the deal's page: a note on an open deal, the starting
@@ -22,6 +25,8 @@ use Foresi\Tests\Deals\Support\SalesScreenTestCase;
  */
 final class BillingPlanScreenTest extends SalesScreenTestCase
 {
+    use ListPageAssertions;
+
     public function testTheBillingPlanOfAWonDeal(): void
     {
         $deal = $this->newDeal('Initial e-shop audit');
@@ -86,6 +91,27 @@ final class BillingPlanScreenTest extends SalesScreenTestCase
         $remove = $crawler->filter('[data-deal-billing] form[action$="/billing-plan/'.$entries[1]->id().'/delete"]')->form();
         $this->client->submit($remove);
         self::assertCount(1, $this->entries($deal));
+    }
+
+    public function testTheBillingPlanIsAListWithViewsBesideTheLines(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(BillingPlanLists::class), 'deals.billing_plan', ['text', 'kind', 'expected', 'state'], ['all' => false]);
+        $deal = $this->newDeal('Initial e-shop audit');
+        $this->actAsOwner();
+        self::getContainer()->get(DealLineWrites::class)->add(new AddDealLineInput($deal->id(), name: 'Audit', unit: 'piece', quantity: '1', unitPrice: '10000.00', currency: 'CZK'));
+        $crawler = $this->client->request('GET', '/deals/'.$deal->id());
+        $this->client->request('POST', '/deals/'.$deal->id().'/win', ['_token' => (string) $crawler->filter('[data-deal-win] input[name="_token"]')->attr('value')]);
+        $path = '/deals/'.$deal->id();
+
+        $crawler = $this->client->request('GET', $path);
+        // The lines keep the page's bare keys, the billing plan its own under a slot.
+        self::assertListTable($crawler, '[data-deal-lines]', ['widths' => '']);
+        self::assertListTable($crawler, '[data-deal-billing]', ['billing' => ['widths' => '']], 'billing[widths]');
+
+        $rows = static fn (Crawler $page): int => $page->filter('[data-deal-billing] tbody tr[data-id]')->count();
+        self::assertSame(1, $rows(self::applyBuilder($this->client, $path, 'text', 'One', 'billing')));
+        self::assertSame(0, $rows($this->client->request('GET', $path.'?billing[q]=Nothing')));
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-deal-lines] tbody tr[data-id]'), 'The billing plan\'s search leaves the lines.');
     }
 
     /**
