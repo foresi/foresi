@@ -347,6 +347,23 @@ final class DataTableTest extends KernelTestCase
         self::assertSame([], $empty->toggleColumns());
     }
 
+    public function testAResizedTableWithAColumnOfTogglesLaysOutAtItsWidths(): void
+    {
+        // The star has no grip, so dragging a column never gives it a width: the table is fixed all the same.
+        $star = ['toggle' => ['action' => '/tasks/a1/star', 'token' => 'tok', 'label' => 'Star']];
+        $columns = [['key' => 'name', 'label' => 'Name', 'width' => 300], ['key' => 'star', 'label' => 'Star'], ['key' => 'due', 'label' => 'Due', 'width' => 120]];
+        $table = $this->mountTwigComponent('Ui:DataTable', ['columns' => $columns, 'rows' => [['id' => 'a1', 'cells' => ['name' => 'Write the brief', 'star' => $star, 'due' => '1 Dec']]], 'resizable' => true]);
+        self::assertInstanceOf(DataTable::class, $table);
+        self::assertTrue($table->fixed());
+        self::assertSame(300 + DataTable::TOGGLE_WIDTH + 120, $table->fixedWidth());
+
+        // A column of text with no width still sizes the table to its content.
+        $columns[2] = ['key' => 'due', 'label' => 'Due'];
+        $loose = $this->mountTwigComponent('Ui:DataTable', ['columns' => $columns, 'rows' => [['id' => 'a1', 'cells' => ['name' => 'Write the brief', 'star' => $star, 'due' => '1 Dec']]], 'resizable' => true]);
+        self::assertInstanceOf(DataTable::class, $loose);
+        self::assertFalse($loose->fixed());
+    }
+
     public function testAToggleIsNotPressedUnlessItSaysSoAndSendsItsTextFields(): void
     {
         $toggle = ['action' => '/tasks/a1/star', 'token' => 'tok', 'label' => 'Star', 'fields' => ['before' => 'b2', 0 => 'x', 'count' => 5]];

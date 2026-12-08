@@ -33,6 +33,8 @@ final class DataTable
     private const int MIN_WIDTH = 64;
     /** The widest a column is dragged to (WorkingDisplay::MAX_WIDTH). */
     public const int MAX_WIDTH = 1200;
+    /** The width of a column of toggles (w-10), which has no grip and keeps it. */
+    public const int TOGGLE_WIDTH = 40;
     /**
      * The kinds of rows of a report and how they read: a detail is indented under the row it adds
      * up to and quieter, a subtotal is as indented as the details it closes and strong, a total is strong,
@@ -346,12 +348,15 @@ final class DataTable
 
     /**
      * Whether the table lays its columns out at their widths alone (table-layout: fixed): a
-     * resizable one whose every column has a width, as dragging one gives them all. Text then gives
-     * way to the width instead of the width to the text.
+     * resizable one whose every column has a width, as dragging one gives them all. A column of
+     * toggles (a star) has no grip, so it has no width and keeps its own. Text then gives way to the
+     * width instead of the width to the text.
      */
     public function fixed(): bool
     {
-        return $this->resizable && [] !== $this->columnViews && !array_any($this->columnViews, static fn (array $column): bool => null === $column['width']);
+        $toggles = $this->toggleColumns();
+
+        return $this->resizable && [] !== $this->columnViews && !array_any($this->columnViews, static fn (array $column): bool => null === $column['width'] && !in_array($column['key'], $toggles, true));
     }
 
     /**
@@ -379,7 +384,8 @@ final class DataTable
      */
     public function fixedWidth(): int
     {
-        $sum = array_sum(array_map(static fn (array $column): int => (int) $column['width'], $this->columnViews));
+        $toggles = $this->toggleColumns();
+        $sum = array_sum(array_map(static fn (array $column): int => $column['width'] ?? (in_array($column['key'], $toggles, true) ? self::TOGGLE_WIDTH : 0), $this->columnViews));
 
         return $sum + ($this->selectable ? 48 : 0) + ($this->hasActions() ? 48 : 0);
     }
