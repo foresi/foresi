@@ -89,6 +89,7 @@ meetings:
   series:
     title: Řady
     views: Pohledy na řady
+    search: Hledat v řadách
     new: Nová řada
     create: Vytvořit řadu
     edit: Upravit
@@ -118,6 +119,7 @@ meetings:
       agenda_template: Šablona programu
       agenda_template_help: Zkopíruje se do zápisu jen u nově vzniklých schůzek.
     empty:
+      archived: Žádná archivovaná řada
       title: Zatím žádné řady
       text: Řada sdružuje opakované schůzky, třeba týdenní poradu výroby, s jejich lidmi a programem.
     flash:
@@ -157,6 +159,9 @@ meetings:
     label: Ze schůzky
   trash:
     title: Koš
+    search: Hledat v koši
+    tab:
+      all: Vše
     purge: Schůzky v koši se po {days} dnech smažou natrvalo.
     empty: Koš je prázdný
     column:

@@ -66,7 +66,8 @@ same controls in the same places. A person who learns one list knows them all.
    tables' state unchanged, and each table's dialogs have ids of their own. `ListSlot` does it:
    `ListSlot::first($page, 'reasons')`, `ListSlot::named('reasons', $page)`.
 10. **A sub-table is keyed per table type; the parent record is context.** A table on a record's
-   page (the contact people of a party, the lines of a deal, subtasks) has one list key for its
+   page (the contact people of a party, the lines and the billing plan of a deal, subtasks, the next
+   tasks of a recurring task) has one list key for its
    type, such as `party.contact_people`: its views and each person's remembered display apply on
    every record of that type, as a HubSpot association table card and a Salesforce dynamic related
    list are set up once for the object. The record the table belongs to is a fixed condition the

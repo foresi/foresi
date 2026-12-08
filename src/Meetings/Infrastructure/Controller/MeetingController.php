@@ -29,11 +29,14 @@ use Foresi\Meetings\Application\MeetingWrites;
 use Foresi\Meetings\Application\PurgeTrashedMeetings;
 use Foresi\Meetings\Application\SeriesReads;
 use Foresi\Meetings\Application\View\MeetingLists;
+use Foresi\Meetings\Application\View\MeetingTrashLists;
 use Foresi\Meetings\Contract\Field\MeetingExtension;
 use Foresi\Meetings\Domain\Meeting;
 use Foresi\Meetings\Domain\MeetingSeries;
 use Foresi\Meetings\Domain\SeriesMember;
 use Foresi\Meetings\Infrastructure\Column\MeetingColumns;
+use Foresi\Meetings\Infrastructure\Column\TrashedMeetingColumns;
+use Foresi\Meetings\Infrastructure\Column\TrashedMeetingRow;
 use Foresi\Meetings\Infrastructure\Screen\MeetingScreen;
 use Foresi\Meetings\Infrastructure\Screen\TaskPills;
 use Foresi\Meetings\Infrastructure\Target\ContactMeetingTarget;
@@ -43,6 +46,7 @@ use Foresi\Party\Application\PartyRow;
 use Foresi\Shared\Application\ActorRole;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\View\FilterRows;
+use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -55,6 +59,7 @@ use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
 use Foresi\Ui\Field\CustomFieldForm;
 use Foresi\Ui\Field\CustomFieldSubmission;
+use Foresi\Ui\View\ListTable;
 use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\WorkQueries;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -94,6 +99,8 @@ final class MeetingController extends AbstractController
 
     public function __construct(
         private readonly MeetingLists $meetingLists,
+        private readonly MeetingTrashLists $trashLists,
+        private readonly ListTable $listTable,
         private readonly MeetingReads $reads,
         private readonly MeetingWrites $writes,
         private readonly MeetingHistory $history,
@@ -193,36 +200,39 @@ final class MeetingController extends AbstractController
     }
 
     #[Route('/meetings/trash', name: 'app_meetings_trash', methods: ['GET'])]
-    public function trash(): Response
+    public function trash(Request $request): Response
     {
         $this->denyUnlessStaff();
-        $meetings = $this->reads->search(new MeetingSearch(trash: true));
-        $label = fn (string $key): string => $this->translator->trans($key);
+        $slot = ListSlot::first($request->query->all());
+        $list = $this->trashLists->list();
+        // The builder's rows (spec D11) become the list's working filter, in its address.
+        $built = $this->listTable->built($slot, $list);
+        if (null !== $built) {
+            return $this->redirectToRoute('app_meetings_trash', $built, Response::HTTP_SEE_OTHER);
+        }
+        $records = array_map(fn (Meeting $meeting): TrashedMeetingRow => new TrashedMeetingRow(
+            $meeting,
+            $this->screen->when($meeting),
+            $meeting->deletedAt()?->setTimezone($this->zone())->format($this->translator->trans('format.datetime')) ?? '',
+        ), $this->reads->search(new MeetingSearch(trash: true)));
+        $row = fn (TrashedMeetingRow $record, WorkingState $working): array => [
+            'id' => $record->meeting->id(),
+            'label' => $record->meeting->title(),
+            'secondary' => $record->when,
+            'cells' => $working->display->cells($record),
+            'actions' => $this->visibility->mayTrash($record->meeting) ? [[
+                'label' => $this->translator->trans('meetings.meeting.restore'),
+                'href' => $this->generateUrl('app_meetings_meeting_restore', ['id' => $record->meeting->id()]),
+                'method' => 'POST',
+                'icon' => 'archive-restore',
+                'fields' => ['from' => 'trash'],
+            ]] : [],
+        ];
+        $page = $this->listTable->of($slot, $list, TrashedMeetingColumns::LIST, 'app_meetings_trash', 'meetings-trash', $records, $row, static fn (TrashedMeetingRow $record, string $field): mixed => $record->value($field), static fn (TrashedMeetingRow $record): string => $record->meeting->title(), $this->translator->trans('meetings.trash.search'));
 
         return $this->render('@Meetings/meetings/trash.html.twig', [
             'days' => PurgeTrashedMeetings::DAYS,
-            'columns' => [
-                ['key' => 'title', 'label' => $label('meetings.meetings.column.title'), 'truncate' => true],
-                ['key' => 'heldOn', 'label' => $label('meetings.meetings.column.held_on')],
-                ['key' => 'deletedAt', 'label' => $label('meetings.trash.column.deleted_at'), 'phone' => false],
-            ],
-            'rows' => array_map(fn (Meeting $meeting): array => [
-                'id' => $meeting->id(),
-                'label' => $meeting->title(),
-                'secondary' => $this->screen->when($meeting),
-                'cells' => [
-                    'title' => $meeting->title(),
-                    'heldOn' => $this->screen->when($meeting),
-                    'deletedAt' => $meeting->deletedAt()?->setTimezone($this->zone())->format($this->translator->trans('format.datetime')),
-                ],
-                'actions' => $this->visibility->mayTrash($meeting) ? [[
-                    'label' => $label('meetings.meeting.restore'),
-                    'href' => $this->generateUrl('app_meetings_meeting_restore', ['id' => $meeting->id()]),
-                    'method' => 'POST',
-                    'icon' => 'archive-restore',
-                    'fields' => ['from' => 'trash'],
-                ]] : [],
-            ], $meetings),
+            'trash' => $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot)),
         ]);
     }
 

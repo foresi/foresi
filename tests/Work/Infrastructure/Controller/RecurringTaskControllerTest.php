@@ -11,6 +11,8 @@ namespace Foresi\Tests\Work\Infrastructure\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Identity\Domain\Role;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Ui\Support\ListPageAssertions;
+use Foresi\Work\Application\View\RecurringTaskOccurrenceLists;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -22,6 +24,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class RecurringTaskControllerTest extends WebTestCase
 {
+    use ListPageAssertions;
+
     private KernelBrowser $client;
     private SignedInBrowser $browser;
     private EntityManagerInterface $em;
@@ -81,9 +85,9 @@ final class RecurringTaskControllerTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('main', 'The recurring task Slot {week} is set up.');
         self::assertSelectorTextContains('[data-recurring-task-state]', 'Active');
-        self::assertCount(5, $crawler->filter('[data-recurring-task-next] tbody tr'));
-        self::assertSame($monday->format('Y-m-d'), $crawler->filter('[data-recurring-task-next] tbody tr')->first()->attr('data-recurring-task-occurrence'));
-        self::assertSame('Slot '.(int) $monday->format('W'), trim($crawler->filter('[data-recurring-task-next] tbody tr td')->eq(1)->text()));
+        self::assertCount(5, $crawler->filter('[data-recurring-task-next] tbody tr[data-id]'));
+        self::assertSame($monday->format('Y-m-d'), $crawler->filter('[data-recurring-task-next] tbody tr[data-id]')->first()->attr('data-id'));
+        self::assertSame('Slot '.(int) $monday->format('W'), trim($crawler->filter('[data-recurring-task-next] tbody tr[data-id]')->first()->filter('th, td')->eq(1)->text()));
         self::assertSame(['Collect requests', 'Report'], $crawler->filter('[data-recurring-task-subtasks] li')->each(static fn (Crawler $item): string => trim($item->text())));
 
         $crawler = $this->client->request('GET', '/recurring-tasks');
@@ -118,17 +122,18 @@ final class RecurringTaskControllerTest extends WebTestCase
         self::assertSelectorTextContains('main h1', 'Weekly slot');
         self::assertSelectorTextContains('main', '2 days after the date');
 
-        $this->client->submit($crawler->filter('[data-recurring-task-occurrence="'.$next->format('Y-m-d').'"] form')->form());
+        $this->client->submit($crawler->filter('[data-recurring-task-next] tr[data-id="'.$next->format('Y-m-d').'"] form')->form());
         self::assertResponseRedirects('/recurring-tasks/'.$id, 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('main', 'The task of this date will not be created.');
-        self::assertCount(0, $crawler->filter('[data-recurring-task-occurrence="'.$next->format('Y-m-d').'"]'));
+        self::assertCount(0, $crawler->filter('[data-recurring-task-next] tr[data-id="'.$next->format('Y-m-d').'"]'));
         self::assertCount(1, $crawler->filter('[data-recurring-task-skipped]'));
 
         $this->client->submit($crawler->filter('form[data-recurring-task-pause]')->form());
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('[data-recurring-task-state]', 'Paused');
-        self::assertCount(0, $crawler->filter('[data-recurring-task-next]'));
+        self::assertCount(0, $crawler->filter('[data-recurring-task-next] tbody tr[data-id]'));
+        self::assertSelectorTextContains('[data-recurring-task-next]', 'Paused. Resumed, it goes on');
 
         $this->client->submit($crawler->filter('form[data-recurring-task-resume]')->form());
         $crawler = $this->client->followRedirect();
@@ -145,6 +150,24 @@ final class RecurringTaskControllerTest extends WebTestCase
         // An ended one is not changed any more.
         $this->client->request('GET', '/recurring-tasks/'.$id.'/edit');
         self::assertResponseRedirects('/recurring-tasks/'.$id, 303);
+    }
+
+    public function testTheNextTasksAreAListWithViews(): void
+    {
+        self::assertListWithViews(self::getContainer()->get(RecurringTaskOccurrenceLists::class), 'work.recurring_task_occurrences', ['on', 'title', 'created', 'due'], ['all' => false]);
+        $this->signIn();
+        $id = $this->recurring();
+        $path = '/recurring-tasks/'.$id;
+
+        $crawler = $this->client->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        self::assertListTable($crawler, '[data-recurring-task-next]', ['widths' => '']);
+        self::assertSame(['Date', 'Title', 'Created on', 'Due'], array_slice($crawler->filter('[data-recurring-task-next] thead th')->each(static fn (Crawler $cell): string => trim($cell->text())), 0, 4));
+
+        $rows = static fn (Crawler $page): int => $page->filter('[data-recurring-task-next] tbody tr[data-id]')->count();
+        self::assertSame(5, $rows(self::applyBuilder($this->client, $path, 'title', 'Slo')));
+        self::assertSame(0, $rows($this->client->request('GET', $path.'?q=Nothing')));
+        self::assertSelectorTextContains('[data-recurring-task-next]', 'Nothing matches the filter');
     }
 
     public function testAWriteWithoutTheTokenIsDenied(): void

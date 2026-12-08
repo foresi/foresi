@@ -3,6 +3,7 @@
 * Status: accepted
 * Date: 2026-11-25
 * Amends: [ADR 0020](0020-bank-notification-mail.md) (bank mail is one channel of the intake), [ADR 0044](0044-public-extension-contract.md) (module API 1.2)
+* Amended: a stored statement with a closing balance and a period end records the cash flow checkpoint of that day, through `StatementBalances` (default `NoStatementBalances`, replaced by Banking's Cash flow integration); a day the cash flow refuses, such as one after today, is logged and does not refuse the statement. The same file again records nothing.
 
 ## Context and problem statement
 
