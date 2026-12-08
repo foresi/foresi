@@ -24,7 +24,7 @@ use OpenApi\Context;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An operation declared with mcp: false (module API 3.11) is a REST endpoint
+ * An operation declared with mcp: false (module API 3.12) is a REST endpoint
  * only: it keeps its route and its OpenAPI entry, and no MCP tool is made of it.
  */
 final class RestOnlyOperationTest extends TestCase

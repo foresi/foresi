@@ -15,7 +15,7 @@ namespace Foresi\Shared\Contract\Operation;
  * input is a field, sent in snake case; a parameter named in the path, such as
  * {contactId}, comes from the path over REST and as contact_id over MCP.
  * An operation with mcp: false is a REST endpoint only, for a change an agent
- * should not be offered, such as who the firm is (since module API 3.11).
+ * should not be offered, such as who the firm is (since module API 3.12).
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final readonly class Operation
@@ -33,7 +33,7 @@ final readonly class Operation
      * @param bool        $needsConfirmation a person must confirm it in Foresi; until that exists it is refused over the API
      * @param string|null $response          the schema of the answer's data in the OpenAPI document, such as "ContactDetail"
      * @param bool        $staffOnly         never a guest's, though a guest may hold its scope: the MCP tool is hidden from a guest's token and refused to it (ADR 0041)
-     * @param bool        $mcp               whether it is an MCP tool as well; false keeps it a REST endpoint only (since module API 3.11)
+     * @param bool        $mcp               whether it is an MCP tool as well; false keeps it a REST endpoint only (since module API 3.12)
      */
     public function __construct(
         public string $name,

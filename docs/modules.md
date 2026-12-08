@@ -452,7 +452,7 @@ Each guide assumes a module with a manifest and a bundle, as in steps 1 and 2 of
    - `scope`: `<resource>:write`.
    - `destructive: true` for an operation that destroys something or cannot be undone.
    - `staffOnly: true` when a guest must never call it, even with the scope.
-   - `mcp: false` (since module API 3.11) when it must be a REST endpoint only, with no MCP tool: a write whose misuse by a tricked agent could not be undone, such as who the firm is. The OpenAPI entry says "REST only: no MCP tool.", and `tool` is still required and unique. It limits what an agent is offered, not what a token can do.
+   - `mcp: false` (since module API 3.12) when it must be a REST endpoint only, with no MCP tool: a write whose misuse by a tricked agent could not be undone, such as who the firm is. The OpenAPI entry says "REST only: no MCP tool.", and `tool` is still required and unique. It limits what an agent is offered, not what a token can do.
 4. For a partial update, default each optional field to `new Omitted()`: a field left out keeps its value, and a field sent as `null` clears it (`public string|Omitted|null $phone = new Omitted()`).
 5. Write the `OperationHandler`: `input()` returns the input class, and `handle()` calls the use case and returns an `OperationOutput` with the data and one sentence that says what was done.
 
@@ -764,7 +764,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.11.0), and `"provide": {"foresi/module-api": "3.11.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.12.0), and `"provide": {"foresi/module-api": "3.12.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -794,12 +794,13 @@ What each version brought:
 | 3.8 | Reports as lists with views (`Foresi\Ui\Contract`): `Attribute::$series`, one of a run of columns whose length the list's context decides, such as the months of a report, and `Attribute::$named`, what the context calls such a column, with the second line of its header (`ResolvedColumn::$detail`). `rowHeader` of `@Ui/components/_list_table.html.twig` and `Ui:DataTable`, rows with a `kind` and a `group`, and cells with a `figure`. A module that uses them requires `^3.8`. |
 | 3.9 | `Foresi\Shared\Contract\Language\LanguageSource` (tag `foresi.shared.language`), `Language` and `Languages`: a module adds a language to the instance, and a module reads the languages on offer and the instance's default, which is the parameter `foresi.default_language` ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). A module that adds a language requires `^3.9`. |
 | 3.10 | Deprecated: a `ProjectTrashSection` of Work without its table, a plain table of its columns and rows; every table of Foresi is a list with views ([list pages](design/list-pages.md), rule 8). It still shows until 4.0, which removes `$columns` and `$rows`. A module gives the section its `$table`, which needs `^3.7`. |
-| 3.11 | `Operation::$mcp`: an operation declared with `mcp: false` is a REST endpoint only; the MCP loader makes no tool of it and its OpenAPI entry says so (ADR 0032). It defaults to `true`, so every operation keeps its tool. A module that declares one requires `^3.11`. |
+| 3.11 | `Foresi\CashFlow\Contract\BalanceCheckpoints`: a module records the balance of a firm bank account at the end of a day from a trusted source, such as a bank statement, without a signed-in user. It runs in the caller's transaction, a second record of the day corrects the first, and it refuses an unknown account, a day after today and another currency than the account's with an `\InvalidArgumentException`. A module that records a balance requires `^3.11`. |
+| 3.12 | `Operation::$mcp`: an operation declared with `mcp: false` is a REST endpoint only; the MCP loader makes no tool of it and its OpenAPI entry says so (ADR 0032). It defaults to `true`, so every operation keeps its tool. A module that declares one requires `^3.12`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.11.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.12.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
@@ -837,7 +838,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 
 | Extension point | Tag | What the core gives |
 | --- | --- | --- |
-| `Operation\Operation`, `Operation\Field` (attributes) | — | A REST endpoint below `/api/v1` and an MCP write tool from one declaration, with the scope check, idempotency and the OpenAPI entry; `mcp: false` (since 3.11) keeps it a REST endpoint only. |
+| `Operation\Operation`, `Operation\Field` (attributes) | — | A REST endpoint below `/api/v1` and an MCP write tool from one declaration, with the scope check, idempotency and the OpenAPI entry; `mcp: false` (since 3.12) keeps it a REST endpoint only. |
 | `Operation\OperationHandler` | `foresi.shared.operation_handler` | Called with the validated input of its operation, over REST and MCP. |
 | `Operation\OperationOutput` | — | The data of the answer and the sentence an MCP client shows. |
 | `Operation\OperationObserver` (since 1.5) | `foresi.shared.operation_observer` | Told before and after every operation the runner runs, over REST and MCP; `before()` refuses with a `Refused` only, and `after()` may answer a longer summary. |
