@@ -1,7 +1,8 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {#
     The meetings in the trash that the person sees, the last first, each restored by its button by its creator or
-    an owner; they are purged after the days given. Variables: days, columns, rows.
+    an owner; they are purged after the days given. A list with views (docs/design/list-pages.md, rule 8).
+    Variables: days, trash (the table).
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -13,10 +14,7 @@
     {{ include('@Meetings/_flashes.html.twig') }}
     <div class="grid grid-cols-1 gap-4" data-meetings-trash-page>
         <p class="m-0 text-small text-muted">{{ 'meetings.trash.purge'|trans({days: days}) }}</p>
-        <twig:Ui:DataTable :caption="'meetings.trash.title'|trans" :columns="columns" :rows="rows" :actionToken="csrf_token(constant('Foresi\\Meetings\\Infrastructure\\Controller\\MeetingController::TOKEN'))">
-            <twig:block name="empty">
-                <twig:Ui:EmptyState icon="trash-2" :title="'meetings.trash.empty'|trans" />
-            </twig:block>
-        </twig:Ui:DataTable>
+        {% set emptyTrash %}<twig:Ui:EmptyState icon="trash-2" :title="'meetings.trash.empty'|trans" />{% endset %}
+        {{ include('@Ui/components/_list_table.html.twig', {t: trash, caption: 'meetings.trash.title'|trans, actionToken: csrf_token(constant('Foresi\\Meetings\\Infrastructure\\Controller\\MeetingController::TOKEN')), empty: emptyTrash}) }}
     </div>
 {% endblock %}

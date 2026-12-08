@@ -89,6 +89,7 @@ meetings:
   series:
     title: Series
     views: Views of the series
+    search: Search the series
     new: New series
     create: Create series
     edit: Edit
@@ -118,6 +119,7 @@ meetings:
       agenda_template: Agenda template
       agenda_template_help: Copied into the minutes of new meetings only.
     empty:
+      archived: No archived series
       title: No series yet
       text: A series groups recurring meetings, such as a weekly production meeting, with their people and agenda.
     flash:
@@ -157,6 +159,9 @@ meetings:
     label: From meeting
   trash:
     title: Trash
+    search: Search the trash
+    tab:
+      all: All
     purge: Meetings in the trash are removed for good after {days} days.
     empty: The trash is empty
     column:

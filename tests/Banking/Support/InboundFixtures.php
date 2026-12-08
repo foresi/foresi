@@ -16,6 +16,7 @@ use Foresi\Banking\Application\IntakeStatement;
 use Foresi\Banking\Application\PendingChanges;
 use Foresi\Banking\Application\ProcessMessage;
 use Foresi\Banking\Application\ReceivedStatements;
+use Foresi\Banking\Infrastructure\CashFlow\NoStatementBalances;
 use Foresi\Mail\Application\ReceiveMail;
 use Foresi\Mail\Application\ReceiveOutcome;
 use Foresi\Mail\Contract\Messages;
@@ -130,6 +131,7 @@ trait InboundFixtures
                 $container->get(ClockInterface::class),
                 $container->get(EventRecorder::class),
                 $container->get(InstanceFirm::class),
+                new NoStatementBalances(),
             ),
             $container->get(TransactionalWork::class),
             $container->get(ConflictRetry::class),

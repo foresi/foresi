@@ -36,6 +36,7 @@
                     {% if section.table is not null %}
                         {{ include('@Ui/components/_list_table.html.twig', {t: section.table, caption: section.title, actionToken: csrf_token(section.tokenId)}) }}
                     {% else %}
+                        {# A section without its table is deprecated since module API 3.10 and goes in 4.0. #}
                         <twig:Ui:DataTable :caption="section.title" :columns="section.columns" :rows="section.rows" :actionToken="csrf_token(section.tokenId)" />
                     {% endif %}
                 </section>

@@ -9,17 +9,20 @@ declare(strict_types=1);
 namespace Foresi\Tests\Work\Contract;
 
 use Foresi\Work\Contract\ProjectTrashSection;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 
 final class ProjectTrashSectionTest extends TestCase
 {
-    public function testASectionIsAPlainTableUnlessGivenAListWithViews(): void
+    #[IgnoreDeprecations]
+    public function testASectionWithoutAListWithViewsIsADeprecatedPlainTable(): void
     {
+        $this->expectUserDeprecationMessageMatches('/without its table is deprecated since module API 3\.10/');
         self::assertNull(new ProjectTrashSection('time', 'Time', [], [], 'token')->table);
     }
 
     public function testASectionWeighsNothingUnlessGivenAWeight(): void
     {
-        self::assertSame(0, new ProjectTrashSection('time', 'Time', [], [], 'token')->weight);
+        self::assertSame(0, new ProjectTrashSection('time', 'Time', [], [], 'token', table: ['rows' => []])->weight);
     }
 }
