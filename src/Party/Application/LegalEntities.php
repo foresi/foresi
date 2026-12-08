@@ -35,5 +35,12 @@ interface LegalEntities
      */
     public function lock(string $id): LegalEntity;
 
+    /**
+     * Holds the firms until the transaction ends, so that a second setup waits
+     * for the first and then sees its firm, though there is no row to lock yet.
+     * Call it inside TransactionalWork.
+     */
+    public function lockForSetUp(): void;
+
     public function add(LegalEntity $firm): void;
 }

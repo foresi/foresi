@@ -111,13 +111,14 @@ final readonly class VatStatusWrites
 
     /**
      * The first VAT status of a firm being set up: its status from the day, or
-     * from the start without one. Call it inside the transaction that creates
+     * from the start without one, a registered payer's by the month unless
+     * another length is given. Call it inside the transaction that creates
      * the firm, which checked the VAT ID already.
      */
-    public function start(LegalEntity $firm, ?\DateTimeImmutable $from): void
+    public function start(LegalEntity $firm, ?\DateTimeImmutable $from, ?VatPeriodLength $length = null): void
     {
         $status = $firm->vatStatus();
-        $period = new VatStatusPeriod($status, VatStatus::Registered === $status ? VatPeriodLength::Month : null, $from);
+        $period = new VatStatusPeriod($status, VatStatus::Registered === $status ? $length ?? VatPeriodLength::Month : null, $from);
         $this->periods->add($period);
         $this->record(FirmVatStatusChanged::ADDED, $period);
     }

@@ -243,6 +243,11 @@ final class WatchedLegalEntities implements LegalEntities
         return $this->real->lock($id);
     }
 
+    public function lockForSetUp(): void
+    {
+        $this->real->lockForSetUp();
+    }
+
     public function add(LegalEntity $firm): void
     {
         $this->real->add($firm);
