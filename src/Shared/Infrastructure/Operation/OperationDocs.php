@@ -46,7 +46,7 @@ final readonly class OperationDocs implements DescriberInterface
             $spec = [
                 'tags' => [ucfirst(str_replace(['_', '-'], ' ', explode('.', $operation->name)[0]))],
                 'summary' => $operation->title,
-                'description' => $operation->description.\sprintf(' MCP tool: %s. Scope: %s.', $operation->tool, $operation->scope),
+                'description' => $operation->description.($operation->mcp ? \sprintf(' MCP tool: %s.', $operation->tool) : ' REST only: no MCP tool.').\sprintf(' Scope: %s.', $operation->scope),
                 'operationId' => $operation->name,
                 'parameters' => $parameters,
                 'responses' => [

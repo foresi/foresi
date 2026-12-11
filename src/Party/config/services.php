@@ -10,6 +10,7 @@ use Foresi\Party\Application\AccountNumbers;
 use Foresi\Party\Application\CompanyRegistry;
 use Foresi\Party\Application\ContactImports;
 use Foresi\Party\Application\FirmBankAccounts;
+use Foresi\Party\Application\FirmWrites;
 use Foresi\Party\Application\ImportPartyValues;
 use Foresi\Party\Application\ManageFirmBankAccounts;
 use Foresi\Party\Application\Parties;
@@ -101,6 +102,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
         // Public alias in the test env only, so the wiring of the factory can be tested.
         $services->alias('test.registration_number_factory', RegistrationNumberFactory::class)->public();
+        // Public alias in the test env only, for the worker of the parallel firm setup test.
+        $services->alias('test.firm_writes', FirmWrites::class)->public();
     }
 
     if (\in_array($container->env(), ['test', 'e2e'], true)) {

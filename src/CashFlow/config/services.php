@@ -11,8 +11,10 @@ use Foresi\CashFlow\Application\Forecasts;
 use Foresi\CashFlow\Application\Pairing;
 use Foresi\CashFlow\Application\PairingReads;
 use Foresi\CashFlow\Application\PlannedItemWrites;
+use Foresi\CashFlow\Application\RecordBalanceCheckpoint;
 use Foresi\CashFlow\Application\RuleMovements;
 use Foresi\CashFlow\Contract\ActualFlowSource;
+use Foresi\CashFlow\Contract\BalanceCheckpoints;
 use Foresi\CashFlow\Contract\BalanceSource;
 use Foresi\CashFlow\Contract\CashFlowSource;
 use Foresi\CashFlow\Contract\DocumentPairer;
@@ -61,6 +63,8 @@ return static function (ContainerConfigurator $container): void {
     $services->alias(PlannedItemCounterparties::class, PlannedItemWrites::class)->public();
     $services->alias(DocumentPairings::class, DocumentPairingsScreen::class)->public();
     $services->alias(PlannedItemDirectory::class, PlannedItemsDirectory::class)->public();
+    // Other modules record the balance of a bank account from a trusted source, with no user.
+    $services->alias(BalanceCheckpoints::class, RecordBalanceCheckpoint::class)->public();
     if ('e2e' === $container->env()) {
         // Public handle for tests/e2e/seed.php.
         $services->alias('e2e.planned_item_writes', PlannedItemWrites::class)->public();

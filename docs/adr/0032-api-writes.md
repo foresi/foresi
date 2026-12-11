@@ -53,7 +53,7 @@ This follows draft-ietf-httpapi-idempotency-key-header-08 and Stripe's v1 behavi
 
 ### Operations
 
-A write is declared once, by `#[Operation]` on the input class of its use case (`App\Shared\Application\Api\Operation`): a name such as `contacts.create`, the REST method and path, the MCP tool name, the scope, a title and a description written for agents, the success status, `destructive` and `needsConfirmation`. Each constructor parameter of the input is a field; `#[Field]` gives it a description, a maximum length or a list of allowed values. Path parameters such as `{contactId}` are fields too, `contact_id` over the wire. A field of a partial update defaults to `Omitted`, so a field left out is told apart from `null`, which clears it.
+A write is declared once, by `#[Operation]` on the input class of its use case (`App\Shared\Application\Api\Operation`): a name such as `contacts.create`, the REST method and path, the MCP tool name, the scope, a title and a description written for agents, the success status, `destructive`, `needsConfirmation` and `mcp`. Each constructor parameter of the input is a field; `#[Field]` gives it a description, a maximum length or a list of allowed values. Path parameters such as `{contactId}` are fields too, `contact_id` over the wire. A field of a partial update defaults to `Omitted`, so a field left out is told apart from `null`, which clears it.
 
 An `OperationHandler` in the module's infrastructure (tag `app.operation_handler`) names its input class, calls the use case and returns the view the read endpoints answer. From the declarations:
 
@@ -61,6 +61,7 @@ An `OperationHandler` in the module's infrastructure (tag `app.operation_handler
 * The MCP loader registers a tool per operation with a JSON Schema derived from the input (`additionalProperties: false`, plus `idempotency_key`) and the annotations `readOnlyHint: false`, `destructiveHint` from the declaration, `idempotentHint: false`.
 * Both surfaces run the same checks. Over MCP the order is the scope, the write budget, idempotency, the confirmation flag, the input (types and allowed values; a wrong one is `invalid_argument` naming the field), then the handler. Over REST the write budget is spent and the key claimed before the controller, and `OperationRunner` then checks the scope, the confirmation flag and the input (400 `invalid_parameter` naming the field), then calls the handler. A refusal before the handler is never saved under the key, so the order differs only in which refusal comes first.
 * A contract test checks that every operation has a route and a tool and that names, tools and routes are unique.
+* An operation declared with `mcp: false` (since module API 3.12) is REST only: it keeps its route and its OpenAPI entry, which says "REST only: no MCP tool.", and the MCP loader makes no tool of it. Its tool name is still declared and unique, so the tool can be offered later under it. The flag limits what an agent is offered, not what a token can do: a client with the token can still call the REST endpoint, so the stronger limit is not to give an agent the scope. The firm is REST only (`party.firm.create`, `party.firm.update`, scope `firm:write`, the owner only).
 
 Reads, webhooks and the `whoami` style tools stay hand-written and can move later.
 
@@ -81,6 +82,8 @@ Party refuses with `PartyRefused`, whose reasons are a closed list (`name_requir
 ### Confirmation
 
 An operation declared with `needsConfirmation: true` is refused before it runs, with 403 `confirmation_required` over REST and the same code over MCP, and the refusal is not saved under a key. No operation is declared so yet. The mechanism (a person approves an exact payload in Foresi, the agent retries with the approval) comes with the invoicing writes, which are the first to need it.
+
+Amended 2026-12-04: the mechanism is not built. The invoicing writes shipped without it, and that practice is kept (ADR 0027, amendment of 2026-12-04). `needsConfirmation` stays and still refuses, so a confirmation can be added later without changing the declarations.
 
 ### Contacts
 
