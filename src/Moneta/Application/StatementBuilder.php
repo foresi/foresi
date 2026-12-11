@@ -15,13 +15,13 @@ use Foresi\Moneta\Application\Api\MonetaEntry;
 use Foresi\Moneta\Domain\MonetaAccount;
 
 /**
- * Makes the statements of one read of an account. The closing balance of MONETA is
- * the balance at the end of its day, so the entries booked up to that day go in a
- * statement with the balance, and the entries booked after it, usually today's, in a
- * second one without: a balance is safer dated a day early than late. The bytes of
- * the file of a statement are its content only (the balance with its day and the
- * entries sorted by reference), never the window that was asked, so a poll that
- * brings nothing new is the same file as before and leaves no trace.
+ * Makes the statements of one read of an account (ADR 0054). MONETA dates its balance at
+ * the instant of the request, so the entries booked up to that day go in one statement
+ * with the balance, dated that day. Only when the bank gives the balance no date is it
+ * taken as yesterday's, and the entries booked after it go in a second statement without
+ * one. The bytes of the file of a statement are its content only (the balance with its
+ * day and the entries sorted by reference), never the window that was asked, so a poll
+ * that brings nothing new is the same file as before and leaves no trace.
  */
 final class StatementBuilder
 {

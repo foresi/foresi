@@ -151,6 +151,10 @@ final readonly class SyncMonetaAccounts
             if (!$this->isRead($account)) {
                 continue;
             }
+            // A token replaced or a connection disconnected meanwhile ends the run of it.
+            if (!$this->transaction->run(fn (): bool => $this->current($connection->id(), $sealed) instanceof MonetaConnection)) {
+                return;
+            }
             try {
                 $this->syncAccount($account, $token, $sealed, $today, $now);
             } catch (MonetaFailure $failure) {
@@ -209,7 +213,8 @@ final readonly class SyncMonetaAccounts
         }
 
         $expires = $connection->expiresAt();
-        if ($expires instanceof \DateTimeImmutable && $expires <= $now) {
+        // Stored as the wall clock of UTC, whatever zone the reader gives it.
+        if ($expires instanceof \DateTimeImmutable && new \DateTimeImmutable($expires->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')) <= $now) {
             $written = $this->onConnection($connection, $sealed, static function (MonetaConnection $current) use ($now): void {
                 $current->expire($now);
             });

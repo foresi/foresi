@@ -36,7 +36,7 @@ A movement the bank has not booked can change or disappear, and a paid invoice c
 
 ### Matching by IBAN
 
-A movement belongs to the firm bank account with the IBAN of the account it was read from. An account is read only when its IBAN is an active bank account of the firm, and only one connection reads an IBAN, so one payment cannot arrive twice through two tokens. The settings page offers to add a missing IBAN to the firm's accounts with the IBAN and currency already filled in.
+A movement belongs to the firm bank account with the IBAN of the account it was read from. An account is read only when its IBAN is an active bank account of the firm, and only one connection reads an IBAN, so one payment cannot arrive twice through two tokens. Switching sync on checks this while it locks every account of that IBAN, for a clear refusal. A unique index over a column that holds the IBAN only while sync is on is the backstop on every database, as Mail does it (ADR 0019). The settings page offers to add a missing IBAN to the firm's accounts with the IBAN and currency already filled in.
 
 ### Hourly polling
 

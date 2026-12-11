@@ -352,6 +352,19 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
         self::assertSame([], $this->warnings->sent);
     }
 
+    public function testATokenReplacedDuringTheRunReadsNoFurtherAccountWithTheOldOne(): void
+    {
+        FirmAccounts::add($this->em, self::COUNTER_IBAN);
+        $this->connect(['A1' => self::IBAN, 'B1' => self::COUNTER_IBAN]);
+        $this->bank->whileReading = function (): void {
+            $this->em->getConnection()->executeStatement('UPDATE moneta_connection SET token_sealed = ? WHERE id = ?', [self::getContainer()->get(Sealer::class)->seal('new-token-value-9876543210'), $this->connection->id()]);
+        };
+
+        $this->sync();
+
+        self::assertCount(1, $this->bank->reads);
+    }
+
     public function testAnAccountDisconnectedDuringTheRunIsNotWritten(): void
     {
         $this->connect(['A1' => self::IBAN]);

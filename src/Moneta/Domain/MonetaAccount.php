@@ -17,12 +17,14 @@ use Foresi\Shared\Domain\Id;
 
 /**
  * A bank account the token of a connection sees. Only an account with sync enabled is read.
- * One IBAN syncs through one connection: the use case checks it while it holds a lock on
- * every account of that IBAN, so two owners switching the same IBAN on at once cannot both win.
+ * One IBAN syncs through one connection. The use case checks it while it holds a lock on every
+ * account of that IBAN, for a clear refusal; the database holds it in syncing_iban, set only
+ * while sync is on, under a plain unique index (NULLs are distinct), as Mail does (ADR 0019).
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'moneta_account')]
 #[ORM\UniqueConstraint(name: 'uniq_moneta_account_connection_account', columns: ['connection_id', 'moneta_account_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_moneta_account_syncing_iban', columns: ['syncing_iban'])]
 class MonetaAccount implements Audited
 {
     /** How far back the first read of an account goes. */
@@ -40,9 +42,15 @@ class MonetaAccount implements Audited
     #[ORM\Column(name: 'sync_enabled', type: 'boolean', options: ['default' => false])]
     private bool $syncEnabled = false;
 
+    /** The IBAN while sync is on, else null: the unique index keeps one syncing account an IBAN. */
+    #[AuditExcluded]
+    #[ORM\Column(name: 'syncing_iban', type: 'string', length: 34, nullable: true)]
+    private ?string $syncingIban = null;
+
     #[ORM\Column(name: 'first_day', type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $firstDay = null;
 
+    #[AuditExcluded]
     #[ORM\Column(name: 'synced_through', type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $syncedThrough = null;
 
@@ -127,12 +135,14 @@ class MonetaAccount implements Audited
     public function enableSync(\DateTimeImmutable $today): void
     {
         $this->syncEnabled = true;
+        $this->syncingIban = $this->iban;
         $this->firstDay ??= $today->modify('-'.self::HISTORY_DAYS.' days');
     }
 
     public function disableSync(): void
     {
         $this->syncEnabled = false;
+        $this->syncingIban = null;
     }
 
     public function firstDay(): ?\DateTimeImmutable
@@ -191,6 +201,7 @@ class MonetaAccount implements Audited
     {
         $this->unseen = true;
         $this->syncEnabled = false;
+        $this->syncingIban = null;
     }
 
     /**

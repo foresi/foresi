@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Moneta\Application;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Foresi\Moneta\Application\AccountSync;
 use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Application\MonetaRefused;
@@ -81,6 +82,26 @@ final class AccountSyncTest extends MonetaTestCase
     public function testAnUnknownAccountIsRefused(): void
     {
         $this->assertRefused('not_found', '00000000-0000-4000-8000-000000000000');
+    }
+
+    public function testTheDatabaseKeepsOneSyncingAccountAnIbanAndFreesItWhenSyncStops(): void
+    {
+        $this->bank->accounts = [$this->info('A1')];
+        $this->connecting()->connect('First', self::TOKEN);
+        $this->connecting()->connect('Second', 'another-token-value');
+        $ids = $this->em->getConnection()->fetchFirstColumn('SELECT a.id FROM moneta_account a JOIN moneta_connection c ON c.id = a.connection_id ORDER BY c.label');
+        $syncing = 'SELECT id FROM moneta_account WHERE syncing_iban IS NOT NULL';
+
+        $this->syncing()->enable(Scalars::text($ids[0]));
+        self::assertSame([$ids[0]], $this->em->getConnection()->fetchFirstColumn($syncing));
+        $this->syncing()->disable(Scalars::text($ids[0]));
+        self::assertSame([], $this->em->getConnection()->fetchFirstColumn($syncing));
+        $this->syncing()->enable(Scalars::text($ids[1]));
+        self::assertSame([$ids[1]], $this->em->getConnection()->fetchFirstColumn($syncing));
+
+        // Code that skipped the use case still cannot make a second syncing account of the IBAN.
+        $this->expectException(UniqueConstraintViolationException::class);
+        $this->em->getConnection()->executeStatement('UPDATE moneta_account SET sync_enabled = true, syncing_iban = iban WHERE id = ?', [$ids[0]]);
     }
 
     public function testSwitchingOnLocksTheAccountsOfTheIbanBeforeItLooksForAnotherOne(): void

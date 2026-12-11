@@ -48,6 +48,7 @@ final class Version20261207100000 extends AbstractMigration
         $account->addColumn('product', Types::STRING, ['length' => 255, 'notnull' => false]);
         $account->addColumn('owner_name', Types::STRING, ['length' => 255, 'notnull' => false]);
         $account->addColumn('sync_enabled', Types::BOOLEAN, ['default' => false]);
+        $account->addColumn('syncing_iban', Types::STRING, ['length' => 34, 'notnull' => false]);
         $account->addColumn('first_day', Types::DATE_IMMUTABLE, ['notnull' => false]);
         $account->addColumn('synced_through', Types::DATE_IMMUTABLE, ['notnull' => false]);
         $account->addColumn('last_polled_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
@@ -56,6 +57,7 @@ final class Version20261207100000 extends AbstractMigration
         $account->addColumn('unseen', Types::BOOLEAN, ['default' => false]);
         $account->setPrimaryKey(['id']);
         $account->addUniqueIndex(['connection_id', 'moneta_account_id'], 'uniq_moneta_account_connection_account');
+        $account->addUniqueIndex(['syncing_iban'], 'uniq_moneta_account_syncing_iban');
         $account->addIndex(['connection_id'], 'idx_fb19d407dd03f01');
         $account->addForeignKeyConstraint('moneta_connection', ['connection_id'], ['id'], ['onDelete' => 'CASCADE'], 'fk_moneta_account_connection');
     }

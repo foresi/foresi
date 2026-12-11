@@ -77,6 +77,7 @@ final readonly class DoctrineMonetaAccounts implements MonetaAccounts
             ->from(MonetaAccount::class, 'a')
             ->where('a.iban = :iban')
             ->setParameter('iban', $iban)
+            ->orderBy('a.id')
             ->getQuery()
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getResult();
