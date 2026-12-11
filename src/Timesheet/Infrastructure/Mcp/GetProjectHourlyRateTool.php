@@ -68,7 +68,7 @@ final readonly class GetProjectHourlyRateTool implements ReadTool, StaffOnlyTool
             throw ToolRefusal::of($refused);
         }
 
-        return new ToolOutput(TimesheetJson::hourlyRate($projectId, $rate), null === $rate ? 'The project has no hourly rate of its own.' : 'The hourly rate of the project.');
+        return new ToolOutput(TimesheetJson::hourlyRate($projectId, $rate), $rate instanceof \Foresi\Shared\Domain\Money ? 'The hourly rate of the project.' : 'The project has no hourly rate of its own.');
     }
 
     public function staffOnly(): bool

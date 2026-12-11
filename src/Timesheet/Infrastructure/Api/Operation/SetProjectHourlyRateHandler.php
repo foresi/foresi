@@ -37,7 +37,7 @@ final readonly class SetProjectHourlyRateHandler implements OperationHandler
 
         return new OperationOutput(
             TimesheetJson::hourlyRate($input->projectId, $rate),
-            null === $rate ? 'The project has no hourly rate of its own now; the client\'s or the person\'s applies.' : 'Set the hourly rate of the project.',
+            $rate instanceof \Foresi\Shared\Domain\Money ? 'Set the hourly rate of the project.' : 'The project has no hourly rate of its own now; the client\'s or the person\'s applies.',
         );
     }
 }
