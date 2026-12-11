@@ -22,8 +22,8 @@ use Foresi\Timesheet\Application\TimeEntries;
 use Foresi\Timesheet\Integration\Invoicing\BilledTime;
 use Foresi\Timesheet\Integration\Invoicing\LineGrouping;
 use Foresi\Timesheet\Integration\Invoicing\SelectedLine;
-use Foresi\Timesheet\Integration\Invoicing\TimeCandidate;
 use Foresi\Timesheet\Integration\Invoicing\TimeBilledWork;
+use Foresi\Timesheet\Integration\Invoicing\TimeCandidate;
 use Foresi\Timesheet\Integration\Invoicing\TimeInvoiceOrigin;
 use Foresi\Timesheet\Integration\Invoicing\TimeInvoicing;
 use Foresi\Timesheet\Integration\Invoicing\TimeInvoicingRefused;
@@ -174,8 +174,8 @@ final readonly class TimeInvoiceApi
     {
         $entries = $this->entries;
 
-        return new class($selection, $entries) implements BilledWork {
-            public function __construct(private readonly TimeSelection $selection, private readonly TimeEntries $entries)
+        return new readonly class($selection, $entries) implements BilledWork {
+            public function __construct(private TimeSelection $selection, private TimeEntries $entries)
             {
             }
 
