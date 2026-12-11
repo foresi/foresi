@@ -248,6 +248,8 @@ final class ApiPlumbingTest extends ApiTestCase
             ],
             'party' => [
                 '/api/v1/firm' => ['get' => '200', 'post' => '201', 'patch' => '200'],
+                '/api/v1/firm/bank-accounts' => ['get' => '200', 'post' => '201'],
+                '/api/v1/firm/bank-accounts/{accountId}' => ['get' => '200'],
                 '/api/v1/firm/vat-statuses' => ['post' => '201'],
                 '/api/v1/firm/vat-statuses/{vatStatusId}' => ['delete' => '200'],
             ],
