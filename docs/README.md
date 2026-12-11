@@ -56,6 +56,7 @@ For the owners, team members and guests who work in it.
 | [Automatic reminders](reminders.md) | Feature | When overdue invoices are reminded |
 | [Recurring invoices](recurring.md) | Feature | Templates that issue invoices on a schedule |
 | [Payments and bank pairing](bank-pairing.md) | Feature | Payments by hand, bank mail and statements, and the pairing rule |
+| [MONETA connector](moneta.md) | Feature | Movements and balances of MONETA Money Bank accounts, read through the bank's API |
 | [Received documents](purchasing.md) | Feature | Supplier invoices, receipts and credit notes beside their files |
 | [AI Reader](ai-reader.md) | Feature | An AI model that reads the files of received documents |
 | [Cash flow](cash-flow.md) | Feature | The forecast by weeks and months |
@@ -171,3 +172,4 @@ its status says so.
 - [0051. Payment codes and electronic files as formats](adr/0051-payment-codes-and-electronic-files-as-formats.md)
 - [0052. Modules contribute their API schemas, MCP instructions and languages](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)
 - [0053. private_key_jwt for OAuth clients with a metadata document](adr/0053-private-key-jwt-for-oauth-clients.md)
+- [0054. MONETA connector](adr/0054-moneta-connector.md)

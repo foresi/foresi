@@ -76,7 +76,7 @@ test.describe('navigation', () => {
       ['Nákup', 'purchasing', [/Náklady/]],
       ['Kontakty', 'contacts', [/Adresář/]],
       ['Projekty', 'projects', [/Úkoly/, /Projekty/, /Schůzky/, /Opakované úkoly/, /Čas/]],
-      ['Nastavení', 'settings', ['Firma', 'Lidé', 'Štítky', 'Dokumenty', 'Přijaté doklady', 'Kurzy měn', 'Aktivity', 'Obchody', 'Import a export', 'Webhooky']],
+      ['Nastavení', 'settings', ['Firma', 'Lidé', 'Štítky', 'Dokumenty', 'Přijaté doklady', 'Kurzy měn', 'Aktivity', 'Obchody', 'Import a export', 'Webhooky', 'MONETA']],
     ] as const) {
       await openArea(page, label);
       await openMenuOnPhone(page);

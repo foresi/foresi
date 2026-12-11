@@ -314,7 +314,7 @@ The small-difference settlement applies only when the switch is on, the movement
 
 ## Statements and other channels
 
-Bank mail is one channel. A statement file (camt.053, ABO/GPC, MT940) and a bank's API are others, and all of them hand their movements to one service of Banking, `StatementIntake` (module API 1.2, see [modules.md](modules.md#ports-of-business-modules) and [ADR 0047](adr/0047-bank-statement-intake.md)). Banking's own mail path goes through it too, so the rules below hold for every channel. Foresi ships no statement format and no connector yet: a module adds a format as a `StatementFormat` (tag `foresi.banking.statement_format`) and a connector as a module with a scheduled job of its own.
+Bank mail is one channel. A statement file (camt.053, ABO/GPC, MT940) and a bank's API are others, and all of them hand their movements to one service of Banking, `StatementIntake` (module API 1.2, see [modules.md](modules.md#ports-of-business-modules) and [ADR 0047](adr/0047-bank-statement-intake.md)). Banking's own mail path goes through it too, so the rules below hold for every channel. The MONETA connector ([moneta.md](moneta.md)) is the first connector: it reads the booked movements and balances of a MONETA account through the bank's API every hour and submits them as statements. Foresi ships no statement format yet: a module adds a format as a `StatementFormat` (tag `foresi.banking.statement_format`) and a connector as a module with a scheduled job of its own.
 
 Every movement records its **channel** (mail, statement or API) and its **source**: the parser, format or connector that told it, such as `cz.kb`.
 

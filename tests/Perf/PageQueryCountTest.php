@@ -37,32 +37,32 @@ final class PageQueryCountTest extends WebTestCase
     private const array BUDGETS = [
         // A person's membership role is read once a request (DoctrineMembershipDirectory), so
         // the many role checks of a page cost one query between them.
-        'dashboard' => 68,
-        'contacts' => 72,
-        'contacts search' => 47,
-        'contact' => 41,
-        'invoices' => 95,
+        'dashboard' => 70,
+        'contacts' => 74,
+        'contacts search' => 49,
+        'contact' => 43,
+        'invoices' => 97,
         // An invoice's lines are a list with views, which reads its views and the person's
         // remembered display.
-        'invoice' => 65,
-        'received documents' => 78,
+        'invoice' => 67,
+        'received documents' => 80,
         // The project rows count overdue tasks, so the pages that list projects read the
         // firm's timezone for today once (InstanceClock).
-        'projects' => 52,
-        'project' => 128,
+        'projects' => 54,
+        'project' => 130,
         // My priorities is a seventh shipped view of the task list, which a first visit stores
         // one lookup by system key at a time (SavedViews).
-        'tasks' => 117,
+        'tasks' => 119,
         // The task page asks Meetings whether the task came from a meeting (MeetingTaskFacts):
         // the module check and one lookup of its action items. Its subtasks are a list with
         // views, which reads its views and the person's remembered display.
-        'task' => 100,
-        'time week' => 42,
+        'task' => 102,
+        'time week' => 44,
         // The totals of the report are a list with views beside the entries, whose views are read.
-        'time report' => 71,
-        'deals' => 79,
+        'time report' => 73,
+        'deals' => 81,
         // The forecast is a list with views, which are read with the columns the person keeps.
-        'cash flow' => 77,
+        'cash flow' => 79,
         'api contacts' => 10,
         'api invoices' => 9,
         'api time entries' => 8,

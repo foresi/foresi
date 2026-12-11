@@ -50,7 +50,7 @@ final class InstalledModulesTest extends TestCase
         self::assertSame(['attachment', 'audit', 'events', 'identity', 'instance', 'party', 'shared'], $kinds[ModuleKind::Core->value] ?? []);
         self::assertSame(array_values(array_intersect(['ui'], $installed)), $kinds[ModuleKind::Ui->value] ?? []);
         self::assertSame(
-            array_values(array_intersect(['activities', 'ai-reader', 'banking', 'calendar', 'cash-flow', 'catalog', 'contacts', 'country', 'deals', 'document-templates', 'exchange-rate', 'idoklad', 'import', 'inbox', 'invoicing', 'mail', 'margin', 'meetings', 'received-documents', 'taxes-and-contributions', 'timesheet', 'vat', 'webhooks', 'work'], $installed)),
+            array_values(array_intersect(['activities', 'ai-reader', 'banking', 'calendar', 'cash-flow', 'catalog', 'contacts', 'country', 'deals', 'document-templates', 'exchange-rate', 'idoklad', 'import', 'inbox', 'invoicing', 'mail', 'margin', 'meetings', 'moneta', 'received-documents', 'taxes-and-contributions', 'timesheet', 'vat', 'webhooks', 'work'], $installed)),
             $kinds[ModuleKind::Module->value] ?? [],
         );
     }

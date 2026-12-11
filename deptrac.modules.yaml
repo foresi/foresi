@@ -343,6 +343,14 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Meetings\\Integration\\Deals\\.*
+    - name: moneta
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Moneta\\(?!Contract\\|Integration\\).*
+    - name: moneta_contract
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Moneta\\Contract\\.*
     - name: party
       collectors:
         - type: classLike
@@ -1623,6 +1631,35 @@ deptrac:
       - ui_contract
       - work
       - work_contract
+    moneta:
+      - audit
+      - audit_contract
+      - banking
+      - banking_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - moneta_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui
+      - ui_contract
+    moneta_contract:
+      - audit
+      - audit_contract
+      - banking_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
     party:
       - audit
       - audit_contract

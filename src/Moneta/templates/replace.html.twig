@@ -1,0 +1,44 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Replacing the token of a MONETA connection, such as after it expired: a small dialog over the MONETA
+    page, and the same form as a page of its own. The accounts the new token sees are matched with the
+    ones kept. Like the first token it is typed once and never comes back. Variables: connection, errors (token, form).
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: 'nav.group.settings'|trans}, {label: 'moneta.title'|trans, href: path('app_moneta')}, {label: 'moneta.replace.title'|trans({label: connection.label})}] %}
+{% set form_invalid = errors is not empty %}
+{% set dialog_size = 'sm' %}
+
+{% block title %}{{ 'moneta.replace.title'|trans({label: connection.label}) }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="moneta-form" action="{{ path('app_moneta_replace', {id: connection.id}) }}" class="grid gap-4" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Moneta\\Infrastructure\\Controller\\MonetaController::TOKEN')) }}">
+
+        {% if errors.form is defined %}
+            <twig:Ui:Alert tone="error" tabindex="-1" data-error-summary :autofocus="true">{{ errors.form }}</twig:Ui:Alert>
+        {% endif %}
+
+        <p class="m-0 text-text">{{ 'moneta.replace.intro'|trans }}</p>
+        <twig:Ui:TextInput type="password" name="token" id="token" :label="'moneta.field.token'|trans" :help="'moneta.field.token_help'|trans" :error="errors.token|default(null)" autocomplete="off" spellcheck="false" required />
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'moneta.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="moneta-form" variant="primary">{{ 'moneta.replace.submit'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set form %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="'moneta.replace.title'|trans({label: connection.label})" icon="landmark" class="max-w-2xl">
+        {{ form }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_moneta')">{{ 'moneta.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="moneta-form" variant="primary">{{ 'moneta.replace.submit'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}
