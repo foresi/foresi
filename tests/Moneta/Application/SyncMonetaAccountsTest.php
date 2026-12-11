@@ -168,6 +168,20 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
         self::assertSame(1, Scalars::int($this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM bank_movement WHERE bank_reference = 'R2'")));
     }
 
+    public function testTheClosingBalanceBecomesTheCheckpointOfItsDay(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->entries['A1'] = [$this->entry('R1', '100.00', '2026-11-19')];
+        $this->bank->balances['A1'] = $this->balance('5000.00', '2026-11-19 12:00:00');
+
+        $this->sync();
+
+        $rows = $this->em->getConnection()->fetchAllAssociative('SELECT amount_minor, balance_on FROM cash_flow_checkpoint');
+        self::assertCount(1, $rows);
+        self::assertSame(500000, Scalars::int($rows[0]['amount_minor']));
+        self::assertSame('2026-11-19', Scalars::text($rows[0]['balance_on']));
+    }
+
     public function testWithoutABalanceDateTheCheckpointIsYesterdayAndTodaysEntriesGoInASecondStatement(): void
     {
         $this->connect(['A1' => self::IBAN]);
@@ -186,6 +200,7 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
         self::assertSame('2026-11-20', Scalars::text($rows[1]['period_from']));
         self::assertSame('2026-11-20', Scalars::text($rows[1]['period_to']));
         self::assertSame(1, Scalars::int($rows[1]['entry_count']));
+        self::assertSame('2026-11-19', Scalars::text($this->em->getConnection()->fetchOne('SELECT balance_on FROM cash_flow_checkpoint')));
     }
 
     public function testTheBalanceDayIsTheCalendarDayInTheInstanceZone(): void
