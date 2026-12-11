@@ -8,10 +8,10 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Moneta\Infrastructure;
 
-use Foresi\Moneta\Application\ConnectMoneta;
-use Foresi\Moneta\Application\SyncMonetaAccounts;
 use Foresi\Banking\Contract\MovementDirection;
+use Foresi\Moneta\Application\ConnectMoneta;
 use Foresi\Moneta\Application\MonetaFailure;
+use Foresi\Moneta\Application\SyncMonetaAccounts;
 use Foresi\Moneta\Infrastructure\Http\HttpMonetaClient;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
