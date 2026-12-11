@@ -32,6 +32,7 @@ use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Tests\Banking\Integration\Invoicing\Support\InvoiceBankingTestCase;
+use Foresi\Tests\Party\Infrastructure\Support\SwitchableRole;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use Psr\Clock\ClockInterface;
 
@@ -145,7 +146,7 @@ final class RecordMovementTest extends InvoiceBankingTestCase
     {
         $container = self::getContainer();
         $usage = $container->get(BankAccountUsage::class);
-        $manage = new ManageFirmBankAccounts($container->get(InstanceFirm::class), $container->get(FirmBankAccounts::class), $container->get(TransactionalWork::class), $usage, $container->get(ClockInterface::class), [new CzechBankAccount()]);
+        $manage = new ManageFirmBankAccounts($container->get(InstanceFirm::class), $container->get(FirmBankAccounts::class), $container->get(TransactionalWork::class), $usage, $container->get(ClockInterface::class), [new CzechBankAccount()], new SwitchableRole(true));
         $manage->change($this->account->id(), 'Main', 'EUR', true);
         $manage->change($this->account->id(), 'Main', 'CZK', true);
 

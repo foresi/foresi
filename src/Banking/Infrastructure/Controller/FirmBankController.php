@@ -28,6 +28,7 @@ use Foresi\Banking\Infrastructure\Column\FirmBankAccountRow;
 use Foresi\Identity\Application\OwnerCheck;
 use Foresi\Mail\Contract\AddressIssuer;
 use Foresi\Mail\Contract\AddressUnavailable;
+use Foresi\Party\Application\BankAccountRefusal;
 use Foresi\Party\Application\BankAccountRefused;
 use Foresi\Party\Application\FirmBankAccounts;
 use Foresi\Party\Application\InstanceFirm;
@@ -74,13 +75,6 @@ final class FirmBankController extends AbstractController
 
     private const string ACCOUNTS = 'accounts';
     private const string PAIRING = 'pairing';
-    private const array FIELD_OF_REFUSAL = [
-        'invalid_iban' => 'number',
-        'duplicate' => 'number',
-        'unknown_currency' => 'currency',
-        'currency_locked' => 'currency',
-        'archived_primary' => 'primary',
-    ];
 
     public function __construct(
         private readonly InstanceFirm $instanceFirm,
@@ -516,7 +510,15 @@ final class FirmBankController extends AbstractController
      */
     private function refusal(BankAccountRefused $refused): array
     {
-        return [self::FIELD_OF_REFUSAL[$refused->reason->value] => $refused->getMessage()];
+        $field = match ($refused->reason) {
+            BankAccountRefusal::InvalidIban, BankAccountRefusal::Duplicate => 'number',
+            BankAccountRefusal::UnknownCurrency, BankAccountRefusal::CurrencyLocked => 'currency',
+            BankAccountRefusal::ArchivedPrimary => 'primary',
+            // The page lets only the owner in, and the use case checks again.
+            BankAccountRefusal::OwnerOnly => throw new AccessDeniedHttpException('Only the owner manages firms.', $refused),
+        };
+
+        return [$field => $refused->key()];
     }
 
     /**
