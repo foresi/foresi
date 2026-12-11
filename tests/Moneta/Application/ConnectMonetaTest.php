@@ -31,6 +31,7 @@ final class ConnectMonetaTest extends MonetaTestCase
         self::assertIsArray($row);
         self::assertSame($connection->id(), $row['id']);
         self::assertSame('Main', $row['label']);
+        self::assertSame('user-1', $row['connected_by']);
         self::assertNotSame(self::TOKEN, $row['token_sealed']);
         self::assertSame(self::TOKEN, self::getContainer()->get(Sealer::class)->open(Scalars::text($row['token_sealed'])));
         self::assertStringStartsWith('2027-03-01', Scalars::text($row['expires_at']));
@@ -51,6 +52,7 @@ final class ConnectMonetaTest extends MonetaTestCase
             self::fail('A rejected token was connected.');
         } catch (MonetaRefused $refused) {
             self::assertSame('token_rejected', $refused->reason());
+            self::assertSame('MONETA refused the access token.', $refused->getMessage());
         }
         $this->assertNothingSaved();
     }
@@ -107,6 +109,25 @@ final class ConnectMonetaTest extends MonetaTestCase
         self::assertFalse((bool) $rows[2]['unseen']);
         $sealed = Scalars::text($this->em->getConnection()->fetchOne('SELECT token_sealed FROM moneta_connection'));
         self::assertSame('second-token-value', self::getContainer()->get(Sealer::class)->open($sealed));
+    }
+
+    public function testAnAccountTheNewTokenSeesAgainIsNoLongerUnseen(): void
+    {
+        $this->bank->accounts = [$this->info('A1')];
+        $connection = $this->connecting()->connect('Main', self::TOKEN);
+        $this->bank->accounts = [];
+        $this->connecting()->replace($connection->id(), 'second-token-value');
+        $this->em->clear();
+        self::assertTrue((bool) $this->em->getConnection()->fetchOne('SELECT unseen FROM moneta_account'));
+
+        $this->bank->accounts = [$this->info('A1')];
+        $this->connecting()->replace($connection->id(), 'third-token-value');
+        $this->em->clear();
+
+        $rows = $this->em->getConnection()->fetchAllAssociative('SELECT unseen, sync_enabled FROM moneta_account');
+        self::assertCount(1, $rows);
+        self::assertFalse((bool) $rows[0]['unseen']);
+        self::assertFalse((bool) $rows[0]['sync_enabled'], 'the sync stays off until someone switches it on');
     }
 
     public function testReplacingReactivatesARejectedConnection(): void

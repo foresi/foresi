@@ -59,25 +59,26 @@ final readonly class ExpiryWarnings
      */
     public function send(MonetaConnection $connection, \DateTimeImmutable $today): void
     {
-        if (ConnectionState::Active !== $connection->state()) {
-            if (!$connection->brokenWarningSent() && $this->mails->broken($connection)) {
-                $this->transaction->run(static function () use ($connection): void {
-                    $connection->markBrokenWarningSent();
-                });
-            }
-
-            return;
+        if (ConnectionState::Active === $connection->state()) {
+            $this->sendExpiring($connection, $today);
+        } elseif (!$connection->brokenWarningSent() && $this->mails->broken($connection)) {
+            $this->transaction->run(static function () use ($connection): void {
+                $connection->markBrokenWarningSent();
+            });
         }
+    }
+
+    /**
+     * The warning of 3 days makes the one of 14 void: due() never owes the 14 after it.
+     */
+    private function sendExpiring(MonetaConnection $connection, \DateTimeImmutable $today): void
+    {
         $due = $this->due($connection, $today);
         if (null === $due || !$this->mails->expiring($connection, self::daysLeft($connection, $today) ?? $due)) {
             return;
         }
         $this->transaction->run(static function () use ($connection, $due): void {
             $connection->markWarningSent($due);
-            // The warning of 3 days makes the one of 14 void: it is not sent after it.
-            if (self::SECOND_WARNING_DAYS === $due) {
-                $connection->markWarningSent(self::FIRST_WARNING_DAYS);
-            }
         });
     }
 

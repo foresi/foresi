@@ -83,19 +83,17 @@ final readonly class ConnectMoneta
             foreach ($this->accounts->ofConnection($connection->id()) as $account) {
                 $known[$account->monetaId()] = $account;
             }
-            $seenIds = [];
+            $unseen = $known;
             foreach ($seen as $info) {
-                $seenIds[$info->id] = true;
+                unset($unseen[$info->id]);
                 if (isset($known[$info->id])) {
                     $known[$info->id]->markSeen();
                 } else {
                     $this->accounts->add($this->newAccount($connection, $info));
                 }
             }
-            foreach ($known as $monetaId => $account) {
-                if (!isset($seenIds[$monetaId])) {
-                    $account->markUnseen();
-                }
+            foreach ($unseen as $account) {
+                $account->markUnseen();
             }
 
             return $connection;
@@ -128,9 +126,6 @@ final readonly class ConnectMoneta
 
     private function seal(#[\SensitiveParameter] string $token): string
     {
-        if (!$this->sealer->isConfigured()) {
-            throw new MonetaRefused('sealing_unavailable');
-        }
         try {
             return $this->sealer->seal($token);
         } catch (SealerUnavailable) {
