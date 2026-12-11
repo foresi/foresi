@@ -114,6 +114,29 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
         self::assertSame(2, $this->rows('bank_movement'));
     }
 
+    /**
+     * From the day after the sync was switched on: on that first day the first read covers
+     * 90 days and the later ones only from three days before yesterday, so an entry older
+     * than that makes one more statement that day.
+     */
+    public function testTwoPollsOnALaterDayWithAnEntryBookedThatDayLeaveNoTrace(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->entries['A1'] = [$this->entry('R1', '1210.00', '2026-11-17', '20260001')];
+        $this->bank->liveBalances['A1'] = Money::of('5000.00', Currency::of('CZK'));
+        $this->sync();
+        $this->bank->entries['A1'][] = $this->entry('R2', '100.00', '2026-11-21');
+        $this->sync('2026-11-21 06:00:00');
+        $statements = $this->rows('bank_statement');
+        $movements = $this->rows('bank_movement');
+
+        $this->sync('2026-11-21 13:00:00');
+
+        self::assertSame($statements, $this->rows('bank_statement'), 'the window is the same all day, so the statement is the same file');
+        self::assertSame($movements, $this->rows('bank_movement'));
+        self::assertSame('2026-11-20', $this->account('A1')->syncedThrough()?->format('Y-m-d'), 'never past yesterday');
+    }
+
     public function testAQuietPollAddsNoAuditEntries(): void
     {
         $this->connect(['A1' => self::IBAN]);

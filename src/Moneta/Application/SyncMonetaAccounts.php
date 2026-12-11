@@ -94,13 +94,10 @@ final readonly class SyncMonetaAccounts
             $this->intake->submit($statement, MovementProvenance::bankApi(self::SOURCE), $file);
         }
 
+        // Never past yesterday: today can still bring entries, and the window
+        // (from three days before the mark to today) then stays the same all day,
+        // so a later poll of the day with nothing new is the same file and leaves no trace.
         $through = $todayDay->modify('-1 day');
-        foreach ($entries as $entry) {
-            $booked = StatementBuilder::day($entry->bookedOn);
-            if ($booked > $through && $booked <= $todayDay) {
-                $through = $booked;
-            }
-        }
         $this->transaction->run(static function () use ($account, $through, $now): void {
             $account->synced($through, $now);
         });
