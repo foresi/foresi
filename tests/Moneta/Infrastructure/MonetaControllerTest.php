@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Moneta\Infrastructure;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Country\CountryBundle;
 use Foresi\Identity\Domain\Role;
 use Foresi\Moneta\Application\Api\MonetaAccountInfo;
 use Foresi\Moneta\Application\MonetaAccounts;
@@ -240,6 +241,9 @@ final class MonetaControllerTest extends WebTestCase
 
     public function testTheExpiryIsTheDayInTheZoneOfTheInstance(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The zone of a Czech firm is the country module\'s, which is not installed.');
+        }
         $this->signedIn(Role::Owner);
         $this->connection(expires: '2027-03-05 23:30:00');
 
