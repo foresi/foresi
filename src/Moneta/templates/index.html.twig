@@ -50,7 +50,7 @@
                             {{ 'moneta.expiry.unknown'|trans }}
                         {%- endif %} ·
                         {% if connection.lastPolledAt -%}
-                            <time datetime="{{ connection.lastPolledAt|date('c') }}">{{ 'moneta.polled.at'|trans({date: connection.lastPolledAt|date('format.datetime'|trans)}) }}</time>
+                            <time datetime="{{ connection.lastPolledAt|date('c') }}">{{ 'moneta.polled.at'|trans({date: connection.lastPolledAt|date('format.datetime'|trans, false)}) }}</time>
                         {%- else -%}
                             {{ 'moneta.polled.never'|trans }}
                         {%- endif %}

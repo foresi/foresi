@@ -70,7 +70,15 @@ final class HttpMonetaClientTest extends TestCase
     {
         $expiry = $this->client([$this->fixture('introspect.json')])->expiry(self::TOKEN);
 
-        self::assertSame('2027-03-01T10:00:00+01:00', $expiry?->format('c'));
+        self::assertSame('2027-03-01T09:00:00+00:00', $expiry?->format('c'));
+    }
+
+    public function testTheExpiryIsTheInstantInUtcAsTheDatabaseStoresIt(): void
+    {
+        $expiry = $this->client([$this->json(200, ['expiration' => '2027-03-05T20:40:00.000+01:00'])])->expiry(self::TOKEN);
+
+        self::assertSame('UTC', $expiry?->getTimezone()->getName());
+        self::assertSame('2027-03-05 19:40:00', $expiry->format('Y-m-d H:i:s'));
     }
 
     public function testAnIntrospectionWithoutExpiryIsNull(): void

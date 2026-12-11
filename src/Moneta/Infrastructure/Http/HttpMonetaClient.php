@@ -48,7 +48,8 @@ final readonly class HttpMonetaClient implements MonetaClient
             return null;
         }
         try {
-            return new \DateTimeImmutable($expiration);
+            // The database keeps the wall time without its zone, so the instant is handed on in UTC.
+            return new \DateTimeImmutable($expiration)->setTimezone(new \DateTimeZone('UTC'));
         } catch (\Exception) {
             throw MonetaFailure::unexpected('MONETA answered in an unknown shape.');
         }

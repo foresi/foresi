@@ -238,6 +238,16 @@ final class MonetaControllerTest extends WebTestCase
         self::assertStringNotContainsString('new-token-value-9876543210', (string) $this->client->getResponse()->getContent());
     }
 
+    public function testTheExpiryIsTheDayInTheZoneOfTheInstance(): void
+    {
+        $this->signedIn(Role::Owner);
+        $this->connection(expires: '2027-03-05 23:30:00');
+
+        $this->client->request('GET', '/settings/connections/moneta');
+
+        self::assertSelectorTextContains('main', 'Token valid until 2027-03-06', 'stored in UTC, shown in Europe/Prague of the Czech firm');
+    }
+
     public function testAnUnknownConnectionIsNotFound(): void
     {
         $this->signedIn(Role::Owner);
@@ -374,9 +384,9 @@ final class MonetaControllerTest extends WebTestCase
         return $account;
     }
 
-    private function connection(): MonetaConnection
+    private function connection(string $expires = '2027-03-01'): MonetaConnection
     {
-        $connection = new MonetaConnection('Main', 'sealed-token', new \DateTimeImmutable('2027-03-01'), 'user-1', new \DateTimeImmutable('2026-12-01'));
+        $connection = new MonetaConnection('Main', 'sealed-token', new \DateTimeImmutable($expires, new \DateTimeZone('UTC')), 'user-1', new \DateTimeImmutable('2026-12-01'));
         self::getContainer()->get(MonetaConnections::class)->add($connection);
         $this->browser->em()->flush();
 
