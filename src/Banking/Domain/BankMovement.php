@@ -219,6 +219,58 @@ class BankMovement implements Audited
     }
 
     /**
+     * A person says no invoice is paired with it: it is an own transfer or the
+     * owner's money. Only a movement that waits, unmatched, or an outgoing one
+     * recorded only, is marked; one whose message failed its checks never is.
+     *
+     * @throws \InvalidArgumentException for a state that is no mark
+     * @throws \LogicException           when it cannot be marked
+     */
+    public function mark(MovementState $mark): void
+    {
+        if (!$mark->isMarked()) {
+            throw new \InvalidArgumentException('A movement is marked an own transfer or the owner\'s money.');
+        }
+        if (!$this->isMarkable()) {
+            throw new \LogicException('Only an unmatched or a recorded movement is marked.');
+        }
+        $this->state = $mark;
+        $this->unmatchedReason = null;
+        ++$this->version;
+    }
+
+    /**
+     * Whether a person may mark it: it waits for a pairing, or it is outgoing and
+     * recorded only, and its message did not fail its checks.
+     */
+    public function isMarkable(): bool
+    {
+        return (MovementState::Unmatched === $this->state || (MovementState::Recorded === $this->state && !$this->isIncoming()))
+            && UnmatchedReason::Rejected !== $this->unmatchedReason
+            && MovementTrust::Failed !== $this->trust;
+    }
+
+    /**
+     * The mark is taken back: the movement waits again, unmatched for the reason
+     * given, or, outgoing with no reason, recorded only, as it would have been
+     * recorded had nobody marked it.
+     *
+     * @throws \LogicException when it is not marked, or when an incoming one gets no reason
+     */
+    public function unmark(?UnmatchedReason $reason): void
+    {
+        if (!$this->state->isMarked()) {
+            throw new \LogicException('Only a marked movement is unmarked.');
+        }
+        if (!$reason instanceof UnmatchedReason && $this->isIncoming()) {
+            throw new \LogicException('An incoming movement is unmarked to unmatched, with a reason.');
+        }
+        $this->state = $reason instanceof UnmatchedReason ? MovementState::Unmatched : MovementState::Recorded;
+        $this->unmatchedReason = $reason;
+        ++$this->version;
+    }
+
+    /**
      * Another source told this movement too. What the bank said first stays; the
      * source, its reference and where it came are added, and the trust rises when
      * the other source is trusted more.

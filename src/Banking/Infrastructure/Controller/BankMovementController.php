@@ -18,6 +18,9 @@ use Foresi\Banking\Application\Ownership;
 use Foresi\Banking\Application\PairingChoice;
 use Foresi\Banking\Application\PairingChoices;
 use Foresi\Banking\Application\PairingOptions;
+use Foresi\Banking\Application\MarkMovement;
+use Foresi\Banking\Application\MovementMark;
+use Foresi\Banking\Application\MovementRefused;
 use Foresi\Banking\Application\PairingRefused;
 use Foresi\Banking\Application\PairMovement;
 use Foresi\Banking\Application\PaymentPairing;
@@ -59,6 +62,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -77,7 +81,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * ticks and fills in nothing, and pairs only with the box "checked in the bank"
  * ticked; PairMovement holds the same rule.
  * Unpairing from a row asks first, as it also stops the movement from pairing by
- * itself again. Each dialog is also a page of its own, which works without
+ * itself again. A movement no invoice is paired with is marked from its row as a
+ * private deposit or withdrawal or as a transfer between accounts, with Undo in
+ * the flash, and unmarked from its row, both without asking (spec "Owner money
+ * and own transfers"). Each dialog is also a page of its own, which works without
  * JavaScript. An unknown movement answers 404.
  *
  * @phpstan-type Values array{invoices: list<string>, amounts: array<string, string>, q: string, settle: bool, checked: bool}
@@ -105,6 +112,7 @@ final class BankMovementController extends AbstractController
         private readonly PairingChoices $choices,
         private readonly PairMovement $pairing,
         private readonly UnpairMovement $unpairing,
+        private readonly MarkMovement $marking,
         private readonly PaymentPairing $payments,
         private readonly BankText $text,
         private readonly StaffCheck $staff,
@@ -261,7 +269,7 @@ final class BankMovementController extends AbstractController
 
         $numbers = implode(', ', $this->numbersOf($paymentId));
         $request->getSession()->set(self::UNDO, ['movement' => $id, 'payment' => $paymentId, 'at' => $this->clock->now()->getTimestamp()]);
-        $this->addFlash(self::PAIRED_FLASH, ['text' => $this->translator->trans('bank.movement.flash.paired', ['numbers' => $numbers]), 'movement' => $id, 'return' => $return]);
+        $this->addFlash(self::PAIRED_FLASH, ['text' => $this->translator->trans('bank.movement.flash.paired', ['numbers' => $numbers]), 'undo' => $this->generateUrl('app_bank_movement_undo', ['id' => $id]), 'return' => $return]);
 
         return $this->toList($return);
     }
@@ -326,6 +334,62 @@ final class BankMovementController extends AbstractController
         $session->remove(self::UNDO);
 
         return $this->unpaired($id, $this->numbersOf($paymentId), $return);
+    }
+
+    /**
+     * Marks the movement as the owner's money or as an own transfer, without
+     * asking: the flash offers Undo, which takes the mark back.
+     */
+    #[Route('/bank/movements/{id}/mark', name: 'app_bank_movement_mark', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function mark(string $id, Request $request): RedirectResponse
+    {
+        $this->denyUnlessStaff();
+        $this->checkToken($request);
+        $return = $request->request->getString('return');
+        $mark = MovementMark::tryFrom($request->request->getString('mark'));
+        if (!$mark instanceof MovementMark) {
+            throw new BadRequestHttpException('Unknown mark.');
+        }
+        try {
+            $movement = $this->marking->mark($id, $mark);
+        } catch (MovementRefused $refused) {
+            return $this->refusedMark($refused, $return);
+        }
+        $key = MovementMark::OwnerMoney === $mark ? 'owner_money_'.$movement->direction()->value : $mark->value;
+        $this->addFlash(self::PAIRED_FLASH, ['text' => $this->translator->trans('bank.movement.flash.marked_'.$key), 'undo' => $this->generateUrl('app_bank_movement_unmark', ['id' => $id]), 'return' => $return]);
+
+        return $this->toList($return);
+    }
+
+    /**
+     * Takes the mark back, from the row or from the flash after marking.
+     */
+    #[Route('/bank/movements/{id}/unmark', name: 'app_bank_movement_unmark', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function unmark(string $id, Request $request): RedirectResponse
+    {
+        $this->denyUnlessStaff();
+        $this->checkToken($request);
+        $return = $request->request->getString('return');
+        try {
+            $paymentId = $this->marking->unmark($id);
+        } catch (MovementRefused $refused) {
+            return $this->refusedMark($refused, $return);
+        }
+        $this->addFlash('success', null === $paymentId
+            ? $this->translator->trans('bank.movement.flash.unmarked')
+            : $this->translator->trans('bank.movement.flash.unmarked_paired', ['numbers' => implode(', ', $this->numbersOf($paymentId))]));
+
+        return $this->toList($return);
+    }
+
+    private function refusedMark(MovementRefused $refused, string $return): RedirectResponse
+    {
+        if ('not_found' === $refused->reason()) {
+            throw new NotFoundHttpException();
+        }
+        $this->addFlash('warning', $this->translator->trans('bank.movement.refused.'.$refused->reason()));
+
+        return $this->toList($return);
     }
 
     /**
@@ -554,6 +618,7 @@ final class BankMovementController extends AbstractController
             MovementState::Paired === $movement->state() => PairingRefused::ALREADY_PAIRED,
             MovementState::PossibleDuplicate === $movement->state() => PairingRefused::POSSIBLE_DUPLICATE,
             MovementState::OwnTransfer === $movement->state() => PairingRefused::OWN_TRANSFER,
+            MovementState::OwnerMoney === $movement->state() => PairingRefused::OWNER_MONEY,
             UnmatchedReason::Rejected === $movement->unmatchedReason(), MovementTrust::Failed === $movement->trust() => PairingRefused::REJECTED,
             // Outgoing money pairs only as a refund, so only while something is to refund.
             !$movement->isIncoming() && !$this->refundsOffered($movement) => PairingRefused::NOT_INCOMING,
@@ -562,7 +627,7 @@ final class BankMovementController extends AbstractController
     }
 
     /**
-     * @return array{text: string, movement: string, return: string}|null
+     * @return array{text: string, undo: string, return: string}|null
      */
     private function pairedFlash(Request $request): ?array
     {
@@ -572,11 +637,11 @@ final class BankMovementController extends AbstractController
         }
         $flashes = $session->getFlashBag()->get(self::PAIRED_FLASH);
         $last = [] === $flashes ? null : $flashes[array_key_last($flashes)];
-        if (!\is_array($last) || !\is_string($last['text'] ?? null) || !\is_string($last['movement'] ?? null)) {
+        if (!\is_array($last) || !\is_string($last['text'] ?? null) || !\is_string($last['undo'] ?? null)) {
             return null;
         }
 
-        return ['text' => $last['text'], 'movement' => $last['movement'], 'return' => \is_string($last['return'] ?? null) ? $last['return'] : ''];
+        return ['text' => $last['text'], 'undo' => $last['undo'], 'return' => \is_string($last['return'] ?? null) ? $last['return'] : ''];
     }
 
     /**
@@ -725,7 +790,7 @@ final class BankMovementController extends AbstractController
     {
         $date = $this->movementColumns->date($row);
         $amount = $this->movementColumns->amount($row);
-        $state = $this->text->state($row->state, $row->reason);
+        $state = $this->text->state($row->state, $row->reason, $row->direction);
 
         return [
             'id' => $row->id,
@@ -749,6 +814,14 @@ final class BankMovementController extends AbstractController
         }
         if (MovementState::Paired === $row->state && $this->payments->isAvailable()) {
             $actions[] = ['label' => $this->translator->trans('bank.movement.action.unpair'), 'href' => $this->generateUrl('app_bank_movement_unpair', $id), 'method' => 'GET', 'dialog' => true];
+        }
+        $fields = ['return' => $return];
+        if ($row->isMarkable()) {
+            $actions[] = ['label' => $this->translator->trans('bank.movement.action.mark_owner_money_'.$row->direction->value), 'href' => $this->generateUrl('app_bank_movement_mark', ['id' => $row->id]), 'method' => 'POST', 'fields' => $fields + ['mark' => MovementMark::OwnerMoney->value]];
+            $actions[] = ['label' => $this->translator->trans('bank.movement.action.mark_own_transfer'), 'href' => $this->generateUrl('app_bank_movement_mark', ['id' => $row->id]), 'method' => 'POST', 'fields' => $fields + ['mark' => MovementMark::OwnTransfer->value]];
+        }
+        if ($row->state->isMarked()) {
+            $actions[] = ['label' => $this->translator->trans('bank.movement.action.unmark'), 'href' => $this->generateUrl('app_bank_movement_unmark', ['id' => $row->id]), 'method' => 'POST', 'fields' => $fields];
         }
         if (null !== $row->inboundMessageId) {
             $actions[] = ['label' => $this->translator->trans('bank.movement.action.message'), 'href' => $this->generateUrl('app_bank_message', ['id' => $row->inboundMessageId]), 'method' => 'GET', 'dialog' => true];

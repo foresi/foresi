@@ -197,6 +197,9 @@ bank:
       messages_title: No bank e-mails yet
       messages_text: E-mails that come to the bank address of an account show up here.
     state:
+      owner_money: Private deposit or withdrawal
+      owner_money_incoming: Private deposit
+      owner_money_outgoing: Private withdrawal
       recorded: Recorded
       unmatched: Unmatched
       paired: Paired
@@ -216,21 +219,33 @@ bank:
       refund_amount_differs: The amount is not what is to refund
       no_pairing: No invoicing installed, nothing to pair with
     action:
+      mark_owner_money_incoming: Mark as a private deposit
+      mark_owner_money_outgoing: Mark as a private withdrawal
+      mark_own_transfer: Mark as a transfer between accounts
+      unmark: Remove the mark
       pair: Pair
       unpair: Unpair
       message: Show the e-mail
     refused:
+      owner_money: 'This payment cannot be paired: it is marked as a private deposit or withdrawal.'
+      not_markable: 'This payment cannot be marked: it is paired, marked already or a possible duplicate.'
+      not_marked: The payment is not marked, or not any more.
       not_incoming: 'This payment cannot be paired: it went out of the account.'
       already_paired: 'This payment cannot be paired: it is paired already.'
       rejected: 'This payment cannot be paired: its e-mail failed its checks.'
       possible_duplicate: 'This payment cannot be paired: it came in another e-mail already.'
-      own_transfer: 'This payment cannot be paired: it came from another account of the firm.'
+      own_transfer: 'This payment cannot be paired: it is a transfer between accounts of the firm.'
       not_checked_in_bank: This payment cannot be paired until you confirm you checked it in the bank.
       invoice_settled: 'This payment cannot be paired: the invoice is paid already.'
       not_paired: The payment is not paired, or not any more.
       no_pairing: 'This payment cannot be paired: no invoicing is installed.'
       unknown_document: 'This payment cannot be paired: the invoice no longer exists.'
     flash:
+      marked_owner_money_incoming: Marked as a private deposit.
+      marked_owner_money_outgoing: Marked as a private withdrawal.
+      marked_own_transfer: Marked as a transfer between accounts.
+      unmarked: The mark is removed.
+      unmarked_paired: 'The mark is removed, and the payment is paired with {numbers}.'
       paired: 'Paired with {numbers}.'
       undo: Undo
       undo_gone: Only the pairing just made can be undone. Unpair it from its row.
@@ -391,4 +406,7 @@ firm:
     bank: Bank
 nav:
   item:
+    bank: Bank
+api_tokens:
+  resource:
     bank: Bank

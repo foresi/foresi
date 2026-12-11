@@ -16,6 +16,7 @@ use Foresi\Banking\Application\MovementFilter;
 use Foresi\Banking\Application\MovementInput;
 use Foresi\Banking\Application\MovementRow;
 use Foresi\Banking\Application\PaymentPairing;
+use Foresi\Banking\Application\Query\MovementSliceFilter;
 use Foresi\Banking\Application\UnknownBankMovement;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Domain\BankMovement;
@@ -208,6 +209,46 @@ final readonly class DoctrineBankMovements implements BankMovements
         $query = MovementConditions::bind($this->em->createQuery('SELECT m, a FROM '.BankMovement::class.' m JOIN m.account a WHERE '.$where.' ORDER BY m.bookedOn DESC, m.id DESC'), $parameters);
         /** @var list<BankMovement> $movements */
         $movements = $query->setFirstResult(max(0, $offset))->setMaxResults(max(1, $limit))->getResult();
+
+        return $this->rowsOf($movements);
+    }
+
+    public function slice(MovementSliceFilter $filter, ?string $afterId, int $limit): array
+    {
+        [$where, $parameters] = $this->searched($filter->text);
+        $conditions = [$where];
+        foreach ([
+            'm.state = :state' => ['state', $filter->state?->value, null],
+            'm.direction = :direction' => ['direction', $filter->direction?->value, null],
+            'a.id = :account' => ['account', $filter->accountId, null],
+            'm.bookedOn >= :bookedFrom' => ['bookedFrom', $filter->bookedFrom, 'date_immutable'],
+            'm.bookedOn <= :bookedTo' => ['bookedTo', $filter->bookedTo, 'date_immutable'],
+            'm.id < :after' => ['after', $afterId, null],
+        ] as $condition => [$name, $value, $type]) {
+            if (null !== $value) {
+                $conditions[] = $condition;
+                $parameters[$name] = [$value, $type];
+            }
+        }
+        $query = MovementConditions::bind($this->em->createQuery('SELECT m, a FROM '.BankMovement::class.' m JOIN m.account a WHERE '.implode(' AND ', $conditions).' ORDER BY m.id DESC'), $parameters);
+        /** @var list<BankMovement> $movements */
+        $movements = $query->setMaxResults(max(1, $limit))->getResult();
+
+        return $this->rowsOf($movements);
+    }
+
+    public function row(string $id): MovementRow
+    {
+        return $this->rowsOf([$this->get($id)])[0];
+    }
+
+    /**
+     * @param list<BankMovement> $movements
+     *
+     * @return list<MovementRow>
+     */
+    private function rowsOf(array $movements): array
+    {
         $invoices = $this->pairing->documentsOf(array_values(array_filter(array_map(static fn (BankMovement $movement): ?string => $movement->paymentId(), $movements), \is_string(...))));
 
         return array_map(static fn (BankMovement $movement): MovementRow => new MovementRow(

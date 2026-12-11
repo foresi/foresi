@@ -27,6 +27,7 @@ final class McpServerTest extends ApiTestCase
     /** The tools of each module: the server lists those of the installed ones. */
     private const array TOOLS = [
         'activities' => ['foresi_archive_activity_type', 'foresi_complete_activity', 'foresi_create_activity', 'foresi_create_activity_type', 'foresi_get_activity', 'foresi_list_activities', 'foresi_list_activity_types', 'foresi_list_planned_activities', 'foresi_restore_activity', 'foresi_trash_activity', 'foresi_update_activity', 'foresi_update_activity_type'],
+        'banking' => ['foresi_mark_bank_movement', 'foresi_search_bank_movements', 'foresi_unmark_bank_movement'],
         'calendar' => ['foresi_create_calendar_feed', 'foresi_list_calendar_feeds', 'foresi_rename_calendar_feed', 'foresi_revoke_calendar_feed'],
         'cash-flow' => ['foresi_cash_flow_forecast', 'foresi_change_planned_item', 'foresi_clear_expected_date', 'foresi_create_planned_item', 'foresi_delete_planned_item', 'foresi_end_planned_item', 'foresi_list_pairings', 'foresi_list_planned_items', 'foresi_pair_document', 'foresi_record_balance_checkpoint', 'foresi_set_expected_date', 'foresi_set_minimum_balance', 'foresi_skip_planned_occurrence', 'foresi_unpair_document'],
         'catalog' => ['foresi_archive_product', 'foresi_create_product', 'foresi_get_product', 'foresi_restore_product', 'foresi_search_products', 'foresi_update_product'],
@@ -126,6 +127,7 @@ final class McpServerTest extends ApiTestCase
         'foresi_log_time' => false,
         'foresi_log_time_from_email' => false,
         'foresi_lose_deal' => false,
+        'foresi_mark_bank_movement' => false,
         'foresi_mark_document_sent' => false,
         'foresi_mark_document_signer_declined' => true,
         'foresi_mark_document_signer_signed' => false,
@@ -210,6 +212,7 @@ final class McpServerTest extends ApiTestCase
         'foresi_trash_task' => true,
         'foresi_trash_task_comment' => true,
         'foresi_unlink_contact_person' => false,
+        'foresi_unmark_bank_movement' => false,
         'foresi_unpair_document' => false,
         'foresi_unpair_rebill_line' => false,
         'foresi_unstar_task' => false,

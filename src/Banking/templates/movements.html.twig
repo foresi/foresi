@@ -3,7 +3,7 @@
     The bank screen, as iDoklad's Finance, Bank: the incoming and outgoing movements, the incoming
     and the outgoing ones waiting for a pairing, and the bank mail, each a saved view (spec "Quick filters
     and saved views"). Pair, unpair and the message open in dialogs over the list. The flash after a
-    pairing made by hand offers Undo, for that pairing only.
+    pairing made by hand offers Undo, for that pairing only, and the one after a mark takes the mark back.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -18,7 +18,7 @@
             <twig:Ui:Alert tone="success" role="status" data-undo>
                 <span class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <span>{{ paired.text }}</span>
-                    <form method="post" action="{{ path('app_bank_movement_undo', {id: paired.movement}) }}" class="m-0">
+                    <form method="post" action="{{ paired.undo }}" class="m-0">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Banking\\Infrastructure\\Controller\\BankMovementController::ACTION_TOKEN')) }}">
                         <input type="hidden" name="return" value="{{ paired.return }}">
                         <twig:Ui:Button type="submit" size="sm" id="bank-undo">{{ 'bank.movement.flash.undo'|trans }}</twig:Ui:Button>

@@ -48,6 +48,9 @@
             "optional": [
                 "cash-flow",
                 "invoicing"
+            ],
+            "scopes": [
+                "bank"
             ]
         }
     }

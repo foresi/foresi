@@ -197,6 +197,9 @@ bank:
       messages_title: Zatím žádné e-maily z banky
       messages_text: E-maily, které přijdou na adresu účtu pro banku, se ukážou tady.
     state:
+      owner_money: Soukromý vklad nebo výběr
+      owner_money_incoming: Soukromý vklad
+      owner_money_outgoing: Soukromý výběr
       recorded: Zaznamenáno
       unmatched: Nespárováno
       paired: Spárováno
@@ -216,21 +219,33 @@ bank:
       refund_amount_differs: Částka není to, co se má vrátit
       no_pairing: Fakturace není nainstalovaná, není s čím párovat
     action:
+      mark_owner_money_incoming: Označit jako soukromý vklad
+      mark_owner_money_outgoing: Označit jako soukromý výběr
+      mark_own_transfer: Označit jako převod mezi účty
+      unmark: Zrušit označení
       pair: Spárovat
       unpair: Zrušit spárování
       message: Zobrazit e-mail
     refused:
+      owner_money: 'Tuto platbu nejde spárovat: je označená jako soukromý vklad nebo výběr.'
+      not_markable: 'Tuto platbu nejde označit: je spárovaná, už označená, nebo možná duplicitní.'
+      not_marked: Platba není označená, nebo už ne.
       not_incoming: 'Tuto platbu nejde spárovat: odešla z účtu.'
       already_paired: 'Tuto platbu nejde spárovat: už je spárovaná.'
       rejected: 'Tuto platbu nejde spárovat: její e-mail neprošel kontrolou.'
       possible_duplicate: 'Tuto platbu nejde spárovat: přišla už v jiném e-mailu.'
-      own_transfer: 'Tuto platbu nejde spárovat: přišla z jiného účtu firmy.'
+      own_transfer: 'Tuto platbu nejde spárovat: je to převod mezi účty firmy.'
       not_checked_in_bank: Tuto platbu nejde spárovat, dokud nepotvrdíte, že jste ji ověřil(a) v bance.
       invoice_settled: 'Tuto platbu nejde spárovat: faktura už je uhrazená.'
       not_paired: Platba není spárovaná, nebo už ne.
       no_pairing: 'Platbu nelze spárovat: fakturace není nainstalovaná.'
       unknown_document: 'Platbu nelze spárovat: faktura už neexistuje.'
     flash:
+      marked_owner_money_incoming: Označeno jako soukromý vklad.
+      marked_owner_money_outgoing: Označeno jako soukromý výběr.
+      marked_own_transfer: Označeno jako převod mezi účty.
+      unmarked: Označení je zrušené.
+      unmarked_paired: 'Označení je zrušené a platba je spárovaná s {numbers}.'
       paired: 'Spárováno s {numbers}.'
       undo: Vrátit zpět
       undo_gone: Zpět jde vrátit jen právě provedené spárování. Zrušte ho v jeho řádku.
@@ -391,4 +406,7 @@ firm:
     bank: Banka
 nav:
   item:
+    bank: Banka
+api_tokens:
+  resource:
     bank: Banka

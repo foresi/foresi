@@ -218,6 +218,7 @@ final readonly class PairMovement
             MovementState::Paired === $movement->state(), $this->payments->isLive($movement->id()) => PairingRefused::ALREADY_PAIRED,
             MovementState::PossibleDuplicate === $movement->state() => PairingRefused::POSSIBLE_DUPLICATE,
             MovementState::OwnTransfer === $movement->state() => PairingRefused::OWN_TRANSFER,
+            MovementState::OwnerMoney === $movement->state() => PairingRefused::OWNER_MONEY,
             // A failed message is never paid, whatever reason the movement stands for now; recorded anyway, it is unverified.
             UnmatchedReason::Rejected === $movement->unmatchedReason(), MovementTrust::Failed === $movement->trust() => PairingRefused::REJECTED,
             MovementTrust::Verified !== $movement->trust() && !$checkedInBank => PairingRefused::NOT_CHECKED_IN_BANK,
