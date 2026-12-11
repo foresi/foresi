@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Moneta\Infrastructure;
 
+use Foresi\Moneta\Application\ConnectMoneta;
+use Foresi\Moneta\Application\SyncMonetaAccounts;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Moneta\Application\MonetaFailure;
 use Foresi\Moneta\Infrastructure\Http\HttpMonetaClient;
@@ -79,6 +81,19 @@ final class HttpMonetaClientTest extends TestCase
 
         self::assertSame('UTC', $expiry?->getTimezone()->getName());
         self::assertSame('2027-03-05 19:40:00', $expiry->format('Y-m-d H:i:s'));
+    }
+
+    public function testEveryTokenParameterIsSensitive(): void
+    {
+        foreach ([HttpMonetaClient::class, SyncMonetaAccounts::class, ConnectMoneta::class] as $class) {
+            foreach (new \ReflectionClass($class)->getMethods() as $method) {
+                foreach ($method->getParameters() as $parameter) {
+                    if ('token' === $parameter->getName()) {
+                        self::assertNotSame([], $parameter->getAttributes(\SensitiveParameter::class), $class.'::'.$method->getName());
+                    }
+                }
+            }
+        }
     }
 
     public function testAnIntrospectionWithoutExpiryIsNull(): void

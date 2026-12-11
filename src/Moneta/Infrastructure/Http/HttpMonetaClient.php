@@ -236,7 +236,7 @@ final readonly class HttpMonetaClient implements MonetaClient
      *
      * @return \Generator<int, array<mixed>>
      */
-    private function pages(string $token, string $path, array $query, string $key): \Generator
+    private function pages(#[\SensitiveParameter] string $token, string $path, array $query, string $key): \Generator
     {
         for ($page = 0;; ++$page) {
             $answer = $this->fetch($token, $path, $query + ['page' => $page, 'size' => self::PAGE_SIZE], true);
