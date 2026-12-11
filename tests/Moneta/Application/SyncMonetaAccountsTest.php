@@ -336,6 +336,37 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
         self::assertCount(1, $this->bank->reads, 'a rejected connection is not read again');
     }
 
+    public function testATokenReplacedDuringTheRunIsNotRejectedByIt(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->entryFailures['A1'] = MonetaFailure::rejected();
+        $this->bank->whileReading = function (): void {
+            // Another request replaces the token while this run still holds the old one.
+            $this->em->getConnection()->executeStatement('UPDATE moneta_connection SET token_sealed = ? WHERE id = ?', [self::getContainer()->get(Sealer::class)->seal('new-token-value-9876543210'), $this->connection->id()]);
+        };
+
+        $this->sync();
+
+        self::assertSame(ConnectionState::Active, $this->connection()->state());
+        self::assertNull($this->connection()->lastError());
+        self::assertSame([], $this->warnings->sent);
+    }
+
+    public function testAnAccountDisconnectedDuringTheRunIsNotWritten(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->entryFailures['A1'] = MonetaFailure::unavailable();
+        $this->bank->whileReading = function (): void {
+            $this->em->getConnection()->executeStatement('DELETE FROM moneta_account');
+            $this->em->getConnection()->executeStatement('DELETE FROM moneta_connection');
+        };
+
+        $this->sync();
+
+        self::assertSame(0, $this->rows('moneta_account'));
+        self::assertSame(0, $this->rows('moneta_connection'));
+    }
+
     public function testA429StopsTheConnectionUntilTheNextHour(): void
     {
         FirmAccounts::add($this->em, self::COUNTER_IBAN);

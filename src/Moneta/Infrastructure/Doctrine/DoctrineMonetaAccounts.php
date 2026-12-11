@@ -8,7 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Moneta\Infrastructure\Doctrine;
 
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Domain\InvalidMonetaConnection;
 use Foresi\Moneta\Domain\MonetaAccount;
@@ -23,6 +25,21 @@ final readonly class DoctrineMonetaAccounts implements MonetaAccounts
     {
         return $this->em->find(MonetaAccount::class, $id)
             ?? throw new InvalidMonetaConnection('There is no such MONETA account.');
+    }
+
+    public function current(string $id): ?MonetaAccount
+    {
+        $found = $this->em->createQueryBuilder()
+            ->select('a')
+            ->from(MonetaAccount::class, 'a')
+            ->where('a.id = :id')
+            ->setParameter('id', $id)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getOneOrNullResult();
+
+        return $found instanceof MonetaAccount ? $found : null;
     }
 
     public function ofConnection(string $connectionId): array

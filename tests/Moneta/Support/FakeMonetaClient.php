@@ -52,6 +52,9 @@ final class FakeMonetaClient implements MonetaClient
 
     public int $introspections = 0;
 
+    /** What happens elsewhere while the entries are read, such as an owner replacing the token. */
+    public ?\Closure $whileReading = null;
+
     public function expiry(#[\SensitiveParameter] string $token): ?\DateTimeImmutable
     {
         ++$this->introspections;
@@ -85,6 +88,9 @@ final class FakeMonetaClient implements MonetaClient
     {
         $this->tokens[] = $token;
         $this->reads[] = [$accountId, $from->format('Y-m-d'), $to->format('Y-m-d')];
+        if ($this->whileReading instanceof \Closure) {
+            ($this->whileReading)();
+        }
         if (isset($this->entryFailures[$accountId])) {
             throw $this->entryFailures[$accountId];
         }

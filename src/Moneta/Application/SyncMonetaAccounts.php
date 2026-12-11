@@ -72,17 +72,18 @@ final readonly class SyncMonetaAccounts
     /**
      * Reads one account and records what it has not recorded yet.
      *
-     * @param \DateTimeImmutable $today midnight of today in the zone of the instance
-     * @param \DateTimeImmutable $now   the instant of the run, in UTC
+     * @param string             $sealed the sealed token the run opened
+     * @param \DateTimeImmutable $today  midnight of today in the zone of the instance
+     * @param \DateTimeImmutable $now    the instant of the run, in UTC
      *
      * @throws MonetaFailure    what the bank answered, for the caller to place
      * @throws StatementRefused when Banking does not take the statement
      */
-    public function syncAccount(MonetaAccount $account, #[\SensitiveParameter] string $token, \DateTimeImmutable $today, \DateTimeImmutable $now): void
+    private function syncAccount(MonetaAccount $account, #[\SensitiveParameter] string $token, string $sealed, \DateTimeImmutable $today, \DateTimeImmutable $now): void
     {
         $todayDay = StatementBuilder::day($today);
 
-        [$entries, $from] = $this->read($account, $token, $todayDay);
+        [$entries, $from] = $this->read($account, $token, $sealed, $todayDay);
         $balance = $this->client->balance($token, $account->monetaId());
 
         try {
@@ -98,8 +99,8 @@ final readonly class SyncMonetaAccounts
         // (from three days before the mark to today) then stays the same all day,
         // so a later poll of the day with nothing new is the same file and leaves no trace.
         $through = $todayDay->modify('-1 day');
-        $this->transaction->run(static function () use ($account, $through, $now): void {
-            $account->synced($through, $now);
+        $this->onAccount($account, $sealed, static function (MonetaAccount $current) use ($through, $now): void {
+            $current->synced($through, $now);
         });
     }
 
@@ -109,7 +110,7 @@ final readonly class SyncMonetaAccounts
      *
      * @return array{list<MonetaEntry>, \DateTimeImmutable} the entries and the first day of the window
      */
-    private function read(MonetaAccount $account, #[\SensitiveParameter] string $token, \DateTimeImmutable $todayDay): array
+    private function read(MonetaAccount $account, #[\SensitiveParameter] string $token, string $sealed, \DateTimeImmutable $todayDay): array
     {
         $from = $this->windowStart($account, $todayDay);
         try {
@@ -120,8 +121,8 @@ final readonly class SyncMonetaAccounts
             }
             $oldest = $failure->oldestAllowed();
             $limit = $oldest instanceof \DateTimeImmutable ? StatementBuilder::day($oldest) : $todayDay->modify('-'.(self::HISTORY_DAYS - 1).' days');
-            $this->transaction->run(static function () use ($account, $limit): void {
-                $account->limitHistory($limit);
+            $this->onAccount($account, $sealed, static function (MonetaAccount $current) use ($limit): void {
+                $current->limitHistory($limit);
             });
             $this->logger->info('MONETA limits the history of an account; it is read from {day}.', ['account' => $account->id(), 'day' => $limit->format('Y-m-d')]);
         }
@@ -132,15 +133,16 @@ final readonly class SyncMonetaAccounts
 
     private function syncConnection(MonetaConnection $connection, \DateTimeImmutable $now, \DateTimeImmutable $today, \DateTimeZone $zone): void
     {
+        $sealed = $connection->sealedToken();
         try {
-            $token = $this->sealer->open($connection->sealedToken());
+            $token = $this->sealer->open($sealed);
         } catch (SealerUnavailable) {
-            $this->reject($connection, 'sealing', 'No key opens the stored token.', $now, $today);
+            $this->reject($connection, $sealed, 'sealing', 'No key opens the stored token.', $now, $today);
 
             return;
         }
 
-        if (!$this->introspect($connection, $token, $now, $today, $zone)) {
+        if (!$this->introspect($connection, $token, $sealed, $now, $today, $zone)) {
             return;
         }
         $this->warn($connection, $today);
@@ -150,10 +152,10 @@ final readonly class SyncMonetaAccounts
                 continue;
             }
             try {
-                $this->syncAccount($account, $token, $today, $now);
+                $this->syncAccount($account, $token, $sealed, $today, $now);
             } catch (MonetaFailure $failure) {
                 if (MonetaFailure::REJECTED === $failure->code()) {
-                    $this->reject($connection, $failure->code(), $failure->getMessage(), $now, $today);
+                    $this->reject($connection, $sealed, $failure->code(), $failure->getMessage(), $now, $today);
 
                     return;
                 }
@@ -162,9 +164,9 @@ final readonly class SyncMonetaAccounts
 
                     return;
                 }
-                $this->fail($account, $failure->code(), $failure->getMessage(), $now);
+                $this->fail($account, $sealed, $failure->code(), $failure->getMessage(), $now);
             } catch (StatementRefused $refused) {
-                $this->fail($account, 'refused', $refused->getMessage(), $now);
+                $this->fail($account, $sealed, 'refused', $refused->getMessage(), $now);
             }
         }
     }
@@ -174,7 +176,7 @@ final readonly class SyncMonetaAccounts
      *
      * @return bool whether the connection is read on
      */
-    private function introspect(MonetaConnection $connection, #[\SensitiveParameter] string $token, \DateTimeImmutable $now, \DateTimeImmutable $today, \DateTimeZone $zone): bool
+    private function introspect(MonetaConnection $connection, #[\SensitiveParameter] string $token, string $sealed, \DateTimeImmutable $now, \DateTimeImmutable $today, \DateTimeZone $zone): bool
     {
         $last = $connection->lastCheckedAt();
         $checkedToday = $last instanceof \DateTimeImmutable
@@ -185,7 +187,7 @@ final readonly class SyncMonetaAccounts
                 $expiry = $this->client->expiry($token);
             } catch (MonetaFailure $failure) {
                 if (MonetaFailure::REJECTED === $failure->code()) {
-                    $this->reject($connection, $failure->code(), $failure->getMessage(), $now, $today);
+                    $this->reject($connection, $sealed, $failure->code(), $failure->getMessage(), $now, $today);
 
                     return false;
                 }
@@ -198,16 +200,22 @@ final readonly class SyncMonetaAccounts
 
                 return true;
             }
-            $this->transaction->run(static function () use ($connection, $expiry, $now): void {
-                $connection->checked($expiry ?? $connection->expiresAt(), $now);
+            $written = $this->onConnection($connection, $sealed, static function (MonetaConnection $current) use ($expiry, $now): void {
+                $current->checked($expiry ?? $current->expiresAt(), $now);
             });
+            if (!$written) {
+                return false;
+            }
         }
 
         $expires = $connection->expiresAt();
         if ($expires instanceof \DateTimeImmutable && $expires <= $now) {
-            $this->transaction->run(static function () use ($connection, $now): void {
-                $connection->expire($now);
+            $written = $this->onConnection($connection, $sealed, static function (MonetaConnection $current) use ($now): void {
+                $current->expire($now);
             });
+            if (!$written) {
+                return false;
+            }
             $this->logger->warning('A MONETA token has expired.', ['connection' => $connection->id()]);
             $this->warn($connection, $today);
 
@@ -241,11 +249,14 @@ final readonly class SyncMonetaAccounts
         return min(max($first, StatementBuilder::day($through)->modify('-'.self::OVERLAP_DAYS.' days')), $today);
     }
 
-    private function reject(MonetaConnection $connection, string $code, string $message, \DateTimeImmutable $now, \DateTimeImmutable $today): void
+    private function reject(MonetaConnection $connection, string $sealed, string $code, string $message, \DateTimeImmutable $now, \DateTimeImmutable $today): void
     {
-        $this->transaction->run(static function () use ($connection, $code, $message, $now): void {
-            $connection->reject($code, $message, $now);
+        $written = $this->onConnection($connection, $sealed, static function (MonetaConnection $current) use ($code, $message, $now): void {
+            $current->reject($code, $message, $now);
         });
+        if (!$written) {
+            return;
+        }
         $this->logger->warning('A MONETA connection is not read: {code}.', ['connection' => $connection->id(), 'code' => $code]);
         $this->warn($connection, $today);
     }
@@ -263,11 +274,62 @@ final readonly class SyncMonetaAccounts
         }
     }
 
-    private function fail(MonetaAccount $account, string $code, string $message, \DateTimeImmutable $now): void
+    private function fail(MonetaAccount $account, string $sealed, string $code, string $message, \DateTimeImmutable $now): void
     {
-        $this->transaction->run(static function () use ($account, $code, $message, $now): void {
-            $account->failed($code, $message, $now);
+        $this->onAccount($account, $sealed, static function (MonetaAccount $current) use ($code, $message, $now): void {
+            $current->failed($code, $message, $now);
         });
         $this->logger->warning('A MONETA account could not be read: {code}.', ['account' => $account->id(), 'code' => $code]);
+    }
+
+    /**
+     * Writes to the connection as it is stored now, in a transaction: not when it was disconnected
+     * or its token was replaced since the run opened it, as the run then speaks for a token that
+     * is gone.
+     *
+     * @param \Closure(MonetaConnection): void $write
+     *
+     * @return bool whether it was written
+     */
+    private function onConnection(MonetaConnection $connection, string $sealed, \Closure $write): bool
+    {
+        return $this->transaction->run(function () use ($connection, $sealed, $write): bool {
+            $current = $this->current($connection->id(), $sealed);
+            if (!$current instanceof MonetaConnection) {
+                return false;
+            }
+            $write($current);
+
+            return true;
+        });
+    }
+
+    /**
+     * Writes to the account as it is stored now, in a transaction, under the same rule as
+     * onConnection(); not when the account is gone.
+     *
+     * @param \Closure(MonetaAccount): void $write
+     */
+    private function onAccount(MonetaAccount $account, string $sealed, \Closure $write): void
+    {
+        $this->transaction->run(function () use ($account, $sealed, $write): void {
+            if (!$this->current($account->connection()->id(), $sealed) instanceof MonetaConnection) {
+                return;
+            }
+            $current = $this->accounts->current($account->id());
+            if ($current instanceof MonetaAccount) {
+                $write($current);
+            }
+        });
+    }
+
+    /**
+     * The connection as it is stored now, when it still holds the token the run opened.
+     */
+    private function current(string $id, string $sealed): ?MonetaConnection
+    {
+        $current = $this->connections->current($id);
+
+        return $current instanceof MonetaConnection && hash_equals($current->sealedToken(), $sealed) ? $current : null;
     }
 }

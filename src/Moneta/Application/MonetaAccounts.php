@@ -19,6 +19,12 @@ interface MonetaAccounts
     public function get(string $id): MonetaAccount;
 
     /**
+     * The account as it is stored now, read again and locked for the transaction it is called in,
+     * or null when it is gone.
+     */
+    public function current(string $id): ?MonetaAccount;
+
+    /**
      * @return list<MonetaAccount> by IBAN
      */
     public function ofConnection(string $connectionId): array;

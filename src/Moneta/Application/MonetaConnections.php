@@ -18,6 +18,12 @@ interface MonetaConnections
     public function get(string $id): MonetaConnection;
 
     /**
+     * The connection as it is stored now, read again and locked for the transaction it is called
+     * in, or null when it is gone.
+     */
+    public function current(string $id): ?MonetaConnection;
+
+    /**
      * @return list<MonetaConnection> the oldest first
      */
     public function all(): array;
