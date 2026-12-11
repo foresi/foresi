@@ -17,8 +17,8 @@ use Foresi\Shared\Domain\Id;
 
 /**
  * A bank account the token of a connection sees. Only an account with sync enabled is read.
- * One IBAN syncs through one connection: the use case checks it, and a partial unique index
- * over the accounts with sync enabled (made by the migration) is the backstop.
+ * One IBAN syncs through one connection: the use case checks it while it holds a lock on
+ * every account of that IBAN, so two owners switching the same IBAN on at once cannot both win.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'moneta_account')]

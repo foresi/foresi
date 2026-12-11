@@ -70,6 +70,18 @@ final readonly class DoctrineMonetaAccounts implements MonetaAccounts
         return $this->em->getRepository(MonetaAccount::class)->findOneBy(['iban' => $iban, 'syncEnabled' => true]);
     }
 
+    public function lockIban(string $iban): void
+    {
+        $this->em->createQueryBuilder()
+            ->select('a')
+            ->from(MonetaAccount::class, 'a')
+            ->where('a.iban = :iban')
+            ->setParameter('iban', $iban)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getResult();
+    }
+
     public function add(MonetaAccount $account): void
     {
         $this->em->persist($account);

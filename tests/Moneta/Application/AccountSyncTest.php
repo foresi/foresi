@@ -8,10 +8,16 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Moneta\Application;
 
+use Foresi\Moneta\Application\AccountSync;
+use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Application\MonetaRefused;
+use Foresi\Moneta\Domain\MonetaAccount;
+use Foresi\Party\Application\FirmBankAccounts;
+use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Tests\Moneta\Support\MonetaTestCase;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Support\Scalars;
+use Symfony\Component\Clock\MockClock;
 
 final class AccountSyncTest extends MonetaTestCase
 {
@@ -75,6 +81,69 @@ final class AccountSyncTest extends MonetaTestCase
     public function testAnUnknownAccountIsRefused(): void
     {
         $this->assertRefused('not_found', '00000000-0000-4000-8000-000000000000');
+    }
+
+    public function testSwitchingOnLocksTheAccountsOfTheIbanBeforeItLooksForAnotherOne(): void
+    {
+        $this->bank->accounts = [$this->info('A1')];
+        $this->connecting()->connect('Main', self::TOKEN);
+        $container = self::getContainer();
+        $accounts = new class($container->get(MonetaAccounts::class)) implements MonetaAccounts {
+            /** @var list<string> */
+            public array $calls = [];
+
+            public function __construct(private readonly MonetaAccounts $inner)
+            {
+            }
+
+            public function get(string $id): MonetaAccount
+            {
+                return $this->inner->get($id);
+            }
+
+            public function current(string $id): ?MonetaAccount
+            {
+                return $this->inner->current($id);
+            }
+
+            public function ofConnection(string $connectionId): array
+            {
+                return $this->inner->ofConnection($connectionId);
+            }
+
+            public function syncing(): array
+            {
+                return $this->inner->syncing();
+            }
+
+            public function syncingIban(string $iban): ?MonetaAccount
+            {
+                $this->calls[] = 'syncingIban '.$iban;
+
+                return $this->inner->syncingIban($iban);
+            }
+
+            public function lockIban(string $iban): void
+            {
+                $this->calls[] = 'lockIban '.$iban;
+                $this->inner->lockIban($iban);
+            }
+
+            public function add(MonetaAccount $account): void
+            {
+                $this->inner->add($account);
+            }
+
+            public function remove(MonetaAccount $account): void
+            {
+                $this->inner->remove($account);
+            }
+        };
+        $sync = new AccountSync($accounts, $container->get(FirmBankAccounts::class), $this->ownerCheck(), $container->get(TransactionalWork::class), new MockClock('2026-12-07 10:00:00'));
+
+        $sync->enable($this->accountId('A1'));
+
+        self::assertSame(['lockIban '.self::IBAN, 'syncingIban '.self::IBAN], $accounts->calls);
     }
 
     private function assertRefused(string $reason, string $accountId, int $stillSyncing = 0): void

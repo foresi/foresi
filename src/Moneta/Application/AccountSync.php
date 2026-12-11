@@ -51,6 +51,7 @@ final readonly class AccountSync
             if ($firm->isArchived()) {
                 throw new MonetaRefused('firm_account_archived');
             }
+            $this->accounts->lockIban($account->iban());
             $other = $this->accounts->syncingIban($account->iban());
             if ($other instanceof MonetaAccount && $other->id() !== $account->id()) {
                 throw new MonetaRefused('iban_synced_elsewhere');

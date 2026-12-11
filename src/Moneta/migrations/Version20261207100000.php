@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Foresi\Moneta\Migrations;
 
-use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
@@ -59,21 +58,6 @@ final class Version20261207100000 extends AbstractMigration
         $account->addUniqueIndex(['connection_id', 'moneta_account_id'], 'uniq_moneta_account_connection_account');
         $account->addIndex(['connection_id'], 'idx_fb19d407dd03f01');
         $account->addForeignKeyConstraint('moneta_connection', ['connection_id'], ['id'], ['onDelete' => 'CASCADE'], 'fk_moneta_account_connection');
-    }
-
-    /**
-     * One IBAN syncs through one connection: the use case checks it, and on PostgreSQL a
-     * partial unique index is the backstop. The mapping cannot say it (SQLite does not report
-     * the predicate of an index back), so it is made here, like the checks of other tables.
-     */
-    public function postUp(Schema $schema): void
-    {
-        // A dry run creates no table to index.
-        if (!$this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform
-            || !$this->connection->createSchemaManager()->tablesExist(['moneta_account'])) {
-            return;
-        }
-        $this->connection->executeStatement('CREATE UNIQUE INDEX uniq_moneta_account_syncing_iban ON moneta_account (iban) WHERE sync_enabled');
     }
 
     public function down(Schema $schema): void

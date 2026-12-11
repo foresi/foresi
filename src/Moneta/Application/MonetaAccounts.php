@@ -36,6 +36,12 @@ interface MonetaAccounts
 
     public function syncingIban(string $iban): ?MonetaAccount;
 
+    /**
+     * Locks every account of the IBAN until the transaction ends, so a check of which
+     * account syncs it and the switch that follows are not raced by another one.
+     */
+    public function lockIban(string $iban): void;
+
     public function add(MonetaAccount $account): void;
 
     public function remove(MonetaAccount $account): void;
