@@ -26,6 +26,9 @@ use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatStatus;
 use Foresi\Shared\Application\TransactionalWork;
+use Foresi\Shared\Contract\RefusalKind;
+use Foresi\Tests\Party\Infrastructure\Support\SwitchableRole;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -42,6 +45,7 @@ final class ManageFirmBankAccountsTest extends KernelTestCase
 
     private EntityManagerInterface $em;
     private ManageFirmBankAccounts $manage;
+    private SwitchableRole $role;
     private bool $movements = false;
 
     protected function setUp(): void
@@ -64,6 +68,7 @@ final class ManageFirmBankAccountsTest extends KernelTestCase
                 return $this->test->movements();
             }
         };
+        $this->role = new SwitchableRole(true);
         $this->manage = new ManageFirmBankAccounts(
             $container->get(InstanceFirm::class),
             $container->get(FirmBankAccounts::class),
@@ -71,6 +76,7 @@ final class ManageFirmBankAccountsTest extends KernelTestCase
             $usage,
             $container->get(ClockInterface::class),
             [new CzechBankAccount()],
+            $this->role,
         );
     }
 
@@ -250,7 +256,7 @@ final class ManageFirmBankAccountsTest extends KernelTestCase
 
                 return false;
             }
-        }, $container->get(ClockInterface::class), [new CzechBankAccount()]);
+        }, $container->get(ClockInterface::class), [new CzechBankAccount()], $this->role);
     }
 
     public function testUnmarkingThePrimaryKeepsIt(): void
@@ -317,6 +323,62 @@ final class ManageFirmBankAccountsTest extends KernelTestCase
         $this->em->clear();
 
         self::assertCount(1, $this->stored(true));
+        try {
+            $this->manage->open(self::IBAN, 'CZK', '', false);
+            self::fail('Expected the refusal duplicate.');
+        } catch (BankAccountRefused $refused) {
+            self::assertSame(['duplicate', RefusalKind::Conflict, null, ['existing_id' => $account->id()]], [$refused->reason(), $refused->kind(), $refused->field(), $refused->details()]);
+            self::assertSame('bank.account.refused.duplicate', $refused->key());
+        }
+    }
+
+    public function testOnlyTheOwnerWritesTheAccounts(): void
+    {
+        $this->firm();
+        $account = $this->manage->open(self::IBAN, 'CZK', 'Main', false);
+        $this->role->owner = false;
+
+        $this->assertRefused(BankAccountRefusal::OwnerOnly, fn (): FirmBankAccount => $this->manage->open(self::SECOND_IBAN, 'CZK', '', false));
+        // Refused before the values are read, so nothing of the rules is learnt.
+        $this->assertRefused(BankAccountRefusal::OwnerOnly, fn (): FirmBankAccount => $this->manage->open('not an account', 'XYZ', '', false));
+        $this->assertRefused(BankAccountRefusal::OwnerOnly, fn (): FirmBankAccount => $this->manage->change($account->id(), 'Renamed', 'EUR', true));
+        $this->assertRefused(BankAccountRefusal::OwnerOnly, function () use ($account): FirmBankAccount {
+            $this->manage->archive($account->id());
+
+            return $account;
+        });
+        $this->assertRefused(BankAccountRefusal::OwnerOnly, function () use ($account): FirmBankAccount {
+            $this->manage->restore($account->id());
+
+            return $account;
+        });
+        $this->em->clear();
+
+        self::assertSame([[self::IBAN, true, 'CZK', 'Main', 0]], $this->stored(true));
+    }
+
+    /**
+     * @return iterable<string, array{BankAccountRefusal, RefusalKind, string|null}>
+     */
+    public static function refusals(): iterable
+    {
+        yield 'invalid_iban' => [BankAccountRefusal::InvalidIban, RefusalKind::Invalid, 'account'];
+        yield 'unknown_currency' => [BankAccountRefusal::UnknownCurrency, RefusalKind::Invalid, 'currency'];
+        yield 'duplicate' => [BankAccountRefusal::Duplicate, RefusalKind::Conflict, null];
+        yield 'currency_locked' => [BankAccountRefusal::CurrencyLocked, RefusalKind::Conflict, null];
+        yield 'archived_primary' => [BankAccountRefusal::ArchivedPrimary, RefusalKind::Conflict, null];
+        yield 'owner_only' => [BankAccountRefusal::OwnerOnly, RefusalKind::Forbidden, null];
+    }
+
+    #[DataProvider('refusals')]
+    public function testARefusalAnswersItsKindAndField(BankAccountRefusal $reason, RefusalKind $kind, ?string $field): void
+    {
+        $refused = new BankAccountRefused($reason);
+
+        self::assertSame([$reason->value, $kind, $field, []], [$refused->reason(), $refused->kind(), $refused->field(), $refused->details()]);
+        self::assertSame('bank.account.refused.'.$reason->value, $refused->key());
+        self::assertNotSame('', $refused->getMessage());
+        self::assertStringNotContainsString('bank.account', $refused->getMessage());
     }
 
     public function testCurrencyIsLockedOnceMovementsExist(): void

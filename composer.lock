@@ -3475,7 +3475,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Party",
-                "reference": "2916c81fd5d885f3b2e96e6077cd155ba7d7bf7c"
+                "reference": "3d8b0d0cb0d2d697375cd5366f10514250dde00a"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3511,7 +3511,8 @@
                         "ui"
                     ],
                     "scopes": [
-                        "firm"
+                        "firm",
+                        "firm_bank_accounts"
                     ]
                 }
             },

@@ -2,7 +2,7 @@
 
 Foresi has a REST API. Scripts and other systems use it to read the data of an organisation and to change its contacts. The decisions behind it are in [ADR 0027](adr/0027-api-and-mcp.md) and [ADR 0032](adr/0032-api-writes.md). Assistants use the [MCP server](mcp.md), which is built on the same code.
 
-The API lists and shows invoices, contacts and payments, and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It sets up [the firm](#firm), writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
+The API lists and shows invoices, contacts and payments, and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It sets up [the firm](#firm) and adds [its bank accounts](#firm-bank-accounts), writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
 
 ## Personal API tokens
 
@@ -59,7 +59,7 @@ A scope says what a token may reach. A token has one or more:
 | `<resource>:read` | Reading one kind of record. |
 | `<resource>:write` | Changing one kind of record, and reading it. |
 
-The resources are `activities`, `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
+The resources are `activities`, `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `firm_bank_accounts` (the firm's bank accounts, where customers pay; owners only), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
 
 ## Using the API
 
@@ -110,7 +110,7 @@ A detail answers `{"data": {...}}`.
 
 ## Endpoints
 
-The endpoints below are `GET`. The writes of invoices are under [Invoice writes](#invoice-writes), recurring invoices under [Recurring invoices](#recurring-invoices), those of contacts under [Contact writes](#contact-writes), the setup and changes of the firm under [Firm](#firm), those of the firm's VAT statuses under [Firm VAT statuses](#firm-vat-statuses), those of saved views under [Saved views](#saved-views), those of the cash flow under [Cash flow](#cash-flow), those of documents under [Documents](#documents), those of received documents under [Received documents](#received-documents), those of projects, tasks and time under [Work writes](#work-writes), recurring tasks under [Recurring tasks](#recurring-tasks), those of the inbox under [Inbox](#inbox), and those of webhooks under [Webhooks](#webhooks).
+The endpoints below are `GET`. The writes of invoices are under [Invoice writes](#invoice-writes), recurring invoices under [Recurring invoices](#recurring-invoices), those of contacts under [Contact writes](#contact-writes), the setup and changes of the firm under [Firm](#firm), its bank accounts under [Firm bank accounts](#firm-bank-accounts), those of the firm's VAT statuses under [Firm VAT statuses](#firm-vat-statuses), those of saved views under [Saved views](#saved-views), those of the cash flow under [Cash flow](#cash-flow), those of documents under [Documents](#documents), those of received documents under [Received documents](#received-documents), those of projects, tasks and time under [Work writes](#work-writes), recurring tasks under [Recurring tasks](#recurring-tasks), those of the inbox under [Inbox](#inbox), and those of webhooks under [Webhooks](#webhooks).
 
 | Endpoint | Scope | What it returns |
 | --- | --- | --- |
@@ -461,6 +461,47 @@ What a write refuses:
 | 404 | `not_found` | `PATCH` before the setup. |
 | 409 | `firm_exists` | `POST` when the instance has its firm. |
 | 409 | `vat_id_missing` | `PATCH` would remove the VAT ID while the status of today needs one. |
+
+## Firm bank accounts
+
+The bank accounts of the firm, where its customers pay. A bank-transfer invoice names one: the primary account when it names none in `bank_account`, so a firm that invoices by bank transfer needs one. They have a scope of their own, `firm_bank_accounts`: `firm:write` does not reach them, because an account decides where the money of every later invoice goes. `write` (everything) does.
+
+Only the **owner** of the organisation reads and adds them, as on the bank settings page: anyone else, a team member or a guest, is refused with `403 owner_only`. They are **REST only**: there is no MCP tool for them (see [Safety](mcp.md#safety)). Do not give `firm_bank_accounts` to a token meant for an assistant.
+
+| Method and path | Scope | Answer |
+| --- | --- | --- |
+| `GET /api/v1/firm/bank-accounts` | `firm_bank_accounts:read` | The accounts, the primary one first, then in the order of the bank settings page, archived ones included. `404 not_found` before the setup of the firm. |
+| `GET /api/v1/firm/bank-accounts/{accountId}` | `firm_bank_accounts:read` | One account. |
+| `POST /api/v1/firm/bank-accounts` | `firm_bank_accounts:write` | `201` with the account and its `Location`. |
+
+An account is `{id, iban, currency, label, primary, archived}`. Exactly one active account is `primary`; an archived one is kept and offered to no new invoice.
+
+The fields of `POST`:
+
+| Field | |
+| --- | --- |
+| `account` | Required. An IBAN, or a domestic account number of the firm's country such as `19-2000145399/0800`; it is stored as an IBAN. |
+| `currency` | Required. The currency of the account, an ISO 4217 code such as `CZK`. |
+| `label` | A name for people, such as `Main`; empty when left out. |
+
+The first account of the firm becomes its primary one. A later account is **never** made primary over the API, so a call cannot move where the customers of later invoices pay: an invoice uses it only when it names its IBAN in `bank_account`. Changing an account, making another primary, archiving and restoring are done on the bank settings page.
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"account": "CZ6508000000192000145399", "currency": "CZK", "label": "Main"}' \
+  "https://app.example.com/api/v1/firm/bank-accounts"
+```
+
+What an add refuses:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_parameter` | `parameter` names the field and `reason` the rule: `invalid_iban` (`account` is neither an IBAN nor a domestic number of the firm's country) or `unknown_currency`. |
+| 403 | `owner_only` | The token's person is not the owner. |
+| 403 | `insufficient_scope` | The token lacks `firm_bank_accounts:write`. |
+| 404 | `not_found` | Before the setup of the firm. |
+| 409 | `duplicate` | The firm has this account already, also when it is archived; `existing_id` names it. |
 
 ## Firm VAT statuses
 

@@ -108,6 +108,7 @@ registry:
 nav:
   item:
     firm: Firma
+    firm_bank_accounts: Bankovní účty firmy
 firm:
   title: Firma
   new: Nastavit firmu
