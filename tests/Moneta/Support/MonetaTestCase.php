@@ -96,8 +96,8 @@ abstract class MonetaTestCase extends BankingTestCase
     protected function ownerCheck(): OwnerCheck
     {
         $role = $this->role;
-        $memberships = new class($role) implements MembershipDirectory {
-            public function __construct(private readonly ?Role $role)
+        $memberships = new readonly class($role) implements MembershipDirectory {
+            public function __construct(private ?Role $role)
             {
             }
 

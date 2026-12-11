@@ -45,14 +45,14 @@ final readonly class AccountSync
                 throw new MonetaRefused('account_not_visible');
             }
             $firm = $this->firmAccounts->ofIban($account->iban());
-            if (null === $firm) {
+            if (!$firm instanceof \Foresi\Party\Domain\FirmBankAccount) {
                 throw new MonetaRefused('no_firm_account');
             }
             if ($firm->isArchived()) {
                 throw new MonetaRefused('firm_account_archived');
             }
             $other = $this->accounts->syncingIban($account->iban());
-            if (null !== $other && $other->id() !== $account->id()) {
+            if ($other instanceof MonetaAccount && $other->id() !== $account->id()) {
                 throw new MonetaRefused('iban_synced_elsewhere');
             }
             $account->enableSync($today);

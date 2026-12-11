@@ -204,7 +204,7 @@ final class ExpiryWarningsTest extends MonetaTestCase
         $mailer->expiring($connection, 1);
         $mailer->expiring($connection, 2);
 
-        $subjects = array_map(static fn ($mail): string => $mail->subject, $system->sent);
+        $subjects = array_map(static fn (\Foresi\Shared\Application\SystemMail $mail): string => $mail->subject, $system->sent);
         self::assertSame(['The MONETA token expires in 1 day', 'MONETA token vyprší za 1 den', 'The MONETA token expires in 2 days', 'MONETA token vyprší za 2 dny'], $subjects);
     }
 

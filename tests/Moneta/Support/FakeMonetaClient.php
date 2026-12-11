@@ -56,14 +56,18 @@ final class FakeMonetaClient implements MonetaClient
     {
         ++$this->introspections;
         $this->tokens[] = $token;
-        $this->failure instanceof MonetaFailure && throw $this->failure;
+        if ($this->failure instanceof MonetaFailure) {
+            throw $this->failure;
+        }
 
         return $this->expiry;
     }
 
     public function accounts(#[\SensitiveParameter] string $token): array
     {
-        $this->failure instanceof MonetaFailure && throw $this->failure;
+        if ($this->failure instanceof MonetaFailure) {
+            throw $this->failure;
+        }
 
         return $this->accounts;
     }

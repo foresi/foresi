@@ -40,9 +40,6 @@ class MonetaConnection implements Audited
     #[ORM\Column(name: 'token_sealed', type: 'text')]
     private string $sealedToken;
 
-    #[ORM\Column(name: 'expires_at', type: 'datetime_immutable', nullable: true)]
-    private ?\DateTimeImmutable $expiresAt;
-
     #[ORM\Column(type: 'string', length: 16, enumType: ConnectionState::class)]
     private ConnectionState $state = ConnectionState::Active;
 
@@ -64,7 +61,8 @@ class MonetaConnection implements Audited
     public function __construct(
         string $label,
         string $sealedToken,
-        ?\DateTimeImmutable $expiresAt,
+        #[ORM\Column(name: 'expires_at', type: 'datetime_immutable', nullable: true)]
+        private ?\DateTimeImmutable $expiresAt,
         #[ORM\Column(name: 'connected_by', type: 'string', length: 64)]
         private string $connectedBy,
         #[ORM\Column(name: 'connected_at', type: 'datetime_immutable')]
@@ -73,7 +71,6 @@ class MonetaConnection implements Audited
         $this->id = Id::generate();
         $this->label = $this->cleanLabel($label);
         $this->sealedToken = $this->cleanToken($sealedToken);
-        $this->expiresAt = $expiresAt;
     }
 
     public function id(): string
@@ -130,7 +127,7 @@ class MonetaConnection implements Audited
      */
     public function checked(?\DateTimeImmutable $expiresAt, \DateTimeImmutable $now): void
     {
-        if (null !== $expiresAt && (null === $this->expiresAt || $expiresAt > $this->expiresAt)) {
+        if ($expiresAt instanceof \DateTimeImmutable && (!$this->expiresAt instanceof \DateTimeImmutable || $expiresAt > $this->expiresAt)) {
             $this->clearWarnings();
         }
         $this->expiresAt = $expiresAt;

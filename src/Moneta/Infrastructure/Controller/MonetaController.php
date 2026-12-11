@@ -148,7 +148,7 @@ final class MonetaController extends AbstractController
             }
         } catch (MonetaRefused $refused) {
             if ('unknown' === $refused->reason) {
-                throw new NotFoundHttpException();
+                throw new NotFoundHttpException($refused->getMessage(), $refused);
             }
             $this->addFlash('error', $this->message($refused));
         }

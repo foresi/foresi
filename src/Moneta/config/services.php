@@ -33,7 +33,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
     // The API of MONETA: no redirects, short waits, and the name of this application, which MONETA asks for.
     $services->set('moneta.client', HttpClientInterface::class)
-        ->factory([HttpClient::class, 'createForBaseUri'])
+        ->factory(HttpClient::createForBaseUri(...))
         ->args(['https://api.moneta.cz', [
             'headers' => ['Accept' => 'application/json', 'application_name' => 'Foresi'],
             'max_redirects' => 0,

@@ -230,7 +230,7 @@ final readonly class SyncMonetaAccounts
         }
         $firm = $this->firmAccounts->ofIban($account->iban());
 
-        return null !== $firm && !$firm->isArchived();
+        return $firm instanceof \Foresi\Party\Domain\FirmBankAccount && !$firm->isArchived();
     }
 
     private function windowStart(MonetaAccount $account, \DateTimeImmutable $today): \DateTimeImmutable

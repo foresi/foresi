@@ -22,7 +22,7 @@ final class MonetaNavigationTest extends MonetaTestCase
 {
     public function testAnOwnerHasMonetaAmongTheConnections(): void
     {
-        $items = [...(new MonetaNavigation($this->ownerCheck()))->items()];
+        $items = [...new MonetaNavigation($this->ownerCheck())->items()];
 
         self::assertCount(1, $items);
         self::assertSame(NavigationArea::SETTINGS, $items[0]->area);
@@ -35,6 +35,6 @@ final class MonetaNavigationTest extends MonetaTestCase
     {
         $this->role = Role::Member;
 
-        self::assertSame([], [...(new MonetaNavigation($this->ownerCheck()))->items()]);
+        self::assertSame([], [...new MonetaNavigation($this->ownerCheck())->items()]);
     }
 }

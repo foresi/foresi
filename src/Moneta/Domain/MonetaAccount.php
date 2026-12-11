@@ -152,7 +152,7 @@ class MonetaAccount implements Audited
      */
     public function synced(\DateTimeImmutable $through, \DateTimeImmutable $now): void
     {
-        if (null === $this->syncedThrough || $through > $this->syncedThrough) {
+        if (!$this->syncedThrough instanceof \DateTimeImmutable || $through > $this->syncedThrough) {
             $this->syncedThrough = $through;
         }
         $this->lastPolledAt = $now;

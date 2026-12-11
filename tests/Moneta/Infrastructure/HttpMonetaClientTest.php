@@ -156,7 +156,7 @@ final class HttpMonetaClientTest extends TestCase
         self::assertStringContainsString('page=1', $this->sent[1]['url']);
         self::assertSame(
             ['0012345679:20261207:00001:2612070000000000001', '0012345679:20261206:00002:2612060000000000002', '0012345679:20261205:00003:2612050000000000003'],
-            array_map(static fn ($e) => $e->reference, $entries),
+            array_map(static fn (\Foresi\Moneta\Application\Api\MonetaEntry $e): string => $e->reference, $entries),
         );
     }
 
@@ -232,7 +232,7 @@ final class HttpMonetaClientTest extends TestCase
 
         $entries = $this->client([$this->json(200, $body)])->bookedEntries(self::TOKEN, '1', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-07'));
 
-        $minor = array_map(static fn ($e) => $e->amount->minor(), $entries);
+        $minor = array_map(static fn (\Foresi\Moneta\Application\Api\MonetaEntry $e): int => $e->amount->minor(), $entries);
         self::assertSame([123410, 30, 10, 20, 1250000, 1999, 435], $minor);
         self::assertSame(30, $entries[2]->amount->plus($entries[3]->amount)->minor());
     }
@@ -304,7 +304,7 @@ final class HttpMonetaClientTest extends TestCase
 
     public function testATimeoutIsUnavailable(): void
     {
-        $client = new HttpMonetaClient(new MockHttpClient(static fn () => throw new TransportException('Idle timeout reached')), new NullLogger());
+        $client = new HttpMonetaClient(new MockHttpClient(static fn (): never => throw new TransportException('Idle timeout reached')), new NullLogger());
 
         try {
             $client->accounts(self::TOKEN);
@@ -347,7 +347,7 @@ final class HttpMonetaClientTest extends TestCase
             self::assertStringNotContainsString(self::TOKEN, (string) $failure);
         }
 
-        $client = new HttpMonetaClient(new MockHttpClient(static fn () => throw new TransportException('Bearer '.self::TOKEN)), new NullLogger());
+        $client = new HttpMonetaClient(new MockHttpClient(static fn (): never => throw new TransportException('Bearer '.self::TOKEN)), new NullLogger());
         try {
             $client->expiry(self::TOKEN);
             self::fail('A transport error fails.');

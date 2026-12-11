@@ -158,8 +158,8 @@ final class ConnectMonetaTest extends MonetaTestCase
         $this->bank->accounts = [$this->info('A1')];
 
         foreach ([
-            fn () => $this->connecting()->connect('Main', self::TOKEN),
-            fn () => $this->connecting()->replace('any', self::TOKEN),
+            fn (): \Foresi\Moneta\Domain\MonetaConnection => $this->connecting()->connect('Main', self::TOKEN),
+            fn (): \Foresi\Moneta\Domain\MonetaConnection => $this->connecting()->replace('any', self::TOKEN),
             fn () => $this->connecting()->disconnect('any'),
             fn () => $this->syncing()->enable('any'),
             fn () => $this->syncing()->disable('any'),

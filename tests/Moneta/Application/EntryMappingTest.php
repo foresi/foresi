@@ -56,7 +56,7 @@ final class EntryMappingTest extends TestCase
 
     public function testAnEntryWithoutAVariableSymbolMapsToNull(): void
     {
-        self::assertNull(EntryMapping::toParsedMovement($this->entry(MovementDirection::Incoming, vs: null), self::OWN)->variableSymbol);
+        self::assertNull(EntryMapping::toParsedMovement($this->entry(MovementDirection::Incoming), self::OWN)->variableSymbol);
     }
 
     public function testTheCounterIbanIsCarriedOver(): void
