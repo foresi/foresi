@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Identity\Infrastructure;
 
-use Foresi\Identity\Contract\Owners;
 use Foresi\Identity\Domain\Role;
+use Foresi\Identity\Infrastructure\Doctrine\DoctrineOwners;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -33,6 +33,6 @@ final class DoctrineOwnersTest extends KernelTestCase
         $em->getConnection()->executeStatement('UPDATE membership SET disabled_at = ? WHERE user_id = ?', ['2026-12-01 10:00:00', $gone->id()]);
         $em->flush();
 
-        self::assertSame([['email' => 'owner@example.com', 'locale' => 'cs']], self::getContainer()->get(Owners::class)->list());
+        self::assertSame([['email' => 'owner@example.com', 'locale' => 'cs']], new DoctrineOwners($em)->list());
     }
 }

@@ -10,10 +10,13 @@ namespace Foresi\Tests\Party\Infrastructure\Api;
 
 use Foresi\Audit\Domain\ActorKind;
 use Foresi\Audit\Domain\AuditEntry;
+use Foresi\Contacts\ContactsBundle;
+use Foresi\Country\CountryBundle;
 use Foresi\Identity\Application\ManageApiTokens;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
+use Foresi\Invoicing\InvoicingBundle;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
@@ -49,7 +52,7 @@ final class FirmWriteApiTest extends ApiTestCase
         $owner = $this->fixtures->user('owner@example.com');
         $this->fixtures->join($owner, Role::Owner);
         $this->ownerId = $owner->id();
-        $this->owner = $this->flushed(fn (): string => self::getContainer()->get(ManageApiTokens::class)->issueAsOperator($owner->id(), 'Setup', [ApiScope::from('firm:write'), ApiScope::from('invoices:write')])->secret);
+        $this->owner = $this->flushed(fn (): string => self::getContainer()->get(ManageApiTokens::class)->issueAsOperator($owner->id(), 'Setup', class_exists(InvoicingBundle::class) ? [ApiScope::from('firm:write'), ApiScope::from('invoices:write')] : [ApiScope::from('firm:write')])->secret);
     }
 
     public function testTheOwnerSetsUpTheFirmOfAnEmptyInstanceAndItIssues(): void
@@ -73,6 +76,9 @@ final class FirmWriteApiTest extends ApiTestCase
         self::assertCount(1, $entries);
         self::assertSame([ActorKind::ApiToken, $this->ownerId], [$entries[0]->actorKind(), $entries[0]->userId()]);
 
+        if (!class_exists(InvoicingBundle::class)) {
+            self::markTestSkipped('The invoicing module, which issues on the firm, is not installed.');
+        }
         $today = new \DateTimeImmutable('today')->format('Y-m-d');
         $this->send($this->owner, 'POST', '/api/v1/invoices', ['customer_id' => $this->customerId, 'issue_date' => $today, 'lines' => [['text' => 'Design', 'unit_price' => '1000.00', 'unit' => 'h']]]);
         self::assertResponseStatusCodeSame(201, (string) $this->client->getResponse()->getContent());
@@ -108,6 +114,9 @@ final class FirmWriteApiTest extends ApiTestCase
     #[DataProvider('invalidSetUps')]
     public function testASetUpNamesTheFieldItRefuses(array $change, array $problem): void
     {
+        if ('registration_number_invalid' === $problem['reason'] && !class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The check of a Czech registration number is the country module\'s, which is not installed.');
+        }
         $this->withoutFirm();
 
         $this->send($this->owner, 'POST', '/api/v1/firm', $change + self::SETUP);
@@ -227,6 +236,9 @@ final class FirmWriteApiTest extends ApiTestCase
         $this->send($this->secret, 'PATCH', '/api/v1/firm', ['name' => 'Example Firm a.s.']);
         $this->assertProblem(403, 'insufficient_scope');
 
+        if (!class_exists(ContactsBundle::class)) {
+            return;
+        }
         $this->send($this->issued([ApiScope::from('contacts:write')]), 'PATCH', '/api/v1/firm', ['name' => 'Example Firm a.s.']);
         $this->assertProblem(403, 'insufficient_scope');
     }
