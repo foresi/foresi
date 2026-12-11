@@ -160,7 +160,9 @@ final class TimeInvoiceApiTest extends WorkApiTestCase
         $this->send('POST', self::PREVIEW, $this->body(), $this->ownerToken);
 
         $this->assertProblem(409, 'rate_missing');
-        self::assertSame([$this->website->id()], $this->column('project_id', 'missing'));
+        self::assertSame([$this->website->id()], $this->json()['project_ids']);
+        self::assertCount(1, $this->json()['person_ids']);
+        self::assertCount(1, $this->json()['missing']);
     }
 
     public function testRatesInAnotherCurrencyAreRefused(): void

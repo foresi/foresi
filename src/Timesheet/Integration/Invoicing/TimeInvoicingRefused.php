@@ -31,7 +31,7 @@ final class TimeInvoicingRefused extends \DomainException implements Refused
         'not_allowed' => 'Only an owner of the organisation invoices time.',
         'client' => 'Choose the customer whose time is invoiced.',
         'nothing' => 'No billable time of the customer\'s projects in the period is left to invoice.',
-        'rate_missing' => 'Some time has no hourly rate: set one on the project, the client or the person (missing lists them), or leave that time out.',
+        'rate_missing' => 'Some time has no hourly rate: set one on the project, the client or the person (project_ids and person_ids list them), or leave that time out.',
         'currencies' => 'The rates of the time are in more than one currency; an invoice has one.',
         'firm_currency' => 'The rates of the time are not in the currency the firm invoices in.',
         'country' => 'The country of the firm has no invoicing rules in Foresi.',
@@ -45,7 +45,7 @@ final class TimeInvoicingRefused extends \DomainException implements Refused
     ];
 
     /**
-     * @param array<string, mixed> $details what the API answers with it, such as the ids refused
+     * @param array<string, scalar|list<scalar>|null> $details what the API answers with it, such as the ids refused
      */
     public function __construct(public readonly string $reason, private readonly array $details = [])
     {

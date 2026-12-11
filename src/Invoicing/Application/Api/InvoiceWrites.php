@@ -43,7 +43,6 @@ use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Domain\Currency;
-use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * The writes of sales invoices over the API and MCP. It reads the text of the
@@ -70,7 +69,6 @@ final readonly class InvoiceWrites
         private PartyQuery $parties,
         private InstanceFirm $instance,
         /** @var iterable<BilledWorkHolder> */
-        #[AutowireIterator(BilledWorkHolder::TAG)]
         private iterable $holders = [],
     ) {
     }

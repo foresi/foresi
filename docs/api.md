@@ -247,7 +247,7 @@ Time is billed once: a second call finds `nothing` left. With `expected_total`, 
 | 403 | `owner_only` | Only an owner invoices time. |
 | 403 | `insufficient_scope` | The token lacks one of the scopes in the table. |
 | 409 | `nothing` | No billable time is left to invoice in the period. |
-| 409 | `rate_missing` | Some time has no rate; `missing` lists each `project_id`, `project` and `person` without one. Set a rate, or leave the time out with `entry_ids`. |
+| 409 | `rate_missing` | Some time has no rate; `project_ids` and `person_ids` list the projects and people without one, and `missing` names each pair as `project / person`. Set a rate, or leave the time out with `entry_ids`. |
 | 409 | `currencies`, `firm_currency` | The rates are in more than one currency, or not in the currency the firm invoices in. |
 | 409 | `too_many_lines` | The time makes more lines than an invoice holds: group it by project, or invoice a shorter period. |
 | 409 | `total_changed` | The total is not `expected_total`. Preview again. |

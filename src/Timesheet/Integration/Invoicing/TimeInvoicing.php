@@ -116,13 +116,13 @@ final readonly class TimeInvoicing
             }
             $entry = $candidate->entry;
             if (!$candidate->rate instanceof Money) {
-                $missing["{$entry->projectId}/{$entry->membershipId}"] = ['project_id' => $entry->projectId, 'project' => $entry->projectName, 'person' => ['id' => $entry->membershipId, 'name' => $entry->personName]];
+                $missing["{$entry->projectId}/{$entry->membershipId}"] = $entry;
                 continue;
             }
             $times[] = $this->billable($entry, $candidate->rate);
         }
         if ([] !== $missing) {
-            throw new TimeInvoicingRefused('rate_missing', ['missing' => array_values($missing)]);
+            throw new TimeInvoicingRefused('rate_missing', ['project_ids' => array_values(array_unique(array_map(static fn (TimeEntryRow $entry): string => $entry->projectId, $missing))), 'person_ids' => array_values(array_unique(array_map(static fn (TimeEntryRow $entry): string => $entry->membershipId, $missing))), 'missing' => array_values(array_map(static fn (TimeEntryRow $entry): string => $entry->projectName.' / '.$entry->personName, $missing))]);
         }
         if ([] === $times) {
             throw new TimeInvoicingRefused('nothing');

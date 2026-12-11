@@ -167,7 +167,7 @@ final class InvoicingRefused extends \DomainException implements Refused
 
     private static function reasonOf(IssueProblem $problem): string
     {
-        // The work another module bills refuses with a key of its own, such as timesheet.invoice.problem.time_changed.
+        // The work another module bills refuses with a key of its own, such as the timesheet's time_changed.
         if (self::WORK === $problem->field) {
             return substr($problem->key, (int) strrpos($problem->key, '.') + 1);
         }
