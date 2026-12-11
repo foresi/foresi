@@ -75,6 +75,7 @@ final class FirmBankController extends AbstractController
 
     private const string ACCOUNTS = 'accounts';
     private const string PAIRING = 'pairing';
+
     public function __construct(
         private readonly InstanceFirm $instanceFirm,
         private readonly FirmBankAccounts $accounts,

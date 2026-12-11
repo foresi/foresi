@@ -32,8 +32,8 @@ use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Tests\Banking\Integration\Invoicing\Support\InvoiceBankingTestCase;
-use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Party\Infrastructure\Support\SwitchableRole;
+use Foresi\Tests\Party\Support\FirmAccounts;
 use Psr\Clock\ClockInterface;
 
 final class RecordMovementTest extends InvoiceBankingTestCase
