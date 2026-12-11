@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Moneta\Application;
+namespace Foresi\Tests\Moneta\Integration\Invoicing;
 
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Contract\StatementIntake;
