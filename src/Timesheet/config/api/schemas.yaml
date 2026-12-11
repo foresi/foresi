@@ -3,6 +3,13 @@
 # (Infrastructure\Api\*Json), written by hand. Only components.schemas.
 components:
     schemas:
+        ProjectHourlyRate:
+            type: object
+            description: 'The project''s own hourly rate, which only an owner reads; never the rates of its people or its client.'
+            required: [project_id, hourly_rate]
+            properties:
+                project_id: { type: string, format: uuid }
+                hourly_rate: { nullable: true, allOf: [{ $ref: '#/components/schemas/Money' }], description: 'Null when the project has no rate of its own: then the client''s or the person''s applies.' }
         ProjectBudget:
             type: object
             required: [project_id, hours, used_hours, left_hours, counting, estimate_hours, minutes, used_minutes, left_minutes, over_budget, estimate_minutes, changes]
