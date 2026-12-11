@@ -409,4 +409,4 @@ nav:
     bank: Banka
 api_tokens:
   resource:
-    bank: Banka
+    bank_movements: Bankovní pohyby

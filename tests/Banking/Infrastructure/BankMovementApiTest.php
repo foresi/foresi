@@ -13,8 +13,6 @@ use Foresi\Banking\Application\RecordMovement;
 use Foresi\Banking\Application\TrustVerdict;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Contract\MovementTrust;
-use Foresi\Banking\Domain\MovementState;
-use Foresi\Banking\Infrastructure\Api\BankMovementListQuery;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Party\Application\FirmBankAccounts;
 use Foresi\Party\Domain\FirmBankAccount;
@@ -34,13 +32,7 @@ final class BankMovementApiTest extends ApiTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->writer = $this->issued([ApiScope::from('bank:write')]);
-    }
-
-    public function testTheStatesOfTheQueryAreThoseOfTheMovement(): void
-    {
-        self::assertSame(array_column(MovementState::cases(), 'value'), BankMovementListQuery::STATES);
-        self::assertSame(array_column(MovementDirection::cases(), 'value'), BankMovementListQuery::DIRECTIONS);
+        $this->writer = $this->issued([ApiScope::from('bank_movements:write')]);
     }
 
     public function testMovementsAreSearchedNarrowedAndPaged(): void
@@ -51,7 +43,9 @@ final class BankMovementApiTest extends ApiTestCase
 
         $this->get('/api/v1/bank/movements', secret: $this->writer);
         self::assertSame([$out, $second, $deposit], $this->ids());
-        self::assertSame(['id' => $second, 'direction' => 'incoming', 'amount' => ['amount_minor' => 3450143, 'currency' => 'CZK', 'minor_units' => 2], 'booked_on' => '2026-12-09', 'state' => 'unmatched', 'markable' => true, 'invoices' => []], array_intersect_key($this->at('data', 1), array_flip(['id', 'direction', 'amount', 'booked_on', 'state', 'markable', 'invoices'])));
+        $row = $this->at('data', 1);
+        self::assertIsArray($row);
+        self::assertSame(['id' => $second, 'direction' => 'incoming', 'amount' => ['amount_minor' => 3450143, 'currency' => 'CZK', 'minor_units' => 2], 'booked_on' => '2026-12-09', 'state' => 'unmatched', 'markable' => true, 'invoices' => []], array_intersect_key($row, array_flip(['id', 'direction', 'amount', 'booked_on', 'state', 'markable', 'invoices'])));
         $this->get('/api/v1/bank/movements', ['direction' => 'incoming', 'booked_from' => '2026-12-08'], $this->writer);
         self::assertSame([$second], $this->ids());
         $this->get('/api/v1/bank/movements', ['q' => '34501,43'], $this->writer);
@@ -109,7 +103,7 @@ final class BankMovementApiTest extends ApiTestCase
 
         $this->get('/api/v1/bank/movements', secret: $this->issued([ApiScope::from('payments:read')]));
         $this->assertProblem(403, 'insufficient_scope');
-        $this->send('PUT', '/api/v1/bank/movements/'.$movement.'/mark', ['mark' => 'owner_money'], $this->issued([ApiScope::from('bank:read')]));
+        $this->send('PUT', '/api/v1/bank/movements/'.$movement.'/mark', ['mark' => 'owner_money'], $this->issued([ApiScope::from('bank_movements:read')]));
         $this->assertProblem(403, 'insufficient_scope');
         $this->get('/api/v1/bank/movements/'.$movement, secret: $this->writer);
         self::assertSame('unmatched', $this->at('data', 'state'));

@@ -70,7 +70,7 @@ final class BankMovementMarkTest extends BankScreenTestCase
     public function testAMarkedMovementIsNotMarkedAgainAndOneWithoutAMarkIsNotUnmarked(): void
     {
         $this->signedIn();
-        $movement = $this->movement('100.00', null);
+        $movement = $this->movement('100.00');
         $token = Scalars::text($this->page('/bank')->filter('main [data-row-actions] form input[name="_token"]')->first()->attr('value'));
 
         $this->client->request('POST', '/bank/movements/'.$movement.'/unmark', ['_token' => $token]);
@@ -121,7 +121,7 @@ final class BankMovementMarkTest extends BankScreenTestCase
         $row = $crawler->filter('main tbody tr')->reduce(static fn (Crawler $tr): bool => 0 < $tr->filter('[href*="'.$movement.'"], form[action*="'.$movement.'"]')->count());
         self::assertCount(1, $row);
 
-        return array_values(array_map(static fn (string $label): string => trim($label), $row->filter('[data-row-actions] [role="menuitem"], [data-row-actions] button, [data-row-actions] a')->each(static fn (Crawler $item): string => $item->text())));
+        return array_map(trim(...), $row->filter('[data-row-actions] [role="menuitem"], [data-row-actions] button, [data-row-actions] a')->each(static fn (Crawler $item): string => $item->text()));
     }
 
     private function markForm(Crawler $crawler, string $movement, string $mark): \Symfony\Component\DomCrawler\Form

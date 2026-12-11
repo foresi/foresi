@@ -20,7 +20,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     method: 'PUT',
     path: '/api/v1/bank/movements/{movementId}/mark',
     tool: 'foresi_mark_bank_movement',
-    scope: 'bank:write',
+    scope: 'bank_movements:write',
     title: 'Mark a bank movement',
     description: 'Marks a bank movement that no invoice is paired with, so it stops waiting for a pairing and never pairs. mark owner_money: money of the owner, incoming from their private account (a private deposit) or outgoing to it (a private withdrawal). mark own_transfer: a transfer between two accounts of the firm. Only an unmatched movement, or an outgoing one recorded only, is marked (not_markable otherwise: unpair a paired one first). foresi_unmark_bank_movement takes the mark back. Find the movement with foresi_search_bank_movements.',
     response: 'BankMovement',

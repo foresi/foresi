@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Banking\Infrastructure\Mcp;
 
 use Foresi\Banking\Application\MovementRefused;
-use Foresi\Banking\Application\MovementRow;
 use Foresi\Banking\Application\Query\MovementReads;
 use Foresi\Banking\Infrastructure\Api\BankMovementJson;
 use Foresi\Banking\Infrastructure\Api\BankMovementListQuery;
@@ -41,7 +40,7 @@ final readonly class SearchBankMovementsTool implements ReadTool
 
     public function scope(): string
     {
-        return 'bank:read';
+        return 'bank_movements:read';
     }
 
     public function description(): string
@@ -88,6 +87,6 @@ final readonly class SearchBankMovementsTool implements ReadTool
             throw ToolRefusal::forbidden('Only the owners and members of the organisation read its bank movements.');
         }
 
-        return ToolArguments::page(array_map(static fn (MovementRow $row): array => BankMovementJson::row($row), $slice->rows), $slice->hasMore ? $slice->lastId() : null, 'bank movement', 'bank movements');
+        return ToolArguments::page(array_map(BankMovementJson::row(...), $slice->rows), $slice->hasMore ? $slice->lastId() : null, 'bank movement', 'bank movements');
     }
 }

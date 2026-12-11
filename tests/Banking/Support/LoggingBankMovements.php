@@ -10,9 +10,9 @@ namespace Foresi\Tests\Banking\Support;
 
 use Foresi\Banking\Application\BankMovements;
 use Foresi\Banking\Application\MovementFilter;
+use Foresi\Banking\Application\MovementInput;
 use Foresi\Banking\Application\MovementRow;
 use Foresi\Banking\Application\Query\MovementSliceFilter;
-use Foresi\Banking\Application\MovementInput;
 use Foresi\Banking\Domain\BankMovement;
 
 /**

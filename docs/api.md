@@ -935,7 +935,7 @@ curl -H "Authorization: Bearer $FORESI_API_TOKEN" "https://app.example.com/api/v
 
 ## Bank movements
 
-The movements on the firm's bank accounts, and the mark a person puts on one that no invoice is paired with: the owner's money (a private deposit or withdrawal) or a transfer between accounts of the firm. How movements come in and pair is in [bank-pairing.md](bank-pairing.md). The reads need `bank:read`, the writes `bank:write`, and the owners and members of the organisation may use them: a guest's token is never accepted.
+The movements on the firm's bank accounts, and the mark a person puts on one that no invoice is paired with: the owner's money (a private deposit or withdrawal) or a transfer between accounts of the firm. How movements come in and pair is in [bank-pairing.md](bank-pairing.md). The reads need `bank_movements:read`, the writes `bank_movements:write`, and the owners and members of the organisation may use them: a guest's token is never accepted.
 
 | Method and path | Answer |
 | --- | --- |

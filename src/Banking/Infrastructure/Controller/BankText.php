@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Banking\Infrastructure\Controller;
 
 use Foresi\Banking\Application\BankingCountries;
-use Foresi\Banking\Domain\InboundStatus;
 use Foresi\Banking\Contract\MovementDirection;
+use Foresi\Banking\Domain\InboundStatus;
 use Foresi\Banking\Domain\MovementState;
 use Foresi\Banking\Domain\UnmatchedReason;
 use Foresi\Party\Application\InstanceFirm;

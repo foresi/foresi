@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Banking\Application;
 
 use Foresi\Banking\Application\Query\MovementSliceFilter;
-
 use Foresi\Banking\Domain\BankMovement;
 use Foresi\Shared\Application\View\ViewFilter;
 

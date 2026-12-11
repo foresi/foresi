@@ -409,4 +409,4 @@ nav:
     bank: Bank
 api_tokens:
   resource:
-    bank: Bank
+    bank_movements: Bank movements

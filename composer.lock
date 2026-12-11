@@ -2072,7 +2072,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Banking",
-                "reference": "9cb9b026d735f6ab25eb15d36fcd3a1ee10af576"
+                "reference": "c2210f9cd7cccbae0b72ed3a4ad6b90c1211b4ba"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2094,8 +2094,11 @@
                 "symfony/http-kernel": "^7.4 || ^8.0",
                 "symfony/messenger": "^7.4.24",
                 "symfony/routing": "^7.4",
+                "symfony/serializer": "7.4.*",
                 "symfony/translation": "7.4.*",
-                "symfony/translation-contracts": "^3.8"
+                "symfony/translation-contracts": "^3.8",
+                "symfony/validator": "7.4.*",
+                "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
             "extra": {
@@ -2107,6 +2110,9 @@
                     "optional": [
                         "cash-flow",
                         "invoicing"
+                    ],
+                    "scopes": [
+                        "bank_movements"
                     ]
                 }
             },
