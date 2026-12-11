@@ -10,6 +10,7 @@ namespace Foresi\Moneta\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Party\Domain\Iban;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
@@ -45,9 +46,11 @@ class MonetaAccount implements Audited
     #[ORM\Column(name: 'synced_through', type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $syncedThrough = null;
 
+    #[AuditExcluded]
     #[ORM\Column(name: 'last_polled_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $lastPolledAt = null;
 
+    #[AuditExcluded]
     #[ORM\Column(name: 'last_success_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $lastSuccessAt = null;
 

@@ -43,6 +43,7 @@ class MonetaConnection implements Audited
     #[ORM\Column(type: 'string', length: 16, enumType: ConnectionState::class)]
     private ConnectionState $state = ConnectionState::Active;
 
+    #[AuditExcluded]
     #[ORM\Column(name: 'last_checked_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $lastCheckedAt = null;
 

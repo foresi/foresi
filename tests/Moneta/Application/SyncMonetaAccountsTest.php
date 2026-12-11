@@ -114,6 +114,20 @@ final class SyncMonetaAccountsTest extends InvoiceBankingTestCase
         self::assertSame(2, $this->rows('bank_movement'));
     }
 
+    public function testAQuietPollAddsNoAuditEntries(): void
+    {
+        $this->connect(['A1' => self::IBAN]);
+        $this->bank->entries['A1'] = [$this->entry('R1', '1210.00', '2026-11-19', '20260001')];
+        $this->bank->liveBalances['A1'] = Money::of('5000.00', Currency::of('CZK'));
+        $this->bank->expiry = new \DateTimeImmutable('2027-03-04 10:00:00', new \DateTimeZone('UTC'));
+        $this->sync();
+        $audit = $this->rows('audit_entry');
+
+        $this->sync('2026-11-20 13:00:00');
+
+        self::assertSame($audit, $this->rows('audit_entry'));
+    }
+
     public function testTheNextDayWithALiveBalanceAddsOneStatementAndNoMovement(): void
     {
         $this->connect(['A1' => self::IBAN]);
