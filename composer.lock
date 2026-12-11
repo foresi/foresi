@@ -3817,7 +3817,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Timesheet",
-                "reference": "7f2151f3d392b15b16a336114f9ffa902d651634"
+                "reference": "cd6ed1770472851d69ac4b00aad838c3280a88fe"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3858,7 +3858,8 @@
                         "invoicing"
                     ],
                     "scopes": [
-                        "time_entries"
+                        "time_entries",
+                        "hourly_rates"
                     ]
                 }
             },

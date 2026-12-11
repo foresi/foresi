@@ -54,7 +54,8 @@
                 "invoicing"
             ],
             "scopes": [
-                "time_entries"
+                "time_entries",
+                "hourly_rates"
             ]
         }
     }

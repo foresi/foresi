@@ -48,16 +48,31 @@ final readonly class ProjectTimeSettings
     }
 
     /**
-     * The project's own hourly rate, null for none; only an owner sets it.
+     * The project's own hourly rate, null for none, as only an owner reads it:
+     * never the rates of its people or its client, which apply without it.
+     *
+     * @throws TimeRefused|WorkRefused
+     */
+    public function ownHourlyRate(string $projectId): ?Money
+    {
+        $this->assertOwner();
+
+        return $this->hourlyRate($this->work->managedProject($projectId));
+    }
+
+    /**
+     * The project's own hourly rate, null for none; only an owner sets it, on
+     * a project that is not archived. Time already invoiced keeps its rate.
      *
      * @throws TimeRefused|WorkRefused
      * @throws \DomainException        for a negative rate
      */
     public function setHourlyRate(string $projectId, ?Money $rate): void
     {
+        $this->assertOwner();
         $project = $this->work->managedProject($projectId);
-        if (!$this->owner->isOwner()) {
-            throw new TimeRefused('not_allowed');
+        if ($project->isArchived()) {
+            throw new TimeRefused('archived');
         }
         $this->unit->run(fn () => $this->of($project)->changeHourlyRate($rate));
     }
@@ -74,5 +89,15 @@ final readonly class ProjectTimeSettings
         }
 
         return $setting;
+    }
+
+    /**
+     * @throws TimeRefused owner_only for anyone but an owner
+     */
+    private function assertOwner(): void
+    {
+        if (!$this->owner->isOwner()) {
+            throw new TimeRefused('owner_only');
+        }
     }
 }

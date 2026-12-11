@@ -28,6 +28,7 @@ final class TimesheetOperationsTest extends KernelTestCase
         'work.project_budget.add_change' => ['POST', '/api/v1/projects/{projectId}/budget-changes', 'foresi_add_project_budget_change', 'projects:write', false],
         'work.project_budget.remove_change' => ['DELETE', '/api/v1/projects/{projectId}/budget-changes/{changeId}', 'foresi_remove_project_budget_change', 'projects:write', true],
         'work.project_budget.set_counting' => ['PUT', '/api/v1/projects/{projectId}/budget-counting', 'foresi_set_project_budget_counting', 'projects:write', false],
+        'time_entries.project_hourly_rate.set' => ['PUT', '/api/v1/projects/{projectId}/hourly-rate', 'foresi_set_project_hourly_rate', 'hourly_rates:write', false],
     ];
 
     public function testEachOperationIsDeclaredUnderTheScopeOfItsResource(): void
