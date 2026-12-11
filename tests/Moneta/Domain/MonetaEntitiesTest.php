@@ -153,6 +153,65 @@ final class MonetaEntitiesTest extends TestCase
         $connection->replaceToken('', null, $now);
     }
 
+    public function testAMarkOnTheSameDayKeepsTheStoredOne(): void
+    {
+        $account = $this->account();
+        $first = new \DateTimeImmutable('2026-12-05');
+        $account->synced($first, new \DateTimeImmutable('2026-12-06 10:00'));
+
+        $account->synced(new \DateTimeImmutable('2026-12-05'), new \DateTimeImmutable('2026-12-06 11:00'));
+
+        self::assertSame($first, $account->syncedThrough(), 'an equal day writes nothing');
+    }
+
+    public function testTheErrorOfAnAccountIsTrimmedAndCutToTheColumnInCharacters(): void
+    {
+        $account = $this->account();
+        $now = new \DateTimeImmutable('2026-12-07 10:00');
+
+        $account->failed('unavailable', "MONETA cannot be reached. \n", $now);
+        self::assertSame('unavailable: MONETA cannot be reached.', $account->lastError());
+
+        $account->failed('unexpected', str_repeat('é', 300), $now);
+        self::assertSame('unexpected: '.str_repeat('é', 255 - 12), $account->lastError());
+    }
+
+    public function testTheErrorOfAConnectionIsTrimmedAndCutToTheColumnInCharacters(): void
+    {
+        $connection = new MonetaConnection('Main', 'sealed', null, 'person-1', new \DateTimeImmutable('2026-12-07'));
+        $now = new \DateTimeImmutable('2026-12-07 10:00');
+
+        $connection->reject('rejected', "MONETA refused the access token.\n ", $now);
+        self::assertSame('rejected: MONETA refused the access token.', $connection->lastError());
+
+        $connection->reject('unexpected', str_repeat('é', 300), $now);
+        self::assertSame('unexpected: '.str_repeat('é', 255 - 12), $connection->lastError());
+    }
+
+    public function testALabelIsOneLineOfUpToOneHundredCharacters(): void
+    {
+        $now = new \DateTimeImmutable('2026-12-07');
+        self::assertSame(str_repeat('a', 100), new MonetaConnection(str_repeat('a', 100), 'sealed', null, 'person-1', $now)->label());
+        self::assertSame(str_repeat('é', 100), new MonetaConnection(str_repeat('é', 100), 'sealed', null, 'person-1', $now)->label(), 'counted in characters, not bytes');
+
+        foreach ([str_repeat('a', 101), "Main\naccount", "Main\taccount"] as $label) {
+            try {
+                new MonetaConnection($label, 'sealed', null, 'person-1', $now);
+                self::fail('The label was taken: '.json_encode($label));
+            } catch (InvalidMonetaConnection) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testAnAccountNeedsTheIdTheBankGivesIt(): void
+    {
+        $connection = new MonetaConnection('Main', 'sealed', null, 'person-1', new \DateTimeImmutable('2026-12-07'));
+
+        $this->expectException(InvalidMonetaConnection::class);
+        new MonetaAccount($connection, '  ', 'CZ6508000000192000145399', Currency::of('CZK'), null, null);
+    }
+
     private function account(): MonetaAccount
     {
         $connection = new MonetaConnection('Main', 'sealed', null, 'person-1', new \DateTimeImmutable('2026-12-07'));

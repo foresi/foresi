@@ -33,6 +33,8 @@ final class AccountSyncTest extends MonetaTestCase
         self::assertIsArray($row);
         self::assertTrue((bool) $row['sync_enabled']);
         self::assertSame('2026-09-08', Scalars::text($row['first_day']));
+        $account = self::getContainer()->get(MonetaAccounts::class)->get($id);
+        self::assertSame('2026-09-08 00:00:00', $account->firstDay()?->format('Y-m-d H:i:s'), 'a whole day, as the column keeps it');
 
         $this->syncing()->disable($id);
         self::assertFalse((bool) $this->em->getConnection()->fetchOne('SELECT sync_enabled FROM moneta_account'));

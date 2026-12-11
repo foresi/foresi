@@ -147,6 +147,36 @@ final class ExpiryWarningsTest extends MonetaTestCase
         self::assertSame(['broken', 'broken'], $this->mails->sent);
     }
 
+    public function testOnTheDayOfTheExpiryTheThreeDayWarningIsStillDue(): void
+    {
+        self::assertSame(3, $this->warnings()->due($this->connection(), $this->day('2026-12-31')));
+    }
+
+    public function testAConnectionThatStoppedWorkingIsOwedNoExpiryWarning(): void
+    {
+        $connection = $this->connection();
+        $connection->reject('rejected', 'The token was refused.', new \DateTimeImmutable('2026-12-29 10:00:00'));
+
+        self::assertNull($this->warnings()->due($connection, $this->day('2026-12-29')));
+    }
+
+    public function testATokenWithoutAnExpiryIsOwedNoWarning(): void
+    {
+        $connection = new MonetaConnection('Main account', 'sealed-token', null, 'user-1', new \DateTimeImmutable('2026-12-01 10:00:00'));
+
+        self::assertNull(ExpiryWarnings::daysLeft($connection, $this->day('2026-12-17')));
+        self::assertNull($this->warnings()->due($connection, $this->day('2026-12-17')));
+    }
+
+    public function testTheDaysLeftAreWholeDaysAndNegativeAfterTheExpiry(): void
+    {
+        $connection = $this->connection();
+
+        self::assertSame(1, ExpiryWarnings::daysLeft($connection, $this->day('2026-12-30')));
+        self::assertSame(0, ExpiryWarnings::daysLeft($connection, $this->day('2026-12-31')));
+        self::assertSame(-1, ExpiryWarnings::daysLeft($connection, $this->day('2027-01-01')));
+    }
+
     public function testAMailFailureIsLoggedNotThrown(): void
     {
         $connection = $this->connection();
