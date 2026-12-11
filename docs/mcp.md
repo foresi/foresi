@@ -164,6 +164,8 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_remove_project_budget_change` | **Write, destructive.** Removes a change entered by mistake (`project_id`, `change_id`); the audit log keeps it. |
 | `foresi_set_project_budget_counting` | **Write.** Chooses which time uses the budget (`project_id`, `counting`: `all` or `billable`). |
 | `foresi_set_project_hourly_rate` | **Write.** Sets the project's own hourly rate (`project_id`, `amount` such as `"1500.00"` or `null` to take it away, `currency`); time already invoiced keeps its rate. Needs `hourly_rates:write`, which `projects:write` does not give; owners only, not on an archived project. |
+| `foresi_preview_time_invoice` | What `foresi_invoice_time` would bill with the same fields, writing nothing: the lines with their hours, rates, amounts and entries, the total and `expected_total`; `left_out` lists the timers that still run. Needs `time_entries:read`, `invoices:read` and `hourly_rates:read`; owners only. |
+| `foresi_invoice_time` | **Write.** Issues an invoice of a customer's billable time in a period (`customer_id`, `from`, `until`, optional `project_ids`, `entry_ids`, `grouping`, `rounding`, `expected_total` and the header fields of `foresi_create_invoice`) and marks the time invoiced; lines and prices come from the time. Needs `time_entries:write` and `invoices:write`; owners only. Agree the preview with the person first. |
 | `foresi_log_time` | **Write.** Logs time on a project or task: `worked_on` with `minutes`, or `started_at` and `ended_at`. |
 | `foresi_start_timer` | **Write.** Starts your timer on a project or task; one that runs is stopped first. |
 | `foresi_stop_timer` | **Write.** Stops your running timer (`entry_id`). |

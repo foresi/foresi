@@ -85,11 +85,13 @@ final readonly class NewInvoiceDefaults
      * line of the firm has, in the currency of the work, for the customer the module
      * names when it is one to pick.
      *
+     * @param \DateTimeImmutable|null $on the day of issue, today when null
+     *
      * @throws UnsupportedCountry for a firm whose country has no invoicing rules
      */
-    public function forBilledWork(BilledWorkDraft $work, ?CustomerOption $customer): InvoiceDraftValues
+    public function forBilledWork(BilledWorkDraft $work, ?CustomerOption $customer, ?\DateTimeImmutable $on = null): InvoiceDraftValues
     {
-        $draft = $this->for();
+        $draft = $this->for($on);
         $new = $draft->lines[0];
         $lines = array_map(static fn (BilledLine $line): LineInput => new LineInput($line->text, $line->quantity, $line->unit, $line->price, $new->priceType, $new->treatment, $new->rateKind, $new->supplyCode, $new->discount, source: $line->source), $work->lines);
         $draft = $draft->with(['lines' => $lines, 'currency' => $work->currency, 'billedWork' => $work->reference]);

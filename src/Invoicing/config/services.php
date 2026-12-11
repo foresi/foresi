@@ -179,6 +179,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(BilledWork::class, CollectedBilledWork::class);
     // An invoice in the trash frees its time, and restoring it bills the time again.
     $services->alias(BilledWorkRelease::class, CollectedBilledWorkRelease::class);
+    // Another module's operation issues an invoice of its work as the API answers it (module API 3.14).
+    $services->alias(\Foresi\Invoicing\Contract\BilledWorkInvoices::class, \Foresi\Invoicing\Infrastructure\Api\ApiBilledWorkInvoices::class);
 
     // Lazy: the operations route loader builds every handler, and these writes reach
     // IssueRecurringInvoices and so LinkTokens, which needs the application secret.

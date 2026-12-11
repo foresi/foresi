@@ -3,6 +3,38 @@
 # (Infrastructure\Api\*Json), written by hand. Only components.schemas.
 components:
     schemas:
+        TimeInvoicePreview:
+            type: object
+            description: 'What POST /api/v1/time-entries/invoice would bill with the same fields; nothing is written.'
+            required: [customer_id, from, until, project_ids, currency, lines, total, expected_total, left_out]
+            properties:
+                customer_id: { type: string, format: uuid }
+                from: { type: string, format: date }
+                until: { type: string, format: date }
+                project_ids: { type: array, items: { type: string, format: uuid }, description: 'The projects whose time counts.' }
+                currency: { type: string, example: CZK }
+                lines:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            text: { type: string }
+                            quantity: { type: string, example: '1.5000', description: 'Hours, the rounded minutes of the entries of the line.' }
+                            unit: { type: string }
+                            unit_price: { $ref: '#/components/schemas/Money' }
+                            amount: { allOf: [{ $ref: '#/components/schemas/Money' }], description: 'Without VAT.' }
+                            minutes: { type: integer, description: 'The rounded minutes the line bills.' }
+                            entry_ids: { type: array, items: { type: string, format: uuid } }
+                total: { allOf: [{ $ref: '#/components/schemas/Money' }], description: 'The sum of the lines, without VAT.' }
+                expected_total: { type: string, example: '12500.00', description: 'The total as a decimal, to send as expected_total with the invoice.' }
+                left_out:
+                    type: array
+                    description: 'Time in scope that is not invoiced, such as a timer that still runs.'
+                    items:
+                        type: object
+                        properties:
+                            entry_id: { type: string, format: uuid }
+                            reason: { type: string, enum: [timer_running] }
         ProjectHourlyRate:
             type: object
             description: 'The project''s own hourly rate, which only an owner reads; never the rates of its people or its client.'

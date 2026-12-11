@@ -263,14 +263,28 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         } while (self::BATCH === \count($entries));
     }
 
+    public function runningEntries(TimeReportFilter $filter): array
+    {
+        [$where, $parameters, $seen] = $this->reportWhere($filter, true);
+        $me = $this->me()?->id();
+        $owner = $this->owner->isOwner();
+        /** @var list<TimeEntry> $entries */
+        $entries = $this->bind($seen->apply($this->entityManager
+            ->createQuery(self::ENTRIES.$seen->joins.' WHERE '.$where.' ORDER BY e.workedOn ASC, e.id ASC')), $parameters)
+            ->getResult();
+
+        return array_map(fn (TimeEntry $entry): TimeEntryRow => $this->row($entry, $me, $owner), $entries);
+    }
+
     /**
-     * The condition of a report, its values and the scope of the person.
+     * The condition of a report, its values and the scope of the person; of
+     * the timers that still run instead of the time logged when $running.
      *
      * @return array{string, array<string, array{mixed, string|ArrayParameterType|null}>, ScopedDql}
      */
-    private function reportWhere(TimeReportFilter $filter): array
+    private function reportWhere(TimeReportFilter $filter, bool $running = false): array
     {
-        $where = 'e.minutes IS NOT NULL'.self::NOT_TRASHED;
+        $where = 'e.minutes IS '.($running ? '' : 'NOT ').'NULL'.self::NOT_TRASHED;
         $parameters = [];
         if ($filter->from instanceof \DateTimeImmutable) {
             $where .= ' AND e.workedOn >= :from';
