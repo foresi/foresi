@@ -18,6 +18,7 @@ use Foresi\Shared\Application\SystemMailer;
 use Foresi\Shared\Application\SystemMailUnavailable;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
 use Foresi\Tests\Shared\Infrastructure\Mail\RecordingSystemMailer;
+use Foresi\Ui\UiBundle;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
@@ -53,6 +54,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testTheOwnerInvitesAPersonWhoIsMailedTheLink(): void
     {
+        $this->needsTheAcceptPage();
         $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => ' Jane@Example.com ', 'name' => 'Jane Example', 'role' => 'guest', 'language' => 'cs']);
 
         self::assertResponseStatusCodeSame(201);
@@ -78,6 +80,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testTheOwnerInvitesListsResendsAndRevokesWithTheTools(): void
     {
+        $this->needsTheAcceptPage();
         $invited = $this->tool($this->owner, 'foresi_invite_person', ['email' => 'jane@example.com', 'name' => 'Jane Example', 'idempotency_key' => 'invite-jane']);
         self::assertFalse($invited['isError'] ?? false);
         self::assertSame(['member', 'en', true, null], [$this->in($invited, 'structuredContent', 'data', 'role'), $this->in($invited, 'structuredContent', 'data', 'language'), $this->in($invited, 'structuredContent', 'data', 'mailed'), $this->in($invited, 'structuredContent', 'data', 'link')]);
@@ -115,6 +118,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testWithoutSystemMailTheOwnerGetsTheLinkOnce(): void
     {
+        $this->needsTheAcceptPage();
         self::getContainer()->set(SystemMailer::class, new RecordingSystemMailer(new SystemMailUnavailable()));
 
         $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => 'jane@example.com', 'name' => 'Jane Example']);
@@ -155,6 +159,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testTheOwnerLinksThePersonToTheirContact(): void
     {
+        $this->needsTheAcceptPage();
         $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => 'jane@example.com', 'name' => 'Jane Example', 'role' => 'guest', 'contact_id' => $this->customerId]);
 
         self::assertResponseStatusCodeSame(201);
@@ -163,6 +168,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testTheInvitationTakesTheOwnersLanguageOrTheDefaultOne(): void
     {
+        $this->needsTheAcceptPage();
         $owner = $this->em()->getRepository(\Foresi\Identity\Domain\User::class)->findOneBy(['email' => 'owner@example.com']);
         self::assertInstanceOf(\Foresi\Identity\Domain\User::class, $owner);
         foreach (['cs', 'en'] as $language) {
@@ -300,5 +306,16 @@ final class InvitationsApiTest extends ApiTestCase
         }
 
         return $value;
+    }
+
+    /**
+     * The link of an invitation opens the page where it is accepted, which the Ui brings.
+     * Without the Ui an invitation has no link, so what it issues cannot be tested.
+     */
+    private function needsTheAcceptPage(): void
+    {
+        if (!class_exists(UiBundle::class)) {
+            self::markTestSkipped('The page that accepts an invitation is the ui module\'s, which is not installed.');
+        }
     }
 }
