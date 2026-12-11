@@ -41,15 +41,17 @@ The movements are matched to the account by IBAN, so a movement always lands on 
 | How often | The job `moneta-sync` runs once an hour, for every active connection |
 | Which entries | **Booked** entries only. A payment the bank still holds as pending is read once it is booked |
 | First fetch | The 90 days before the account was switched on. When the bank asks for an approval before it gives older history, Foresi reads from the oldest day the bank allows, and the shorter window is kept |
-| Later fetches | From 3 days before the last day read, so a movement the bank books with an earlier day is not missed. An entry already recorded is skipped by its bank reference |
-| Balance | The closing balance of the account, once per day of the statement |
+| Later fetches | From 3 days before the last day read, so a movement the bank books with an earlier day is not missed. The last day read is yesterday at the latest, as today can still bring entries, so every read of one day asks the same days. An entry already recorded is skipped by its bank reference |
+| Balance | The balance of the account as the bank gives it, dated the day it was asked |
 | Check of the token | Its expiry is asked of the bank at most once a day |
 
-Each read becomes statements of the account. MONETA dates the balance at the instant it is asked, so the closing balance belongs to the day before today, and the entries booked up to that day go in one statement with the balance. Entries booked after that day, usually today's, go in a second statement without a balance: a balance is safer dated a day early than late. That makes one statement per account per day that carries a balance.
+Each read becomes statements of the account. MONETA dates the balance at the instant it is asked, so the balance belongs to the day of that instant in the time zone of the instance, and the entries booked up to that day go in one statement with the balance. Only when the bank gives the balance no date is it taken as the balance of yesterday; the entries booked today then go in a second statement without a balance, as a balance is safer dated a day early than late.
 
-A statement keeps a file, which holds the content only: the balance with its day and the entries sorted by reference, never the window that was asked. A poll within the day that brings nothing new is therefore the same file as before, and Banking takes the same file of the same source once: it leaves no new statement, no movement and no entry in the history.
+So one statement a day carries that day's balance: the first read of a day brings the balance with its new day, which is a new statement even when nothing moved.
 
-A bank error is recorded on the account (or, for a token the bank refuses, on the connection) and shown on the page; the hour is not tried again at once, and the next hour reads again. One account that fails does not stop the others.
+A statement keeps a file, which holds the content only: the balance with its day and the entries sorted by reference, never the window that was asked. A poll within the day that brings nothing new is therefore the same file as before, and Banking takes the same file of the same source once: it leaves no new statement, no movement and no entry in the history. A new entry or a changed balance is something new, and makes a new statement.
+
+A bank error is recorded on the account (or, for a token the bank refuses or one that expired, on the connection) and shown on the page: under the switch of the account, or at the top of the card of the connection. The hour is not tried again at once, and the next hour reads again. One account that fails does not stop the others. An account that is switched on but whose firm account was archived downloads nothing, and its row says so.
 
 ## Renewing the token
 
