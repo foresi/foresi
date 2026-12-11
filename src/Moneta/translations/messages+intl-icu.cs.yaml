@@ -73,6 +73,17 @@ moneta:
       unseen: Token už tento účet nevidí.
       no_firm_account: Účet není mezi účty firmy. Nejdřív ho přidejte.
       firm_account_archived: Účet firmy je archivovaný. Nejdřív ho obnovte.
+    stopped:
+      no_firm_account: Účet není mezi účty firmy, pohyby se proto nestahují. Přidejte ho, nebo stahování vypněte.
+      firm_account_archived: Účet firmy je archivovaný, pohyby se proto nestahují. Obnovte ho, nebo stahování vypněte.
+  failure:
+    rejected: MONETA token nepřijala. Vložte nový.
+    sealing: Na tomto serveru není klíč, který uložený token otevře. Nastavte klíč, nebo token vložte znovu.
+    expired: Token vypršel. Vložte nový.
+    unavailable: MONETA nebyla dostupná. Zkusí se to znovu do hodiny.
+    rate_limited: MONETA teď další požadavky odmítá. Zkusí se to znovu do hodiny.
+    unexpected: MONETA odpověděla tak, že jí Foresi nerozumí. Zkusí se to znovu do hodiny.
+    history_needs_approval: MONETA tomuto tokenu nedovolí číst tak daleko do minulosti. Delší historii povolte v Internet Bance MONETA.
   notice:
     link: Otevřít MONETU
     expiring: 'MONETA token „{label}“ vyprší za {days, plural, one {# den} few {# dny} other {# dní}}. Přihlaste se do Internet Banky MONETA, tím se prodlouží, nebo vložte nový.'

@@ -14,6 +14,7 @@ use Foresi\Moneta\Application\AccountSync;
 use Foresi\Moneta\Application\ConnectMoneta;
 use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Application\MonetaConnections;
+use Foresi\Moneta\Application\MonetaFailure;
 use Foresi\Moneta\Application\MonetaRefused;
 use Foresi\Moneta\Domain\ConnectionState;
 use Foresi\Moneta\Domain\MonetaAccount;
@@ -42,6 +43,20 @@ final class MonetaController extends AbstractController
 {
     public const string ROUTE = 'app_moneta';
     public const string TOKEN = 'moneta';
+
+    /**
+     * The codes of a stored error that are said in words of their own; any other error shows as it
+     * was stored. The texts are fixed by Foresi and never hold the token.
+     */
+    private const array FAILURES = [
+        MonetaFailure::REJECTED,
+        MonetaFailure::HISTORY_NEEDS_APPROVAL,
+        MonetaFailure::RATE_LIMITED,
+        MonetaFailure::UNAVAILABLE,
+        MonetaFailure::UNEXPECTED,
+        'sealing',
+        'expired',
+    ];
 
     /** The longest label of a connection (MonetaConnection). */
     private const int MAX_LABEL_LENGTH = 100;
@@ -172,6 +187,7 @@ final class MonetaController extends AbstractController
             'id' => $connection->id(),
             'label' => $connection->label(),
             'state' => $this->state($connection->state()),
+            'error' => $this->failure($connection->lastError()),
             'expiresAt' => $this->local($connection->expiresAt()),
             'lastPolledAt' => $this->local([] === $polled ? null : max($polled)),
             'replaceUrl' => $this->generateUrl('app_moneta_replace', ['id' => $connection->id()]),
@@ -216,6 +232,7 @@ final class MonetaController extends AbstractController
             'id' => $account->id(),
             'label' => $iban,
             'secondary' => $iban.' · '.$account->currency()->code(),
+            'alert' => $this->alert($account, $firm),
             'cells' => [
                 'iban' => $iban,
                 'currency' => $account->currency()->code(),
@@ -272,6 +289,39 @@ final class MonetaController extends AbstractController
             'icon' => 'refresh-cw',
             'fields' => ['sync' => $on ? '0' : '1'],
         ]];
+    }
+
+    /**
+     * Why an account that is switched on downloads nothing: its firm account is gone or archived,
+     * or the last read failed. One switched off says nothing.
+     *
+     * @return array{text: string, column: string}|null
+     */
+    private function alert(MonetaAccount $account, ?FirmBankAccount $firm): ?array
+    {
+        if (!$account->isSyncEnabled()) {
+            return null;
+        }
+        $text = match (true) {
+            !$firm instanceof FirmBankAccount => $this->translator->trans('moneta.sync.stopped.no_firm_account'),
+            $firm->isArchived() => $this->translator->trans('moneta.sync.stopped.firm_account_archived'),
+            default => $this->failure($account->lastError()),
+        };
+
+        return null === $text ? null : ['text' => $text, 'column' => 'sync'];
+    }
+
+    /**
+     * A stored error ("code: message") in words: those of its code when it has them, else the message.
+     */
+    private function failure(?string $stored): ?string
+    {
+        if (null === $stored || '' === $stored) {
+            return null;
+        }
+        [$code, $message] = str_contains($stored, ': ') ? explode(': ', $stored, 2) : ['', $stored];
+
+        return \in_array($code, self::FAILURES, true) ? $this->translator->trans('moneta.failure.'.$code) : $message;
     }
 
     /**

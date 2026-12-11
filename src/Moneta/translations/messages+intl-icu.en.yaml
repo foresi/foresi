@@ -73,6 +73,17 @@ moneta:
       unseen: The token no longer sees this account.
       no_firm_account: The account is not among the firm's accounts. Add it first.
       firm_account_archived: The firm account is archived. Restore it first.
+    stopped:
+      no_firm_account: "The account is not among the firm's accounts, so no movements are downloaded. Add it, or stop downloading."
+      firm_account_archived: The firm account is archived, so no movements are downloaded. Restore it, or stop downloading.
+  failure:
+    rejected: MONETA did not accept the token. Enter a new one.
+    sealing: No key on this server opens the stored token. Set the key, or enter the token again.
+    expired: The token has expired. Enter a new one.
+    unavailable: MONETA could not be reached. It is tried again within the hour.
+    rate_limited: MONETA refuses more requests for now. It is tried again within the hour.
+    unexpected: MONETA answered in a way Foresi does not understand. It is tried again within the hour.
+    history_needs_approval: MONETA does not let this token read that far back. Allow a longer history in MONETA Internet Banking.
   notice:
     link: Open MONETA
     expiring: 'The MONETA token "{label}" expires in {days, plural, one {# day} other {# days}}. Sign in to MONETA Internet Banking to extend it, or enter a new one.'

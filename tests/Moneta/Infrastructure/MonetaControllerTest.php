@@ -333,6 +333,66 @@ final class MonetaControllerTest extends WebTestCase
         self::assertFalse(self::getContainer()->get(MonetaAccounts::class)->get($account->id())->isSyncEnabled());
     }
 
+    public function testTheErrorOfAnAccountIsInItsRowInWords(): void
+    {
+        $this->signedIn(Role::Owner);
+        $this->firmAccount(self::IBAN);
+        $this->firmAccount(self::OTHER_IBAN);
+        $connection = $this->connection();
+        $failing = $this->account($connection);
+        $failing->enableSync(new \DateTimeImmutable('2026-12-01'));
+        $failing->failed(MonetaFailure::UNAVAILABLE, 'MONETA cannot be reached.', new \DateTimeImmutable('2026-12-07 09:00:00'));
+        $refused = $this->account($connection, self::OTHER_IBAN, 'CZK');
+        $refused->enableSync(new \DateTimeImmutable('2026-12-01'));
+        $refused->failed('refused', 'The statement is for another account.', new \DateTimeImmutable('2026-12-07 09:00:00'));
+        $this->browser->em()->flush();
+
+        $crawler = $this->client->request('GET', '/settings/connections/moneta');
+
+        $alerts = $crawler->filter('main table tbody [data-row-alert]')->each(static fn (Crawler $alert): string => trim($alert->text()));
+        self::assertContains('MONETA could not be reached. It is tried again within the hour.', $alerts);
+        self::assertContains('The statement is for another account.', $alerts, 'an error without its own words shows as stored');
+    }
+
+    public function testAnAccountSwitchedOnWhoseFirmAccountIsArchivedSaysWhyNothingIsDownloaded(): void
+    {
+        $this->signedIn(Role::Owner);
+        $firmAccount = $this->firmAccount(self::IBAN);
+        $account = $this->account($this->connection());
+        $account->enableSync(new \DateTimeImmutable('2026-12-01'));
+        $firmAccount->archive(new \DateTimeImmutable('2026-12-05'));
+        $this->browser->em()->flush();
+
+        $crawler = $this->client->request('GET', '/settings/connections/moneta');
+
+        self::assertSame('The firm account is archived, so no movements are downloaded. Restore it, or stop downloading.', trim($crawler->filter('main table tbody [data-row-alert]')->text()));
+        self::assertCount(1, $crawler->filter('main table [data-cell-toggle]'), 'it can still be switched off');
+    }
+
+    public function testTheErrorOfAConnectionIsOnItsCardInWords(): void
+    {
+        $this->signedIn(Role::Owner);
+        $connection = $this->connection();
+        $connection->reject(MonetaFailure::REJECTED, 'MONETA refused the access token.', new \DateTimeImmutable('2026-12-07 09:00:00'));
+        $this->browser->em()->flush();
+
+        $crawler = $this->client->request('GET', '/settings/connections/moneta');
+
+        self::assertSame('MONETA did not accept the token. Enter a new one.', trim($crawler->filter('[data-moneta-connection] [data-moneta-error]')->text()));
+    }
+
+    public function testAnExpiredConnectionSaysSoOnItsCard(): void
+    {
+        $this->signedIn(Role::Owner);
+        $connection = $this->connection();
+        $connection->expire(new \DateTimeImmutable('2026-12-07 09:00:00'));
+        $this->browser->em()->flush();
+
+        $crawler = $this->client->request('GET', '/settings/connections/moneta');
+
+        self::assertSame('The token has expired. Enter a new one.', trim($crawler->filter('[data-moneta-connection] [data-moneta-error]')->text()));
+    }
+
     public function testDisconnectAsksForConfirmation(): void
     {
         $this->signedIn(Role::Owner);

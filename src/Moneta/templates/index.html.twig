@@ -2,8 +2,9 @@
 {#
     The MONETA connections of the organisation, for the owners. A token is connected in a dialog opened from
     the header; each connection is a card whose header replaces its token (a dialog) or disconnects it
-    (after asking), with a table of the accounts the token sees: the firm account each is tied to by its
-    IBAN, and the switch that makes it download its movements. Variables: connections (see MonetaController::view()).
+    (after asking), with what went wrong with the token and a table of the accounts the token sees: the firm
+    account each is tied to by its IBAN, the switch that makes it download its movements, and under it why an
+    account that is switched on downloads nothing. Variables: connections (see MonetaController::view()).
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -42,6 +43,10 @@
                             <twig:Ui:Button type="submit" size="sm" icon="x">{{ 'moneta.action.disconnect'|trans }}</twig:Ui:Button>
                         </form>
                     </twig:block>
+
+                    {% if connection.error %}
+                        <twig:Ui:Alert tone="error" class="mb-3" data-moneta-error>{{ connection.error }}</twig:Ui:Alert>
+                    {% endif %}
 
                     <p class="m-0 mb-3 text-small text-muted" data-moneta-facts>
                         {%- if connection.expiresAt -%}

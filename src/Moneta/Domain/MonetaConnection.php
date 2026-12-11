@@ -153,7 +153,7 @@ class MonetaConnection implements Audited
     public function expire(\DateTimeImmutable $now): void
     {
         $this->state = ConnectionState::Expired;
-        $this->lastError = 'The token has expired.';
+        $this->lastError = $this->errorText('expired', 'The token has expired.');
         $this->lastCheckedAt = $now;
     }
 

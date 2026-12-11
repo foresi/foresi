@@ -14,6 +14,7 @@ use Foresi\Moneta\Application\ExpiryWarnings;
 use Foresi\Moneta\Application\MonetaAccounts;
 use Foresi\Moneta\Application\MonetaConnections;
 use Foresi\Moneta\Domain\ConnectionState;
+use Foresi\Moneta\Domain\MonetaAccount;
 use Foresi\Moneta\Infrastructure\Controller\MonetaController;
 use Foresi\Ui\Contract\Notice\ShellNotice;
 use Foresi\Ui\Contract\Notice\ShellNoticeProvider;
@@ -67,12 +68,25 @@ final readonly class MonetaNotices implements ShellNoticeProvider
                 yield new ShellNotice('warning', $this->translator->trans('moneta.notice.expiring', $parameters + ['days' => $days]), $link, $href);
             }
             foreach ($this->accounts->ofConnection($connection->id()) as $account) {
-                $last = $account->lastSuccessAt();
-                if ($account->isSyncEnabled() && !$account->isUnseen() && $last instanceof \DateTimeImmutable && $this->utc($last) < $staleBefore) {
+                if ($account->isSyncEnabled() && !$account->isUnseen() && $this->isStale($account, $staleBefore)) {
                     yield new ShellNotice('warning', $this->translator->trans('moneta.notice.stale', ['iban' => $account->iban()]), $link, $href);
                 }
             }
         }
+    }
+
+    /**
+     * Not downloaded for over a day, or read and never downloaded at all; one switched on that
+     * was not read yet is not.
+     */
+    private function isStale(MonetaAccount $account, \DateTimeImmutable $staleBefore): bool
+    {
+        $last = $account->lastSuccessAt();
+        if (!$last instanceof \DateTimeImmutable) {
+            return $account->lastPolledAt() instanceof \DateTimeImmutable;
+        }
+
+        return $this->utc($last) < $staleBefore;
     }
 
     /**

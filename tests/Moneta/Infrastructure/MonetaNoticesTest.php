@@ -111,6 +111,20 @@ final class MonetaNoticesTest extends MonetaTestCase
         self::assertSame('The account '.self::OTHER_IBAN.' has not been downloaded from MONETA for over 24 hours.', $notices[0]->text);
     }
 
+    public function testAnAccountThatWasReadButNeverDownloadedIsStaleToo(): void
+    {
+        $connection = $this->connection('2027-06-01 10:00:00');
+        $failing = $this->account($connection, 'A1', self::IBAN);
+        $failing->failed('unavailable', 'MONETA is not available.', new \DateTimeImmutable('2026-12-07 09:00:00'));
+        $this->account($connection, 'A2', self::OTHER_IBAN);
+        $this->em->flush();
+
+        $notices = $this->notices();
+
+        self::assertCount(1, $notices, 'an account switched on that was not read yet is no notice');
+        self::assertSame('The account '.self::IBAN.' has not been downloaded from MONETA for over 24 hours.', $notices[0]->text);
+    }
+
     /**
      * @return list<ShellNotice>
      */
