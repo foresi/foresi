@@ -20,14 +20,30 @@ use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\CashFlow\Domain\Scenario;
 use Foresi\Party\Domain\FirmBankAccount;
 use Foresi\Shared\Domain\Id;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * The records of the cash flow in Doctrine. A write is flushed by the unit of work around it.
+ * The planned items and the scenarios are read once a request: a forecast, its lists and the
+ * definitions of every list ask for them several times (ADR 0055). Adding one, removing one or
+ * clearing the entity manager reads them again.
  */
-final readonly class DoctrineCashFlowStore implements CashFlowStore
+final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
 {
-    public function __construct(private EntityManagerInterface $entityManager)
+    /** @var list<PlannedItem>|null */
+    private ?array $plannedItems = null;
+
+    /** @var list<Scenario>|null */
+    private ?array $scenarios = null;
+
+    public function __construct(private readonly EntityManagerInterface $entityManager)
     {
+    }
+
+    public function reset(): void
+    {
+        $this->plannedItems = null;
+        $this->scenarios = null;
     }
 
     public function plannedItem(string $id): ?PlannedItem
@@ -37,16 +53,22 @@ final readonly class DoctrineCashFlowStore implements CashFlowStore
 
     public function plannedItems(): array
     {
-        /* @var list<PlannedItem> */
-        return $this->entityManager->createQueryBuilder()
-            ->select('i')->from(PlannedItem::class, 'i')
-            ->orderBy('i.createdAt')->addOrderBy('i.id')
-            ->getQuery()->getResult();
+        if (!$this->stillManaged($this->plannedItems)) {
+            /** @var list<PlannedItem> $items */
+            $items = $this->entityManager->createQueryBuilder()
+                ->select('i')->from(PlannedItem::class, 'i')
+                ->orderBy('i.createdAt')->addOrderBy('i.id')
+                ->getQuery()->getResult();
+            $this->plannedItems = $items;
+        }
+
+        return $this->plannedItems;
     }
 
     public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void
     {
         $this->entityManager->persist($record);
+        $this->forget($record);
     }
 
     public function remove(PlannedItem|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void
@@ -61,11 +83,18 @@ final readonly class DoctrineCashFlowStore implements CashFlowStore
 
     public function scenarios(): array
     {
-        /* @var list<Scenario> */
-        return $this->entityManager->createQueryBuilder()
-            ->select('s')->from(Scenario::class, 's')
-            ->orderBy('s.position')->addOrderBy('s.createdAt')->addOrderBy('s.id')
-            ->getQuery()->getResult();
+        if (!$this->stillManaged($this->scenarios)) {
+            /** @var list<Scenario> $scenarios */
+            $scenarios = $this->entityManager->createQueryBuilder()
+                ->select('s')->from(Scenario::class, 's')
+                ->getQuery()->getResult();
+            $this->scenarios = $scenarios;
+        }
+        // A scenario moved in this request is sorted by its new position.
+        $scenarios = $this->scenarios;
+        usort($scenarios, static fn (Scenario $a, Scenario $b): int => [$a->position(), $a->createdAt(), $a->id()] <=> [$b->position(), $b->createdAt(), $b->id()]);
+
+        return $scenarios;
     }
 
     public function checkpoint(FirmBankAccount $account, \DateTimeImmutable $on): ?Checkpoint
@@ -161,5 +190,32 @@ final readonly class DoctrineCashFlowStore implements CashFlowStore
     public function flush(): void
     {
         $this->entityManager->flush();
+    }
+
+    /**
+     * Whether the records read before are all still managed: a clear detaches them and a removal
+     * schedules one for deletion.
+     *
+     * @param list<object>|null $records
+     *
+     * @phpstan-assert-if-true list<object> $records
+     */
+    private function stillManaged(?array $records): bool
+    {
+        if (null === $records) {
+            return false;
+        }
+
+        return array_all($records, fn (object $record): bool => $this->entityManager->contains($record));
+    }
+
+    private function forget(object $record): void
+    {
+        if ($record instanceof PlannedItem) {
+            $this->plannedItems = null;
+        }
+        if ($record instanceof Scenario) {
+            $this->scenarios = null;
+        }
     }
 }
