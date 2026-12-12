@@ -38,7 +38,9 @@ final class PageQueryCountTest extends WebTestCase
         // A person's membership role is read once a request (DoctrineMembershipDirectory), so
         // the many role checks of a page cost one query between them.
         'dashboard' => 70,
-        'contacts' => 74,
+        // The definitions of every list read the scenarios of the cash flow once, for the
+        // scenario filter of its lists (ADR 0055).
+        'contacts' => 75,
         'contacts search' => 49,
         'contact' => 43,
         'invoices' => 97,
