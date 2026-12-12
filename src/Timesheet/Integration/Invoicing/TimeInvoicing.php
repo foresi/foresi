@@ -116,13 +116,13 @@ final readonly class TimeInvoicing
             }
             $entry = $candidate->entry;
             if (!$candidate->rate instanceof Money) {
-                $missing["{$entry->projectId}/{$entry->membershipId}"] = $entry;
+                $missing[] = $entry;
                 continue;
             }
             $times[] = $this->billable($entry, $candidate->rate);
         }
         if ([] !== $missing) {
-            throw new TimeInvoicingRefused('rate_missing', ['project_ids' => array_values(array_unique(array_map(static fn (TimeEntryRow $entry): string => $entry->projectId, $missing))), 'person_ids' => array_values(array_unique(array_map(static fn (TimeEntryRow $entry): string => $entry->membershipId, $missing))), 'missing' => array_values(array_map(static fn (TimeEntryRow $entry): string => $entry->projectName.' / '.$entry->personName, $missing))]);
+            throw new TimeInvoicingRefused('rate_missing', ['project_ids' => self::distinct($missing, static fn (TimeEntryRow $entry): string => $entry->projectId), 'person_ids' => self::distinct($missing, static fn (TimeEntryRow $entry): string => $entry->membershipId), 'missing' => self::distinct($missing, static fn (TimeEntryRow $entry): string => $entry->projectName.' / '.$entry->personName)]);
         }
         if ([] === $times) {
             throw new TimeInvoicingRefused('nothing');
@@ -234,5 +234,16 @@ final readonly class TimeInvoicing
         if (!$this->owner->isOwner()) {
             throw new TimeInvoicingRefused('not_allowed');
         }
+    }
+
+    /**
+     * @param list<TimeEntryRow>             $entries
+     * @param \Closure(TimeEntryRow): string $of
+     *
+     * @return list<string> each value once
+     */
+    private static function distinct(array $entries, \Closure $of): array
+    {
+        return array_values(array_unique(array_map($of, $entries)));
     }
 }

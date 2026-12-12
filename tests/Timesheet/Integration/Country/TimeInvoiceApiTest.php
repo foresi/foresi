@@ -13,13 +13,27 @@ use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Contacts\ContactsBundle;
 use Foresi\Identity\Application\ManageApiTokens;
 use Foresi\Identity\Domain\ApiScope;
+use Foresi\Identity\Domain\Role;
+use Foresi\Identity\Domain\User;
+use Foresi\Invoicing\Application\Api\InvoiceWrites;
+use Foresi\Invoicing\Application\Api\InvoicingRefused;
+use Foresi\Invoicing\Contract\BilledWorkDraft;
+use Foresi\Invoicing\Contract\BilledWorkHeader;
+use Foresi\Invoicing\Contract\BilledWorkOrigin;
+use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Domain\Invoice;
+use Foresi\Invoicing\Infrastructure\BilledWorkIssueOrigin;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Work\Infrastructure\Api\WorkApiTestCase;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
 use Foresi\Timesheet\Domain\TimeEntry;
+use Foresi\Timesheet\Integration\Invoicing\Api\PreviewTimeInvoiceTool;
+use Foresi\Timesheet\Integration\Invoicing\TimeInvoicing;
+use Foresi\Timesheet\Integration\Invoicing\TimeInvoicingRefused;
+use Foresi\Timesheet\Integration\Invoicing\TimeScope;
+use Foresi\Timesheet\Integration\Invoicing\TimeSelection;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Domain\Project;
 
@@ -274,6 +288,242 @@ final class TimeInvoiceApiTest extends WorkApiTestCase
         self::assertCount(0, $this->em()->getRepository(Invoice::class)->findAll());
     }
 
+    public function testThePreviewNamesWhatItCovers(): void
+    {
+        $design = $this->logged($this->website, 90, 1);
+        $other = $this->clientProject('Shop');
+        $this->rate($other, '500');
+        $this->logged($other, 60, 2);
+        $third = $this->clientProject('App');
+        $this->rate($third, '100');
+        $this->logged($third, 60, 3);
+
+        $this->send('POST', self::PREVIEW, $this->body(['grouping' => 'project']), $this->ownerToken);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        $preview = $this->json()['data'];
+        self::assertIsArray($preview);
+        self::assertSame([$this->customerId, $this->from->format('Y-m-d'), $this->from->modify('last day of this month')->format('Y-m-d')], [$preview['customer_id'], $preview['from'], $preview['until']]);
+        self::assertEqualsCanonicalizing([$this->website->id(), $other->id(), $third->id()], $preview['project_ids']);
+        self::assertSame(['App', 'Shop', 'Website'], $this->sorted($this->column('text', 'data', 'lines')));
+        self::assertSame(['h', 'h', 'h'], $this->column('unit', 'data', 'lines'));
+        self::assertSame([60, 60, 90], $this->sorted($this->column('minutes', 'data', 'lines')));
+        self::assertContains([$design], $this->column('entry_ids', 'data', 'lines'));
+        // 1.5 h at 1000, 1 h at 500 and 1 h at 100: every line counts in the total.
+        self::assertSame('2100.00', $preview['expected_total']);
+    }
+
+    public function testAOneDayPeriodIsAPeriod(): void
+    {
+        $this->logged($this->website, 60, 1);
+        $day = $this->from->format('Y-m-d');
+
+        $this->send('POST', self::PREVIEW, $this->body(['from' => $day, 'until' => $day]), $this->ownerToken);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame('1000.00', $this->at('data', 'expected_total'));
+    }
+
+    public function testDatesAreRealDays(): void
+    {
+        foreach ([['from' => '2026-02-30'], ['until' => '2026-13-01'], ['from' => $this->from->modify('+1 day')->format('Y-m-d'), 'until' => $this->from->format('Y-m-d')]] as $dates) {
+            $this->send('POST', self::PREVIEW, $this->body($dates), $this->ownerToken);
+            $this->assertProblem(400, 'invalid_parameter', ['reason' => 'date']);
+        }
+    }
+
+    public function testTheExpectedTotalIsADecimal(): void
+    {
+        $this->logged($this->website, 60, 1);
+
+        foreach (['x1000.00', ' 1000.00', '1000.001', '1,000.00'] as $total) {
+            $this->send('POST', self::INVOICE, $this->body(['expected_total' => $total]), $this->ownerToken);
+            $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'expected_total', 'reason' => 'total_invalid']);
+        }
+        $this->send('POST', self::INVOICE, $this->body(['expected_total' => '1000']), $this->ownerToken);
+        self::assertResponseStatusCodeSame(201, (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testOnlyTheOutsideIdsAreNamed(): void
+    {
+        $entry = $this->logged($this->website, 60, 1);
+        $own = $this->project('Internal');
+        $unknown = '0192f1a4-0000-7000-8000-000000000000';
+
+        $this->send('POST', self::PREVIEW, $this->body(['project_ids' => [$this->website->id(), $own->id()]]), $this->ownerToken);
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'project_ids', 'reason' => 'projects_outside', 'project_ids' => [$own->id()]]);
+
+        $this->send('POST', self::PREVIEW, $this->body(['entry_ids' => [$entry, $unknown]]), $this->ownerToken);
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'entry_ids', 'reason' => 'entries_outside', 'entry_ids' => [$unknown]]);
+    }
+
+    public function testAnIdSentTwiceCountsOnce(): void
+    {
+        $entry = $this->logged($this->website, 60, 1);
+        $shop = $this->clientProject('Shop');
+
+        $this->send('POST', self::PREVIEW, $this->body(['project_ids' => [$this->website->id(), $this->website->id(), $shop->id()], 'entry_ids' => [$entry, $entry]]), $this->ownerToken);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame([$this->website->id(), $shop->id()], $this->at('data', 'project_ids'));
+        self::assertSame('1000.00', $this->at('data', 'expected_total'));
+    }
+
+    public function testEveryProjectAndPersonWithoutARateIsNamedOnce(): void
+    {
+        $this->rate($this->website, null);
+        $shop = $this->clientProject('Shop');
+        $this->logged($this->website, 60, 1);
+        $this->logged($this->website, 30, 2);
+        $this->logged($shop, 60, 3);
+
+        $this->send('POST', self::PREVIEW, $this->body(), $this->ownerToken);
+
+        $this->assertProblem(409, 'rate_missing');
+        $problem = $this->json();
+        $person = $this->membershipOf($this->owner)->id();
+        self::assertEqualsCanonicalizing([$this->website->id(), $shop->id()], $problem['project_ids']);
+        self::assertSame([$person], $problem['person_ids']);
+        self::assertIsArray($problem['missing']);
+        self::assertCount(2, $problem['missing']);
+        foreach ($problem['missing'] as $pair) {
+            self::assertIsString($pair);
+            self::assertMatchesRegularExpression('#^(Website|Shop) / \S#', $pair);
+        }
+    }
+
+    public function testEveryRunningTimerIsLeftOut(): void
+    {
+        $this->logged($this->website, 60, 1);
+        $shop = $this->clientProject('Shop');
+        $this->rate($shop, '500');
+        // One timer runs per person.
+        $first = $this->running($this->website);
+        $second = $this->running($shop, $this->user);
+
+        $this->send('POST', self::PREVIEW, $this->body(['until' => $this->from->modify('+3 months')->format('Y-m-d')]), $this->ownerToken);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertEqualsCanonicalizing([$first, $second], $this->column('entry_id', 'data', 'left_out'));
+    }
+
+    public function testTheInvoiceTakesTheFieldsSent(): void
+    {
+        $this->logged($this->website, 60, 1);
+        $due = $this->from->modify('+40 days')->format('Y-m-d');
+
+        $this->send('POST', self::INVOICE, $this->body([
+            'due_date' => $due,
+            'payment_method' => 'cash',
+            'order_number' => 'PO-7',
+            'description' => 'Website work',
+            'text_before' => 'Hello.',
+            'text_after' => 'Thank you.',
+            'language' => 'en',
+        ]), $this->ownerToken);
+
+        self::assertResponseStatusCodeSame(201, (string) $this->client->getResponse()->getContent());
+        self::assertSame([$due, 'cash', 'PO-7', 'Website work'], [$this->at('data', 'due_date'), $this->at('data', 'payment_method'), $this->at('data', 'order_number'), $this->at('data', 'description')]);
+        $id = $this->at('data', 'id');
+        self::assertIsString($id);
+        $invoice = $this->invoice($id);
+        self::assertSame(['Hello.', 'Thank you.', 'en'], [$invoice->textBefore(), $invoice->textAfter(), $invoice->language()->value]);
+    }
+
+    public function testWithoutFieldsTheInvoiceTakesTheDefaults(): void
+    {
+        $this->logged($this->website, 60, 1);
+        $shop = $this->clientProject('Shop');
+        $this->rate($shop, '500');
+        $this->logged($shop, 60, 2);
+
+        $this->send('POST', self::INVOICE, $this->body(['grouping' => 'project']), $this->ownerToken);
+
+        self::assertResponseStatusCodeSame(201, (string) $this->client->getResponse()->getContent());
+        $first = $this->at('data', 'lines', 0, 'description');
+        self::assertIsString($first);
+        self::assertNotSame('', $first);
+        self::assertSame([$first, '', 'bank_transfer'], [$this->at('data', 'description'), $this->at('data', 'order_number'), $this->at('data', 'payment_method')]);
+        // The variable symbol follows the number, as on the "Invoice time" dialog.
+        $number = $this->at('data', 'number');
+        self::assertIsString($number);
+        self::assertSame(preg_replace('/\D/', '', $number), $this->at('data', 'variable_symbol'));
+    }
+
+    public function testAnUnknownPaymentMethodOrLanguageIsRefused(): void
+    {
+        $this->logged($this->website, 60, 1);
+
+        $this->send('POST', self::INVOICE, $this->body(['payment_method' => 'barter']), $this->ownerToken);
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'payment_method']);
+        $this->send('POST', self::INVOICE, $this->body(['language' => 'xx']), $this->ownerToken);
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'language']);
+        self::assertCount(0, $this->em()->getRepository(Invoice::class)->findAll());
+    }
+
+    public function testTheMissingScopeIsNamed(): void
+    {
+        $this->send('POST', self::INVOICE, $this->body(), $this->token(['time_entries:write']));
+
+        $this->assertProblem(403, 'insufficient_scope', ['scope' => 'invoices:write']);
+    }
+
+    public function testTheToolSaysNothingWasInvoicedAndIsForStaffOnly(): void
+    {
+        $this->logged($this->website, 60, 1);
+        $shop = $this->clientProject('Shop');
+        $this->rate($shop, '500');
+        $this->logged($shop, 60, 2);
+
+        $preview = $this->mcpTool('foresi_preview_time_invoice', $this->body(['grouping' => 'project']));
+
+        $text = self::in($preview, 'content', 0, 'text');
+        self::assertIsString($text);
+        self::assertStringContainsString("\n\nThe lines and the total the time makes. Nothing was invoiced.\n\n", $text);
+        self::assertTrue($this->service(PreviewTimeInvoiceTool::class)->staffOnly());
+    }
+
+    public function testOnlyAnOwnerSeesTheRunningTimersOrTheSelection(): void
+    {
+        $scope = new TimeScope($this->customerId, [$this->website->id()], $this->from, $this->from);
+        $invoicing = $this->service(TimeInvoicing::class);
+        foreach ([fn (): array => $invoicing->running($scope), fn (): TimeSelection => $invoicing->selection($scope, [], 'h', 'Y-m-d')] as $call) {
+            try {
+                $this->as($call, $this->user);
+                self::fail('A member was let in.');
+            } catch (TimeInvoicingRefused $refused) {
+                self::assertSame('owner_only', $refused->reason());
+            }
+        }
+    }
+
+    public function testInvoicingRefusesAHeaderItCannotRead(): void
+    {
+        $draft = new BilledWorkDraft('time', $this->customerId, Currency::of('CZK'), []);
+        foreach ([['payment_method_invalid', new BilledWorkHeader(null, null, null, 'barter', null, null, null, null, null, null)], ['language_invalid', new BilledWorkHeader(null, null, null, null, null, null, null, null, null, 'xx')]] as [$reason, $header]) {
+            try {
+                $this->as(fn (): string => $this->service(InvoiceWrites::class)->createBilledWork($draft, $header, $this->noOrigin()));
+                self::fail('The header was taken.');
+            } catch (InvoicingRefused $refused) {
+                self::assertSame($reason, $refused->reason());
+            }
+        }
+    }
+
+    public function testAGuestIssuesNoInvoiceOfWork(): void
+    {
+        $guest = $this->fixtures->user('guest@example.com');
+        $this->fixtures->join($guest, Role::Guest);
+
+        $this->expectException(InvoicingRefused::class);
+
+        $this->as(fn (): string => $this->service(InvoiceWrites::class)->createBilledWork(
+            new BilledWorkDraft('time', $this->customerId, Currency::of('CZK'), []),
+            new BilledWorkHeader(null, null, null, null, null, null, null, null, null, null),
+            $this->noOrigin(),
+        ), $guest);
+    }
+
     /**
      * @param array<string, mixed> $more
      *
@@ -304,6 +554,41 @@ final class TimeInvoiceApiTest extends WorkApiTestCase
     private function logged(Project $project, int $minutes, int $day): string
     {
         return $this->as(fn (): string => $this->service(ManageTime::class)->log($project->id(), null, $this->from->modify('+'.($day - 1).' days'), $minutes, billable: true)->id());
+    }
+
+    private function noOrigin(): BilledWorkIssueOrigin
+    {
+        return new BilledWorkIssueOrigin(new class implements BilledWorkOrigin {
+            public function recordIn(string $invoiceId, DocumentKind $kind, array $lineIds): void
+            {
+            }
+        });
+    }
+
+    private function running(Project $project, ?User $user = null): string
+    {
+        return $this->as(fn (): string => $this->service(ManageTime::class)->startTimer($project->id(), null, billable: true)->id(), $user);
+    }
+
+    private function invoice(string $id): Invoice
+    {
+        $this->em()->clear();
+        $invoice = $this->em()->find(Invoice::class, $id);
+        self::assertInstanceOf(Invoice::class, $invoice);
+
+        return $invoice;
+    }
+
+    /**
+     * @param list<mixed> $values
+     *
+     * @return list<mixed>
+     */
+    private function sorted(array $values): array
+    {
+        sort($values);
+
+        return $values;
     }
 
     private function entry(string $id): TimeEntry

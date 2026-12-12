@@ -35,7 +35,7 @@ final readonly class TimeInvoicePreviewController
     #[OA\Response(response: 400, description: 'A field cannot be read (invalid_parameter), or names projects or entries outside the customer\'s time.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     #[OA\Response(response: 401, description: 'No valid token.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     #[OA\Response(response: 403, description: 'The token lacks invoices:read, time_entries:read or hourly_rates:read (insufficient_scope), or its person is not an owner (owner_only).', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
-    #[OA\Response(response: 409, description: 'Nothing is left to invoice (nothing), time has no rate (rate_missing, with missing), the rates are in other currencies (currencies, firm_currency), or the time makes too many lines (too_many_lines).', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
+    #[OA\Response(response: 409, description: 'Nothing is left to invoice (nothing), time has no rate (rate_missing, with project_ids, person_ids and missing), the rates are in other currencies (currencies, firm_currency), or the time makes too many lines (too_many_lines).', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     #[OA\Response(response: 429, description: 'The token made too many requests.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     public function preview(Request $request): JsonResponse
     {

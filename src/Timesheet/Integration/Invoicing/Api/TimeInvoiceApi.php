@@ -31,7 +31,6 @@ use Foresi\Timesheet\Integration\Invoicing\TimeLine;
 use Foresi\Timesheet\Integration\Invoicing\TimeRounding;
 use Foresi\Timesheet\Integration\Invoicing\TimeScope;
 use Foresi\Timesheet\Integration\Invoicing\TimeSelection;
-use Foresi\Work\Application\ProjectRow;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -102,7 +101,7 @@ final readonly class TimeInvoiceApi
         $this->require(self::INVOICE_SCOPE);
         [, $selection, $lines] = $this->chosen($input);
         if (null !== $input->expectedTotal) {
-            $expected = trim($input->expectedTotal);
+            $expected = $input->expectedTotal;
             if (1 !== preg_match('/^[0-9]{1,13}(\.[0-9]{1,2})?\z/', $expected)) {
                 throw new TimeInvoicingRefused('total_invalid');
             }
@@ -138,10 +137,12 @@ final readonly class TimeInvoiceApi
         if ($from > $until) {
             throw new TimeInvoicingRefused('date');
         }
-        $own = array_values(array_map(
-            static fn (ProjectRow $row): string => $row->id,
-            array_filter($this->invoicing->projects(), static fn (ProjectRow $row): bool => $row->clientId === $input->customerId),
-        ));
+        $own = [];
+        foreach ($this->invoicing->projects() as $row) {
+            if ($row->clientId === $input->customerId) {
+                $own[] = $row->id;
+            }
+        }
         $projectIds = $own;
         if (null !== $input->projectIds) {
             $outside = array_values(array_diff($input->projectIds, $own));
@@ -158,7 +159,7 @@ final readonly class TimeInvoiceApi
             if ([] !== $outside) {
                 throw new TimeInvoicingRefused('entries_outside', ['entry_ids' => $outside]);
             }
-            $entryIds = array_values(array_unique($input->entryIds));
+            $entryIds = $input->entryIds;
         }
         $lines = $this->invoicing->lines($scope, $entryIds, LineGrouping::from($input->grouping), TimeRounding::from($input->rounding));
         $selection = $this->invoicing->selection($scope, $lines, $this->translator->trans('timesheet.invoice.unit'), $this->translator->trans('format.date'));

@@ -27,7 +27,7 @@ use Foresi\Shared\Contract\Operation\Operation;
         .'Call foresi_preview_time_invoice with the same fields first, agree the lines and the total with the person, and send its total as expected_total: the invoice is then refused (total_changed) if time changed in between. '
         .'Lines and prices come from the time and the hourly rates, never from the caller; change a text afterwards with foresi_update_invoice without lines (the lines of an invoice of time are not replaced over the API, billed_work). '
         .'grouping makes one line per project, task (the default), person or entry; rounding rounds each entry up to 15 or 30 minutes, or none. Without project_ids all of the customer\'s projects count; entry_ids keeps only those entries. '
-        .'Refused when nothing is left (nothing), time has no rate (rate_missing, with missing), rates are in another currency than the firm\'s (currencies, firm_currency), or the time changed meanwhile (time_changed, time_invoiced). '
+        .'Refused when nothing is left (nothing), time has no rate (rate_missing, with project_ids, person_ids and missing), rates are in another currency than the firm\'s (currencies, firm_currency), or the time changed meanwhile (time_changed, time_invoiced). '
         .'Only an owner may (owner_only); the token needs invoices:write as well. Moving the invoice to the trash frees its time.',
     status: 201,
     response: 'InvoiceDetail',
