@@ -16,6 +16,9 @@ namespace Foresi\Shared\Contract\Operation;
  * {contactId}, comes from the path over REST and as contact_id over MCP.
  * An operation with mcp: false is a REST endpoint only, for a change an agent
  * should not be offered, such as who the firm is (since module API 3.12).
+ * An operation with requiresIdempotencyKey: true is refused without a key,
+ * for a write whose repeat could not be told from a second, wanted one, such as
+ * a part payment (since module API 3.15).
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final readonly class Operation
@@ -34,6 +37,7 @@ final readonly class Operation
      * @param string|null $response          the schema of the answer's data in the OpenAPI document, such as "ContactDetail"
      * @param bool        $staffOnly         never a guest's, though a guest may hold its scope: the MCP tool is hidden from a guest's token and refused to it (ADR 0041)
      * @param bool        $mcp               whether it is an MCP tool as well; false keeps it a REST endpoint only (since module API 3.12)
+     * @param bool        $requiresIdempotencyKey whether a call without an idempotency key is refused: REST 400 idempotency_key_required, MCP idempotency_key_required (since module API 3.15)
      */
     public function __construct(
         public string $name,
@@ -49,6 +53,7 @@ final readonly class Operation
         public ?string $response = null,
         public bool $staffOnly = false,
         public bool $mcp = true,
+        public bool $requiresIdempotencyKey = false,
     ) {
     }
 }

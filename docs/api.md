@@ -2,7 +2,7 @@
 
 Foresi has a REST API. Scripts and other systems use it to read the data of an organisation and to change its contacts. The decisions behind it are in [ADR 0027](adr/0027-api-and-mcp.md) and [ADR 0032](adr/0032-api-writes.md). Assistants use the [MCP server](mcp.md), which is built on the same code.
 
-The API lists and shows invoices, contacts and payments, and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It sets up [the firm](#firm) and adds [its bank accounts](#firm-bank-accounts), writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
+The API lists and shows invoices, contacts and payments, [records and cancels payments](#payment-writes), and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It sets up [the firm](#firm) and adds [its bank accounts](#firm-bank-accounts), writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
 
 ## Personal API tokens
 
@@ -300,6 +300,48 @@ Query parameters of `GET /api/v1/payments`:
 | `received_from`, `received_to` | Date received range, `YYYY-MM-DD`, both ends included. |
 | `include_cancelled` | `true` also lists cancelled payments. Default `false`. |
 | `limit`, `cursor` | Paging, as above. |
+
+### Payment writes
+
+A payment received on a sales invoice or an advance invoice is recorded over the API as the **Pay** dialog records it in Foresi, and cancelled as removing it from the invoice does. It is a book entry: no money moves. Both need `payments:write`, which `invoices:write` does not give, and the owners and members of the organisation only: a guest's token is refused with `403 forbidden`.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/v1/invoices/{invoiceId}/payments` | Records a payment of the invoice. `201` with the payment as `GET /api/v1/payments/{id}` answers it, `Location`, and `tax_document` and `tax_document_waiting`. **The `Idempotency-Key` header is required** (`400 idempotency_key_required` without it). |
+| `POST /api/v1/payments/{paymentId}/cancel` | Cancels a payment recorded by hand: the invoices it paid are as unpaid as before, and the payment stays, cancelled. The payment, with `cancelled_at` and no allocations, and `tax_documents`. |
+
+The fields of a payment, all optional:
+
+| Field | Value |
+| --- | --- |
+| `amount` | The amount received, a decimal in the currency of the invoice, such as `"1210.50"`. What is still to pay when left out. |
+| `received_on` | The day, `YYYY-MM-DD`, not after today in the country of the firm. Today when left out. |
+| `method` | `bank_transfer`, `cash` or `card`. The payment method of the invoice when left out. |
+| `note` | A note kept with the payment, up to 500 characters. |
+| `allow_overpayment` | `true` records more than is still to pay, such as a customer who paid too much. Default `false`. |
+
+A part payment is fine. More than is still to pay is refused with `409 overpaid`, and a payment of an invoice with nothing left to pay with `409 already_paid`, unless `allow_overpayment` is `true`; both are checked under the lock of the invoice, so a full payment sent twice with two keys is recorded once. A payment of an advance invoice on which VAT arises issues its tax document in the same transaction: `tax_document` is its `id` and `number`. When a rule refuses the document, the payment stands, `tax_document` is `null` and `tax_document_waiting` is `true`: issue it by hand in Foresi. Cancelling such a payment moves its tax document to the trash while the customer never got it; one they got stays and is corrected by a corrective tax document, or waits for one. `tax_documents` lists each with `id`, `number` and `trashed`.
+
+Not over the API: refunds, writing off a small difference, a payment of several invoices, and payments from the bank, which come from matching the bank movements.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | The payment was sent without an `Idempotency-Key`. |
+| 400 | `invalid_parameter` | A field cannot be used; `reason` is `amount_invalid` (not a decimal above zero of the places of the currency), `date_invalid`, `future_date` or `id_invalid`. |
+| 403 | `forbidden` | A guest's token. |
+| 404 | `not_found` | No such invoice or payment. |
+| 409 | `trashed` | The invoice is in the trash. |
+| 409 | `not_payable` | A tax document on payment or a corrective document: record the payment on its invoice. |
+| 409 | `overpaid`, `already_paid` | More than is still to pay, or nothing left to pay. Send `allow_overpayment: true` when the customer really paid more. |
+| 409 | `cancelled` | The payment is cancelled already. |
+| 409 | `bank_matched` | The payment came from a bank movement: undo the match on the bank screen in Foresi. |
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"amount": "1210.00", "method": "bank_transfer"}' \
+  https://app.example.com/api/v1/invoices/0194d1a2-0000-7000-8000-000000000001/payments
+```
 
 ### Events
 
@@ -1149,7 +1191,7 @@ Every write (`POST`, `PATCH` and `DELETE` under `/api/v1`) takes an optional `Id
 - What is saved: a success, and a refusal of the change itself (`403 forbidden`, `404` and `409`). What is not saved, so you can fix the request and send the same key again: `400`, `401`, a missing scope, `429` and any `5xx`.
 - A key belongs to its token and its endpoint, and is kept for 24 hours.
 
-A request without a key is not protected: retrying a `POST` that timed out may create twice.
+A request without a key is not protected: retrying a `POST` that timed out may create twice. A write whose repeat could not be told from a second, wanted one requires a key and is refused without it with `400 idempotency_key_required`, `parameter` `Idempotency-Key`: [recording a payment](#payment-writes), as a part payment sent twice would be two payments. The OpenAPI document marks the header required there.
 
 ## Webhooks
 

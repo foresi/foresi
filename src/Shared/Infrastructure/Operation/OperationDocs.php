@@ -17,7 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
  * Every declared operation in the OpenAPI document (ADR 0032): its summary and
- * description, the path parameters, the optional Idempotency-Key, the body
+ * description, the path parameters, the Idempotency-Key (required where declared so), the body
  * schema derived from the input, the answer and the problems it can answer
  * with. It runs after the route describer, which only knows the generic
  * controller.
@@ -41,7 +41,7 @@ final readonly class OperationDocs implements DescriberInterface
                     $parameters[] = ['name' => $field->name, 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string'], 'description' => $field->describe->description ?? ''];
                 }
             }
-            $parameters[] = ['name' => Idempotency::HEADER, 'in' => 'header', 'required' => false, 'schema' => ['type' => 'string', 'maxLength' => 255], 'description' => 'A unique key per change, such as a UUID. A retry with the same key and body answers what the first request answered (Idempotent-Replayed: true), for 24 hours.'];
+            $parameters[] = ['name' => Idempotency::HEADER, 'in' => 'header', 'required' => $operation->requiresIdempotencyKey, 'schema' => ['type' => 'string', 'maxLength' => 255], 'description' => ($operation->requiresIdempotencyKey ? 'Required: without it the request is refused with idempotency_key_required. ' : '').'A unique key per change, such as a UUID. A retry with the same key and body answers what the first request answered (Idempotent-Replayed: true), for 24 hours.'];
             $data = null === $operation->response ? ['type' => 'object'] : ['$ref' => '#/components/schemas/'.$operation->response];
             $spec = [
                 'tags' => [ucfirst(str_replace(['_', '-'], ' ', explode('.', $operation->name)[0]))],

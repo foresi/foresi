@@ -77,6 +77,14 @@ final readonly class OperationTool implements WriteTool, StaffOnlyTool
         return $this->definition->operation->destructive;
     }
 
+    /**
+     * Whether a call without an idempotency_key is refused (since module API 3.15).
+     */
+    public function requiresIdempotencyKey(): bool
+    {
+        return $this->definition->operation->requiresIdempotencyKey;
+    }
+
     public function call(array $arguments): ToolOutput
     {
         try {

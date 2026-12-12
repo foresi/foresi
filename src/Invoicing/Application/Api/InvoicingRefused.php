@@ -130,6 +130,11 @@ final class InvoicingRefused extends \DomainException implements Refused
         return new self(self::NOT_FOUND, RefusalKind::NotFound, null, 'The organisation has no recurring invoice with this id. Find the id with foresi_list_recurring_invoices.', previous: $previous);
     }
 
+    public static function unknownPayment(?\Throwable $previous = null): self
+    {
+        return new self(self::NOT_FOUND, RefusalKind::NotFound, null, 'The organisation has no payment with this id. Find the id with foresi_search_payments.', previous: $previous);
+    }
+
     public static function forbidden(?\Throwable $previous = null): self
     {
         return new self(self::FORBIDDEN, RefusalKind::Forbidden, null, 'Only the owners and members of the organisation work with its invoices.', previous: $previous);

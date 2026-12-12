@@ -748,6 +748,8 @@ invoice:
       settlement_not_allowed: The difference changed meanwhile, so it was not written off. Check the amount and try again.
       note_too_long: 'Keep the note under {max} characters.'
       no_movement: The payment needs its bank movement.
+      overpaid: The amount is more than is still to pay on the invoice.
+      already_paid: The invoice is paid already.
     error:
       date: Enter a valid date.
       amount: 'Enter an amount, such as 1,210.50.'
