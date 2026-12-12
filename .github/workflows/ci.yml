@@ -348,15 +348,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Twenty-four shards for the whole code. With ten, a shard of about 3,000 mutants took
+        # Thirty-two shards for the whole code. With ten, a shard of about 3,000 mutants took
         # 60 to 115 minutes (November 2026). With sixteen, the measured time of all mutants
         # had doubled to about 6,300 minutes (December 2026), so 15 of 16 shards ran into the
-        # 105-minute stop; twenty-four leave each about 65 minutes.
+        # 105-minute stop. A runner runs three Infection threads, so a shard does about 300
+        # mutant-minutes before the stop. Twenty-four shards were split at about 260 each, but
+        # the times of files that stopped shards never reached are too low: 7 of 24 measured
+        # 310 to 340 and stopped (2026-12-12). Thirty-two split the 6,750 minutes known then at
+        # about 210 each, some 70 minutes. One file alone takes about 290 (shard 1).
         # Eight for a pull request: most change a few files, and a shard without any stops
         # after the split.
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]') }}
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]') }}
     env:
-      SHARD_COUNT: ${{ github.event_name == 'pull_request' && '8' || '24' }}
+      SHARD_COUNT: ${{ github.event_name == 'pull_request' && '8' || '32' }}
       INFECTION_SHARD_TIMES: var/coverage/mutation-times.json
       INFECTION_SHARD_COVERAGE: var/coverage/coverage-xml
       # Set on a pull request only: the shards then hold the files changed since it.
