@@ -32,6 +32,10 @@ final readonly class HttpMonetaClient implements MonetaClient
     public const string INTROSPECT = '/api/v1/vip/token/introspect';
     public const string ACCOUNTS = '/api/v4/vip/aisp/my/accounts';
     public const int PAGE_SIZE = 100;
+    /** A Czech variable symbol is up to ten digits. */
+    private const int MAX_VARIABLE_SYMBOL = 10;
+    /** No IBAN is longer (ISO 13616). */
+    private const int MAX_IBAN = 34;
 
     public function __construct(
         #[Autowire(service: 'moneta.client')]
@@ -155,6 +159,9 @@ final readonly class HttpMonetaClient implements MonetaClient
         if ($amount->isZero() || $amount->isNegative()) {
             throw new \InvalidArgumentException('An entry amount is positive.');
         }
+        $symbol = $this->text($symbol);
+        $variableSymbol = $this->variableSymbol($symbol);
+        $iban = $this->text($iban);
 
         return new MonetaEntry(
             $reference,
@@ -163,11 +170,11 @@ final readonly class HttpMonetaClient implements MonetaClient
             new \DateTimeImmutable($day),
             $this->text($name),
             $this->text($number),
-            $this->text($iban),
-            $this->text($symbol),
+            null !== $iban && \strlen($iban) <= self::MAX_IBAN ? $iban : null,
+            $variableSymbol,
             null,
             null,
-            null,
+            null === $variableSymbol ? $symbol : null,
         );
     }
 
@@ -206,6 +213,23 @@ final readonly class HttpMonetaClient implements MonetaClient
         }
 
         return $decimal;
+    }
+
+    /**
+     * The creditor reference is a variable symbol when it is up to ten digits;
+     * leading zeros past ten are dropped, as they carry nothing. Any other
+     * reference (an RF reference, a text) is no symbol: it goes to the message.
+     */
+    private function variableSymbol(?string $reference): ?string
+    {
+        if (null === $reference || 1 !== preg_match('/^\d+$/D', $reference)) {
+            return null;
+        }
+        if (\strlen($reference) > self::MAX_VARIABLE_SYMBOL) {
+            $reference = ltrim($reference, '0');
+        }
+
+        return '' !== $reference && \strlen($reference) <= self::MAX_VARIABLE_SYMBOL ? $reference : null;
     }
 
     private function text(mixed $value): ?string
