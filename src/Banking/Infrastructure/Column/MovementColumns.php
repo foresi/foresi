@@ -80,7 +80,7 @@ final readonly class MovementColumns implements DataSource
     private function matched(MovementRow $row): array
     {
         if ([] === $row->invoices) {
-            return $this->text->state($row->state, $row->reason);
+            return $this->text->state($row->state, $row->reason, $row->direction);
         }
 
         return ['links' => array_map(fn (string $documentId, string $number): array => ['text' => $number, 'href' => $this->pairing->documentUrl($documentId), 'opens' => Opens::SHEET], array_map(strval(...), array_keys($row->invoices)), array_map(strval(...), array_values($row->invoices)))];

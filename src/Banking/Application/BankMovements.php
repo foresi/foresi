@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Banking\Application;
 
+use Foresi\Banking\Application\Query\MovementSliceFilter;
 use Foresi\Banking\Domain\BankMovement;
 use Foresi\Shared\Application\View\ViewFilter;
 
@@ -105,4 +106,19 @@ interface BankMovements
      * @return list<MovementRow>
      */
     public function rows(MovementFilter $filter, int $offset, int $limit): array;
+
+    /**
+     * The movements the filter finds for the API, the latest recorded first, after
+     * the movement with that id, at most $limit of them.
+     *
+     * @return list<MovementRow>
+     */
+    public function slice(MovementSliceFilter $filter, ?string $afterId, int $limit): array;
+
+    /**
+     * One movement as a row, with the numbers of the invoices its payment pays.
+     *
+     * @throws UnknownBankMovement for an unknown movement
+     */
+    public function row(string $id): MovementRow;
 }

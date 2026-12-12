@@ -38,6 +38,9 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_get_contact` | One contact with its addresses, e-mails, bank accounts and contact persons. |
 | `foresi_search_payments` | Searches payments, newest first, with filters such as firm, invoice, direction and dates. |
 | `foresi_get_payment` | One payment with the invoices it pays. |
+| `foresi_search_bank_movements` | Searches the movements on the firm's bank accounts, the latest recorded first, by `state`, `direction`, `account_id`, `booked_from`, `booked_to` and `q` (partner, message, symbol, counter account or amount). Needs `bank_movements:read`. |
+| `foresi_mark_bank_movement` | **Write.** Marks a movement no invoice is paired with (`movement_id`) as `owner_money` (a private deposit or withdrawal of the owner) or `own_transfer` (between accounts of the firm), so it stops waiting for a pairing and never pairs. Needs `bank_movements:write`. |
+| `foresi_unmark_bank_movement` | **Write.** Takes the mark back (`movement_id`): the movement waits for a pairing again, and the automatic pairing looks at it once more. |
 | `foresi_list_events` | The domain events of the last 30 days, oldest first, such as an invoice being issued or paid. Takes `types` (event names or `module.*`), `limit` and `cursor`; follow the feed by calling again with `next_cursor`, also when nothing is new. |
 | `foresi_list_event_types` | The kinds of event the feed can hold with their facts, for the modules you may read. |
 | `foresi_search_received_documents` | Searches received documents, newest first, with filters such as firm, supplier, state, `unpaid` and `due_before`, through a saved view (`view_id`, such as `received_documents.received.to_review`) or conditions (`filter`), by the state of the `reading` of the file or the `source`; each with what is paid and what remains. |

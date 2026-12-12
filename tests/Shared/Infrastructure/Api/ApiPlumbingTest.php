@@ -127,6 +127,11 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/meetings/{meetingId}/trash' => ['post' => '200'],
                 '/api/v1/meetings/{meetingId}/restore' => ['post' => '200'],
             ],
+            'banking' => [
+                '/api/v1/bank/movements' => ['get' => '200'],
+                '/api/v1/bank/movements/{id}' => ['get' => '200'],
+                '/api/v1/bank/movements/{movementId}/mark' => ['put' => '200', 'delete' => '200'],
+            ],
             'calendar' => [
                 '/api/v1/calendar/feeds' => ['get' => '200', 'post' => '201'],
                 '/api/v1/calendar/feeds/{feedId}' => ['patch' => '200'],

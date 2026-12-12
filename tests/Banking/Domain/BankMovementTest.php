@@ -233,6 +233,87 @@ final class BankMovementTest extends TestCase
         $movement->corroborate('cz.fio', null, null, null, MovementTrust::Verified, 'bank_api', new \DateTimeImmutable('2026-11-21'));
     }
 
+    public function testAnUnmatchedMovementIsMarkedTheOwnersMoneyAndUnmarkedWithAReason(): void
+    {
+        $movement = $this->movement(reason: UnmatchedReason::NoSymbol);
+
+        $movement->mark(MovementState::OwnerMoney);
+        self::assertSame(MovementState::OwnerMoney, $movement->state());
+        self::assertNull($movement->unmatchedReason());
+        self::assertFalse($movement->isMarkable());
+        self::assertSame(2, $movement->version());
+
+        $movement->unmark(UnmatchedReason::NoSymbol);
+        self::assertSame(MovementState::Unmatched, $movement->state());
+        self::assertSame(UnmatchedReason::NoSymbol, $movement->unmatchedReason());
+        self::assertFalse($movement->isAutoPairBlocked(), 'The matcher looks at it as when it came in.');
+        self::assertSame(3, $movement->version());
+    }
+
+    public function testAnOutgoingRecordedMovementIsMarkedAndUnmarkedToRecorded(): void
+    {
+        $movement = $this->movement(state: MovementState::Recorded, reason: null, direction: MovementDirection::Outgoing);
+
+        self::assertTrue($movement->isMarkable());
+        $movement->mark(MovementState::OwnTransfer);
+        self::assertSame(MovementState::OwnTransfer, $movement->state());
+        $movement->unmark(null);
+        self::assertSame(MovementState::Recorded, $movement->state());
+        self::assertNull($movement->unmatchedReason());
+    }
+
+    /**
+     * @return iterable<string, array{MovementState, ?UnmatchedReason, MovementDirection}>
+     */
+    public static function notMarkable(): iterable
+    {
+        yield 'incoming recorded' => [MovementState::Recorded, null, MovementDirection::Incoming];
+        yield 'own transfer' => [MovementState::OwnTransfer, null, MovementDirection::Incoming];
+        yield 'possible duplicate' => [MovementState::PossibleDuplicate, null, MovementDirection::Incoming];
+        yield 'rejected' => [MovementState::Unmatched, UnmatchedReason::Rejected, MovementDirection::Incoming];
+    }
+
+    #[DataProvider('notMarkable')]
+    public function testOnlyAWaitingMovementIsMarked(MovementState $state, ?UnmatchedReason $reason, MovementDirection $direction): void
+    {
+        $movement = $this->movement(state: $state, reason: $reason, direction: $direction);
+
+        self::assertFalse($movement->isMarkable());
+        $this->expectException(\LogicException::class);
+        $movement->mark(MovementState::OwnerMoney);
+    }
+
+    public function testAPairedMovementIsNotMarked(): void
+    {
+        $movement = $this->movement();
+        $movement->pairWith('0198f3a4-0000-7000-8000-000000000001');
+
+        self::assertFalse($movement->isMarkable());
+        $this->expectException(\LogicException::class);
+        $movement->mark(MovementState::OwnTransfer);
+    }
+
+    public function testAStateThatIsNoMarkIsRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->movement()->mark(MovementState::Paired);
+    }
+
+    public function testAMovementWithoutAMarkIsNotUnmarked(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->movement()->unmark(UnmatchedReason::NoInvoice);
+    }
+
+    public function testAnIncomingMovementIsNotUnmarkedToRecorded(): void
+    {
+        $movement = $this->movement();
+        $movement->mark(MovementState::OwnerMoney);
+
+        $this->expectException(\LogicException::class);
+        $movement->unmark(null);
+    }
+
     private function movement(
         string $amount = '100.00',
         ?string $counterAccount = null,
