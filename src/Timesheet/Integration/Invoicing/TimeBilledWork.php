@@ -34,6 +34,14 @@ final readonly class TimeBilledWork implements BilledWork
             return null;
         }
 
+        return self::draftOf($selection, $reference);
+    }
+
+    /**
+     * The lines of the selection as a new invoice opens with them, each with its key as the source.
+     */
+    public static function draftOf(TimeSelection $selection, string $reference): BilledWorkDraft
+    {
         return new BilledWorkDraft(
             $reference,
             $selection->clientId,

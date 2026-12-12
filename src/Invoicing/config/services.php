@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 use Foresi\Instance\Contract\ScheduledJob;
+use Foresi\Invoicing\Application\Api\InvoiceWrites;
 use Foresi\Invoicing\Application\Api\RecurringWrites;
 use Foresi\Invoicing\Application\BilledWork;
 use Foresi\Invoicing\Application\BilledWorkRelease;
@@ -62,12 +63,15 @@ use Foresi\Invoicing\Application\SeriesCatalog;
 use Foresi\Invoicing\Application\TrashInvoice;
 use Foresi\Invoicing\Application\UndoImportedDocuments;
 use Foresi\Invoicing\Contract\BankPayments;
+use Foresi\Invoicing\Contract\BilledWorkHolder;
+use Foresi\Invoicing\Contract\BilledWorkInvoices;
 use Foresi\Invoicing\Contract\InvoiceNumbers;
 use Foresi\Invoicing\Contract\InvoicingCountry;
 use Foresi\Invoicing\Contract\Output\ElectronicFileFormat;
 use Foresi\Invoicing\Contract\Output\PaymentCodeFormat;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Invoicing\Contract\PayableInvoices;
+use Foresi\Invoicing\Infrastructure\Api\ApiBilledWorkInvoices;
 use Foresi\Invoicing\Infrastructure\CollectedBilledWork;
 use Foresi\Invoicing\Infrastructure\CollectedBilledWorkRelease;
 use Foresi\Invoicing\Infrastructure\CollectedPaymentSourceRelease;
@@ -179,6 +183,10 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(BilledWork::class, CollectedBilledWork::class);
     // An invoice in the trash frees its time, and restoring it bills the time again.
     $services->alias(BilledWorkRelease::class, CollectedBilledWorkRelease::class);
+    // Another module's operation issues an invoice of its work as the API answers it (module API 3.14).
+    $services->alias(BilledWorkInvoices::class, ApiBilledWorkInvoices::class);
+    // An edit over the API asks the modules that bill work whether an invoice bills theirs.
+    $services->set(InvoiceWrites::class)->arg('$holders', tagged_iterator(BilledWorkHolder::TAG));
 
     // Lazy: the operations route loader builds every handler, and these writes reach
     // IssueRecurringInvoices and so LinkTokens, which needs the application secret.

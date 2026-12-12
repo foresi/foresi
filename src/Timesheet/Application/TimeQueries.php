@@ -66,6 +66,14 @@ interface TimeQueries
     public function reportEntries(TimeReportFilter $filter): iterable;
 
     /**
+     * The timers that still run, of the report's filter but for their minutes,
+     * which they have none of yet; oldest first.
+     *
+     * @return list<TimeEntryRow>
+     */
+    public function runningEntries(TimeReportFilter $filter): array;
+
+    /**
      * An entry the signed-in person may change, as its line; null otherwise.
      */
     public function editable(string $entryId): ?TimeEntryRow;

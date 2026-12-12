@@ -54,6 +54,9 @@ final class InvoicingRefused extends \DomainException implements Refused
     /** The prefixes of the translation keys a reason leaves out. */
     private const array PREFIXES = ['invoice.problem.', 'recurring.problem.'];
 
+    /** The field of a problem of the work another module bills (BilledWorkIssueOrigin): the data changed, a 409. */
+    private const string WORK = 'form';
+
     /** What the data does not allow now, whatever is sent: 409. */
     private const array CONFLICTS = [
         'number_locked', 'number_locked_sent', 'number_locked_sending', 'number_taken', 'trashed', 'tax_document_fixed',
@@ -96,7 +99,7 @@ final class InvoicingRefused extends \DomainException implements Refused
 
         return new self(
             $reason,
-            \in_array($reason, self::CONFLICTS, true) ? RefusalKind::Conflict : RefusalKind::Invalid,
+            \in_array($reason, self::CONFLICTS, true) || self::WORK === $first->field ? RefusalKind::Conflict : RefusalKind::Invalid,
             self::fieldOf($first->field),
             implode(' ', array_map(static fn (IssueProblem $problem): string => rtrim($message($problem), '.').'.', $problems)),
             $listed,
@@ -164,6 +167,10 @@ final class InvoicingRefused extends \DomainException implements Refused
 
     private static function reasonOf(IssueProblem $problem): string
     {
+        // The work another module bills refuses with a key of its own, such as the timesheet's time_changed.
+        if (self::WORK === $problem->field) {
+            return substr($problem->key, (int) strrpos($problem->key, '.') + 1);
+        }
         foreach (self::PREFIXES as $prefix) {
             if (str_starts_with($problem->key, $prefix)) {
                 return substr($problem->key, \strlen($prefix));

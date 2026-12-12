@@ -109,14 +109,20 @@ final readonly class TimeInvoicing
     {
         $ticked = array_flip($entryIds);
         $times = [];
+        $missing = [];
         foreach ($this->candidates($scope) as $candidate) {
             if (!isset($ticked[$candidate->entry->id])) {
                 continue;
             }
+            $entry = $candidate->entry;
             if (!$candidate->rate instanceof Money) {
-                throw new TimeInvoicingRefused('rate_missing');
+                $missing[] = $entry;
+                continue;
             }
-            $times[] = $this->billable($candidate->entry, $candidate->rate);
+            $times[] = $this->billable($entry, $candidate->rate);
+        }
+        if ([] !== $missing) {
+            throw new TimeInvoicingRefused('rate_missing', ['project_ids' => $this->distinct($missing, static fn (TimeEntryRow $entry): string => $entry->projectId), 'person_ids' => $this->distinct($missing, static fn (TimeEntryRow $entry): string => $entry->membershipId), 'missing' => $this->distinct($missing, static fn (TimeEntryRow $entry): string => $entry->projectName.' / '.$entry->personName)]);
         }
         if ([] === $times) {
             throw new TimeInvoicingRefused('nothing');
@@ -148,6 +154,19 @@ final readonly class TimeInvoicing
      */
     public function select(TimeScope $scope, array $lines, string $unit, string $date): string
     {
+        return $this->selections->save($this->selection($scope, $lines, $unit, $date));
+    }
+
+    /**
+     * The lines as an invoice bills them, kept nowhere: what select() keeps,
+     * and what the API issues at once.
+     *
+     * @param list<TimeLine> $lines from lines()
+     *
+     * @throws TimeInvoicingRefused for anyone but an owner, or without lines
+     */
+    public function selection(TimeScope $scope, array $lines, string $unit, string $date): TimeSelection
+    {
         $this->checkOwner();
         if ([] === $lines) {
             throw new TimeInvoicingRefused('nothing');
@@ -161,7 +180,28 @@ final readonly class TimeInvoicing
             array_map(static fn (BilledTime $billed): SelectedEntry => new SelectedEntry($billed->time->entryId, $billed->time->fingerprint, $billed->minutes), $line->entries),
         ), $lines);
 
-        return $this->selections->save(new TimeSelection($scope->clientId, $lines[0]->rate->currency(), $selected));
+        return new TimeSelection($scope->clientId, $lines[0]->rate->currency(), $selected);
+    }
+
+    /**
+     * The timers in scope that still run: their time is not invoiced until they stop.
+     *
+     * @return list<string> their entry ids
+     *
+     * @throws TimeInvoicingRefused for anyone but an owner
+     */
+    public function running(TimeScope $scope): array
+    {
+        $this->checkOwner();
+        $projects = array_flip($scope->projectIds);
+        $running = [];
+        foreach ($this->time->runningEntries(new TimeReportFilter($scope->from, $scope->until, clientId: $scope->clientId, billable: true, invoiced: false)) as $entry) {
+            if (isset($projects[$entry->projectId])) {
+                $running[] = $entry->id;
+            }
+        }
+
+        return $running;
     }
 
     /**
@@ -194,5 +234,16 @@ final readonly class TimeInvoicing
         if (!$this->owner->isOwner()) {
             throw new TimeInvoicingRefused('not_allowed');
         }
+    }
+
+    /**
+     * @param list<TimeEntryRow>             $entries
+     * @param \Closure(TimeEntryRow): string $of
+     *
+     * @return list<string> each value once
+     */
+    private function distinct(array $entries, \Closure $of): array
+    {
+        return array_values(array_unique(array_map($of, $entries)));
     }
 }

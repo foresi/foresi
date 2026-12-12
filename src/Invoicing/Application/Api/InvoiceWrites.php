@@ -17,6 +17,7 @@ use Foresi\Invoicing\Application\InvoiceStore;
 use Foresi\Invoicing\Application\InvoicingAccess;
 use Foresi\Invoicing\Application\InvoicingNotAllowed;
 use Foresi\Invoicing\Application\IssueInvoice;
+use Foresi\Invoicing\Application\IssueOrigin;
 use Foresi\Invoicing\Application\IssueRefused;
 use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\MarkDelivered;
@@ -25,6 +26,9 @@ use Foresi\Invoicing\Application\PaymentRefused;
 use Foresi\Invoicing\Application\TrashInvoice;
 use Foresi\Invoicing\Application\UnknownInvoice;
 use Foresi\Invoicing\Application\UnsupportedCountry;
+use Foresi\Invoicing\Contract\BilledWorkDraft;
+use Foresi\Invoicing\Contract\BilledWorkHeader;
+use Foresi\Invoicing\Contract\BilledWorkHolder;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\PaymentMethod;
@@ -64,6 +68,8 @@ final readonly class InvoiceWrites
         private CustomerPicker $customers,
         private PartyQuery $parties,
         private InstanceFirm $instance,
+        /** @var iterable<BilledWorkHolder> */
+        private iterable $holders = [],
     ) {
     }
 
@@ -113,6 +119,53 @@ final readonly class InvoiceWrites
     }
 
     /**
+     * Issues an invoice of the work another module bills: the draft's lines,
+     * prices and currency, to its customer, with the header as a create takes
+     * it. The origin records the work in the same transaction.
+     *
+     * @throws IssueRefused     when a rule or the origin refuses; nothing is stored and no number is consumed
+     * @throws InvoicingRefused
+     */
+    public function createBilledWork(BilledWorkDraft $work, BilledWorkHeader $header, IssueOrigin $origin): string
+    {
+        $this->allowed();
+        $this->firm();
+        $issueDate = $this->date($header->issueDate, 'issueDate');
+        try {
+            $draft = $this->defaults->forBilledWork($work, $this->customerOf($work->customerId), $issueDate);
+        } catch (UnsupportedCountry $unsupported) {
+            throw InvoicingRefused::conflict('firm_country_unsupported', 'The country of the firm has no invoicing rules in Foresi.', $unsupported);
+        }
+        $paymentMethod = null === $header->paymentMethod ? $draft->paymentMethod : (PaymentMethod::tryFrom($header->paymentMethod)
+            ?? throw InvoicingRefused::unreadable('payment_method_invalid', 'paymentMethod', 'The payment method is bank_transfer, cash or card.'));
+        $language = null === $header->language ? $draft->language : (DocumentLanguage::tryFrom($header->language)
+            ?? throw InvoicingRefused::unreadable('language_invalid', 'language', 'The language is one of those GET /api/v1/invoices answers in language.'));
+
+        return $this->issue->issue(new InvoiceInput(
+            $this->id($header->seriesId, 'seriesId'),
+            null,
+            $work->customerId,
+            null,
+            $draft->issueDate,
+            $draft->issueDate,
+            $this->date($header->dueDate, 'dueDate') ?? $draft->dueDate,
+            $paymentMethod,
+            $header->bankAccount ?? $draft->bankAccount,
+            '',
+            $draft->constantSymbol,
+            $header->orderNumber ?? '',
+            $header->description ?? ($draft->lines[0]->text ?? ''),
+            $header->textBefore ?? $draft->textBefore,
+            $header->textAfter ?? $draft->textAfter,
+            $language,
+            $draft->lines,
+            true,
+            DocumentKind::Invoice,
+            billedWork: $work->reference,
+        ), $origin)->id();
+    }
+
+    /**
      * @throws IssueRefused     when a rule refuses, the locks of the number included; nothing changes
      * @throws InvoicingRefused
      */
@@ -123,6 +176,10 @@ final readonly class InvoiceWrites
         $invoice = $this->invoice($input->invoiceId);
         $customerId = null === $input->customerId ? $invoice->customerParty()->id() : ($this->id($input->customerId, 'customerId') ?? '');
         $reverseCharge = $this->customerOf($customerId)?->defaults->reverseCharge ?? false;
+        if (null !== $input->lines && $this->billsWork($invoice->id())) {
+            // A line sent here names no stored line, so the work would move to whatever line lands at its place.
+            throw InvoicingRefused::conflict('billed_work', 'The invoice bills logged work, such as time: its lines cannot be replaced over the API. Leave lines out to change the rest, or change the lines in Foresi.');
+        }
         $lines = null === $input->lines
             ? array_map($this->storedLine(...), $this->store->lines($invoice))
             : ApiLines::read($input->lines, $invoice->currency(), $invoice->vatRegime(), $reverseCharge);
@@ -214,6 +271,17 @@ final readonly class InvoiceWrites
         }
 
         return $id;
+    }
+
+    private function billsWork(string $invoiceId): bool
+    {
+        foreach ($this->holders as $holder) {
+            if ($holder->bills($invoiceId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function allowed(): void

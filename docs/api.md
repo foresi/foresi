@@ -224,9 +224,36 @@ The body of `POST /api/v1/invoices`:
 | `order_number`, `description` | The customer's order number, and what the invoice is for (the first line's text when left out). |
 | `language` | `cs` or `en`; the customer's when left out. |
 
-`PATCH` takes the same fields except `kind` and `currency`, which never change. `lines` replaces every line; left out, the lines stay as they are. `series_id` or `number` renumber the document, which is refused once it was sent, marked by hand (`number_locked`), sent by e-mail (`number_locked_sent`) or queued to be sent (`number_locked_sending`); a variable symbol that followed the number follows the new one. A document in the trash (`trashed`) and a tax document on payment (`tax_document_fixed`) do not change.
+`PATCH` takes the same fields except `kind` and `currency`, which never change. `lines` replaces every line; left out, the lines stay as they are. An invoice that bills logged time ([Invoicing time](#invoicing-time)) refuses `lines` with `409 billed_work`: a line sent here names no stored line, so the time would move to whatever line lands at its place. Change its other fields without `lines`, or its lines in Foresi. `series_id` or `number` renumber the document, which is refused once it was sent, marked by hand (`number_locked`), sent by e-mail (`number_locked_sent`) or queued to be sent (`number_locked_sending`); a variable symbol that followed the number follows the new one. A document in the trash (`trashed`) and a tax document on payment (`tax_document_fixed`) do not change.
 
 What the rules refuse is answered with every problem at once: the first one gives the status, the `reason` and, for `400`, the `parameter`, and `problems` lists them all as `"parameter: reason"`, such as `["variable_symbol: variable_symbol_invalid", "customer_id: customer_unknown"]`. A line is named by its position, such as `lines[0].unit_price`. A state of the data that does not allow the change, such as `number_taken`, `number_locked` or `trashed`, is `409`. The trash refuses a sent document and one already in the trash with `409 not_trashable`, and one with payments with `409 has_payments`; correct a sent document with a correction document in Foresi.
+
+### Invoicing time
+
+Logged time is invoiced in one call, as **Invoice time** and the new invoice form do it in Foresi: the billable time of a customer's projects in a period that is not invoiced yet makes the lines, at the hourly rates of the time ([Projects](projects.md)), and the invoice is issued at once. Lines and prices come from the time, never from the caller. Only an owner may, as on the screen (`403 owner_only`). With Timesheet and Invoicing installed.
+
+| Method and path | Scopes | What it does |
+| --- | --- | --- |
+| `POST /api/v1/time-entries/invoice-preview` | `invoices:read`, `time_entries:read`, `hourly_rates:read` | What the invoice would bill, writing nothing: `lines`, each with its `text`, `quantity` (hours, such as `"1.5000"`), `unit`, `unit_price`, `amount` (without VAT), `minutes` and `entry_ids`; `total`, `expected_total` (the total as a decimal) and `left_out`, the timers that still run (`timer_running`). The header fields are ignored. |
+| `POST /api/v1/time-entries/invoice` | `invoices:write`, `time_entries:write` | Issues the invoice and marks the time invoiced in the same transaction. `201` with the invoice as `POST /api/v1/invoices` answers it, and `Location`. |
+
+Both take `customer_id`, `from` and `until` (`YYYY-MM-DD`, both included), and optionally `project_ids` (the customer's projects whose time counts; all of them when left out), `entry_ids` (only these entries of the time the preview lists), `grouping` (one line per `project`, `task`, the default, `person` or `entry`) and `rounding` (each entry rounded up to `15` or `30` minutes, or `none`, the default). The invoice also takes `expected_total`, the `expected_total` of the preview, and the header fields of `POST /api/v1/invoices`: `issue_date`, `due_date`, `series_id`, `payment_method`, `bank_account`, `order_number`, `description`, `text_before`, `text_after` and `language`.
+
+Time is billed once: a second call finds `nothing` left. With `expected_total`, an invoice whose time changed since the preview is refused with `total_changed`, which names the `total` now. Moving the invoice to the trash frees its time for another invoice; restoring it bills the same time again. To change a text afterwards, `PATCH /api/v1/invoices/{invoiceId}` without `lines`.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_parameter` | A field breaks a rule; `reason` is `date`, `projects_outside` (with `project_ids`, not the customer's), `entries_outside` (with `entry_ids`, not time of the preview) or `total_invalid`. |
+| 403 | `owner_only` | Only an owner invoices time. |
+| 403 | `insufficient_scope` | The token lacks one of the scopes in the table. |
+| 409 | `nothing` | No billable time is left to invoice in the period. |
+| 409 | `rate_missing` | Some time has no rate; `project_ids` and `person_ids` list the projects and people without one, and `missing` names each pair as `project / person`. Set a rate, or leave the time out with `entry_ids`. |
+| 409 | `currencies`, `firm_currency` | The rates are in more than one currency, or not in the currency the firm invoices in. |
+| 409 | `too_many_lines` | The time makes more lines than an invoice holds: group it by project, or invoice a shorter period. |
+| 409 | `total_changed` | The total is not `expected_total`. Preview again. |
+| 409 | `time_changed`, `time_invoiced` | Time was changed, deleted or invoiced by someone else while the invoice was issued. Nothing is stored. |
+
+The rules of `POST /api/v1/invoices` refuse as there, such as a firm without a bank account for a bank transfer.
 
 ### Recurring invoices
 

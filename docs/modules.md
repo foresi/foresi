@@ -797,11 +797,12 @@ What each version brought:
 | 3.11 | `Foresi\CashFlow\Contract\BalanceCheckpoints`: a module records the balance of a firm bank account at the end of a day from a trusted source, such as a bank statement, without a signed-in user. It runs in the caller's transaction, a second record of the day corrects the first, and it refuses an unknown account, a day after today and another currency than the account's with an `\InvalidArgumentException`. A module that records a balance requires `^3.11`. |
 | 3.12 | `Operation::$mcp`: an operation declared with `mcp: false` is a REST endpoint only; the MCP loader makes no tool of it and its OpenAPI entry says so (ADR 0032). It defaults to `true`, so every operation keeps its tool. A module that declares one requires `^3.12`. |
 | 3.13 | `Foresi\Identity\Contract\Owners`: a module lists the owners of the organisation whose membership is active, each with an e-mail address and the locale they read in, to tell them something by mail, such as a bank connection that stopped working. A module that uses it requires `^3.13`. |
+| 3.14 | `Foresi\Invoicing\Contract\BilledWorkInvoices` with `BilledWorkHeader`: a module's operation issues an invoice of the work it bills, its `BilledWork` draft and origin, with the header `POST /api/v1/invoices` takes, and answers as that endpoint, as the time of Timesheet is invoiced over the API. `BilledWorkHolder` (tag `foresi.invoicing.billed_work_holder`): a module says whether an invoice bills its work, so `PATCH /api/v1/invoices/{id}` refuses to replace its lines (`409 billed_work`). A module that uses them requires `^3.14`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.13.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.14.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
