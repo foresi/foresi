@@ -500,7 +500,7 @@ final class TimeInvoiceApiTest extends WorkApiTestCase
     public function testInvoicingRefusesAHeaderItCannotRead(): void
     {
         $draft = new BilledWorkDraft('time', $this->customerId, Currency::of('CZK'), []);
-        foreach ([['payment_method_invalid', new BilledWorkHeader(null, null, null, 'barter', null, null, null, null, null, null)], ['language_invalid', new BilledWorkHeader(null, null, null, null, null, null, null, null, null, 'xx')]] as [$reason, $header]) {
+        foreach ([['payment_method_invalid', new BilledWorkHeader(null, null, null, 'barter')], ['language_invalid', new BilledWorkHeader(null, null, null, null, null, null, null, null, null, 'xx')]] as [$reason, $header]) {
             try {
                 $this->as(fn (): string => $this->service(InvoiceWrites::class)->createBilledWork($draft, $header, $this->noOrigin()));
                 self::fail('The header was taken.');
@@ -519,7 +519,7 @@ final class TimeInvoiceApiTest extends WorkApiTestCase
 
         $this->as(fn (): string => $this->service(InvoiceWrites::class)->createBilledWork(
             new BilledWorkDraft('time', $this->customerId, Currency::of('CZK'), []),
-            new BilledWorkHeader(null, null, null, null, null, null, null, null, null, null),
+            new BilledWorkHeader(),
             $this->noOrigin(),
         ), $guest);
     }

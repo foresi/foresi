@@ -122,7 +122,7 @@ final readonly class TimeInvoicing
             $times[] = $this->billable($entry, $candidate->rate);
         }
         if ([] !== $missing) {
-            throw new TimeInvoicingRefused('rate_missing', ['project_ids' => self::distinct($missing, static fn (TimeEntryRow $entry): string => $entry->projectId), 'person_ids' => self::distinct($missing, static fn (TimeEntryRow $entry): string => $entry->membershipId), 'missing' => self::distinct($missing, static fn (TimeEntryRow $entry): string => $entry->projectName.' / '.$entry->personName)]);
+            throw new TimeInvoicingRefused('rate_missing', ['project_ids' => $this->distinct($missing, static fn (TimeEntryRow $entry): string => $entry->projectId), 'person_ids' => $this->distinct($missing, static fn (TimeEntryRow $entry): string => $entry->membershipId), 'missing' => $this->distinct($missing, static fn (TimeEntryRow $entry): string => $entry->projectName.' / '.$entry->personName)]);
         }
         if ([] === $times) {
             throw new TimeInvoicingRefused('nothing');
@@ -242,7 +242,7 @@ final readonly class TimeInvoicing
      *
      * @return list<string> each value once
      */
-    private static function distinct(array $entries, \Closure $of): array
+    private function distinct(array $entries, \Closure $of): array
     {
         return array_values(array_unique(array_map($of, $entries)));
     }
