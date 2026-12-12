@@ -241,6 +241,38 @@ final class HttpMonetaClientTest extends TestCase
         self::assertSame('12345679/0600', $entries[0]->counterAccount);
     }
 
+    public function testAReferenceThatIsNoVariableSymbolIsKeptAsTheMessage(): void
+    {
+        foreach (['RF18539007547034', 'VS 2026001', 'Invoice 2026001 for December'] as $reference) {
+            $body = $this->entryBody(['remittanceInformation' => ['structured' => ['creditorReferenceInformation' => ['reference' => $reference]]]]);
+
+            $entries = $this->client([$this->json(200, $body)])->bookedEntries(self::TOKEN, '1', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-07'));
+
+            self::assertNull($entries[0]->variableSymbol, $reference);
+            self::assertSame($reference, $entries[0]->message);
+        }
+    }
+
+    public function testLeadingZerosPastTenDigitsAreDroppedFromTheVariableSymbol(): void
+    {
+        $body = $this->entryBody(['remittanceInformation' => ['structured' => ['creditorReferenceInformation' => ['reference' => '0000002026001']]]]);
+
+        $entries = $this->client([$this->json(200, $body)])->bookedEntries(self::TOKEN, '1', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-07'));
+
+        self::assertSame('2026001', $entries[0]->variableSymbol);
+        self::assertNull($entries[0]->message);
+    }
+
+    public function testACounterIbanLongerThanAnyIbanIsNone(): void
+    {
+        $body = $this->entryBody(['relatedParties' => ['debtor' => ['name' => 'X'], 'debtorAccount' => ['identification' => ['iban' => str_repeat('A', 35), 'other' => ['identification' => '12345679/0600']]]]]);
+
+        $entries = $this->client([$this->json(200, $body)])->bookedEntries(self::TOKEN, '1', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-07'));
+
+        self::assertNull($entries[0]->counterIban);
+        self::assertSame('12345679/0600', $entries[0]->counterAccount);
+    }
+
     public function testUnitsAreReadAsDecimalsNotFloats(): void
     {
         $body = ['pageCount' => 1, 'transactions' => [

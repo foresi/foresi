@@ -150,9 +150,10 @@ class BankMovement implements Audited
         if (MovementState::Paired === $state) {
             throw new \InvalidArgumentException('A movement is paired by pairWith(), never recorded so.');
         }
-        foreach ([[$counterAccount, self::MAX_COUNTER_ACCOUNT], [$counterIban, 34], [$counterName, self::MAX_COUNTER_NAME], [$variableSymbol, self::MAX_SYMBOL], [$constantSymbol, self::MAX_SYMBOL], [$specificSymbol, self::MAX_SYMBOL], [$message, self::MAX_MESSAGE], [$bankReference, self::MAX_BANK_REFERENCE]] as [$value, $max]) {
+        foreach (['counter account' => [$counterAccount, self::MAX_COUNTER_ACCOUNT], 'counter IBAN' => [$counterIban, 34], 'counter name' => [$counterName, self::MAX_COUNTER_NAME], 'variable symbol' => [$variableSymbol, self::MAX_SYMBOL], 'constant symbol' => [$constantSymbol, self::MAX_SYMBOL], 'specific symbol' => [$specificSymbol, self::MAX_SYMBOL], 'message' => [$message, self::MAX_MESSAGE], 'bank reference' => [$bankReference, self::MAX_BANK_REFERENCE]] as $field => [$value, $max]) {
             if (null !== $value && mb_strlen($value) > $max) {
-                throw new \InvalidArgumentException('A value of the movement is longer than its column.');
+                // The field and its limit, never the value: it may be personal data.
+                throw new \InvalidArgumentException(\sprintf('A value of the movement is longer than its column: the %s is over %d characters.', $field, $max));
             }
         }
         if (1 !== preg_match('/^[0-9a-f]{64}$/D', $fingerprint)) {

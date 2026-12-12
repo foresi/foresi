@@ -73,10 +73,11 @@ final class BankMovementTest extends TestCase
      * @param array<string, string> $values
      */
     #[DataProvider('tooLong')]
-    public function testAValuePastItsColumnIsRefused(array $values): void
+    public function testAValuePastItsColumnIsRefusedNamingTheField(array $values): void
     {
+        $field = (string) $this->dataName();
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessageIsOrContains('A value of the movement is longer than its column.');
+        $this->expectExceptionMessageMatches('/^A value of the movement is longer than its column: the '.preg_quote($field, '/').' is over \\d+ characters\\.$/');
         $this->movement(...$values);
     }
 
