@@ -14,11 +14,11 @@ use Foresi\Identity\Domain\ApiScope;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
+use Foresi\Invoicing\Application\AllocationRequest;
 use Foresi\Invoicing\Application\Api\CancelPaymentInput;
 use Foresi\Invoicing\Application\Api\InvoicingRefused;
 use Foresi\Invoicing\Application\Api\PaymentWrites;
 use Foresi\Invoicing\Application\Api\RecordPaymentInput;
-use Foresi\Invoicing\Application\AllocationRequest;
 use Foresi\Invoicing\Application\MarkDelivered;
 use Foresi\Invoicing\Application\PaymentRequest;
 use Foresi\Invoicing\Application\RecordPayment;
@@ -33,8 +33,8 @@ use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyAddress;
 use Foresi\Party\Domain\PartyKind;
-use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Contract\RefusalKind;
+use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -77,6 +77,7 @@ final class PaymentWriteApiTest extends ApiTestCase
         self::assertNull($this->at('data', 'tax_document'));
         self::assertFalse($this->at('data', 'tax_document_waiting'));
         $recorded = $this->json()['data'];
+        self::assertIsArray($recorded);
         $entries = $this->em()->getRepository(AuditEntry::class)->findBy(['entityClass' => Payment::class, 'entityId' => $paymentId]);
         self::assertNotEmpty($entries);
         self::assertSame([ActorKind::ApiToken, $this->user->id()], [$entries[0]->actorKind(), $entries[0]->userId()]);
@@ -99,13 +100,13 @@ final class PaymentWriteApiTest extends ApiTestCase
         self::assertSame([$yesterday, 'cash', 'Paid at the desk.'], [$this->at('data', 'received_on'), $this->at('data', 'method'), $this->at('data', 'note')]);
 
         $this->record($invoiceId, ['amount' => '1419.51']);
-        $this->assertProblem(409, 'overpaid');
+        $this->assertProblem(409, 'overpaid', ['detail' => 'The amount is more than is still to pay on the invoice. Send allow_overpayment true when the customer really paid more.']);
         $this->record($invoiceId, ['amount' => '1419.50']);
         self::assertResponseStatusCodeSame(201);
         $this->record($invoiceId, []);
-        $this->assertProblem(409, 'already_paid');
+        $this->assertProblem(409, 'already_paid', ['detail' => 'Nothing is left to pay on the invoice, so the payment was not recorded. Send allow_overpayment true with an amount when the customer really paid more.']);
         $this->record($invoiceId, ['amount' => '1']);
-        $this->assertProblem(409, 'already_paid');
+        $this->assertProblem(409, 'already_paid', ['detail' => 'Nothing is left to pay on the invoice, so the payment was not recorded. Send allow_overpayment true with an amount when the customer really paid more.']);
 
         $this->record($invoiceId, ['amount' => '90', 'allow_overpayment' => true]);
         self::assertResponseStatusCodeSame(201);
@@ -186,17 +187,19 @@ final class PaymentWriteApiTest extends ApiTestCase
         $trashed = $this->invoice();
         $this->tool('foresi_trash_invoice', ['invoice_id' => $trashed, 'reason' => 'Issued by mistake.']);
         $this->record($trashed, []);
-        $this->assertProblem(409, 'trashed');
+        $this->assertProblem(409, 'trashed', ['detail' => 'The invoice is in the trash; restore it with foresi_restore_invoice first.']);
 
         $advance = $this->invoice('advance');
         $this->record($advance, ['idempotency_key' => null]);
         $taxDocument = $this->at('data', 'tax_document', 'id');
         self::assertIsString($taxDocument);
         $this->record($taxDocument, []);
-        $this->assertProblem(409, 'not_payable');
+        $this->assertProblem(409, 'not_payable', ['detail' => 'The document is paid by its own payment or follows its invoice, such as a tax document on payment or a correction: record the payment on the invoice.']);
         $this->record($taxDocument, ['amount' => '1']);
-        $this->assertProblem(409, 'not_payable');
+        $this->assertProblem(409, 'not_payable', ['detail' => 'The document is paid by its own payment or follows its invoice, such as a tax document on payment or a correction: record the payment on the invoice.']);
 
+        $this->record(strtoupper($this->invoice()), ['amount' => '1']);
+        self::assertResponseStatusCodeSame(201, 'An id in capitals is the same id.');
         $this->record('01940000-0000-7000-8000-000000000001', []);
         $this->assertProblem(404, 'not_found');
         $this->record('nope', []);
@@ -211,6 +214,7 @@ final class PaymentWriteApiTest extends ApiTestCase
 
         self::assertResponseStatusCodeSame(201);
         $paymentId = $this->at('data', 'id');
+        self::assertIsString($paymentId);
         $document = $this->at('data', 'tax_document');
         self::assertIsArray($document);
         self::assertIsString($document['id']);
@@ -240,6 +244,7 @@ final class PaymentWriteApiTest extends ApiTestCase
     {
         $this->record($this->invoice('advance'), []);
         $paymentId = $this->at('data', 'id');
+        self::assertIsString($paymentId);
         $documentId = $this->at('data', 'tax_document', 'id');
         self::assertIsString($documentId);
         $this->flushed(fn (): mixed => self::getContainer()->get(MarkDelivered::class)->mark($documentId));
@@ -257,7 +262,9 @@ final class PaymentWriteApiTest extends ApiTestCase
         // Without a series to number it in, the tax document is refused and the payment stands.
         $series = Series::standard(DocumentKind::PaymentTaxDocument);
         $series->archive();
-        $this->flushed(fn (): mixed => $this->em()->persist($series));
+        $this->flushed(function () use ($series): void {
+            $this->em()->persist($series);
+        });
 
         $this->record($advanceId, []);
 
@@ -303,6 +310,7 @@ final class PaymentWriteApiTest extends ApiTestCase
         $invoiceId = $this->invoice();
         $this->record($invoiceId, ['amount' => '100']);
         $paymentId = $this->at('data', 'id');
+        self::assertIsString($paymentId);
 
         foreach ([[ApiScope::from('payments:read')], [ApiScope::from('invoices:write')]] as $scopes) {
             $secret = $this->issued($scopes);

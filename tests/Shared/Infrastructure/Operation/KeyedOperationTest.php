@@ -21,7 +21,6 @@ use Foresi\Tests\Shared\Infrastructure\Mcp\FakeReadTool;
 use Foresi\Tests\Shared\Infrastructure\Mcp\FakeScopes;
 use Foresi\Tests\Shared\Infrastructure\Mcp\ToolCalls;
 use Mcp\Capability\Registry;
-use Mcp\Schema\Result\CallToolResult;
 use OpenApi\Annotations\OpenApi;
 use OpenApi\Annotations\Operation as OpenApiOperation;
 use OpenApi\Annotations\Parameter;
@@ -60,7 +59,6 @@ final class KeyedOperationTest extends TestCase
             new OperationRunner(new FakeScopes())->run($definition, ['thing_id' => 't', 'amount' => '1'], false);
             self::fail('It ran.');
         } catch (IdempotencyKeyRequired $required) {
-            self::assertSame('idempotency_key_required', IdempotencyKeyRequired::CODE);
             self::assertSame(IdempotencyKeyRequired::MESSAGE, $required->getMessage());
         }
         self::assertSame(0, $this->handler->runs);
@@ -115,7 +113,6 @@ final class KeyedOperationTest extends TestCase
 
         $result = ToolCalls::create()(new OperationTool(OperationDefinition::of($handler), new OperationRunner(new FakeScopes())), ['thing_id' => 't', 'name' => 'Lamp']);
 
-        self::assertInstanceOf(CallToolResult::class, $result);
         self::assertFalse($result->isError);
         self::assertNotNull($handler->input);
     }
@@ -128,15 +125,19 @@ final class KeyedOperationTest extends TestCase
 
         $keyed = $registry->getTool('foresi_pay_thing')->tool->inputSchema;
         self::assertSame(['thing_id', 'amount', 'idempotency_key'], $keyed['required'] ?? null);
+        self::assertArrayHasKey('properties', $keyed);
         self::assertIsArray($keyed['properties']);
         self::assertIsArray($keyed['properties']['idempotency_key']);
-        self::assertStringStartsWith('Required. A unique string', (string) $keyed['properties']['idempotency_key']['description']);
+        self::assertIsString($keyed['properties']['idempotency_key']['description']);
+        self::assertStringStartsWith('Required. A unique string', $keyed['properties']['idempotency_key']['description']);
 
         $plain = $registry->getTool('foresi_change_thing')->tool->inputSchema;
         self::assertSame(['thing_id', 'name'], $plain['required'] ?? null);
+        self::assertArrayHasKey('properties', $plain);
         self::assertIsArray($plain['properties']);
         self::assertIsArray($plain['properties']['idempotency_key']);
-        self::assertStringStartsWith('Optional. A unique string', (string) $plain['properties']['idempotency_key']['description']);
+        self::assertIsString($plain['properties']['idempotency_key']['description']);
+        self::assertStringStartsWith('Optional. A unique string', $plain['properties']['idempotency_key']['description']);
     }
 
     public function testTheDocsSayTheHeaderIsRequired(): void
@@ -173,8 +174,8 @@ final class KeyedOperationTest extends TestCase
     private function operation(OpenApi $api, string $path, string $method): OpenApiOperation
     {
         foreach ($api->paths as $item) {
-            if ($item->path === $path && $item->{$method} instanceof OpenApiOperation) {
-                return $item->{$method};
+            if ($item->path === $path) {
+                return 'post' === $method ? $item->post : $item->patch;
             }
         }
         self::fail(\sprintf('No %s %s in the docs.', $method, $path));

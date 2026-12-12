@@ -142,9 +142,6 @@ final readonly class PaymentWrites
      */
     private function remaining(Invoice $invoice): Money
     {
-        if (!$invoice->kind()->isPayable()) {
-            throw $this->refusal(new PaymentRefused(PaymentRefused::NOT_PAYABLE));
-        }
         $remaining = $this->payments->remainingOf($invoice);
         if ($remaining->minor() <= 0) {
             throw $this->alreadyPaid();
