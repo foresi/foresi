@@ -10,11 +10,13 @@ namespace Foresi\Tests\Party\Infrastructure\Api;
 
 use Foresi\Audit\Domain\ActorKind;
 use Foresi\Audit\Domain\AuditEntry;
+use Foresi\Country\CountryBundle;
 use Foresi\Identity\Application\ManageApiTokens;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Invoicing\Domain\Invoice;
+use Foresi\Invoicing\InvoicingBundle;
 use Foresi\Party\Domain\FirmBankAccount;
 use Foresi\Party\Domain\Party;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
@@ -38,14 +40,14 @@ final class FirmBankAccountApiTest extends ApiTestCase
         $owner = $this->fixtures->user('owner@example.com');
         $this->fixtures->join($owner, Role::Owner);
         $this->ownerId = $owner->id();
-        $this->owner = $this->flushed(fn (): string => self::getContainer()->get(ManageApiTokens::class)->issueAsOperator($owner->id(), 'Setup', [ApiScope::from('firm_bank_accounts:write'), ApiScope::from('invoices:write')])->secret);
+        $this->owner = $this->flushed(fn (): string => self::getContainer()->get(ManageApiTokens::class)->issueAsOperator($owner->id(), 'Setup', $this->withInvoices(ApiScope::from('firm_bank_accounts:write')))->secret);
     }
 
     public function testTheOwnerAddsTheFirstAccountAndItIsPrimary(): void
     {
         $this->withoutAccounts();
 
-        $this->send($this->owner, 'POST', '/api/v1/firm/bank-accounts', ['account' => ' 19-2000145399/0800 ', 'currency' => 'CZK', 'label' => ' Main ']);
+        $this->send($this->owner, 'POST', '/api/v1/firm/bank-accounts', ['account' => ' '.$this->domesticAccount().' ', 'currency' => 'CZK', 'label' => ' Main ']);
 
         self::assertResponseStatusCodeSame(201, (string) $this->client->getResponse()->getContent());
         $created = $this->json()['data'];
@@ -73,6 +75,9 @@ final class FirmBankAccountApiTest extends ApiTestCase
         self::assertResponseIsSuccessful();
         self::assertSame([[self::IBAN, true], [self::SECOND_IBAN, false]], array_map(static fn (array $account): array => [$account['iban'], $account['primary']], $this->list($this->json()['data'])));
 
+        if (!class_exists(InvoicingBundle::class)) {
+            self::markTestSkipped('The invoicing module, which issues to the primary account, is not installed.');
+        }
         $today = new \DateTimeImmutable('today')->format('Y-m-d');
         $this->send($this->owner, 'POST', '/api/v1/invoices', ['customer_id' => $this->customerId, 'issue_date' => $today, 'payment_method' => 'bank_transfer', 'lines' => [['text' => 'Design', 'unit_price' => '1000.00', 'unit' => 'h']]]);
         self::assertResponseStatusCodeSame(201, (string) $this->client->getResponse()->getContent());
@@ -110,7 +115,7 @@ final class FirmBankAccountApiTest extends ApiTestCase
         $this->get('/api/v1/firm/bank-accounts', secret: $this->owner);
         $existing = $this->at('data', 0, 'id');
 
-        $this->send($this->owner, 'POST', '/api/v1/firm/bank-accounts', ['account' => '19-2000145399/0800', 'currency' => 'EUR']);
+        $this->send($this->owner, 'POST', '/api/v1/firm/bank-accounts', ['account' => $this->domesticAccount(), 'currency' => 'EUR']);
 
         $this->assertProblem(409, 'duplicate', ['existing_id' => $existing]);
         self::assertCount(1, $this->em()->getRepository(FirmBankAccount::class)->findAll());
@@ -198,7 +203,7 @@ final class FirmBankAccountApiTest extends ApiTestCase
     public function testATokenWithoutTheScopeIsRefused(): void
     {
         // The firm's own scope does not reach the accounts: they decide where customers pay.
-        $firmOwner = $this->flushed(fn (): string => self::getContainer()->get(ManageApiTokens::class)->issueAsOperator($this->ownerId, 'Firm', [ApiScope::from('firm:write'), ApiScope::from('invoices:write')])->secret);
+        $firmOwner = $this->flushed(fn (): string => self::getContainer()->get(ManageApiTokens::class)->issueAsOperator($this->ownerId, 'Firm', $this->withInvoices(ApiScope::from('firm:write')))->secret);
         $this->send($firmOwner, 'POST', '/api/v1/firm/bank-accounts', ['account' => self::SECOND_IBAN, 'currency' => 'CZK']);
         $this->assertProblem(403, 'insufficient_scope');
         $this->get('/api/v1/firm/bank-accounts', secret: $firmOwner);
@@ -219,7 +224,9 @@ final class FirmBankAccountApiTest extends ApiTestCase
         $tools = $this->in($this->mcp($this->owner, 'tools/list'), 'result', 'tools');
         self::assertIsArray($tools);
         $names = array_map(fn (mixed $tool): mixed => $this->in($tool, 'name'), $tools);
-        self::assertContains('foresi_create_invoice', $names);
+        if (class_exists(InvoicingBundle::class)) {
+            self::assertContains('foresi_create_invoice', $names);
+        }
         self::assertNotContains('foresi_add_firm_bank_account', $names);
 
         $call = $this->mcp($this->owner, 'tools/call', ['name' => 'foresi_add_firm_bank_account', 'arguments' => ['account' => self::SECOND_IBAN, 'currency' => 'CZK']]);
@@ -290,5 +297,24 @@ final class FirmBankAccountApiTest extends ApiTestCase
         }
 
         return $value;
+    }
+
+    /**
+     * The scope with the invoices' writes where the invoicing module is installed.
+     *
+     * @return list<ApiScope>
+     */
+    private function withInvoices(ApiScope $scope): array
+    {
+        return class_exists(InvoicingBundle::class) ? [$scope, ApiScope::from('invoices:write')] : [$scope];
+    }
+
+    /**
+     * The firm's account as a Czech domestic number where the country module, which reads
+     * those, is installed; as its IBAN otherwise.
+     */
+    private function domesticAccount(): string
+    {
+        return class_exists(CountryBundle::class) ? '19-2000145399/0800' : self::IBAN;
     }
 }
