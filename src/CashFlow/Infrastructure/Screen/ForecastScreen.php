@@ -9,11 +9,13 @@ declare(strict_types=1);
 namespace Foresi\CashFlow\Infrastructure\Screen;
 
 use Foresi\CashFlow\Application\AccountOpening;
+use Foresi\CashFlow\Application\CashFlowStore;
 use Foresi\CashFlow\Application\Forecast;
 use Foresi\CashFlow\Application\ForecastLine;
 use Foresi\CashFlow\Application\Forecasts;
 use Foresi\CashFlow\Application\HiddenTotal;
 use Foresi\CashFlow\Application\PeriodForecast;
+use Foresi\CashFlow\Application\ScenarioSeries;
 use Foresi\CashFlow\Application\UndatedForecast;
 use Foresi\CashFlow\Application\UndatedLine;
 use Foresi\CashFlow\Application\View\ForecastLists;
@@ -22,8 +24,10 @@ use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowFlag;
 use Foresi\CashFlow\Contract\PeriodKind;
+use Foresi\CashFlow\Domain\Scenario;
 use Foresi\CashFlow\Infrastructure\Column\ForecastFigure;
 use Foresi\CashFlow\Infrastructure\Column\ForecastRow;
+use Foresi\CashFlow\Infrastructure\ScenarioNames;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Domain\FirmBankAccount;
 use Foresi\Shared\Domain\Money;
@@ -92,6 +96,8 @@ final readonly class ForecastScreen
         private LocaleSwitcher $locales,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urls,
+        private CashFlowStore $store,
+        private ScenarioNames $scenarioNames,
     ) {
     }
 
@@ -105,20 +111,58 @@ final readonly class ForecastScreen
      *
      * @param list<FlowCertainty>|null $certainties the flows counted; all when null
      * @param string                   $text        the flows counted hold it in their labels; all when empty
+     * @param list<string>|null        $scenarios   the scenarios shown (ADR 0055): the main one among them as the forecast, else the first, and
+     *                                              the others as comparisons; every scenario when null
      *
      * @throws \Foresi\CashFlow\Application\CashFlowRefused
      */
-    public function forecast(string $view = self::MONTHS, ?array $certainties = null, string $text = ''): Forecast
+    public function forecast(string $view = self::MONTHS, ?array $certainties = null, string $text = '', ?array $scenarios = null): Forecast
     {
         $today = $this->clock->today();
+        [$scenario, $compare] = $this->shown($scenarios);
         if (self::WEEKS !== $view) {
-            return $this->forecasts->of(null, self::MONTH_COUNT, $today->modify('-1 day')->format('Y-m-d'), $certainties, $text);
+            return $this->forecasts->of(null, self::MONTH_COUNT, $today->modify('-1 day')->format('Y-m-d'), $certainties, $text, $scenario, $compare);
         }
         $lastWeek = $today->modify('monday this week')->modify(\sprintf('+%d weeks', self::WEEK_COUNT - 1));
         $lastDay = $lastWeek->modify('+6 days');
         $months = ((int) $lastDay->format('Y') - (int) $today->format('Y')) * 12 + (int) $lastDay->format('n') - (int) $today->format('n') + 1;
 
-        return $this->weeksOnly($this->forecasts->of(null, $months, $lastWeek->format('Y-m-d'), $certainties, $text));
+        return $this->weeksOnly($this->forecasts->of(null, $months, $lastWeek->format('Y-m-d'), $certainties, $text, $scenario, $compare));
+    }
+
+    /**
+     * The scenario a page shows as the forecast and the others it draws next to it: of the scenarios kept, in their
+     * order, the main one when it is kept, else the first; every scenario when null, and the main one alone when the
+     * filter keeps none. Nothing before the instance has a scenario.
+     *
+     * @param list<string>|null $kept
+     *
+     * @return array{?string, list<string>}
+     */
+    private function shown(?array $kept): array
+    {
+        $all = $this->store->scenarios();
+        if ([] === $all) {
+            return [null, []];
+        }
+        $shown = null === $kept ? $all : array_values(array_filter($all, static fn (Scenario $scenario): bool => \in_array($scenario->id(), $kept, true)));
+        $main = array_find($all, static fn (Scenario $scenario): bool => $scenario->isMain()) ?? $all[0];
+        if ([] === $shown) {
+            return [$main->id(), []];
+        }
+        $first = \in_array($main, $shown, true) ? $main : $shown[0];
+
+        return [$first->id(), array_values(array_map(static fn (Scenario $scenario): string => $scenario->id(), array_filter($shown, static fn (Scenario $scenario): bool => $scenario !== $first)))];
+    }
+
+    /**
+     * The name of a scenario by its id, the main plan in the person's language for one never renamed.
+     */
+    public function scenarioName(?string $id): ?string
+    {
+        $scenario = null === $id ? null : $this->store->scenario($id);
+
+        return $scenario instanceof Scenario ? $this->scenarioNames->of($scenario) : null;
     }
 
     /**
@@ -133,7 +177,7 @@ final readonly class ForecastScreen
      * What Ui:BalanceChart draws: money in and out and the closing of each
      * period in whole units, with the texts of its tooltip.
      *
-     * @return array{periods: list<array<string, mixed>>, minimum: ?int, minimumText: ?string, label: string, legend: array<string, string>}
+     * @return array{periods: list<array<string, mixed>>, others: list<array{label: string, closings: list<int>, closingTexts: list<string>, note: string}>, minimum: ?int, minimumText: ?string, label: string, legend: array<string, string>}
      */
     public function chart(Forecast $forecast): array
     {
@@ -153,16 +197,27 @@ final readonly class ForecastScreen
             ];
         }
         $weeks = [] !== $forecast->periods && PeriodKind::Week === $forecast->periods[0]->period->kind;
+        $others = [];
+        foreach ($forecast->comparisons as $series) {
+            $others[] = [
+                'label' => $this->scenarioName($series->scenarioId) ?? '',
+                'closings' => array_map($this->units(...), $series->closings),
+                'closingTexts' => array_map($this->whole(...), $series->closings),
+                'note' => $this->trans('cash_flow.chart.other_note', ['end' => $this->whole($series->end), 'lowest' => $this->whole($series->lowest)]),
+            ];
+        }
+        $main = [] === $others ? null : $this->scenarioName($forecast->scenarioId);
 
         return [
             'periods' => $periods,
+            'others' => $others,
             'minimum' => $forecast->minimum instanceof Money ? $this->units($forecast->minimum) : null,
             'minimumText' => $forecast->minimum instanceof Money ? $this->whole($forecast->minimum) : null,
             'label' => $this->trans($weeks ? 'cash_flow.chart.label_weeks' : 'cash_flow.chart.label_months'),
             'legend' => [
                 'in' => $this->trans('cash_flow.table.in'),
                 'out' => $this->trans('cash_flow.table.out'),
-                'closing' => $this->trans('cash_flow.table.closing'),
+                'closing' => null === $main ? $this->trans('cash_flow.table.closing') : $this->trans('cash_flow.chart.closing_of', ['scenario' => $main]),
                 'minimum' => $this->trans('cash_flow.kpi.minimum'),
             ],
         ];
@@ -761,7 +816,40 @@ final readonly class ForecastScreen
             $forecast->certainties,
             $forecast->text,
             $forecast->undated,
+            $forecast->scenarioId,
+            array_map(static fn (ScenarioSeries $series): ScenarioSeries => self::seriesOf($series, $periods), $forecast->comparisons),
         );
+    }
+
+    /**
+     * Another scenario over the weeks only: its end is the closing of the last week, and its lowest point the one
+     * it had when that falls in the weeks, else the lowest closing of a week, on that week's last day.
+     *
+     * @param list<PeriodForecast> $periods the weeks kept
+     */
+    private static function seriesOf(ScenarioSeries $series, array $periods): ScenarioSeries
+    {
+        $closings = \array_slice($series->closings, 0, \count($periods));
+        $lastPeriod = $periods[\count($periods) - 1] ?? null;
+        if (!$lastPeriod instanceof PeriodForecast || \count($closings) === \count($series->closings)) {
+            return $series;
+        }
+        $last = $lastPeriod->period->end;
+        $end = $closings[\count($closings) - 1] ?? $series->end;
+        $shortfallOn = $series->shortfallOn instanceof \DateTimeImmutable && $series->shortfallOn <= $last ? $series->shortfallOn : null;
+        if ($series->lowestOn <= $last) {
+            return new ScenarioSeries($series->scenarioId, $closings, $series->lowest, $series->lowestOn, $shortfallOn, $end);
+        }
+        $lowest = $end;
+        $lowestOn = $last;
+        foreach ($closings as $index => $closing) {
+            if ($closing->minor() < $lowest->minor()) {
+                $lowest = $closing;
+                $lowestOn = ($periods[$index] ?? $lastPeriod)->period->end;
+            }
+        }
+
+        return new ScenarioSeries($series->scenarioId, $closings, $lowest, $lowestOn, $shortfallOn, $end);
     }
 
     /**

@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\CashFlow\Infrastructure;
 
+use Foresi\CashFlow\Application\CreateScenarioInput;
+use Foresi\CashFlow\Application\Scenarios;
 use Foresi\CashFlow\Application\View\PlannedItemLists;
 use Foresi\CashFlow\Contract\PlannedVatMode;
 use Foresi\CashFlow\Domain\PlannedItem;
@@ -261,6 +263,48 @@ final class PlannedItemControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testTheFormTicksTheScenariosOfAnItemOnceThereIsAChoice(): void
+    {
+        // With one scenario the form does not ask.
+        self::assertArrayNotHasKey('scenarioIds', $this->dialogForm('/cash-flow/planned-costs/new'));
+        $scenarios = self::getContainer()->get(Scenarios::class);
+        $main = $scenarios->main();
+        $hire = $scenarios->create(new CreateScenarioInput('Hire'));
+
+        $crawler = $this->client->request('GET', '/cash-flow/planned-costs/new', server: [self::HEADER => '1']);
+        self::assertSame(['Main plan', 'Hire'], $crawler->filter('[data-planned-scenarios] label')->each(static fn (Crawler $label): string => trim($label->text())));
+        // A new item is in every scenario until a box is unticked.
+        self::assertCount(2, $crawler->filter('[data-planned-scenarios] input[name="scenarioIds[]"][checked]'));
+        $values = $crawler->filter('#planned-form')->form()->getPhpValues();
+        $values['scenarioIds'] = [$hire->id()];
+        $this->dialogPost('/cash-flow/planned-costs/new', ['name' => 'Salary', 'category' => 'payroll', 'amount' => '30000', 'on' => '2027-01-10'] + $values);
+        self::assertSame([$hire->id()], $this->item()->scenarioIds());
+
+        // Editing keeps the boxes as they are; ticking both puts it back in the main plan.
+        $id = $this->item()->id();
+        $edit = $this->client->request('GET', '/cash-flow/planned-costs/'.$id.'/edit', server: [self::HEADER => '1']);
+        self::assertSame([$hire->id()], $edit->filter('[data-planned-scenarios] input[checked]')->each(static fn (Crawler $box): string => (string) $box->attr('value')));
+        $this->dialogPost('/cash-flow/planned-costs/'.$id.'/edit', ['scenarioIds' => [$main->id(), $hire->id()]] + $edit->filter('#planned-form')->form()->getPhpValues());
+        self::assertSame([$main->id(), $hire->id()], $this->item()->scenarioIds());
+
+        // The list badges each item's scenarios, the main one green, and its pinned filter keeps the items of one.
+        $values = $this->dialogForm('/cash-flow/planned-costs/new');
+        $values['scenarioIds'] = [$main->id()];
+        $this->dialogPost('/cash-flow/planned-costs/new', ['name' => 'Office rent', 'category' => 'rent', 'amount' => '1000', 'on' => '2026-12-01'] + $values);
+        $list = self::getContainer()->get(PlannedItemLists::class)->list();
+        self::assertSame(['scenarios'], $list->pinned);
+        self::assertSame([$main->id() => 'cash_flow.scenario.default_name', $hire->id() => 'Hire'], $list->field('scenarios')?->optionLabels);
+        $crawler = $this->client->request('GET', '/cash-flow/planned-costs');
+        self::assertSame('Scenarios', $crawler->filter('[data-planned-items] thead th')->last()->text());
+        $rows = $crawler->filter('[data-planned-items] tbody tr');
+        self::assertSame('Main plan', trim($rows->eq(0)->filter('td')->last()->text()));
+        self::assertSame('Main plan Hire', trim($rows->eq(1)->filter('td')->last()->text()));
+        self::assertStringContainsString('bg-badge-green', $rows->eq(1)->filter('td')->last()->html());
+        $names = fn (Crawler $crawler): array => $crawler->filter('[data-planned-items] tbody tr td:first-child a')->each(static fn (Crawler $cell): string => $cell->text());
+        $only = $this->client->request('GET', '/cash-flow/planned-costs?'.http_build_query(['f' => WorkingFilter::encode(ViewFilter::all(new Condition('scenarios', 'has_any_of', [$hire->id()])))]));
+        self::assertSame(['Salary'], $names($only));
+    }
+
     public function testTheFormStatesTheVatAndTheListMarksAPayersItemWithoutIt(): void
     {
         $em = self::getContainer()->get('doctrine.orm.entity_manager');
@@ -397,7 +441,7 @@ final class PlannedItemControllerTest extends WebTestCase
     }
 
     /**
-     * @param array<string, string> $values
+     * @param array<mixed> $values
      */
     private function dialogPost(string $url, array $values): Crawler
     {

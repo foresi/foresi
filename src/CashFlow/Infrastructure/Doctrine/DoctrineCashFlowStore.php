@@ -17,6 +17,7 @@ use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\ExpectedDate;
 use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\CashFlow\Domain\PlannedItem;
+use Foresi\CashFlow\Domain\Scenario;
 use Foresi\Party\Domain\FirmBankAccount;
 use Foresi\Shared\Domain\Id;
 
@@ -43,14 +44,28 @@ final readonly class DoctrineCashFlowStore implements CashFlowStore
             ->getQuery()->getResult();
     }
 
-    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|DocumentPairing $record): void
+    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void
     {
         $this->entityManager->persist($record);
     }
 
-    public function remove(PlannedItem|ExpectedDate|MinimumBalance|DocumentPairing $record): void
+    public function remove(PlannedItem|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void
     {
         $this->entityManager->remove($record);
+    }
+
+    public function scenario(string $id): ?Scenario
+    {
+        return Id::isValid($id) ? $this->entityManager->find(Scenario::class, $id) : null;
+    }
+
+    public function scenarios(): array
+    {
+        /* @var list<Scenario> */
+        return $this->entityManager->createQueryBuilder()
+            ->select('s')->from(Scenario::class, 's')
+            ->orderBy('s.position')->addOrderBy('s.createdAt')->addOrderBy('s.id')
+            ->getQuery()->getResult();
     }
 
     public function checkpoint(FirmBankAccount $account, \DateTimeImmutable $on): ?Checkpoint

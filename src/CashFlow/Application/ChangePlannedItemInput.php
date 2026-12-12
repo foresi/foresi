@@ -24,7 +24,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_change_planned_item',
     scope: 'cashflow:write',
     title: 'Change a planned item',
-    description: 'Changes the fields given of a planned item and keeps the rest; an optional field sent as null is cleared, so repeat null makes it one-off. The firm and the direction do not change. Set included false to leave it out of the forecast without deleting it. Skipped occurrences stay skipped.',
+    description: 'Changes the fields given of a planned item and keeps the rest; an optional field sent as null is cleared, so repeat null makes it one-off. The firm and the direction do not change. Set included false to leave it out of the forecast without deleting it. Skipped occurrences stay skipped. scenario_ids replaces the scenarios it belongs to.',
     response: 'CashFlowPlannedItem',
 )]
 final readonly class ChangePlannedItemInput
@@ -66,6 +66,9 @@ final readonly class ChangePlannedItemInput
         public string|Omitted $vatMode = new Omitted(),
         #[Field('The VAT rate in percent, 0 to 100 with at most two decimals, such as "21"; null for none.')]
         public string|Omitted|null $vatRate = new Omitted(),
+        /** @var list<string>|Omitted */
+        #[Field('The ids of the scenarios it belongs to, all of them (foresi_list_scenarios); an empty list for none.', items: 'string')]
+        public array|Omitted $scenarioIds = new Omitted(),
     ) {
     }
 }

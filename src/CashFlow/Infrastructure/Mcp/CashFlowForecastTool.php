@@ -49,6 +49,7 @@ final readonly class CashFlowForecastTool implements ReadTool
             .'Each period has opening, inflows and outflows by category, closing and its items; an item keeps its own amount and currency, and one still open before today is counted in the first period with the flag overdue, or with the flag awaited and not overdue when it is past its date but not late, such as a tax estimate. '
             .'It also answers the lowest balance and its day, the first day below the minimum balance (shortfall_on), and incomplete with the sources or rates that failed. '
             .'certainty keeps only the flows of the certainties listed (document, schedule, plan, estimate); the balances, lowest and shortfall_on then follow those flows, and inflows and outflows hold by_certainty too. '
+            .'Planned items count only in the scenarios they belong to: the main scenario unless scenario names another (foresi_list_scenarios); compare adds other scenarios as comparisons with their closing balance in each period, lowest point, shortfall_on and end. '
             .'The ids of the bank accounts for foresi_record_balance_checkpoint are in balance.accounts.';
     }
 
@@ -60,6 +61,8 @@ final readonly class CashFlowForecastTool implements ReadTool
                 'from' => ToolSchema::dateSchema('The first day, today or later; today when left out.'),
                 'months' => ['type' => 'integer', 'minimum' => 1, 'maximum' => Forecasts::MAX_MONTHS, 'description' => 'How many calendar months the forecast covers; 12 when left out.'],
                 'weeks_until' => ToolSchema::dateSchema('Weeks are used up to the week that holds this day, then months; the end of next month when left out.'),
+                'scenario' => ['type' => 'string', 'format' => 'uuid', 'description' => 'The id of the scenario whose planned items count (foresi_list_scenarios); the main one when left out.'],
+                'compare' => ['type' => 'array', 'items' => ['type' => 'string', 'format' => 'uuid'], 'uniqueItems' => true, 'description' => 'The ids of other scenarios to answer next to it in comparisons: their closing balance per period, lowest point, shortfall_on and end.'],
                 'certainty' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => FlowCertainty::values()], 'uniqueItems' => true, 'description' => 'The certainties counted; all when left out. The balance today is never filtered.'],
             ],
             'additionalProperties' => false,
@@ -76,8 +79,19 @@ final readonly class CashFlowForecastTool implements ReadTool
         if (null !== $certainty && !\is_array($certainty)) {
             throw ToolRefusal::invalidArgument('The argument "certainty" must be a list.');
         }
+        $given = $arguments['compare'] ?? [];
+        if (!\is_array($given)) {
+            throw ToolRefusal::invalidArgument('The argument "compare" must be a list of scenario ids.');
+        }
+        $compare = [];
+        foreach ($given as $id) {
+            if (!\is_string($id)) {
+                throw ToolRefusal::invalidArgument('The argument "compare" must be a list of scenario ids.');
+            }
+            $compare[] = $id;
+        }
         try {
-            $forecast = $this->forecasts->of(ToolSchema::text($arguments, 'from'), $months, ToolSchema::text($arguments, 'weeks_until'), null === $certainty ? null : Forecasts::certainties(array_values($certainty)));
+            $forecast = $this->forecasts->of(ToolSchema::text($arguments, 'from'), $months, ToolSchema::text($arguments, 'weeks_until'), null === $certainty ? null : Forecasts::certainties(array_values($certainty)), scenario: ToolSchema::text($arguments, 'scenario'), compare: $compare);
         } catch (CashFlowRefused $refused) {
             throw CashFlowToolRefusal::of($refused);
         }

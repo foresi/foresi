@@ -173,3 +173,4 @@ its status says so.
 - [0052. Modules contribute their API schemas, MCP instructions and languages](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)
 - [0053. private_key_jwt for OAuth clients with a metadata document](adr/0053-private-key-jwt-for-oauth-clients.md)
 - [0054. MONETA connector](adr/0054-moneta-connector.md)
+- [0055. Cash-flow scenarios](adr/0055-cash-flow-scenarios.md)

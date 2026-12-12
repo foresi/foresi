@@ -20,6 +20,7 @@ final readonly class ForecastQuery
      * @param list<string>             $excludeSources    the keys of the sources never to call
      * @param list<FlowCategory>       $excludeCategories the categories to leave out
      * @param list<FlowCertainty>|null $certainties       the certainties to keep; null keeps them all
+     * @param string|null              $scenario          the id of the scenario whose planned items count (ADR 0055); the main one when null
      */
     public function __construct(
         public \DateTimeImmutable $from,
@@ -27,6 +28,7 @@ final readonly class ForecastQuery
         public array $excludeSources = [],
         public array $excludeCategories = [],
         public ?array $certainties = null,
+        public ?string $scenario = null,
     ) {
     }
 }

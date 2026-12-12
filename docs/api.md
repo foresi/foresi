@@ -137,9 +137,10 @@ The endpoints below are `GET`. The writes of invoices are under [Invoice writes]
 | `/api/v1/tasks/{taskId}/comments` | `tasks:read` | The comments of a task, oldest first, without paging. |
 | `/api/v1/labels` | `tasks:read` | The labels of the organisation, by name. |
 | `/api/v1/time-entries` | `time_entries:read` | Time the person sees, newest first, a running timer included. |
-| `/api/v1/cash-flow/forecast` | `cashflow:read` | The cash-flow forecast of the firm; see [Cash flow](#cash-flow). |
+| `/api/v1/cash-flow/forecast` | `cashflow:read` | The cash-flow forecast of the firm; see [Cash flow](#cash-flow). `scenario` picks the scenario counted, and `compare=id,id` adds the closings of others in `comparisons`. |
 | `/api/v1/cash-flow/planned-items` | `cashflow:read` | The planned items of the firm, oldest first, without paging. |
 | `/api/v1/cash-flow/planned-items/{plannedItemId}` | `cashflow:read` | One planned item. |
+| `/api/v1/cash-flow/scenarios` | `cashflow:read` | The scenarios of the firm in their order, each with `name`, `main`, `position` and the count of its `planned_items`. |
 | `/api/v1/cash-flow/pairings` | `cashflow:read` | The pairings of received documents with planned occurrences, oldest first, filtered by `state` (`auto`, `confirmed`, `proposed`, `declined`) and `planned_item_id` (paired with the item, or listing it among the candidates). |
 | `/api/v1/calendar/feeds` | `calendar:read` | Your calendar feeds, oldest first, without their addresses; see [Calendar](#calendar). |
 | `/api/v1/mail/addresses` | `mail_addresses:read` | Your inbound mail addresses, oldest first, revoked ones too, without their tokens; `purpose` filters them. See [Mail addresses](#mail-addresses). |
@@ -706,10 +707,13 @@ The cash flow of the firm: planned items, bank balance checkpoints, the expected
 | Method and path | Answer |
 | --- | --- |
 | `POST /api/v1/cash-flow/planned-items` | `201` with the new planned item and `Location`. |
-| `PATCH /api/v1/cash-flow/planned-items/{plannedItemId}` | The item as it is now. A field left out keeps its value; an optional field sent as `null` is cleared, so `"repeat": null` makes it one-off. The firm and the direction do not change. |
+| `PATCH /api/v1/cash-flow/planned-items/{plannedItemId}` | The item as it is now. A field left out keeps its value, `scenario_ids` included; an optional field sent as `null` is cleared, so `"repeat": null` makes it one-off. The firm and the direction do not change. |
 | `POST /api/v1/cash-flow/planned-items/{plannedItemId}/skip` | The item with the day `on` among `skipped_on`. The day must be one the item falls on. |
 | `POST /api/v1/cash-flow/planned-items/{plannedItemId}/end` | The recurring item ending on the day `on`. A one-off item is refused with `409 not_recurring`. |
 | `DELETE /api/v1/cash-flow/planned-items/{plannedItemId}` | `{"id": ..., "deleted": true}`. The item and its occurrences are gone. Refused with `409 has_pairings` while a document is paired with one of its occurrences (`auto` or `confirmed`); end a recurring item instead. |
+| `POST /api/v1/cash-flow/scenarios` | `201` with the new scenario: `name`, and `copy_from`, the id of a scenario whose planned items it starts with. Refused with `400 name_invalid`, `409 name_taken` or `400 scenario_unknown`. |
+| `PATCH /api/v1/cash-flow/scenarios/{scenarioId}` | The scenario as it is now: `name`, `main` (only `true`, which makes it the main one) and `position` (from 0). |
+| `DELETE /api/v1/cash-flow/scenarios/{scenarioId}` | `{"id": ..., "deleted": true}`. Its planned items stay. The main scenario is refused with `409 main_scenario`. |
 | `POST /api/v1/cash-flow/pairings` | The pairing of the document (`subject_type`, `subject_id`) with the occurrence `occurrence_on` of `planned_item_id`, `confirmed`. Refused with `400 not_an_occurrence` or `400 direction_mismatch`, and `404` for an unknown item or document. The occurrence chosen is always among the row's `candidates`. Records `cash-flow.document_pairing.changed` when the state, the item or the day changed. |
 | `DELETE /api/v1/cash-flow/pairings/{subjectType}/{subjectId}` | The pairing, now `declined`: Cash flow never pairs the document on its own again. The candidates are kept. `404` for a document with no pairing. |
 | `POST /api/v1/cash-flow/checkpoints` | `201` with the checkpoint: `bank_account_id`, `on` (today or before) and `amount` in the currency of the account. The same account and day again corrects it. |

@@ -98,7 +98,8 @@ final class CashFlowController extends AbstractController
     public function items(Request $request): Response
     {
         $key = $request->query->getString('period');
-        $forecast = $this->forecastOrNull(ForecastScreen::viewOf($key), ForecastLists::certainties($this->table->filter($request)), $this->table->text($request)) ?? throw new NotFoundHttpException();
+        $filter = $this->table->filter($request);
+        $forecast = $this->forecastOrNull(ForecastScreen::viewOf($key), ForecastLists::certainties($filter), $this->table->text($request), ForecastLists::scenarios($filter)) ?? throw new NotFoundHttpException();
         $direction = FlowDirection::tryFrom($request->query->getString('direction')) ?? throw new NotFoundHttpException();
         $category = $request->query->has('category') ? (FlowCategory::tryFrom($request->query->getString('category')) ?? throw new NotFoundHttpException()) : null;
         if (ForecastScreen::UNDATED === $key) {
@@ -236,11 +237,12 @@ final class CashFlowController extends AbstractController
      */
     /**
      * @param list<\Foresi\CashFlow\Contract\FlowCertainty>|null $certainties
+     * @param list<string>|null                                  $scenarios   the scenarios shown; every one when null
      */
-    private function forecastOrNull(string $view = ForecastScreen::MONTHS, ?array $certainties = null, string $text = ''): ?Forecast
+    private function forecastOrNull(string $view = ForecastScreen::MONTHS, ?array $certainties = null, string $text = '', ?array $scenarios = null): ?Forecast
     {
         try {
-            return $this->screen->forecast($view, $certainties, $text);
+            return $this->screen->forecast($view, $certainties, $text, $scenarios);
         } catch (CashFlowRefused $refused) {
             $this->denyIfForbidden($refused);
 

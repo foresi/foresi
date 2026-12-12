@@ -62,6 +62,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_operation_cashflow.checkpoints.record', 'api_v1_operation_cashflow.expected_dates.clear', 'api_v1_operation_cashflow.expected_dates.set',
         'api_v1_operation_cashflow.minimum_balance.set', 'api_v1_operation_cashflow.planned_items.change', 'api_v1_operation_cashflow.planned_items.create',
         'api_v1_operation_cashflow.planned_items.delete', 'api_v1_operation_cashflow.planned_items.end', 'api_v1_operation_cashflow.planned_items.skip',
+        'api_v1_cash_flow_scenarios', 'api_v1_operation_cashflow.scenarios.create', 'api_v1_operation_cashflow.scenarios.change', 'api_v1_operation_cashflow.scenarios.delete',
         'api_v1_catalog_products', 'api_v1_catalog_product', 'api_v1_operation_catalog.products.create', 'api_v1_operation_catalog.products.update',
         'api_v1_operation_catalog.products.archive', 'api_v1_operation_catalog.products.restore',
         'api_v1_meetings_series', 'api_v1_meetings_one_series', 'api_v1_meetings_meetings', 'api_v1_meetings_meeting',

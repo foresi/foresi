@@ -14,12 +14,12 @@ const OFFSET = 12;
  *     <div data-controller="balance-chart">
  *         <div data-balance-chart-target="frame"><svg>
  *             <g data-balance-chart-target="period" data-label="Dec" data-in="…" data-out="…" data-closing="…" data-centre="120"
- *                data-action="pointerenter->balance-chart#show pointerleave->balance-chart#hide">…</g>
+ *                data-other0="…" data-action="pointerenter->balance-chart#show pointerleave->balance-chart#hide">…</g>
  *         </svg><div hidden data-balance-chart-target="tip">…</div></div>
  *     </div>
  */
 export default class extends Controller {
-    static targets = ['frame', 'period', 'tip', 'tipLabel', 'tipIn', 'tipOut', 'tipClosing'];
+    static targets = ['frame', 'period', 'tip', 'tipLabel', 'tipIn', 'tipOut', 'tipClosing', 'tipOther'];
 
     connect() {
         this.tipTarget.setAttribute('aria-hidden', 'true');
@@ -33,6 +33,10 @@ export default class extends Controller {
         this.tipOutTarget.textContent = period.dataset.out;
         this.tipClosingTarget.textContent = period.dataset.closing;
         this.tipClosingTarget.classList.toggle('text-badge-red-text', 'below' in period.dataset);
+        // The other lines, such as other plans, by their index: data-other0, data-other1…
+        for (const other of this.tipOtherTargets) {
+            other.textContent = period.dataset[`other${other.dataset.index}`] ?? '';
+        }
         this.tipTarget.hidden = false;
         this.place(Number(period.dataset.centre));
     }

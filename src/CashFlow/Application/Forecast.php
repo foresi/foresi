@@ -27,6 +27,8 @@ final readonly class Forecast
      * @param list<FlowCertainty>|null $certainties        the certainties counted; null when every flow counts
      * @param string                   $text               the text the flows counted hold in their labels; empty when every flow counts
      * @param UndatedForecast          $undated            what is expected without a day, outside every balance
+     * @param string|null              $scenarioId         the scenario whose planned items count (ADR 0055); null before the instance has any
+     * @param list<ScenarioSeries>     $comparisons        other scenarios asked for next to it
      */
     public function __construct(
         public \DateTimeImmutable $today,
@@ -46,6 +48,8 @@ final readonly class Forecast
         public ?array $certainties = null,
         public string $text = '',
         public UndatedForecast $undated = new UndatedForecast(),
+        public ?string $scenarioId = null,
+        public array $comparisons = [],
     ) {
     }
 

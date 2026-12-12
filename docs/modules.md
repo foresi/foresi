@@ -765,7 +765,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.15.0), and `"provide": {"foresi/module-api": "3.15.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.16.0), and `"provide": {"foresi/module-api": "3.16.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -800,11 +800,12 @@ What each version brought:
 | 3.13 | `Foresi\Identity\Contract\Owners`: a module lists the owners of the organisation whose membership is active, each with an e-mail address and the locale they read in, to tell them something by mail, such as a bank connection that stopped working. A module that uses it requires `^3.13`. |
 | 3.14 | `Foresi\Invoicing\Contract\BilledWorkInvoices` with `BilledWorkHeader`: a module's operation issues an invoice of the work it bills, its `BilledWork` draft and origin, with the header `POST /api/v1/invoices` takes, and answers as that endpoint, as the time of Timesheet is invoiced over the API. `BilledWorkHolder` (tag `foresi.invoicing.billed_work_holder`): a module says whether an invoice bills its work, so `PATCH /api/v1/invoices/{id}` refuses to replace its lines (`409 billed_work`). A module that uses them requires `^3.14`. |
 | 3.15 | `Operation::$requiresIdempotencyKey`: an operation declared with `requiresIdempotencyKey: true` is refused without an idempotency key, REST `400 idempotency_key_required` naming the `Idempotency-Key` header, which its OpenAPI entry marks required, and its MCP tool's schema requires `idempotency_key`. For a write whose repeat could not be told from a second, wanted one, such as recording a part payment. It defaults to `false`. A module that declares one requires `^3.15`. |
+| 3.16 | Cash-flow scenarios ([ADR 0055](adr/0055-cash-flow-scenarios.md)): `Foresi\CashFlow\Contract\ForecastQuery::$scenario`, the id of the scenario whose planned items a `ForecastReader` counts, the main one when null, and the events `cash-flow.scenario.created`, `changed` and `deleted` in `Foresi\CashFlow\Contract\Event`. A module that reads another scenario or listens to these events requires `^3.16`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.15.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.16.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:

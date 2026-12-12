@@ -4,6 +4,8 @@ nav:
     planned_income: Planned income
     planned_costs: Planned costs
 cash_flow:
+  scenario:
+    default_name: Main plan
   title: Cash flow
   cancel: Cancel
   save: Save
@@ -35,6 +37,8 @@ cash_flow:
     weeks: 3 months
     months: 12 months
   chart:
+    closing_of: 'Balance – {scenario}'
+    other_note: '(end {end}, lowest {lowest})'
     title: Money in and out
     label_weeks: Money in and out and the closing balance of each week; the table below has the figures.
     label_months: Money in and out and the closing balance of each month; the table below has the figures.
@@ -78,6 +82,7 @@ cash_flow:
     deal_billing_entry: Won deal
     bank_movement: Bank movement
   filter:
+    scenario: Scenario
     certainty: Source
     period: Period
     months: Months
@@ -129,6 +134,43 @@ cash_flow:
       amount_invalid: Enter an amount with at most two decimals, such as 125000.50.
       date_invalid: Enter a day, such as 2026-11-19.
       date_in_future: A balance is entered for today or a day before.
+  scenarios:
+    open: Scenarios
+    title: Scenarios
+    description: Named versions of the plan. The main scenario is the chart and the table, the others dashed lines in the chart.
+    main: Main
+    items: '{count, plural, =0 {no planned items} one {# planned item} other {# planned items}}'
+    move_up: 'Move {name} up'
+    move_down: 'Move {name} down'
+    row_actions: 'Actions of the scenario {name}'
+    make_main: Make main
+    copy: Copy
+    copy_name: '{name} – copy'
+    rename: Rename
+    delete: Delete
+    delete_confirm: 'Delete the scenario {name}?'
+    delete_confirm_text: Its planned items stay in the other scenarios.
+    new: New scenario
+    add: Add scenario
+    done: Done
+    field:
+      name: Name
+      copy_from: Start with the items of
+      copy_from_none: None (empty)
+      copy_from_help: Scenarios share their items; nothing is copied.
+    flash:
+      created: 'The scenario {name} is added.'
+      renamed: 'The scenario is renamed to {name}.'
+      made_main: 'The main scenario is now {name}.'
+      moved: 'The scenario {name} is moved.'
+      deleted: 'The scenario {name} is deleted.'
+    error:
+      name_required: Enter a name for the scenario.
+      name_invalid: A name has 1 to 60 characters.
+      name_taken: Another scenario has this name.
+      main_scenario: The main scenario cannot be deleted. Make another one main first.
+      not_found: This scenario no longer exists.
+      scenario_unknown: This scenario no longer exists.
   minimum:
     open: Minimum balance
     title: Minimum balance
@@ -185,6 +227,7 @@ cash_flow:
       empty_title: No planned costs yet
       empty_text: Plan money the firm will pay that no received document carries yet, such as rent, software, insurance or tax advances.
     column:
+      scenarios: Scenarios
       name: Name
       category: Category
       repeat: Repeats
@@ -253,6 +296,8 @@ cash_flow:
       counterparty_empty: No contact matches.
       included: Include in the forecast
       included_help: Untick it to leave it out without deleting it.
+      scenarios: Scenarios
+      scenarios_help: 'It counts only in the scenarios ticked.'
       match: Match rule
       match_intro: A bank movement that meets the rule in the period of an occurrence fulfils it.
       match_account: Counterparty account

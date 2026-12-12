@@ -66,8 +66,9 @@ final readonly class ForecastTable
         $keep = [];
         // The columns' context comes before the records, and both are of one forecast.
         $context = function (ViewFilter $shown) use (&$forecast, &$keep, $text): array {
-            $forecast = $this->screen->forecast(ForecastLists::periods($shown), ForecastLists::certainties($shown), $text);
-            $certainties = new ViewFilter($shown->on(ForecastLists::CERTAINTY));
+            $forecast = $this->screen->forecast(ForecastLists::periods($shown), ForecastLists::certainties($shown), $text, ForecastLists::scenarios($shown));
+            // The links to a cell's items keep what decides its flows: the certainties and the scenario shown.
+            $certainties = new ViewFilter([...$shown->on(ForecastLists::CERTAINTY), ...$shown->on(ForecastLists::SCENARIO)]);
             $keep = ([] === $certainties->conditions ? [] : [WorkingFilter::PARAM => WorkingFilter::encode($certainties)]) + ('' === $text ? [] : ['q' => $text]);
 
             return ['forecast' => $forecast];

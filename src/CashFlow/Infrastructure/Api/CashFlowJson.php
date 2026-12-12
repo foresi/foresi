@@ -13,6 +13,7 @@ use Foresi\CashFlow\Application\Forecast;
 use Foresi\CashFlow\Application\ForecastLine;
 use Foresi\CashFlow\Application\HiddenTotal;
 use Foresi\CashFlow\Application\PeriodForecast;
+use Foresi\CashFlow\Application\ScenarioSeries;
 use Foresi\CashFlow\Application\UndatedLine;
 use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\CashFlow\Contract\FlowFlag;
@@ -22,6 +23,7 @@ use Foresi\CashFlow\Domain\ExpectedDate;
 use Foresi\CashFlow\Domain\PairingCandidate;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\CashFlow\Domain\PlannedItemVat;
+use Foresi\CashFlow\Domain\Scenario;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
@@ -69,6 +71,7 @@ final class CashFlowJson
             'ends_after' => $recurrence?->endAfter(),
             'included' => $item->isIncluded(),
             'skipped_on' => $item->skippedOn(),
+            'scenario_ids' => $item->scenarioIds(),
             'match' => [
                 'account' => $match->counterpartyAccount(),
                 'variable_symbol' => $match->variableSymbol(),
@@ -179,6 +182,30 @@ final class CashFlowJson
             'unavailable_sources' => $forecast->unavailableSources,
             'unavailable_rates' => $forecast->unavailableRates,
             'restricted_sources' => $forecast->restrictedSources,
+            // The scenario whose planned items count, and the others asked for next to it (ADR 0055).
+            'scenario_id' => $forecast->scenarioId,
+            'comparisons' => array_map(static fn (ScenarioSeries $series): array => [
+                'scenario_id' => $series->scenarioId,
+                'closings' => array_map(JsonValues::money(...), $series->closings),
+                'lowest' => ['amount' => JsonValues::money($series->lowest), 'on' => JsonValues::date($series->lowestOn)],
+                'shortfall_on' => JsonValues::date($series->shortfallOn),
+                'end' => JsonValues::money($series->end),
+            ], $forecast->comparisons),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function scenario(Scenario $scenario, string $name, int $items): array
+    {
+        return [
+            'id' => $scenario->id(),
+            'name' => $name,
+            'main' => $scenario->isMain(),
+            'position' => $scenario->position(),
+            'planned_items' => $items,
+            'created_at' => JsonValues::timestamp($scenario->createdAt()),
         ];
     }
 

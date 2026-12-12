@@ -27,12 +27,23 @@ components:
                 ends_after: { type: integer, nullable: true }
                 included: { type: boolean }
                 skipped_on: { type: array, items: { type: string, format: date } }
+                scenario_ids: { type: array, items: { type: string, format: uuid }, description: 'The scenarios it belongs to; an item counts in a scenario only when it is one of its items and included.' }
                 match:
                     type: object
                     properties:
                         account: { type: string, nullable: true }
                         variable_symbol: { type: string, nullable: true }
                         tolerance: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                created_at: { type: string, format: date-time }
+        CashFlowScenario:
+            type: object
+            description: A named version of the plan. The facts are the same in every scenario; only the planned items that belong to it differ.
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                main: { type: boolean, description: 'The scenario the forecast, its figures and the minimum balance read by default.' }
+                position: { type: integer }
+                planned_items: { type: integer, description: 'How many planned items belong to it.' }
                 created_at: { type: string, format: date-time }
         CashFlowPairing:
             type: object
@@ -167,3 +178,19 @@ components:
                 incomplete: { type: boolean }
                 unavailable_sources: { type: array, items: { type: string } }
                 unavailable_rates: { type: array, items: { type: string } }
+                scenario_id: { type: string, format: uuid, nullable: true, description: 'The scenario whose planned items count; null before the instance has any.' }
+                comparisons:
+                    type: array
+                    description: 'The other scenarios asked for with compare, over the same periods.'
+                    items:
+                        type: object
+                        properties:
+                            scenario_id: { type: string, format: uuid }
+                            closings: { type: array, items: { $ref: '#/components/schemas/Money' }, description: 'The closing balance of each period, in the order of periods.' }
+                            lowest:
+                                type: object
+                                properties:
+                                    amount: { $ref: '#/components/schemas/Money' }
+                                    'on': { type: string, format: date }
+                            shortfall_on: { type: string, format: date, nullable: true }
+                            end: { $ref: '#/components/schemas/Money' }
