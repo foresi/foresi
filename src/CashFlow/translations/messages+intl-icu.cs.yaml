@@ -38,6 +38,7 @@ cash_flow:
     months: 12 měsíců
   chart:
     closing_of: 'Zůstatek – {scenario}'
+    other_note: '(konec {end}, nejníž {lowest})'
     title: Příjmy a výdaje
     label_weeks: Příjmy, výdaje a konečný zůstatek každého týdne; čísla jsou v tabulce pod grafem.
     label_months: Příjmy, výdaje a konečný zůstatek každého měsíce; čísla jsou v tabulce pod grafem.
@@ -133,6 +134,43 @@ cash_flow:
       amount_invalid: Zadejte částku s nejvýš dvěma desetinnými místy, třeba 125000,50.
       date_invalid: Zadejte den, třeba 19. 11. 2026.
       date_in_future: Zůstatek se zadává k dnešku nebo k dřívějšímu dni.
+  scenarios:
+    open: Scénáře
+    title: Scénáře
+    description: Pojmenované verze plánu. Hlavní scénář je graf a tabulka, ostatní čárkované čáry v grafu.
+    main: Hlavní
+    items: '{count, plural, =0 {žádná plánovaná položka} one {# plánovaná položka} few {# plánované položky} other {# plánovaných položek}}'
+    move_up: 'Posunout {name} nahoru'
+    move_down: 'Posunout {name} dolů'
+    row_actions: 'Akce scénáře {name}'
+    make_main: Nastavit jako hlavní
+    copy: Kopírovat
+    copy_name: '{name} – kopie'
+    rename: Přejmenovat
+    delete: Smazat
+    delete_confirm: 'Smazat scénář {name}?'
+    delete_confirm_text: Plánované položky zůstanou v ostatních scénářích.
+    new: Nový scénář
+    add: Přidat scénář
+    done: Hotovo
+    field:
+      name: Název
+      copy_from: Začít s položkami
+      copy_from_none: Žádnými (prázdný)
+      copy_from_help: Scénáře položky sdílejí, nekopírují se.
+    flash:
+      created: 'Scénář {name} je přidaný.'
+      renamed: 'Scénář je přejmenovaný na {name}.'
+      made_main: 'Hlavní scénář je teď {name}.'
+      moved: 'Scénář {name} je přesunutý.'
+      deleted: 'Scénář {name} je smazaný.'
+    error:
+      name_required: Zadej název scénáře.
+      name_invalid: Název má 1 až 60 znaků.
+      name_taken: Scénář s tímto názvem už existuje.
+      main_scenario: Hlavní scénář smazat nejde. Nejdřív nastav jako hlavní jiný.
+      not_found: Tento scénář už neexistuje.
+      scenario_unknown: Tento scénář už neexistuje.
   minimum:
     open: Minimální zůstatek
     title: Minimální zůstatek
@@ -189,6 +227,7 @@ cash_flow:
       empty_title: Zatím žádné plánované výdaje
       empty_text: Naplánujte peníze, které firma zaplatí a které zatím nenese žádný přijatý doklad, například nájem, software, pojištění nebo zálohy na daně.
     column:
+      scenarios: Scénáře
       name: Název
       category: Kategorie
       repeat: Opakování

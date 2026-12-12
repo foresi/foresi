@@ -388,6 +388,9 @@ final class CashFlowControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-cash-flow-chart] path[data-series="other"]'));
         self::assertStringContainsString('Hire', $crawler->filter('[data-balance-chart-legend]')->text());
         self::assertStringContainsString('Balance – Main plan', $crawler->filter('[data-balance-chart-legend]')->text());
+        // The hire's end and lowest point in the legend: 60,000 − 20,000 − 30,000.
+        self::assertStringContainsString('(end 10,000', $crawler->filter('[data-balance-chart-other-note]')->text());
+        self::assertStringContainsString('lowest 10,000', $crawler->filter('[data-balance-chart-other-note]')->text());
         self::assertStringStartsWith('10,000', (string) $crawler->filter('[data-cash-flow-chart] [data-balance-chart-target="period"]')->eq(2)->attr('data-other0'));
         self::assertStringContainsString('40,000', $crawler->filter('[data-kpi]')->eq(3)->text());
 

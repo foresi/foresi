@@ -286,6 +286,23 @@ final class PlannedItemControllerTest extends WebTestCase
         self::assertSame([$hire->id()], $edit->filter('[data-planned-scenarios] input[checked]')->each(static fn (Crawler $box): string => (string) $box->attr('value')));
         $this->dialogPost('/cash-flow/planned-costs/'.$id.'/edit', ['scenarioIds' => [$main->id(), $hire->id()]] + $edit->filter('#planned-form')->form()->getPhpValues());
         self::assertSame([$main->id(), $hire->id()], $this->item()->scenarioIds());
+
+        // The list badges each item's scenarios, the main one green, and its pinned filter keeps the items of one.
+        $values = $this->dialogForm('/cash-flow/planned-costs/new');
+        $values['scenarioIds'] = [$main->id()];
+        $this->dialogPost('/cash-flow/planned-costs/new', ['name' => 'Office rent', 'category' => 'rent', 'amount' => '1000', 'on' => '2026-12-01'] + $values);
+        $list = self::getContainer()->get(PlannedItemLists::class)->list();
+        self::assertSame(['scenarios'], $list->pinned);
+        self::assertSame([$main->id() => 'cash_flow.scenario.default_name', $hire->id() => 'Hire'], $list->field('scenarios')?->optionLabels);
+        $crawler = $this->client->request('GET', '/cash-flow/planned-costs');
+        self::assertSame('Scenarios', $crawler->filter('[data-planned-items] thead th')->last()->text());
+        $rows = $crawler->filter('[data-planned-items] tbody tr');
+        self::assertSame('Main plan', trim($rows->eq(0)->filter('td')->last()->text()));
+        self::assertSame('Main plan Hire', trim($rows->eq(1)->filter('td')->last()->text()));
+        self::assertStringContainsString('bg-badge-green', $rows->eq(1)->filter('td')->last()->html());
+        $names = fn (Crawler $crawler): array => $crawler->filter('[data-planned-items] tbody tr td:first-child a')->each(static fn (Crawler $cell): string => $cell->text());
+        $only = $this->client->request('GET', '/cash-flow/planned-costs?'.http_build_query(['f' => WorkingFilter::encode(ViewFilter::all(new Condition('scenarios', 'has_any_of', [$hire->id()])))]));
+        self::assertSame(['Salary'], $names($only));
     }
 
     public function testTheFormStatesTheVatAndTheListMarksAPayersItemWithoutIt(): void

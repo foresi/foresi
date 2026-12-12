@@ -19,8 +19,8 @@
     {label: 'Jan 27', in: 20000, out: 70000, closing: 46176, inText: '20 000 Kč', outText: '70 000 Kč', closingText: '46 176 Kč', below: true},
     {label: 'Feb 27', in: 90000, out: 40000, closing: 96176, inText: '90 000 Kč', outText: '40 000 Kč', closingText: '96 176 Kč'}
 ]" :others="[
-    {label: 'Everyday life', closings: [151176, 66176, -13824, 16176], closingTexts: ['151 176 Kč', '66 176 Kč', '−13 824 Kč', '16 176 Kč']},
-    {label: 'New hire', closings: [161176, 66176, -13824, 6176], closingTexts: ['161 176 Kč', '66 176 Kč', '−13 824 Kč', '6 176 Kč']}
+    {label: 'Everyday life', note: '(end 16 176 Kč, lowest −13 824 Kč)', closings: [151176, 66176, -13824, 16176], closingTexts: ['151 176 Kč', '66 176 Kč', '−13 824 Kč', '16 176 Kč']},
+    {label: 'New hire', note: '(end 6 176 Kč, lowest −13 824 Kč)', closings: [161176, 66176, -13824, 6176], closingTexts: ['161 176 Kč', '66 176 Kč', '−13 824 Kč', '6 176 Kč']}
 ]" /></div>
 {% endblock %}{% endembed %}
 {% embed '@Ui/catalogue/_state.html.twig' with {state: 'empty'} %}{% block sample %}

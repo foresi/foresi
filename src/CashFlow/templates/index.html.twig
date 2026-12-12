@@ -24,6 +24,7 @@
                 <twig:Ui:MenuItem icon="landmark" :href="path('app_cash_flow_balance')" data-dialog aria-haspopup="dialog">{{ 'cash_flow.balance.open'|trans }}</twig:Ui:MenuItem>
             </twig:block>
             <twig:Ui:MenuItem icon="target" :href="path('app_cash_flow_minimum')" data-dialog aria-haspopup="dialog" data-cash-flow-minimum>{{ 'cash_flow.minimum.open'|trans }}</twig:Ui:MenuItem>
+            <twig:Ui:MenuItem icon="list" :href="path('app_cash_flow_scenarios')" data-dialog aria-haspopup="dialog" data-cash-flow-scenarios>{{ 'cash_flow.scenarios.open'|trans }}</twig:Ui:MenuItem>
         </twig:Ui:MoreActions>
     {% endif %}
 {% endblock %}

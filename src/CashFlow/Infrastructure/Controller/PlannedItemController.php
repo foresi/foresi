@@ -101,6 +101,7 @@ final class PlannedItemController extends AbstractController
             PlannedItemLists::CATEGORY => $row->item->category()->value,
             PlannedItemLists::NEXT => $row->next,
             PlannedItemLists::INCLUDED => $row->item->isIncluded(),
+            PlannedItemLists::SCENARIOS => $row->item->scenarioIds(),
             default => null,
         };
         $page = $this->listTable->of($slot, $list, PlannedItemColumns::LIST, $route, 'planned-items', $records, $this->screen->row(...), $valueOf, static fn (PlannedItemRow $row): string => $row->item->name().' '.$row->item->counterparty()?->displayName(), $this->translator->trans('cash_flow.planned.search'));

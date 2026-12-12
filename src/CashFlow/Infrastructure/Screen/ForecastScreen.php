@@ -177,7 +177,7 @@ final readonly class ForecastScreen
      * What Ui:BalanceChart draws: money in and out and the closing of each
      * period in whole units, with the texts of its tooltip.
      *
-     * @return array{periods: list<array<string, mixed>>, others: list<array{label: string, closings: list<int>, closingTexts: list<string>}>, minimum: ?int, minimumText: ?string, label: string, legend: array<string, string>}
+     * @return array{periods: list<array<string, mixed>>, others: list<array{label: string, closings: list<int>, closingTexts: list<string>, note: string}>, minimum: ?int, minimumText: ?string, label: string, legend: array<string, string>}
      */
     public function chart(Forecast $forecast): array
     {
@@ -203,6 +203,7 @@ final readonly class ForecastScreen
                 'label' => $this->scenarioName($series->scenarioId) ?? '',
                 'closings' => array_map($this->units(...), $series->closings),
                 'closingTexts' => array_map($this->whole(...), $series->closings),
+                'note' => $this->trans('cash_flow.chart.other_note', ['end' => $this->whole($series->end), 'lowest' => $this->whole($series->lowest)]),
             ];
         }
         $main = [] === $others ? null : $this->scenarioName($forecast->scenarioId);

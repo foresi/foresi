@@ -10,7 +10,7 @@ Everything is available through the [REST API](api.md#cash-flow) and the [MCP se
 
 **Money → Cash flow** (`/cash-flow`) reads `Forecasts::of()`, the same forecast as the API, for owners and members.
 
-- **Header**: **Enter balance** opens a dialog (account, day, the balance at its end); **⋯ → Minimum balance** opens a dialog with Save and, once set, Clear.
+- **Header**: **Enter balance** opens a dialog (account, day, the balance at its end); **⋯ → Minimum balance** opens a dialog with Save and, once set, Clear; **⋯ → Scenarios** manages the scenarios (see [Scenarios](#scenarios)).
 - **Alert**: when the forecast is stale or incomplete, a warning names each account without a balance, a balance older than 7 days, a source that failed and a currency without a rate, with its own Enter balance button.
 - **Figures**: the balance today with where it comes from (the entered balance and its day, and whether bank movements were added), the lowest point and its day, the minimum balance with "Below on" the first day under it or "Never below", and the balance at the end of the forecast.
 - **3 months or 12 months**: tabs pick one granularity for the chart and the table alike: thirteen ISO weeks from this one (the first starts today), or twelve calendar months from today (no week in front of them; the first month starts today). In the weeks view the lowest point, the first day under the minimum and the end are those of the thirteen weeks. A link to a week's cell carries its key (`2026-W48`), so the sheet reads the same view.
@@ -47,7 +47,9 @@ A scenario is a named version of the plan ([ADR 0055](adr/0055-cash-flow-scenari
 - A scenario has a **name**, unique in the firm regardless of case, up to 60 characters, and a **position**. It is created empty or with the items of another (`copy_from`); the items are shared, not copied. Moving one to a position renumbers the others. `main: true` makes it the main one; the main one cannot be deleted (`main_scenario`), and deleting another leaves its items, which then count in the scenarios they are still in.
 - A planned item is in any number of scenarios. A new one goes in every scenario unless `scenario_ids` names them; a change without `scenario_ids` keeps them. An item in no scenario counts in no forecast. Different amounts in two scenarios are two items.
 - The forecast takes `scenario` (the main one when left out) and `compare`, the ids of other scenarios. Each comparison has the closing balance of every period (`closings`), `lowest`, `shortfall_on` and `end`, over the same periods and filters; the flows are read once. An unknown id is refused with `scenario_unknown`.
-- On the Cash flow page the main scenario looks as it always has; every other one is a dashed grey line with its closing in the tooltip. With two or more scenarios the filter has **Scenario**: the scenarios kept are drawn, the main one among them, or else the first, as the forecast, and one kept alone is the whole page. The planned-item form ticks the scenarios of an item.
+- On the Cash flow page the main scenario looks as it always has; every other one is a dashed grey line, named in the legend with its end and lowest point, with its closing in the tooltip. With two or more scenarios the filter has **Scenario**: the scenarios kept are drawn, the main one among them, or else the first, as the forecast, and one kept alone is the whole page. The planned-item form ticks the scenarios of an item.
+- **⋯ → Scenarios** on the Cash flow page manages them: add one, empty or with the items of another; rename, move up or down, make main, copy or delete one (after a confirmation). Each row says how many planned items the scenario counts.
+- With two or more scenarios, Planned income and Planned costs show a column **Scenarios**, a badge per scenario (the main one green), and a pinned filter **Scenarios**.
 - Changes record `cash-flow.scenario.created`, `changed` and `deleted`, version 1, with the ids.
 
 ## Categories

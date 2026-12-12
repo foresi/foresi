@@ -141,14 +141,17 @@ final class BalanceChartTest extends KernelTestCase
             'label' => 'Chart',
             'legend' => self::LEGEND,
             'periods' => $this->periods([[0, 0, 100], [0, 0, 300]]),
-            'others' => [['label' => 'Hire', 'closings' => [80, -200], 'closingTexts' => ['80 Kč', '−200 Kč']]],
+            'others' => [['label' => 'Hire', 'note' => '(end −200 Kč)', 'closings' => [80, -200], 'closingTexts' => ['80 Kč', '−200 Kč']], ['label' => 'Lean', 'closings' => [1, 2], 'closingTexts' => ['1', '2']]],
         ]);
 
-        self::assertSame(1, substr_count($html, 'data-series="other"'));
+        self::assertSame(2, substr_count($html, 'data-series="other"'));
         self::assertStringContainsString('stroke-dasharray="7 4"', $html);
+        // The legend reads a line's note after its label; a line without one has none.
+        self::assertSame(1, substr_count($html, 'data-balance-chart-other-note'));
+        self::assertMatchesRegularExpression('/Hire <span[^>]*data-balance-chart-other-note>\(end −200 Kč\)<\/span>/u', $html);
         self::assertStringContainsString('data-other0="80 Kč"', $html);
         self::assertStringContainsString('data-other0="−200 Kč"', $html);
-        self::assertSame(1, substr_count($html, 'data-balance-chart-target="tipOther"'));
+        self::assertSame(2, substr_count($html, 'data-balance-chart-target="tipOther"'));
         self::assertStringContainsString('Hire', $html);
     }
 
@@ -173,6 +176,7 @@ final class BalanceChartTest extends KernelTestCase
 
         $lines = $chart->otherLines();
         self::assertSame(['7 4', '2 3'], array_column($lines, 'dash'));
+        self::assertSame([null, null], array_column($lines, 'note'));
         self::assertSame(['3', '4'], $lines[1]['texts']);
         self::assertMatchesRegularExpression('/^M116,[\d.]+ L188,[\d.]+$/', $lines[1]['path']);
     }
@@ -187,6 +191,7 @@ final class BalanceChartTest extends KernelTestCase
         yield 'a text short' => [['label' => 'A', 'closings' => [1, 2], 'closingTexts' => ['1']]];
         yield 'a text not a string' => [['label' => 'A', 'closings' => [1, 2], 'closingTexts' => ['1', 2]]];
         yield 'a text too many' => [['label' => 'A', 'closings' => [1, 2], 'closingTexts' => ['1', '2', '3']]];
+        yield 'a note not a string' => [['label' => 'A', 'note' => 3, 'closings' => [1, 2], 'closingTexts' => ['1', '2']]];
         yield 'a closing too many' => [['label' => 'A', 'closings' => [1, 2, 3], 'closingTexts' => ['1', '2']]];
     }
 

@@ -52,7 +52,7 @@ final class BalanceChart
     public array $legend = [];
     /**
      * Other versions of the closing balance drawn next to the main one, dashed and muted, such as other
-     * versions of a plan: each with a string label, closings (whole units, one per period) and closingTexts.
+     * versions of a plan: each with a string label, closings (whole units, one per period), closingTexts and an optional note read after the label in the legend, such as its end and lowest point.
      *
      * @var list<array<string, mixed>>
      */
@@ -60,7 +60,7 @@ final class BalanceChart
 
     /** @var list<array{label: string, in: int, out: int, closing: int, inText: string, outText: string, closingText: string, below: bool}> */
     private array $views = [];
-    /** @var list<array{label: string, closings: list<int>, closingTexts: list<string>}> */
+    /** @var list<array{label: string, note: ?string, closings: list<int>, closingTexts: list<string>}> */
     private array $otherViews = [];
     private float $low = 0.0;
     private float $high = 1.0;
@@ -125,7 +125,7 @@ final class BalanceChart
             if (\count($givenClosings) !== $count || \count($givenTexts) !== $count) {
                 throw new \InvalidArgumentException('Another line of a balance chart has a whole closing and its text for every period, and no more.');
             }
-            $this->otherViews[] = ['label' => Style::requireString($other, 'label', 'Another line of a balance chart'), 'closings' => $closings, 'closingTexts' => $texts];
+            $this->otherViews[] = ['label' => Style::requireString($other, 'label', 'Another line of a balance chart'), 'note' => Style::optionalString($other, 'note', 'Another line of a balance chart'), 'closings' => $closings, 'closingTexts' => $texts];
         }
         $this->scale();
     }
@@ -211,7 +211,7 @@ final class BalanceChart
     /**
      * The other lines, each with its label, its path, its dash pattern and the text of its closing in each period.
      *
-     * @return list<array{label: string, path: string, dash: string, texts: list<string>}>
+     * @return list<array{label: string, note: ?string, path: string, dash: string, texts: list<string>}>
      */
     public function otherLines(): array
     {
@@ -222,7 +222,7 @@ final class BalanceChart
             foreach ($other['closings'] as $period => $closing) {
                 $points[] = self::number($centres[$period]).','.self::number($this->y($closing));
             }
-            $lines[] = ['label' => $other['label'], 'path' => 'M'.implode(' L', $points), 'dash' => self::DASHES[$index % \count(self::DASHES)], 'texts' => $other['closingTexts']];
+            $lines[] = ['label' => $other['label'], 'note' => $other['note'], 'path' => 'M'.implode(' L', $points), 'dash' => self::DASHES[$index % \count(self::DASHES)], 'texts' => $other['closingTexts']];
         }
 
         return $lines;

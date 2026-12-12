@@ -1,0 +1,112 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The scenarios of the plan (ADR 0055), from "⋯ → Scenarios" on the Cash flow page: each in its order
+    with the main one marked and how many planned items it counts, then a new one, empty or with the items
+    of another. A row is renamed in place (its pencil opens the field), moved by Up and Down, and its "⋯"
+    makes it the main one, copies it or deletes it, which asks first; the main one is not deleted. Each
+    change is a form of its own that comes back here with its message, as the sharing dialog of a project;
+    the page under the dialog is loaded again once it closes. The same URL is a page of its own.
+    Variables: rows, sources (the choices of Copy from), values and error of the new one's form, changed.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set token = csrf_token(constant('Foresi\\CashFlow\\Infrastructure\\Controller\\ScenarioController::TOKEN')) %}
+{% set crumbs = [{label: 'nav.group.money'|trans}, {label: 'cash_flow.title'|trans, href: path('app_cash_flow')}, {label: 'cash_flow.scenarios.title'|trans}] %}
+{% set dialog_description = 'cash_flow.scenarios.description'|trans %}
+{% set dialog_reload = changed %}
+
+{% block title %}{{ 'cash_flow.scenarios.title'|trans }}{% endblock %}
+
+{% block dialog_body %}
+    <div class="grid gap-5" data-cash-flow-scenarios>
+        {% set messages %}
+            {% for tone in ['success', 'error'] %}
+                {% for message in app.flashes(tone) %}<twig:Ui:Alert :tone="tone" :role="tone == 'error' ? 'alert' : 'status'" class="mb-2">{{ message }}</twig:Ui:Alert>{% endfor %}
+            {% endfor %}
+        {% endset %}
+        {% if messages|trim is not empty %}<div class="grid [&>*:last-child]:mb-0" data-scenario-messages>{{ messages }}</div>{% endif %}
+
+        <ol class="m-0 grid list-none divide-y divide-divider p-0" data-scenario-list>
+            {% for row in rows %}
+                <li class="grid gap-2 py-2" data-scenario="{{ row.id }}">
+                    <div class="flex min-w-0 items-center gap-2">
+                        <span class="grid min-w-0 flex-1">
+                            <span class="flex min-w-0 items-center gap-2">
+                                <span class="truncate font-medium text-ink" data-scenario-name>{{ row.name }}</span>
+                                {% if row.main %}<twig:Ui:Badge tone="green" data-scenario-main>{{ 'cash_flow.scenarios.main'|trans }}</twig:Ui:Badge>{% endif %}
+                            </span>
+                            <span class="text-caption text-muted" data-scenario-items>{{ 'cash_flow.scenarios.items'|trans({count: row.items}) }}</span>
+                        </span>
+                        {% for direction in ['up', 'down'] %}
+                            {% if (direction == 'up' and not row.first) or (direction == 'down' and not row.last) %}
+                                <form method="post" action="{{ path('app_cash_flow_scenario_move', {id: row.id}) }}" class="shrink-0" data-scenario-move="{{ direction }}">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <input type="hidden" name="direction" value="{{ direction }}">
+                                    <twig:Ui:IconButton type="submit" :icon="direction == 'up' ? 'arrow-up' : 'arrow-down'" variant="ghost" size="sm" :label="('cash_flow.scenarios.move_' ~ direction)|trans({name: row.name})" />
+                                </form>
+                            {% else %}
+                                <span class="w-control-sm shrink-0" aria-hidden="true"></span>
+                            {% endif %}
+                        {% endfor %}
+                        <twig:Ui:Menu id="scenario-{{ row.id }}" :label="'cash_flow.scenarios.row_actions'|trans({name: row.name})" icon="ellipsis" :iconOnly="true" variant="ghost" size="sm" :float="true" data-scenario-menu>
+                            {% if not row.main %}
+                                <form method="post" action="{{ path('app_cash_flow_scenario_main', {id: row.id}) }}" role="none">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <twig:Ui:MenuItem type="submit" icon="star" data-scenario-make-main>{{ 'cash_flow.scenarios.make_main'|trans }}</twig:Ui:MenuItem>
+                                </form>
+                            {% endif %}
+                            <form method="post" action="{{ path('app_cash_flow_scenario_new') }}" role="none">
+                                <input type="hidden" name="_token" value="{{ token }}">
+                                <input type="hidden" name="name" value="{{ 'cash_flow.scenarios.copy_name'|trans({name: row.name}) }}">
+                                <input type="hidden" name="copyFrom" value="{{ row.id }}">
+                                <twig:Ui:MenuItem type="submit" icon="copy" data-scenario-copy>{{ 'cash_flow.scenarios.copy'|trans }}</twig:Ui:MenuItem>
+                            </form>
+                            {% if not row.main %}
+                                <form method="post" action="{{ path('app_cash_flow_scenario_delete', {id: row.id}) }}" role="none" data-controller="confirm-submit" data-action="submit->confirm-submit#ask" data-confirm-title="{{ 'cash_flow.scenarios.delete_confirm'|trans({name: row.name}) }}" data-confirm-text="{{ 'cash_flow.scenarios.delete_confirm_text'|trans }}" data-confirm-accept="{{ 'cash_flow.scenarios.delete'|trans }}" data-confirm-cancel="{{ 'cash_flow.cancel'|trans }}" data-confirm-tone="danger">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <twig:Ui:MenuItem type="submit" icon="trash-2" data-scenario-delete>{{ 'cash_flow.scenarios.delete'|trans }}</twig:Ui:MenuItem>
+                                </form>
+                            {% endif %}
+                        </twig:Ui:Menu>
+                    </div>
+                    <details class="group" data-scenario-rename>
+                        <summary class="w-max cursor-pointer list-none rounded-control text-small text-green hover:underline {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }} [&::-webkit-details-marker]:hidden">{{ 'cash_flow.scenarios.rename'|trans }}</summary>
+                        <form method="post" action="{{ path('app_cash_flow_scenario_rename', {id: row.id}) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <div class="min-w-0 flex-1 basis-48"><twig:Ui:TextInput name="name" :id="'scenario-name-' ~ row.id" :label="'cash_flow.scenarios.field.name'|trans" :value="row.value" :placeholder="row.value == '' ? row.name : ''" maxlength="{{ constant('Foresi\\CashFlow\\Domain\\Scenario::MAX_NAME') }}" autocomplete="off" /></div>
+                            <twig:Ui:Button type="submit">{{ 'cash_flow.save'|trans }}</twig:Ui:Button>
+                        </form>
+                    </details>
+                </li>
+            {% endfor %}
+        </ol>
+
+        <form method="post" action="{{ path('app_cash_flow_scenario_new') }}" class="grid gap-3 border-t border-divider pt-4" novalidate data-scenario-new>
+            <input type="hidden" name="_token" value="{{ token }}">
+            <h3 class="m-0 text-small font-medium text-ink">{{ 'cash_flow.scenarios.new'|trans }}</h3>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <twig:Ui:TextInput name="name" id="scenario-new-name" :label="'cash_flow.scenarios.field.name'|trans" :value="values.name" :error="error ? error|trans : null" maxlength="{{ constant('Foresi\\CashFlow\\Domain\\Scenario::MAX_NAME') }}" autocomplete="off" />
+                <twig:Ui:Select name="copyFrom" id="scenario-new-copy" :label="'cash_flow.scenarios.field.copy_from'|trans" :options="sources" :value="values.copyFrom" />
+            </div>
+            <p class="m-0 text-caption text-muted">{{ 'cash_flow.scenarios.field.copy_from_help'|trans }}</p>
+            <div><twig:Ui:Button type="submit" icon="plus">{{ 'cash_flow.scenarios.add'|trans }}</twig:Ui:Button></div>
+        </form>
+    </div>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button variant="primary" data-action="dialog#dismiss" data-scenario-done>{{ 'cash_flow.scenarios.done'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="'cash_flow.scenarios.title'|trans" icon="list" class="max-w-2xl">
+        <p class="mt-0 mb-4 text-small text-muted">{{ 'cash_flow.scenarios.description'|trans }}</p>
+        {{ body }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button variant="primary" :href="path('app_cash_flow')" data-scenario-done>{{ 'cash_flow.scenarios.done'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

@@ -61,7 +61,8 @@ A planned item has `scenario_ids`, the scenarios it belongs to: any number, none
 * **Every other scenario is a line of its own**, dashed and muted (greys or muted tints of the main line, distinguishable from each other and from the minimum balance), with no columns. The legend names each one with its balance at the end and its lowest point. Hovering a period adds each scenario's closing balance to the tooltip.
 * **The filter sheet** gets the condition **Scenario** (is, is any of). The scenarios kept are drawn; the others are not. When the filter keeps one scenario, that scenario is shown as the main one is: columns, solid line, table and figures. When it keeps several and leaves out the main one, the first of them in the order takes the main one's place. The condition travels in the address (`f`) with the others.
 * **The planned-item form** has the scenarios as checkboxes, all ticked for a new item, once the firm has more than one.
-* **Later**: badges of the scenarios on the planned-item lists, a scenario filter there, and a dialog **⋯ → Scenarios** to add, rename, reorder, make main and delete. Until then scenarios are managed through the API and MCP.
+* **The planned-item lists**, once the firm has more than one scenario, show a column **Scenarios** with a badge for each scenario an item counts in (the main one green), and a pinned filter **Scenarios** (has any of, has all of, has none of).
+* **⋯ → Scenarios** opens a dialog: every scenario in its order, with the main one marked and how many planned items it counts. A scenario is renamed in place, moved up and down, made the main one, copied (a new scenario with its items) and deleted after a confirmation; the main one is not deleted. A new scenario starts empty or with the items of another. Each change comes back to the dialog with its message, and the page under it is loaded again once it closes.
 
 ### API, MCP and events
 
