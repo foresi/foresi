@@ -59,7 +59,7 @@ A scope says what a token may reach. A token has one or more:
 | `<resource>:read` | Reading one kind of record. |
 | `<resource>:write` | Changing one kind of record, and reading it. |
 
-The resources are `activities`, `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `firm_bank_accounts` (the firm's bank accounts, where customers pay; owners only), `hourly_rates` (the hourly rates of projects; owners only), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
+The resources are `activities`, `bank_movements` (the bank movements), `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `firm_bank_accounts` (the firm's bank accounts, where customers pay; owners only), `hourly_rates` (the hourly rates of projects; owners only), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
 
 ## Using the API
 
@@ -110,7 +110,7 @@ A detail answers `{"data": {...}}`.
 
 ## Endpoints
 
-The endpoints below are `GET`. The writes of invoices are under [Invoice writes](#invoice-writes), recurring invoices under [Recurring invoices](#recurring-invoices), those of contacts under [Contact writes](#contact-writes), the setup and changes of the firm under [Firm](#firm), its bank accounts under [Firm bank accounts](#firm-bank-accounts), those of the firm's VAT statuses under [Firm VAT statuses](#firm-vat-statuses), those of saved views under [Saved views](#saved-views), those of the cash flow under [Cash flow](#cash-flow), those of documents under [Documents](#documents), those of received documents under [Received documents](#received-documents), those of projects, tasks and time under [Work writes](#work-writes), recurring tasks under [Recurring tasks](#recurring-tasks), those of the inbox under [Inbox](#inbox), and those of webhooks under [Webhooks](#webhooks).
+The endpoints below are `GET`. The writes of invoices are under [Invoice writes](#invoice-writes), recurring invoices under [Recurring invoices](#recurring-invoices), those of contacts under [Contact writes](#contact-writes), the setup and changes of the firm under [Firm](#firm), its bank accounts under [Firm bank accounts](#firm-bank-accounts), those of the firm's VAT statuses under [Firm VAT statuses](#firm-vat-statuses), those of saved views under [Saved views](#saved-views), those of the cash flow under [Cash flow](#cash-flow), the bank movements under [Bank movements](#bank-movements), those of documents under [Documents](#documents), those of received documents under [Received documents](#received-documents), those of projects, tasks and time under [Work writes](#work-writes), recurring tasks under [Recurring tasks](#recurring-tasks), those of the inbox under [Inbox](#inbox), and those of webhooks under [Webhooks](#webhooks).
 
 | Endpoint | Scope | What it returns |
 | --- | --- | --- |
@@ -1003,6 +1003,24 @@ A period the firm does not have is `404 not_found`, and a key that is no month o
 
 ```bash
 curl -H "Authorization: Bearer $FORESI_API_TOKEN" "https://app.example.com/api/v1/vat/periods?from=2026-11&to=2027-03"
+```
+
+## Bank movements
+
+The movements on the firm's bank accounts, and the mark a person puts on one that no invoice is paired with: the owner's money (a private deposit or withdrawal) or a transfer between accounts of the firm. How movements come in and pair is in [bank-pairing.md](bank-pairing.md). The reads need `bank_movements:read`, the writes `bank_movements:write`, and the owners and members of the organisation may use them: a guest's token is never accepted.
+
+| Method and path | Answer |
+| --- | --- |
+| `GET /api/v1/bank/movements` | The movements, the latest recorded first, paged by `cursor` and `limit` (1 to 100, 25 by default). Each has `id`, `account_id`, `account`, `direction` (`incoming` or `outgoing`), `amount` (positive both ways), `booked_on`, `counter_name`, `counter_account`, `variable_symbol`, `message`, `state` (`recorded`, `unmatched`, `paired`, `own_transfer`, `owner_money` or `possible_duplicate`), `unmatched_reason` (such as `no_symbol`, `null` unless unmatched), `trust` (`verified`, `unverified` or `failed`), `markable` and `invoices` (`id`, `number` of the invoices its payment pays). Narrowed by `state`, `direction`, `account_id`, `booked_from`, `booked_to` and `q`, which finds a movement by partner, message, symbol, counter account or amount. |
+| `GET /api/v1/bank/movements/{id}` | One movement, as in the list; `404` when the firm has none such. |
+| `PUT /api/v1/bank/movements/{movementId}/mark` | Marks the movement: `mark` is `owner_money` (incoming: a private deposit; outgoing: a private withdrawal) or `own_transfer`. It no longer waits for a pairing and never pairs. Only an unmatched movement, or an outgoing one recorded only, is marked: any other is `409 not_markable` (unpair a paired one first). Answers the movement. |
+| `DELETE /api/v1/bank/movements/{movementId}/mark` | Takes the mark back, also from an own transfer found by its counter account. The movement goes the way it went when it came in: the matcher looks at it again, and the automatic pairing may pair it with the one invoice its variable symbol fits; an outgoing one nothing fits is recorded only. `409 not_marked` without a mark. Answers the movement. |
+
+The audit log keeps every mark and who put it.
+
+```bash
+curl -X PUT -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"mark":"owner_money"}' "https://app.example.com/api/v1/bank/movements/$MOVEMENT_ID/mark"
 ```
 
 ## Exchange rates

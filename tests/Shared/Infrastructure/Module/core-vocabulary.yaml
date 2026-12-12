@@ -108,3 +108,6 @@
 - words: [invoices]
   in: ['Shared/Domain/Schedule/Recurrence.php']
   reason: The message of a wrong recurrence says invoices, plan 36.4.
+- words: [bank_movements]
+  in: ['Party/Application/BankAccountRefused.php']
+  reason: A firm bank account with movements keeps its currency, and the refusal says why.
