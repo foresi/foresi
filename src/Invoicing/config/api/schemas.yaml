@@ -256,6 +256,33 @@ components:
                                     number: { type: string }
                             amount: { $ref: '#/components/schemas/Money' }
                             settlement: { $ref: '#/components/schemas/Money' }
+        RecordedPayment:
+            allOf:
+                - { $ref: '#/components/schemas/Payment' }
+                - type: object
+                  properties:
+                      tax_document:
+                          type: object
+                          nullable: true
+                          description: The tax document the payment issued on an advance invoice; null for any other invoice, or when none was issued.
+                          properties:
+                              id: { type: string, format: uuid }
+                              number: { type: string }
+                      tax_document_waiting: { type: boolean, description: 'A tax document is due on the payment of the advance invoice, but a rule refused it: it waits to be issued by hand in Foresi.' }
+        CancelledPayment:
+            allOf:
+                - { $ref: '#/components/schemas/Payment' }
+                - type: object
+                  properties:
+                      tax_documents:
+                          type: array
+                          description: The tax documents the payment had issued on advance invoices. Trashed when the customer never got one; otherwise it stays and is corrected by a corrective tax document, or waits for one in Foresi.
+                          items:
+                              type: object
+                              properties:
+                                  id: { type: string, format: uuid }
+                                  number: { type: string }
+                                  trashed: { type: boolean }
         PaymentPage:
             type: object
             required: [data, next_cursor]

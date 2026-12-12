@@ -21,6 +21,8 @@ use Foresi\Shared\Contract\Mcp\WriteTool;
 use Foresi\Shared\Infrastructure\Api\Idempotency;
 use Foresi\Shared\Infrastructure\Api\RetiredParameters;
 use Foresi\Shared\Infrastructure\Api\WriteBudget;
+use Foresi\Shared\Infrastructure\Operation\IdempotencyKeyRequired;
+use Foresi\Shared\Infrastructure\Operation\OperationTool;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Psr\Log\LoggerInterface;
@@ -74,9 +76,12 @@ final readonly class ReadToolCall
                 throw ToolRefusal::invalidArgument($retired[1]);
             }
             if ($tool instanceof WriteTool) {
-                $this->spendWrite();
                 $key = $arguments[Idempotency::ARGUMENT] ?? null;
                 unset($arguments[Idempotency::ARGUMENT]);
+                if (null === $key && $tool instanceof OperationTool && $tool->requiresIdempotencyKey()) {
+                    throw new ToolRefusal(IdempotencyKeyRequired::CODE, IdempotencyKeyRequired::MESSAGE);
+                }
+                $this->spendWrite();
                 if (null !== $key) {
                     $claim = $this->claim($tool, $key, $arguments);
                     if ($claim instanceof CallToolResult) {

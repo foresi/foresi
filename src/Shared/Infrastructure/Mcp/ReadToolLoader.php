@@ -122,14 +122,15 @@ final readonly class ReadToolLoader implements LoaderInterface
     }
 
     /**
-     * Every write tool takes an optional idempotency_key (ADR 0032); MCP has no
-     * standard for one, so it is an argument.
+     * Every write tool takes an idempotency_key (ADR 0032); MCP has no
+     * standard for one, so it is an argument. It is optional unless the
+     * operation requires it (since module API 3.15).
      *
      * @param array<string, mixed> $schema
      *
      * @return array<string, mixed>
      */
-    private function withIdempotencyKey(array $schema): array
+    private function withIdempotencyKey(array $schema, bool $required): array
     {
         $properties = $schema['properties'] ?? [];
         $properties = $properties instanceof \stdClass ? (array) $properties : (\is_array($properties) ? $properties : []);
@@ -137,9 +138,13 @@ final readonly class ReadToolLoader implements LoaderInterface
             'type' => 'string',
             'minLength' => 1,
             'maxLength' => 255,
-            'description' => 'Optional. A unique string you choose per change, such as a UUID. Send the same key when you retry the same call after a timeout or an error: Foresi then makes the change once and answers what the first call answered. Never reuse a key for a different call.',
+            'description' => ($required ? 'Required.' : 'Optional.').' A unique string you choose per change, such as a UUID. Send the same key when you retry the same call after a timeout or an error: Foresi then makes the change once and answers what the first call answered. Never reuse a key for a different call.',
         ];
         $schema['properties'] = $properties;
+        if ($required) {
+            $listed = $schema['required'] ?? [];
+            $schema['required'] = [...(\is_array($listed) ? $listed : []), Idempotency::ARGUMENT];
+        }
 
         return $schema;
     }
@@ -173,7 +178,7 @@ final readonly class ReadToolLoader implements LoaderInterface
 
         $schema = $tool->inputSchema();
         if ($tool instanceof WriteTool) {
-            $schema = $this->withIdempotencyKey($schema);
+            $schema = $this->withIdempotencyKey($schema, $tool instanceof OperationTool && $tool->requiresIdempotencyKey());
         }
         $registry->registerTool(
             new Tool($name, $tool->title(), $schema, $tool->description(), $annotations),

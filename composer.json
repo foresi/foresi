@@ -96,7 +96,7 @@
         "symfony/yaml": "7.4.*",
         "symfonycasts/tailwind-bundle": "^1.0",
         "tecnickcom/tc-lib-barcode": "^2.17.2",
-        "tecnickcom/tc-lib-pdf": "^8.82.2",
+        "tecnickcom/tc-lib-pdf": "^8.90.1",
         "tempest/highlight": "^2.30",
         "zbateson/mail-mime-parser": "^4.0.8"
     },

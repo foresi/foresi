@@ -453,6 +453,7 @@ Each guide assumes a module with a manifest and a bundle, as in steps 1 and 2 of
    - `destructive: true` for an operation that destroys something or cannot be undone.
    - `staffOnly: true` when a guest must never call it, even with the scope.
    - `mcp: false` (since module API 3.12) when it must be a REST endpoint only, with no MCP tool: a write whose misuse by a tricked agent could not be undone, such as who the firm is. The OpenAPI entry says "REST only: no MCP tool.", and `tool` is still required and unique. It limits what an agent is offered, not what a token can do.
+   - `requiresIdempotencyKey: true` (since module API 3.15) when a call without an idempotency key must be refused, because a repeat could not be told from a second, wanted change, such as a part payment. REST answers `400 idempotency_key_required`, and the MCP tool's schema requires `idempotency_key`.
 4. For a partial update, default each optional field to `new Omitted()`: a field left out keeps its value, and a field sent as `null` clears it (`public string|Omitted|null $phone = new Omitted()`).
 5. Write the `OperationHandler`: `input()` returns the input class, and `handle()` calls the use case and returns an `OperationOutput` with the data and one sentence that says what was done.
 
@@ -764,7 +765,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.13.0), and `"provide": {"foresi/module-api": "3.13.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.15.0), and `"provide": {"foresi/module-api": "3.15.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -798,11 +799,12 @@ What each version brought:
 | 3.12 | `Operation::$mcp`: an operation declared with `mcp: false` is a REST endpoint only; the MCP loader makes no tool of it and its OpenAPI entry says so (ADR 0032). It defaults to `true`, so every operation keeps its tool. A module that declares one requires `^3.12`. |
 | 3.13 | `Foresi\Identity\Contract\Owners`: a module lists the owners of the organisation whose membership is active, each with an e-mail address and the locale they read in, to tell them something by mail, such as a bank connection that stopped working. A module that uses it requires `^3.13`. |
 | 3.14 | `Foresi\Invoicing\Contract\BilledWorkInvoices` with `BilledWorkHeader`: a module's operation issues an invoice of the work it bills, its `BilledWork` draft and origin, with the header `POST /api/v1/invoices` takes, and answers as that endpoint, as the time of Timesheet is invoiced over the API. `BilledWorkHolder` (tag `foresi.invoicing.billed_work_holder`): a module says whether an invoice bills its work, so `PATCH /api/v1/invoices/{id}` refuses to replace its lines (`409 billed_work`). A module that uses them requires `^3.14`. |
+| 3.15 | `Operation::$requiresIdempotencyKey`: an operation declared with `requiresIdempotencyKey: true` is refused without an idempotency key, REST `400 idempotency_key_required` naming the `Idempotency-Key` header, which its OpenAPI entry marks required, and its MCP tool's schema requires `idempotency_key`. For a write whose repeat could not be told from a second, wanted one, such as recording a part payment. It defaults to `false`. A module that declares one requires `^3.15`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.14.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.15.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
@@ -840,7 +842,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 
 | Extension point | Tag | What the core gives |
 | --- | --- | --- |
-| `Operation\Operation`, `Operation\Field` (attributes) | — | A REST endpoint below `/api/v1` and an MCP write tool from one declaration, with the scope check, idempotency and the OpenAPI entry; `mcp: false` (since 3.12) keeps it a REST endpoint only. |
+| `Operation\Operation`, `Operation\Field` (attributes) | — | A REST endpoint below `/api/v1` and an MCP write tool from one declaration, with the scope check, idempotency and the OpenAPI entry; `mcp: false` (since 3.12) keeps it a REST endpoint only; `requiresIdempotencyKey: true` (since 3.15) refuses a call without a key. |
 | `Operation\OperationHandler` | `foresi.shared.operation_handler` | Called with the validated input of its operation, over REST and MCP. |
 | `Operation\OperationOutput` | — | The data of the answer and the sentence an MCP client shows. |
 | `Operation\OperationObserver` (since 1.5) | `foresi.shared.operation_observer` | Told before and after every operation the runner runs, over REST and MCP; `before()` refuses with a `Refused` only, and `after()` may answer a longer summary. |

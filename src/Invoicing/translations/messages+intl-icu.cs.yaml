@@ -748,6 +748,8 @@ invoice:
       settlement_not_allowed: Rozdíl se mezitím změnil, proto se neodepsal. Zkontrolujte částku a zkuste to znovu.
       note_too_long: 'Poznámka může mít nejvýše {max} znaků.'
       no_movement: Úhrada potřebuje svůj bankovní pohyb.
+      overpaid: Částka je vyšší, než kolik na faktuře zbývá zaplatit.
+      already_paid: Faktura je už zaplacená.
     error:
       date: Zadejte platné datum.
       amount: 'Zadejte částku, například 1 210,50.'

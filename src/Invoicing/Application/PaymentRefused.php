@@ -31,6 +31,10 @@ final class PaymentRefused extends \DomainException
     public const string NO_MOVEMENT = 'no_movement';
     /** The document has payments, so it cannot go to the trash. */
     public const string HAS_PAYMENTS = 'has_payments';
+    /** More than is still to pay, where the request does not allow an overpayment. */
+    public const string OVERPAID = 'overpaid';
+    /** Nothing is left to pay, where the request does not allow an overpayment. */
+    public const string ALREADY_PAID = 'already_paid';
     /** The payment a tax document taxes is cancelled, so the document stays in the trash. */
     public const string CANCELLED = 'cancelled';
 
