@@ -71,7 +71,7 @@
                 <section aria-labelledby="cash-flow-chart-title" class="grid grid-cols-1 gap-2">
                     <h2 id="cash-flow-chart-title" class="m-0 text-body font-semibold text-ink">{{ 'cash_flow.chart.title'|trans }}</h2>
                     <div class="rounded-panel border border-container bg-white p-4">
-                        <twig:Ui:BalanceChart :periods="chart.periods" :minimum="chart.minimum" :minimumText="chart.minimumText" :label="chart.label" :legend="chart.legend" data-cash-flow-chart />
+                        <twig:Ui:BalanceChart :periods="chart.periods" :minimum="chart.minimum" :minimumText="chart.minimumText" :label="chart.label" :legend="chart.legend" :others="chart.others" data-cash-flow-chart />
                     </div>
                 </section>
 

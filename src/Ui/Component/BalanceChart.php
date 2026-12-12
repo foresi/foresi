@@ -36,6 +36,8 @@ final class BalanceChart
     public const int GAP = 4;
     public const int RADIUS = 3;
     private const int MAX_PERIODS = 24;
+    /** The dash patterns of the other lines, apart from the minimum balance's 5 4. */
+    private const array DASHES = ['7 4', '2 3', '10 3 2 3', '4 2'];
 
     /**
      * @var list<array<string, mixed>> each with a string label, int in, out and closing, and the formatted texts inText, outText and closingText; optional bool below (the closing is under the minimum)
@@ -48,9 +50,18 @@ final class BalanceChart
     public string $label = '';
     /** @var array{in?: string, out?: string, closing?: string, minimum?: string} the names of the series in the legend and the tooltip */
     public array $legend = [];
+    /**
+     * Other versions of the closing balance drawn next to the main one, dashed and muted, such as other
+     * versions of a plan: each with a string label, closings (whole units, one per period) and closingTexts.
+     *
+     * @var list<array<string, mixed>>
+     */
+    public array $others = [];
 
     /** @var list<array{label: string, in: int, out: int, closing: int, inText: string, outText: string, closingText: string, below: bool}> */
     private array $views = [];
+    /** @var list<array{label: string, closings: list<int>, closingTexts: list<string>}> */
+    private array $otherViews = [];
     private float $low = 0.0;
     private float $high = 1.0;
     private float $step = 1.0;
@@ -95,6 +106,26 @@ final class BalanceChart
                 'closingText' => Style::requireString($period, 'closingText', 'A period of a balance chart'),
                 'below' => true === ($period['below'] ?? false),
             ];
+        }
+        $this->otherViews = [];
+        foreach ($this->others as $other) {
+            $givenClosings = \is_array($other['closings'] ?? null) ? array_values($other['closings']) : [];
+            $givenTexts = \is_array($other['closingTexts'] ?? null) ? array_values($other['closingTexts']) : [];
+            $closings = [];
+            $texts = [];
+            foreach (array_keys($this->views) as $index) {
+                $closing = $givenClosings[$index] ?? null;
+                $text = $givenTexts[$index] ?? null;
+                if (!\is_int($closing) || !\is_string($text)) {
+                    throw new \InvalidArgumentException('Another line of a balance chart has a whole closing and its text for every period.');
+                }
+                $closings[] = $closing;
+                $texts[] = $text;
+            }
+            if (\count($givenClosings) !== $count || \count($givenTexts) !== $count) {
+                throw new \InvalidArgumentException('Another line of a balance chart has a whole closing and its text for every period, and no more.');
+            }
+            $this->otherViews[] = ['label' => Style::requireString($other, 'label', 'Another line of a balance chart'), 'closings' => $closings, 'closingTexts' => $texts];
         }
         $this->scale();
     }
@@ -177,6 +208,26 @@ final class BalanceChart
         return 'M'.implode(' L', $points);
     }
 
+    /**
+     * The other lines, each with its label, its path, its dash pattern and the text of its closing in each period.
+     *
+     * @return list<array{label: string, path: string, dash: string, texts: list<string>}>
+     */
+    public function otherLines(): array
+    {
+        $centres = array_map(static fn (array $column): float => $column['centre'], $this->columns());
+        $lines = [];
+        foreach ($this->otherViews as $index => $other) {
+            $points = [];
+            foreach ($other['closings'] as $period => $closing) {
+                $points[] = self::number($centres[$period]).','.self::number($this->y($closing));
+            }
+            $lines[] = ['label' => $other['label'], 'path' => 'M'.implode(' L', $points), 'dash' => self::DASHES[$index % \count(self::DASHES)], 'texts' => $other['closingTexts']];
+        }
+
+        return $lines;
+    }
+
     public function minimumY(): ?float
     {
         return null === $this->minimum ? null : $this->y($this->minimum);
@@ -215,6 +266,9 @@ final class BalanceChart
             $values[] = $period['in'];
             $values[] = $period['out'];
             $values[] = $period['closing'];
+        }
+        foreach ($this->otherViews as $other) {
+            array_push($values, ...$other['closings']);
         }
         if (null !== $this->minimum) {
             $values[] = $this->minimum;

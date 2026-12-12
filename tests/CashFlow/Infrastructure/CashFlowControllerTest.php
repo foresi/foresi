@@ -9,7 +9,9 @@ declare(strict_types=1);
 namespace Foresi\Tests\CashFlow\Infrastructure;
 
 use Foresi\CashFlow\Application\CreatePlannedItemInput;
+use Foresi\CashFlow\Application\CreateScenarioInput;
 use Foresi\CashFlow\Application\PlannedItemWrites;
+use Foresi\CashFlow\Application\Scenarios;
 use Foresi\CashFlow\Application\View\ForecastLists;
 use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\ExchangeRate\Contract\RateSource;
@@ -362,6 +364,56 @@ final class CashFlowControllerTest extends WebTestCase
             $this->account = FirmAccounts::add($em, self::IBAN)->id();
         }
         $em->flush();
+    }
+
+    public function testOtherScenariosAreDashedLinesAndTheFilterKeepsOne(): void
+    {
+        $this->signedIn();
+        $this->dialogPost('/cash-flow/balance', ['amount' => '60000'] + $this->dialogForm('/cash-flow/balance', '#cash-flow-balance-form'));
+        $this->plan('2026-12-15', '20000.00');
+        $scenarios = self::getContainer()->get(Scenarios::class);
+        $main = $scenarios->main();
+        // A copy of the plan, and a hire only in it.
+        $hire = $scenarios->create(new CreateScenarioInput('Hire', $main->id()));
+        self::getContainer()->get(PlannedItemWrites::class)->create(new CreatePlannedItemInput('out', 'Salary', 'payroll', '30000.00', '2027-01-10', scenarioIds: [$hire->id()]));
+        // The filter offers the scenarios by name, the unnamed main plan by the key the filter translates, and pins them.
+        $list = self::getContainer()->get(ForecastLists::class)->list();
+        self::assertSame(['certainty', 'scenario'], $list->pinned);
+        self::assertSame([$main->id() => 'cash_flow.scenario.default_name', $hire->id() => 'Hire'], $list->field('scenario')?->optionLabels);
+
+        $crawler = $this->client->request('GET', '/cash-flow');
+
+        self::assertResponseIsSuccessful();
+        // The main plan as today, the hire dashed beside it, with its closing of each month in the tooltip.
+        self::assertCount(1, $crawler->filter('[data-cash-flow-chart] path[data-series="other"]'));
+        self::assertStringContainsString('Hire', $crawler->filter('[data-balance-chart-legend]')->text());
+        self::assertStringContainsString('Balance – Main plan', $crawler->filter('[data-balance-chart-legend]')->text());
+        self::assertStringStartsWith('10,000', (string) $crawler->filter('[data-cash-flow-chart] [data-balance-chart-target="period"]')->eq(2)->attr('data-other0'));
+        self::assertStringContainsString('40,000', $crawler->filter('[data-kpi]')->eq(3)->text());
+
+        // Kept alone, the hire is the forecast: no other line, and its own end.
+        $only = $this->client->request('GET', '/cash-flow', ['f' => WorkingFilter::encode(new ViewFilter([new Condition('scenario', 'is', $hire->id())]))]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $only->filter('[data-cash-flow-chart] path[data-series="other"]'));
+        self::assertStringContainsString('10,000', $only->filter('[data-kpi]')->eq(3)->text());
+    }
+
+    public function testOneScenarioIsNoChoiceInTheFilter(): void
+    {
+        $this->signedIn();
+        $this->plan('2026-12-15', '20000.00');
+        self::getContainer()->get(Scenarios::class)->main();
+
+        $list = self::getContainer()->get(ForecastLists::class)->list();
+
+        self::assertNull($list->field('scenario'));
+        self::assertSame(['certainty'], $list->pinned);
+    }
+
+    public function testTheFilterNamesEachScenarioItKeepsOnce(): void
+    {
+        self::assertNull(ForecastLists::scenarios(new ViewFilter([new Condition('certainty', 'is', 'plan')])));
+        self::assertSame(['a', 'b'], ForecastLists::scenarios(new ViewFilter([new Condition('scenario', 'is_any_of', ['a', 'b']), new Condition('scenario', 'is', 'a')])));
     }
 
     private function plan(string $on, string $amount): void

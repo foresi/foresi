@@ -149,6 +149,8 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/cash-flow/minimum-balance' => ['post' => '200'],
                 '/api/v1/cash-flow/planned-items/{plannedItemId}/end' => ['post' => '200'],
                 '/api/v1/cash-flow/planned-items/{plannedItemId}/skip' => ['post' => '200'],
+                '/api/v1/cash-flow/scenarios' => ['get' => '200', 'post' => '201'],
+                '/api/v1/cash-flow/scenarios/{scenarioId}' => ['delete' => '200', 'patch' => '200'],
             ],
             'contacts' => [
                 '/api/v1/contacts' => ['get' => '200', 'post' => '201'],

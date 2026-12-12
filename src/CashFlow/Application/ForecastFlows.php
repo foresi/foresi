@@ -18,6 +18,7 @@ use Foresi\CashFlow\Contract\FlowFlag;
 use Foresi\CashFlow\Contract\UndatedFlow;
 use Foresi\CashFlow\Contract\UndatedFlowSource;
 use Foresi\CashFlow\Domain\PlannedItem;
+use Foresi\CashFlow\Domain\Scenario;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Domain\Money;
 use Psr\Log\LoggerInterface;
@@ -34,7 +35,8 @@ use Psr\Log\LoggerInterface;
  * A source left out is never called. A source or an actual source that fails
  * is logged, listed and left out. When asked, the undated flows of an
  * UndatedFlowSource are collected too, through the same filters, and kept
- * apart: they have no day to be counted on.
+ * apart: they have no day to be counted on. Planned items count only in the
+ * scenarios they belong to, the main one unless others are named (ADR 0055).
  */
 final readonly class ForecastFlows
 {
@@ -58,6 +60,7 @@ final readonly class ForecastFlows
      * @param list<FlowCertainty>|null $certainties       the certainties kept; null keeps them all
      * @param string                   $text              the flows kept are those whose label or subject's label holds it, whatever its case; empty keeps them all
      * @param bool                     $undated           whether to collect the undated flows too
+     * @param list<string>|null        $scenarios         the planned items kept are those of any of these scenarios (ADR 0055); null keeps those of the main one
      */
     public function collect(
         \DateTimeImmutable $today,
@@ -69,8 +72,10 @@ final readonly class ForecastFlows
         ?array $certainties = null,
         string $text = '',
         bool $undated = false,
+        ?array $scenarios = null,
     ): CollectedFlows {
         $text = mb_strtolower(trim($text));
+        $inScenarios = $this->inScenarios($scenarios);
         $unavailable = [];
         $restricted = [];
         $expected = $this->store->expectedDates();
@@ -109,6 +114,9 @@ final readonly class ForecastFlows
                 if ('' !== $text && !str_contains(mb_strtolower($flow->label.' '.($flow->subject->label ?? '')), $text)) {
                     continue;
                 }
+                if ('planned_item' === $flow->subject->type && !isset($inScenarios[$flow->subject->id]) && null !== $inScenarios) {
+                    continue;
+                }
                 $line = $this->line($flow, $expected, $today, $start, $end, $czk);
                 if ($line instanceof ForecastLine) {
                     $lines[] = $line;
@@ -131,6 +139,34 @@ final readonly class ForecastFlows
         $lines = $this->unfulfilled($lines, $unavailable);
 
         return new CollectedFlows($lines, array_values(array_unique($unavailable)), array_values(array_unique($restricted)), $undatedLines);
+    }
+
+    /**
+     * The ids of the planned items that belong to any of the scenarios, as keys; null when the instance has
+     * no scenario yet, so every planned item counts as it did before scenarios (ADR 0055).
+     *
+     * @param list<string>|null $scenarios null for the main one
+     *
+     * @return array<string, PlannedItem>|null
+     */
+    private function inScenarios(?array $scenarios): ?array
+    {
+        $known = $this->store->scenarios();
+        if ([] === $known) {
+            return null;
+        }
+        if (null === $scenarios) {
+            $main = array_find($known, static fn (Scenario $scenario): bool => $scenario->isMain()) ?? throw new \LogicException('A firm with scenarios has a main one.');
+            $scenarios = [$main->id()];
+        }
+        $kept = [];
+        foreach ($this->store->plannedItems() as $item) {
+            if ([] !== array_intersect($item->scenarioIds(), $scenarios)) {
+                $kept[$item->id()] = $item;
+            }
+        }
+
+        return $kept;
     }
 
     /**

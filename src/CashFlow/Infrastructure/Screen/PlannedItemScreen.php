@@ -20,6 +20,7 @@ use Foresi\CashFlow\Contract\PlannedVatMode;
 use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\CashFlow\Domain\PlannedItemVat;
+use Foresi\CashFlow\Domain\Scenario;
 use Foresi\CashFlow\Infrastructure\Column\PlannedItemRow;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Money;
@@ -239,6 +240,8 @@ final readonly class PlannedItemScreen
                 'counterpartyId' => '', 'counterpartyQuery' => '', 'included' => '1',
                 'matchAccount' => '', 'matchVariableSymbol' => '', 'matchTolerance' => '',
                 'vatMode' => PlannedVatMode::None->value, 'vatRate' => '',
+                // A new item is in every scenario until a box is unticked.
+                'scenariosShown' => '', 'scenarioIds' => implode(',', array_map(static fn (Scenario $scenario): string => $scenario->id(), $this->store->scenarios())),
             ];
         }
         $recurrence = $item->recurrence($this->clock->timezone());
@@ -265,6 +268,7 @@ final readonly class PlannedItemScreen
             'matchTolerance' => null === $tolerance ? '' : $this->field(Money::ofMinor($tolerance, $item->amount()->currency()), $locale),
             'vatMode' => $item->vatMode()->value,
             'vatRate' => null === $item->vatRate() ? '' : $this->rateField($item->vatRate(), $locale),
+            'scenariosShown' => '', 'scenarioIds' => implode(',', $item->scenarioIds()),
         ];
     }
 

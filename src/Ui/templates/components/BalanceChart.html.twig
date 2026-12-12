@@ -13,11 +13,13 @@
 {% set plotRight = chart.width - constant('Foresi\\Ui\\Component\\BalanceChart::RIGHT') %}
 {% set plotLeft = constant('Foresi\\Ui\\Component\\BalanceChart::LEFT') %}
 {% set labelY = chart.height - 8 %}
+{% set others = chart.otherLines %}
 <div {{ attributes.defaults({class: 'grid gap-3'}) }} data-controller="balance-chart">
     <ul class="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1 p-0 text-caption text-muted" data-balance-chart-legend>
         <li class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-green" aria-hidden="true"></span>{{ legend.in }}</li>
         <li class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-control-line" aria-hidden="true"></span>{{ legend.out }}</li>
         <li class="inline-flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-sm bg-ink" aria-hidden="true"></span>{{ legend.closing }}</li>
+        {% for other in others %}<li class="inline-flex items-center gap-1.5" data-balance-chart-other><svg width="16" height="4" aria-hidden="true" class="overflow-visible"><line x1="0" x2="16" y1="2" y2="2" class="stroke-muted" stroke-width="2" stroke-dasharray="{{ other.dash }}" /></svg>{{ other.label }}</li>{% endfor %}
         {% if minimumY is not null %}<li class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-badge-red-text" aria-hidden="true"></span>{{ legend.minimum }}{% if minimumText %} {{ minimumText }}{% endif %}</li>{% endif %}
     </ul>
     {# Scrolled sideways on a phone, so the frame takes the keyboard focus (axe scrollable-region-focusable). #}
@@ -29,7 +31,7 @@
                     <text x="{{ plotLeft - 8 }}" y="{{ tick.y }}" dy="0.32em" text-anchor="end" class="num fill-muted text-caption">{{ tick.text }}</text>
                 {% endfor %}
                 {% for column in columns %}
-                    <g data-balance-chart-target="period" data-action="pointerenter->balance-chart#show pointerleave->balance-chart#hide" data-label="{{ column.label }}" data-in="{{ column.inText }}" data-out="{{ column.outText }}" data-closing="{{ column.closingText }}" data-centre="{{ column.centre }}"{% if column.below %} data-below{% endif %}>
+                    <g data-balance-chart-target="period" data-action="pointerenter->balance-chart#show pointerleave->balance-chart#hide" data-label="{{ column.label }}" data-in="{{ column.inText }}" data-out="{{ column.outText }}" data-closing="{{ column.closingText }}" data-centre="{{ column.centre }}"{% for other in others %} data-other{{ loop.index0 }}="{{ other.texts[loop.parent.loop.index0] }}"{% endfor %}{% if column.below %} data-below{% endif %}>
                         <rect x="{{ column.x }}" y="{{ constant('Foresi\\Ui\\Component\\BalanceChart::TOP') }}" width="{{ constant('Foresi\\Ui\\Component\\BalanceChart::SLOT') }}" height="{{ chart.height - constant('Foresi\\Ui\\Component\\BalanceChart::TOP') - constant('Foresi\\Ui\\Component\\BalanceChart::BOTTOM') }}" fill="transparent" class="transition-colors" data-balance-chart-band />
                         {% if column.inPath %}<path d="{{ column.inPath }}" class="fill-green" data-series="in" />{% endif %}
                         {% if column.outPath %}<path d="{{ column.outPath }}" class="fill-control-line" data-series="out" />{% endif %}
@@ -39,6 +41,10 @@
                 {% if minimumY is not null %}
                     <line x1="{{ plotLeft }}" x2="{{ plotRight }}" y1="{{ minimumY }}" y2="{{ minimumY }}" class="stroke-badge-red-text" stroke-width="1.5" stroke-dasharray="5 4" data-series="minimum" />
                 {% endif %}
+                {# The other versions of the balance, such as other plans: muted and dashed, under the main line. #}
+                {% for other in others %}
+                    <path d="{{ other.path }}" fill="none" class="stroke-muted" stroke-width="1.5" stroke-dasharray="{{ other.dash }}" stroke-linejoin="round" stroke-linecap="round" data-series="other" />
+                {% endfor %}
                 {# A white edge under the line keeps it apart from the green columns it crosses. #}
                 <path d="{{ chart.line }}" fill="none" class="stroke-white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
                 <path d="{{ chart.line }}" fill="none" class="stroke-ink" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-series="closing" />
@@ -52,6 +58,7 @@
             <div class="flex items-center gap-2 text-muted"><span class="size-2.5 rounded-sm bg-green" aria-hidden="true"></span>{{ legend.in }}<span class="num ml-auto text-ink" data-balance-chart-target="tipIn"></span></div>
             <div class="flex items-center gap-2 text-muted"><span class="size-2.5 rounded-sm bg-control-line" aria-hidden="true"></span>{{ legend.out }}<span class="num ml-auto text-ink" data-balance-chart-target="tipOut"></span></div>
             <div class="flex items-center gap-2 border-t border-divider pt-1 text-muted"><span class="h-0.5 w-2.5 rounded-sm bg-ink" aria-hidden="true"></span>{{ legend.closing }}<span class="num ml-auto font-semibold text-ink" data-balance-chart-target="tipClosing"></span></div>
+            {% for other in others %}<div class="flex items-center gap-2 text-muted"><svg width="10" height="4" aria-hidden="true" class="shrink-0 overflow-visible"><line x1="0" x2="10" y1="2" y2="2" class="stroke-muted" stroke-width="2" stroke-dasharray="{{ other.dash }}" /></svg>{{ other.label }}<span class="num ml-auto text-ink" data-balance-chart-target="tipOther" data-index="{{ loop.index0 }}"></span></div>{% endfor %}
         </div>
     </div>
 </div>

@@ -39,6 +39,18 @@
     <div class="{{ column }}">
         <twig:Ui:Checkbox name="included" id="included" value="1" :checked="values.included == '1'" :label="'cash_flow.planned.field.included'|trans" :help="'cash_flow.planned.field.included_help'|trans" />
     </div>
+    {% if scenarios|default([]) is not empty %}
+        {# The scenarios of the plan it belongs to (ADR 0055): a new item is in every one until a box is unticked. #}
+        {% set ticked = values.scenarioIds|split(',') %}
+        <fieldset class="{{ column }} m-0 grid gap-2 border-0 p-0" data-planned-scenarios>
+            <legend class="mb-1 text-small font-medium text-ink">{{ 'cash_flow.planned.field.scenarios'|trans }}</legend>
+            <input type="hidden" name="scenariosShown" value="1">
+            {% for scenario in scenarios %}
+                <twig:Ui:Checkbox name="scenarioIds[]" id="scenario-{{ scenario.id }}" :value="scenario.id" :checked="scenario.id in ticked" :label="scenario.name" />
+            {% endfor %}
+            <p class="m-0 text-caption text-muted">{{ 'cash_flow.planned.field.scenarios_help'|trans }}</p>
+        </fieldset>
+    {% endif %}
     <twig:Ui:Disclosure class="{{ column }}" summaryId="planned-match" :label="'cash_flow.planned.field.match'|trans" :open="matchOpen">
         <p class="m-0 text-caption text-muted">{{ 'cash_flow.planned.field.match_intro'|trans }}</p>
         <div class="grid gap-4 sm:grid-cols-3">

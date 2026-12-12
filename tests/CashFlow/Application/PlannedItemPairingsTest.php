@@ -20,6 +20,7 @@ use Foresi\CashFlow\Application\PlannedItemRules;
 use Foresi\CashFlow\Application\PlannedItemVatRule;
 use Foresi\CashFlow\Application\PlannedItemWrites;
 use Foresi\CashFlow\Application\PlannedOccurrences;
+use Foresi\CashFlow\Application\Scenarios;
 use Foresi\CashFlow\Application\SkipPlannedOccurrenceInput;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowSubject;
@@ -66,7 +67,7 @@ final class PlannedItemPairingsTest extends CashFlowTestCase
         );
         $this->writes = new PlannedItemWrites(
             $c->get(CashFlowAccess::class), $c->get(PlannedItemRules::class), $c->get(CashFlowStore::class), $c->get(TransactionalWork::class),
-            $c->get(EventRecorder::class), $c->get(InstanceClock::class), $c->get(ClockInterface::class), $pairing,
+            $c->get(EventRecorder::class), $c->get(InstanceClock::class), $c->get(ClockInterface::class), $pairing, $c->get(Scenarios::class),
         );
     }
 

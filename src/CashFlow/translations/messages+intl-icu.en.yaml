@@ -4,6 +4,8 @@ nav:
     planned_income: Planned income
     planned_costs: Planned costs
 cash_flow:
+  scenario:
+    default_name: Main plan
   title: Cash flow
   cancel: Cancel
   save: Save
@@ -35,6 +37,7 @@ cash_flow:
     weeks: 3 months
     months: 12 months
   chart:
+    closing_of: 'Balance – {scenario}'
     title: Money in and out
     label_weeks: Money in and out and the closing balance of each week; the table below has the figures.
     label_months: Money in and out and the closing balance of each month; the table below has the figures.
@@ -78,6 +81,7 @@ cash_flow:
     deal_billing_entry: Won deal
     bank_movement: Bank movement
   filter:
+    scenario: Scenario
     certainty: Source
     period: Period
     months: Months
@@ -253,6 +257,8 @@ cash_flow:
       counterparty_empty: No contact matches.
       included: Include in the forecast
       included_help: Untick it to leave it out without deleting it.
+      scenarios: Scenarios
+      scenarios_help: 'It counts only in the scenarios ticked.'
       match: Match rule
       match_intro: A bank movement that meets the rule in the period of an occurrence fulfils it.
       match_account: Counterparty account

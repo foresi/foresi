@@ -27,7 +27,8 @@ use Foresi\Shared\Domain\Schedule\RecurrenceUnit;
  * purchase. It is kept outside the books and generates nothing there. It falls
  * on one day or repeats on a schedule; single occurrences can be skipped, and
  * the forecast leaves out an item that is not included. The match rule is kept
- * for pairing bank movements with its occurrences later.
+ * for pairing bank movements with its occurrences later. It belongs to any
+ * number of scenarios, and a scenario counts only its own items (ADR 0055).
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'cash_flow_planned_item')]
@@ -97,6 +98,10 @@ class PlannedItem implements Audited
 
     #[ORM\Embedded(class: MatchRule::class, columnPrefix: 'match_')]
     private MatchRule $matchRule;
+
+    /** @var list<string> the ids of the scenarios it belongs to, in no particular order (ADR 0055) */
+    #[ORM\Column(name: 'scenario_ids', type: 'json')]
+    private array $scenarioIds = [];
 
     public function __construct(
         #[ORM\Column(type: 'string', length: 3, enumType: FlowDirection::class)]
@@ -249,6 +254,47 @@ class PlannedItem implements Audited
     public function isSkipped(\DateTimeImmutable $on): bool
     {
         return \in_array($on->format('Y-m-d'), $this->skippedOn, true);
+    }
+
+    /**
+     * Puts it in exactly these scenarios: none, one or several.
+     *
+     * @param list<string> $scenarioIds
+     */
+    public function placeIn(array $scenarioIds): void
+    {
+        $this->scenarioIds = array_values(array_unique($scenarioIds));
+    }
+
+    /**
+     * Adds it to one scenario too; a second time changes nothing.
+     */
+    public function addTo(string $scenarioId): void
+    {
+        if (!\in_array($scenarioId, $this->scenarioIds, true)) {
+            $this->scenarioIds[] = $scenarioId;
+        }
+    }
+
+    /**
+     * Takes it out of one scenario; it stays in the others.
+     */
+    public function leave(string $scenarioId): void
+    {
+        $this->scenarioIds = array_values(array_filter($this->scenarioIds, static fn (string $id): bool => $id !== $scenarioId));
+    }
+
+    /**
+     * @return list<string> the ids of the scenarios it belongs to
+     */
+    public function scenarioIds(): array
+    {
+        return $this->scenarioIds;
+    }
+
+    public function belongsTo(string $scenarioId): bool
+    {
+        return \in_array($scenarioId, $this->scenarioIds, true);
     }
 
     public function matchRule(): MatchRule

@@ -17,6 +17,7 @@ use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\ForecastPeriod;
 use Foresi\CashFlow\Domain\Checkpoint;
 use Foresi\CashFlow\Domain\MinimumBalance;
+use Foresi\CashFlow\Domain\Scenario;
 use Foresi\ExchangeRate\Application\ExchangeRates;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Domain\FirmBankAccount;
@@ -75,10 +76,12 @@ final class Forecasts
      * @param string|null              $weeksUntil  weeks are used up to the week holding this day, ISO 8601; the end of next month when null
      * @param list<FlowCertainty>|null $certainties the flows counted, by how sure they are; all when null. The balance today is never filtered.
      * @param string                   $text        the flows counted are those whose label holds it, whatever its case; all when empty
+     * @param string|null              $scenario    the id of the scenario whose planned items count (ADR 0055); the main one when null
+     * @param list<string>             $compare     the ids of other scenarios to compute next to it, as ScenarioSeries
      *
      * @throws CashFlowRefused
      */
-    public function of(?string $from = null, ?int $months = null, ?string $weeksUntil = null, ?array $certainties = null, string $text = ''): Forecast
+    public function of(?string $from = null, ?int $months = null, ?string $weeksUntil = null, ?array $certainties = null, string $text = '', ?string $scenario = null, array $compare = []): Forecast
     {
         $this->access->denyUnlessStaff();
         $this->access->firm();
@@ -104,8 +107,10 @@ final class Forecasts
         }
         // In the order of FlowCertainty, each once.
         $certainties = null === $certainties ? null : array_values(array_filter(FlowCertainty::cases(), static fn (FlowCertainty $certainty): bool => \in_array($certainty, $certainties, true)));
-        $collected = $this->flows->collect($today, $start, $end, $czk, certainties: $certainties, text: $text, undated: true);
-        $lines = $collected->lines;
+        [$scenarioId, $compare] = $this->scenarios($scenario, $compare);
+        $collected = $this->flows->collect($today, $start, $end, $czk, certainties: $certainties, text: $text, undated: true, scenarios: null === $scenarioId ? null : [$scenarioId, ...$compare]);
+        $members = $this->members();
+        $lines = null === $scenarioId ? $collected->lines : $this->inScenario($collected->lines, $scenarioId, $members);
         $this->restricted = $collected->restricted;
         array_push($unavailable, ...$collected->unavailable);
 
@@ -151,6 +156,10 @@ final class Forecasts
             $results[] = $this->period($period, $periodOpening, $in, $out, $running, $periodLines);
         }
         $asOf = $this->oldest($accounts);
+        $comparisons = [];
+        foreach ($compare as $other) {
+            $comparisons[] = $this->series($other, $this->inScenario($collected->lines, $other, $members), $periods, $start, $opening, $minimumAmount);
+        }
 
         return new Forecast(
             $today,
@@ -170,7 +179,110 @@ final class Forecasts
             $certainties,
             trim($text),
             $this->undated($collected->undated),
+            $scenarioId,
+            $comparisons,
         );
+    }
+
+    /**
+     * The scenario the forecast is for and the others to compare, each checked; null and none before the
+     * instance has a scenario.
+     *
+     * @param list<string> $compare
+     *
+     * @return array{string|null, list<string>}
+     *
+     * @throws CashFlowRefused scenario_unknown
+     */
+    private function scenarios(?string $scenario, array $compare): array
+    {
+        $known = $this->store->scenarios();
+        if ([] === $known) {
+            if (null !== $scenario || [] !== $compare) {
+                throw CashFlowRefused::invalid('scenario_unknown', null !== $scenario ? 'scenario' : 'compare', 'The organisation has no scenario with this id. Find them with foresi_list_scenarios.');
+            }
+
+            return [null, []];
+        }
+        $ids = array_map(static fn (Scenario $each): string => $each->id(), $known);
+        $main = array_find($known, static fn (Scenario $each): bool => $each->isMain()) ?? throw new \LogicException('A firm with scenarios has a main one.');
+        $scenario ??= $main->id();
+        foreach ([$scenario, ...$compare] as $index => $id) {
+            if (!\in_array($id, $ids, true)) {
+                throw CashFlowRefused::invalid('scenario_unknown', 0 === $index ? 'scenario' : 'compare', 'The organisation has no scenario with this id. Find them with foresi_list_scenarios.');
+            }
+        }
+
+        return [$scenario, array_values(array_filter(array_unique($compare), static fn (string $id): bool => $id !== $scenario))];
+    }
+
+    /**
+     * The scenarios of each planned item, by its id.
+     *
+     * @return array<string, list<string>>
+     */
+    private function members(): array
+    {
+        $members = [];
+        foreach ($this->store->plannedItems() as $item) {
+            $members[$item->id()] = $item->scenarioIds();
+        }
+
+        return $members;
+    }
+
+    /**
+     * The lines that count in one scenario: every line but the planned occurrences of items not in it.
+     *
+     * @param list<ForecastLine>          $lines
+     * @param array<string, list<string>> $members
+     *
+     * @return list<ForecastLine>
+     */
+    private function inScenario(array $lines, string $scenarioId, array $members): array
+    {
+        return array_values(array_filter($lines, static fn (ForecastLine $line): bool => 'planned_item' !== $line->flow->subject->type
+            || \in_array($scenarioId, $members[$line->flow->subject->id] ?? [], true)));
+    }
+
+    /**
+     * The balances of another scenario over the same periods, counted as the forecast counts its own.
+     *
+     * @param list<ForecastLine>   $lines
+     * @param list<ForecastPeriod> $periods
+     */
+    private function series(string $scenarioId, array $lines, array $periods, \DateTimeImmutable $start, Money $opening, ?Money $minimum): ScenarioSeries
+    {
+        $running = $opening;
+        foreach ($lines as $line) {
+            if ($line->countedOn < $start) {
+                $running = $running->plus($line->signed());
+            }
+        }
+        $lowest = $running;
+        $lowestOn = $start;
+        $shortfallOn = $minimum instanceof Money && $running->minor() < $minimum->minor() ? $start : null;
+        $closings = [];
+        foreach ($periods as $period) {
+            $periodLines = array_values(array_filter($lines, static fn (ForecastLine $line): bool => $period->contains($line->countedOn)));
+            foreach ($periodLines as $index => $line) {
+                $running = $running->plus($line->signed());
+                $next = $periodLines[$index + 1] ?? null;
+                if ($next instanceof ForecastLine && $next->countedOn->format('Y-m-d') === $line->countedOn->format('Y-m-d')) {
+                    continue;
+                }
+                if ($running->minor() < $lowest->minor()) {
+                    $lowest = $running;
+                    $lowestOn = $line->countedOn;
+                }
+                if (null === $shortfallOn && $minimum instanceof Money && $running->minor() < $minimum->minor()) {
+                    $shortfallOn = $line->countedOn;
+                }
+            }
+            $closings[] = $running;
+        }
+
+        return new ScenarioSeries($scenarioId, $closings, $lowest, $lowestOn, $shortfallOn, $running);
     }
 
     /**

@@ -10,6 +10,7 @@ namespace Foresi\CashFlow\Infrastructure\Controller;
 
 use Foresi\CashFlow\Application\CashFlowAccess;
 use Foresi\CashFlow\Application\CashFlowRefused;
+use Foresi\CashFlow\Application\CashFlowStore;
 use Foresi\CashFlow\Application\ChangePlannedItemInput;
 use Foresi\CashFlow\Application\CreatePlannedItemInput;
 use Foresi\CashFlow\Application\DeletePlannedItemInput;
@@ -20,12 +21,15 @@ use Foresi\CashFlow\Application\SkipPlannedOccurrenceInput;
 use Foresi\CashFlow\Application\View\PlannedItemLists;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Domain\PlannedItem;
+use Foresi\CashFlow\Domain\Scenario;
 use Foresi\CashFlow\Infrastructure\Column\PlannedItemColumns;
 use Foresi\CashFlow\Infrastructure\Column\PlannedItemRow;
+use Foresi\CashFlow\Infrastructure\ScenarioNames;
 use Foresi\CashFlow\Infrastructure\Screen\PlannedItemScreen;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ListTables;
+use Foresi\Shared\Contract\Operation\Omitted;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Infrastructure\Http\TypedNumber;
@@ -68,6 +72,8 @@ final class PlannedItemController extends AbstractController
         private readonly CashFlowAccess $access,
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
+        private readonly CashFlowStore $store,
+        private readonly ScenarioNames $scenarioNames,
     ) {
     }
 
@@ -129,7 +135,7 @@ final class PlannedItemController extends AbstractController
             $item = $this->writes->create(new CreatePlannedItemInput(
                 $direction->value, $d['name'], $d['category'], $d['amount'], $d['on'], $d['currency'], $d['repeat'], $d['every'], $d['lastDayOfMonth'],
                 $d['endsOn'], $d['endsAfter'], $d['counterpartyId'], $d['included'], $d['matchAccount'], $d['matchVariableSymbol'], $d['matchTolerance'],
-                $d['vatMode'], $d['vatRate'],
+                $d['vatMode'], $d['vatRate'], $d['scenarioIds'],
             ));
         } catch (CashFlowRefused $refused) {
             $this->denyIfForbidden($refused);
@@ -177,7 +183,7 @@ final class PlannedItemController extends AbstractController
             $this->writes->change(new ChangePlannedItemInput(
                 $id, $d['name'], $d['category'], $d['amount'], $d['currency'], $d['on'], $d['repeat'], $d['every'], $d['lastDayOfMonth'],
                 $d['endsOn'], $d['endsAfter'], $d['counterpartyId'], $d['included'], $d['matchAccount'], $d['matchVariableSymbol'], $d['matchTolerance'],
-                $d['vatMode'], $d['vatRate'],
+                $d['vatMode'], $d['vatRate'], $d['scenarioIds'] ?? new Omitted(),
             ));
         } catch (CashFlowRefused $refused) {
             $this->denyIfForbidden($refused);
@@ -349,6 +355,9 @@ final class PlannedItemController extends AbstractController
         }
         $values['vatMode'] = trim($request->request->getString('vatMode'));
         $values['vatRate'] = trim($request->request->getString('vatRate'));
+        // The scenarios ticked, when the form offered them (ADR 0055); none ticked is none.
+        $values['scenariosShown'] = '1' === $request->request->getString('scenariosShown') ? '1' : '';
+        $values['scenarioIds'] = implode(',', array_filter(array_map(trim(...), array_filter($request->request->all('scenarioIds'), \is_string(...))), static fn (string $id): bool => '' !== $id));
 
         return $values;
     }
@@ -359,7 +368,7 @@ final class PlannedItemController extends AbstractController
      *
      * @param array<string, string> $values
      *
-     * @return array{name: string, category: string, amount: string, currency: string, on: string, repeat: ?string, every: int, lastDayOfMonth: bool, endsOn: ?string, endsAfter: ?int, counterpartyId: ?string, included: bool, matchAccount: ?string, matchVariableSymbol: ?string, matchTolerance: ?string, vatMode: string, vatRate: ?string}
+     * @return array{name: string, category: string, amount: string, currency: string, on: string, repeat: ?string, every: int, lastDayOfMonth: bool, endsOn: ?string, endsAfter: ?int, counterpartyId: ?string, included: bool, matchAccount: ?string, matchVariableSymbol: ?string, matchTolerance: ?string, vatMode: string, vatRate: ?string, scenarioIds: list<string>|null}
      *
      * @throws CashFlowRefused
      */
@@ -406,6 +415,8 @@ final class PlannedItemController extends AbstractController
             'matchTolerance' => '' === $tolerance ? null : $tolerance,
             'vatMode' => $vatMode,
             'vatRate' => '' === $vatRate ? null : $vatRate,
+            // Without the scenarios on the form, a new item goes in every scenario and a changed one keeps its own.
+            'scenarioIds' => '1' === ($values['scenariosShown'] ?? '') ? array_values(array_filter(explode(',', $values['scenarioIds'] ?? ''), static fn (string $id): bool => '' !== $id)) : null,
         ];
     }
 
@@ -443,9 +454,22 @@ final class PlannedItemController extends AbstractController
             'values' => $values,
             'errors' => $errors,
             // A match rule with a value, or one refused, shows unfolded.
+            'scenarios' => $this->scenarioChoices(),
             'matchOpen' => '' !== $values['matchAccount'].$values['matchVariableSymbol'].$values['matchTolerance']
                 || [] !== array_intersect_key($errors, ['matchAccount' => true, 'matchVariableSymbol' => true, 'matchTolerance' => true]),
         ] + $this->screen->options($direction), new Response(status: $status));
+    }
+
+    /**
+     * The scenarios a person ticks for an item, in their order; none while there is only one, which every item is in.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    private function scenarioChoices(): array
+    {
+        $scenarios = $this->store->scenarios();
+
+        return \count($scenarios) < 2 ? [] : array_map(fn (Scenario $scenario): array => ['id' => $scenario->id(), 'name' => $this->scenarioNames->of($scenario)], $scenarios);
     }
 
     private function denyIfForbidden(CashFlowRefused $refused): void

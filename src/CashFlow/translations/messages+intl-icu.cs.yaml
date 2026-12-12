@@ -4,6 +4,8 @@ nav:
     planned_income: Plánované příjmy
     planned_costs: Plánované výdaje
 cash_flow:
+  scenario:
+    default_name: Hlavní plán
   title: Cash flow
   cancel: Zrušit
   save: Uložit
@@ -35,6 +37,7 @@ cash_flow:
     weeks: 3 měsíce
     months: 12 měsíců
   chart:
+    closing_of: 'Zůstatek – {scenario}'
     title: Příjmy a výdaje
     label_weeks: Příjmy, výdaje a konečný zůstatek každého týdne; čísla jsou v tabulce pod grafem.
     label_months: Příjmy, výdaje a konečný zůstatek každého měsíce; čísla jsou v tabulce pod grafem.
@@ -78,6 +81,7 @@ cash_flow:
     deal_billing_entry: Vyhraný obchod
     bank_movement: Pohyb na účtu
   filter:
+    scenario: Scénář
     certainty: Zdroj
     period: Období
     months: Měsíce
@@ -253,6 +257,8 @@ cash_flow:
       counterparty_empty: Žádný kontakt neodpovídá.
       included: Zahrnout do předpovědi
       included_help: Odškrtnutá se nepočítá, ale zůstane uložená.
+      scenarios: Scénáře
+      scenarios_help: 'Počítá se jen v prognóze zaškrtnutých scénářů.'
       match: Pravidlo párování
       match_intro: Bankovní pohyb, který pravidlu odpovídá v období výskytu, ho splní.
       match_account: Účet protistrany
