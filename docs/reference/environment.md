@@ -24,6 +24,7 @@ after the cache is cleared and PHP-FPM and the worker restart; see
 | [`WEBHOOK_SECRET_KEYS`](#webhook_secret_keys) | empty | **yes** |
 | [`APP_REQUIRE_2FA`](#app_require_2fa) | `true` | no |
 | [`APP_PASSWORD_BREACH_CHECK`](#app_password_breach_check) | `true` | no |
+| [`APP_PASSWORD_BREACH_ENDPOINT`](#app_password_breach_endpoint) | empty | no |
 | [`APP_TIMEZONE`](#app_timezone) | empty | no |
 | [`MAIL_INBOUND_TRUSTED_AUTHSERV`](#mail_inbound_trusted_authserv-mail_inbound_trusted_arc) | empty | no |
 | [`MAIL_INBOUND_TRUSTED_ARC`](#mail_inbound_trusted_authserv-mail_inbound_trusted_arc) | empty | no |
@@ -97,7 +98,11 @@ Every user must set up two-factor sign-in (an authenticator app) before reaching
 
 ## `APP_PASSWORD_BREACH_CHECK`
 
-New passwords are checked against Have I Been Pwned and refused when they appear in a known breach. Only the first five characters of the password's SHA-1 hash leave the server (k-anonymity). Set it to false on an installation that cannot reach api.pwnedpasswords.com. When the service does not answer, the password is accepted.
+New passwords are checked against Have I Been Pwned and refused when they appear in a known breach. Only the first five characters of the password's SHA-1 hash leave the server (k-anonymity). Set it to false on an installation that cannot reach api.pwnedpasswords.com. When the service does not answer, the password is accepted. The check applies wherever a password is set: changing it, accepting an invitation, and app:user:create.
+
+## `APP_PASSWORD_BREACH_ENDPOINT`
+
+Empty asks api.pwnedpasswords.com. An installation with its own copy of the Pwned Passwords range API sets its address, with %s where the five hash characters go, such as https://pwned.example.com/range/%s.
 
 ## `APP_TIMEZONE`
 

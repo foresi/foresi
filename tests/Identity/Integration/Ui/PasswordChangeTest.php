@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Identity\Integration\Ui;
 
+use Foresi\Identity\Application\PasswordPolicy;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\User;
 use Foresi\Shared\Application\SystemMail;
@@ -65,8 +66,9 @@ final class PasswordChangeTest extends WebTestCase
         self::assertSame('current-password', $crawler->filter('#current-password')->attr('autocomplete'));
         self::assertSame('password', $crawler->filter('#current-password')->attr('type'));
         self::assertSame('new-password', $crawler->filter('#new-password')->attr('autocomplete'));
-        self::assertSame((string) User::MIN_PASSWORD_LENGTH, $crawler->filter('#new-password')->attr('minlength'));
-        self::assertSelectorTextContains('#password-form', 'At least 12 characters');
+        // The tests run without required two-factor sign-in, so a password may be the only factor.
+        self::assertSame((string) PasswordPolicy::MIN_LENGTH_SINGLE_FACTOR, $crawler->filter('#new-password')->attr('minlength'));
+        self::assertSelectorTextContains('#password-form', 'At least 15 characters');
         // Show passwords needs JavaScript, so it waits hidden for it.
         self::assertSame('password-reveal', $crawler->filter('#password-form')->attr('data-controller'));
         self::assertNotNull($crawler->filter('[data-password-reveal-target="toggle"]')->attr('hidden'));
@@ -85,7 +87,7 @@ final class PasswordChangeTest extends WebTestCase
 
         $this->change(IdentityFixtures::PASSWORD, 'too-short');
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('#password-form', 'A password has at least 12 characters.');
+        self::assertSelectorTextContains('#password-form', 'A password has at least 15 characters.');
         self::assertSame('true', $this->client->getCrawler()->filter('#new-password')->attr('aria-invalid'));
 
         self::assertTrue(password_verify(IdentityFixtures::PASSWORD, $this->user()->passwordHash()));

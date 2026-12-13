@@ -9,6 +9,7 @@ declare(strict_types=1);
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Audit\Application\TokenAuditActor;
 use Foresi\Identity\Application\ManageApiTokens;
+use Foresi\Identity\Application\PasswordPolicy;
 use Foresi\Identity\Application\StaffCheck;
 use Foresi\Identity\Application\UserPhotos;
 use Foresi\Identity\Contract\Owners;
@@ -56,6 +57,9 @@ return static function (ContainerConfigurator $container): void {
 
     // The people's own photos, outside the web root, on the storage the instance keeps.
     $container->parameters()->set('app.user_photo_dir', '%kernel.share_dir%/user-photos');
+    // Every person must use two-factor sign-in unless APP_REQUIRE_2FA is off; then a password may be the only factor.
+    $services->set(PasswordPolicy::class)->arg('$twoFactorRequired', '%env(bool:APP_REQUIRE_2FA)%');
+
     $services->set(FilesystemUserPhotos::class)->arg('$root', param('app.user_photo_dir'));
     $services->alias(UserPhotos::class, FilesystemUserPhotos::class);
 

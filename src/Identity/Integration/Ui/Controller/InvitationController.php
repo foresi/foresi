@@ -12,9 +12,10 @@ use Foresi\Identity\Application\AcceptInvitation;
 use Foresi\Identity\Application\InvitationRefused;
 use Foresi\Identity\Application\OpenInvitation;
 use Foresi\Identity\Application\OpenToGuest;
+use Foresi\Identity\Application\PasswordPolicy;
+use Foresi\Identity\Application\PasswordRefused;
 use Foresi\Identity\Domain\InvitationState;
 use Foresi\Identity\Domain\InvitationToken;
-use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Mail\SystemInvitationMailer;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Shared\Infrastructure\Security\PublicRoute;
@@ -51,6 +52,7 @@ final class InvitationController extends AbstractController
         private readonly AcceptInvitation $accepting,
         private readonly Security $security,
         private readonly PasswordHasherFactoryInterface $hashers,
+        private readonly PasswordPolicy $passwords,
         private readonly TranslatorInterface $translator,
         #[Autowire(service: 'limiter.invitation_link')]
         private readonly RateLimiterFactoryInterface $limiter,
@@ -124,10 +126,13 @@ final class InvitationController extends AbstractController
             if ('' === $values['name']) {
                 $errors['name'] = $this->translator->trans('invitation.error.name');
             }
-            if (User::MIN_PASSWORD_LENGTH > mb_strlen($password)) {
-                $errors['password'] = $this->translator->trans('invitation.error.password_short', ['min' => User::MIN_PASSWORD_LENGTH]);
-            } elseif ($password !== $request->request->getString('password_repeat')) {
-                $errors['password_repeat'] = $this->translator->trans('invitation.error.password_mismatch');
+            try {
+                $this->passwords->check($password);
+                if ($password !== $request->request->getString('password_repeat')) {
+                    $errors['password_repeat'] = $this->translator->trans('invitation.error.password_mismatch');
+                }
+            } catch (PasswordRefused $refused) {
+                $errors['password'] = $this->translator->trans('password.error.'.$refused->reason(), ['min' => $this->passwords->minLength()]);
             }
             if ([] === $errors) {
                 try {
@@ -153,7 +158,7 @@ final class InvitationController extends AbstractController
             'step' => $step,
             'invitation' => $open?->invitation,
             'organisation' => $open?->organisation,
-            'minPassword' => User::MIN_PASSWORD_LENGTH,
+            'minPassword' => $this->passwords->minLength(),
         ] + $extra, new Response(status: $status));
     }
 }

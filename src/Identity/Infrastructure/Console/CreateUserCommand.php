@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Identity\Infrastructure\Console;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Identity\Application\PasswordPolicy;
+use Foresi\Identity\Application\PasswordRefused;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
@@ -33,7 +35,8 @@ use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
     help: <<<'HELP'
     Creates a person who can sign in, together with their membership, in one transaction. Run it once
     after installation to create the first owner, or later to add a user without an invitation. It asks
-    for a display name and a password of at least 12 characters.
+    for a display name and a password: at least 12 characters (15 when APP_REQUIRE_2FA is off), and not
+    one known from a data breach (APP_PASSWORD_BREACH_CHECK).
     A guest must represent an existing contact, so pass --contact with its id.
     It writes one user and one membership. It is not safe to repeat: a second run for the same e-mail
     address fails with exit code 1 and changes nothing.
@@ -48,6 +51,7 @@ final readonly class CreateUserCommand
         private EntityManagerInterface $entityManager,
         private PasswordHasherFactoryInterface $hashers,
         private Languages $languages,
+        private PasswordPolicy $passwords,
     ) {
     }
 
@@ -85,10 +89,13 @@ final readonly class CreateUserCommand
         $displayName = \is_string($answer) ? trim($answer) : '';
         $displayName = '' === $displayName ? $defaultName : $displayName;
 
-        $password = $io->askHidden('Password');
+        $answer = $io->askHidden('Password');
+        $password = \is_string($answer) ? $answer : '';
         $confirmation = $io->askHidden('Repeat password');
-        if (!\is_string($password) || User::MIN_PASSWORD_LENGTH > \strlen($password)) {
-            $io->error(sprintf('The password must have at least %d characters.', User::MIN_PASSWORD_LENGTH));
+        try {
+            $this->passwords->check($password);
+        } catch (PasswordRefused $refused) {
+            $io->error($refused->getMessage());
 
             return Command::INVALID;
         }

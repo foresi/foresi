@@ -185,7 +185,18 @@ final class PeopleTest extends WebTestCase
         $form = $crawler->filter('form button[type="submit"]')->form(['name' => 'Jana Example', 'password' => 'short', 'password_repeat' => 'short']);
         $crawler = $this->client->submit($form);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('main', 'At least 12 characters');
+        // The tests run without required two-factor sign-in, so the password may be the only factor.
+        self::assertSelectorTextContains('main', 'At least 15 characters');
+        self::assertSelectorTextContains('#password-error', 'A password has at least 15 characters.');
+
+        $form = $crawler->filter('form button[type="submit"]')->form(['name' => 'Jana Example', 'password' => 'fourteen-chars', 'password_repeat' => 'fourteen-chars']);
+        $crawler = $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+
+        $form = $crawler->filter('form button[type="submit"]')->form(['name' => 'Jana Example', 'password' => 'a-long-password-1', 'password_repeat' => 'another-password-1']);
+        $crawler = $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#password_repeat-error', 'The passwords do not match.');
 
         $this->client->submit($crawler->filter('form button[type="submit"]')->form(['name' => 'Jana Example', 'password' => 'a-long-password-1', 'password_repeat' => 'a-long-password-1']));
         self::assertResponseRedirects('/');

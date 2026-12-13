@@ -20,9 +20,6 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Index(name: 'idx_app_user_pending_email_token', columns: ['pending_email_token_hash'])]
 class User
 {
-    /** The shortest password anyone signs in with, chosen on the console or on an invitation. */
-    public const int MIN_PASSWORD_LENGTH = 12;
-
     /** How long the link that confirms a new sign-in address works (OWASP: a short-lived, single-use link). */
     public const int EMAIL_CHANGE_VALID_HOURS = 24;
 

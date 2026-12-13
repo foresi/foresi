@@ -13,19 +13,15 @@ use Psr\Clock\ClockInterface;
 
 /**
  * A person sets a new password for their own account. The current password is
- * the proof that it is them, so no separate confirmation is asked. The rules
- * follow NIST SP 800-63B: a minimum length and no composition rules, a long
- * passphrase is welcome, and a password known from a breach is refused.
+ * the proof that it is them, so no separate confirmation is asked. The new
+ * password follows the PasswordPolicy.
  */
 final readonly class ChangePassword
 {
-    /** The longest password the hasher takes (Symfony's PasswordHasherInterface::MAX_PASSWORD_LENGTH). */
-    public const int MAX_LENGTH = 4096;
-
     public function __construct(
         private UserRepository $users,
         private PasswordHashing $hashing,
-        private CompromisedPasswords $compromised,
+        private PasswordPolicy $policy,
         private PasswordChangedNotice $notice,
         private ClockInterface $clock,
     ) {
@@ -40,15 +36,7 @@ final readonly class ChangePassword
         if (!$this->hashing->verify($user->passwordHash(), $currentPassword)) {
             throw PasswordRefused::currentWrong();
         }
-        if (mb_strlen($newPassword) < User::MIN_PASSWORD_LENGTH) {
-            throw PasswordRefused::newPassword(PasswordRefused::TOO_SHORT, \sprintf('A password has at least %d characters.', User::MIN_PASSWORD_LENGTH));
-        }
-        if (\strlen($newPassword) > self::MAX_LENGTH) {
-            throw PasswordRefused::newPassword(PasswordRefused::TOO_LONG, \sprintf('A password has at most %d characters.', self::MAX_LENGTH));
-        }
-        if ($this->compromised->isCompromised($newPassword)) {
-            throw PasswordRefused::newPassword(PasswordRefused::COMPROMISED, 'The password is known from a data breach.');
-        }
+        $this->policy->check($newPassword);
         $user->changePassword($this->hashing->hash($newPassword));
         $this->users->save($user);
         $this->notice->send($user, $this->clock->now());

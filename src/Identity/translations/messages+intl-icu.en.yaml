@@ -307,6 +307,9 @@ invitation:
     password: Password
     password_help: 'At least {min} characters'
     password_repeat: Repeat the password
+  error:
+    name: Enter your name.
+    password_mismatch: The passwords do not match.
   new_account:
     intro: 'Choose a password for {email}. You sign in with this address.'
     submit: Create account and join
