@@ -76,7 +76,7 @@ final readonly class TimeWrites
     {
         $entry = $this->queries->entry($input->entryId) ?? throw new TimeRefused('unknown');
         [$minutes, $startedAt, $endedAt] = $input->minutes instanceof Omitted && $input->startedAt instanceof Omitted && $input->endedAt instanceof Omitted
-            ? [null === $entry->startedAt ? $entry->minutes : null, $entry->startedAt, $entry->endedAt]
+            ? [$entry->startedAt instanceof \DateTimeImmutable ? null : $entry->minutes, $entry->startedAt, $entry->endedAt]
             : [$input->minutes instanceof Omitted ? null : $input->minutes, $this->given($input->startedAt, 'startedAt'), $this->given($input->endedAt, 'endedAt')];
         $this->time->edit(
             $entry->id,

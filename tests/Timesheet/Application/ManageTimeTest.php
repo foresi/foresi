@@ -249,7 +249,6 @@ final class ManageTimeTest extends WorkTestCase
         $this->em->getConnection()->delete('time_entry', ['id' => $purged->id()]);
 
         $this->assertRefused('time_invoiced', fn () => $this->time->edit($invoiced->id(), null, $day, 60, null, null, '', false));
-        $this->assertRefused('time_invoiced', fn (): TimeEntry => $this->time->delete($invoiced->id()));
         $this->assertRefused('unknown', fn () => $this->time->edit($trashed->id(), null, $day, 60, null, null, '', false));
         $this->assertRefused('unknown', fn (): TimeEntry => $this->time->delete($trashed->id()));
         $this->assertRefused('unknown', fn () => $this->time->edit($purged->id(), null, $day, 60, null, null, '', false));
@@ -258,6 +257,18 @@ final class ManageTimeTest extends WorkTestCase
         $stored = $this->em->find(TimeEntry::class, $invoiced->id());
         self::assertSame([30, false], [$stored?->minutes(), $stored?->isDeleted()]);
         self::assertSame(30, $this->em->find(TimeEntry::class, $trashed->id())?->minutes());
+    }
+
+    public function testTimeInvoicedWhileItWasReadIsNotDeleted(): void
+    {
+        $entry = $this->time->log($this->project->id(), null, new \DateTimeImmutable('2026-11-09'), 30);
+        // An invoice bills it after this request read it, still in memory as it was.
+        $this->em->getConnection()->update('time_entry', ['invoice_line_id' => Id::generate()], ['id' => $entry->id()]);
+
+        $this->assertRefused('time_invoiced', fn (): TimeEntry => $this->time->delete($entry->id()));
+
+        $this->em->clear();
+        self::assertFalse($this->em->find(TimeEntry::class, $entry->id())?->isDeleted());
     }
 
     public function testTimeIsAuditedUnderItsTaskOrItsProject(): void
