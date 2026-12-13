@@ -199,6 +199,7 @@ final class SendInvoiceApiTest extends ApiTestCase
     {
         $notOfContact = 'Every address must be one the customer\'s contact holds; leave to and cc out to use its addresses for invoices.';
         yield 'an address the contact does not hold' => [['to' => ['stranger@example.com']], 'to', 'recipient_not_of_contact', $notOfContact];
+        yield 'a second address the contact does not hold' => [['to' => ['billing@example.com', 'stranger@example.com']], 'to', 'recipient_not_of_contact', $notOfContact];
         yield 'a copy to an address the contact does not hold' => [['cc' => ['stranger@example.com']], 'cc', 'recipient_not_of_contact', $notOfContact];
         yield 'no address' => [['to' => []], 'to', 'no_recipient', 'There is no address to send to: the customer\'s contact has no address for invoices, so name one of its addresses in to.'];
         yield 'no address only blanks' => [['to' => [' ']], 'to', 'no_recipient', 'There is no address to send to: the customer\'s contact has no address for invoices, so name one of its addresses in to.'];
