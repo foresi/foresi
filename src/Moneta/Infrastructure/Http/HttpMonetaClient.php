@@ -222,9 +222,11 @@ final readonly class HttpMonetaClient implements MonetaClient
      */
     private function variableSymbol(?string $reference): ?string
     {
-        if (null === $reference || 1 !== preg_match('/^\d+$/D', $reference)) {
+        // A payer's bank may send the symbol marked, as "VS:20260141".
+        if (null === $reference || 1 !== preg_match('/^(?:VS\s*:?\s*)?(\d+)$/Di', $reference, $digits)) {
             return null;
         }
+        $reference = $digits[1];
         if (\strlen($reference) > self::MAX_VARIABLE_SYMBOL) {
             $reference = ltrim($reference, '0');
         }
