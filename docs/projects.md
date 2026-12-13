@@ -198,7 +198,7 @@ With the Timesheet module installed, owners and team members log the time they s
 - **Invoiced time.** Issuing the invoice bills the time of each line still on it, with the rate and the rounded minutes it was chosen with. Invoiced time names its invoice, linked, where its edit and delete were, on the task and in the week, and cannot be changed or deleted; the report filters it as invoiced. If some of the time was edited, deleted or invoiced by someone else after it was chosen, the invoice is refused and you open the dialog again. Editing the invoice later keeps each entry with its line, wherever the line moves; removing a line frees its time.
 - **Trash and restore.** An invoice moved to the trash frees its time: it is unbilled, editable and offered for invoicing again. Restoring the invoice bills the same time again, on the same lines, at the same rates and for the same minutes. Once any of that time was edited, deleted or invoiced on another invoice, the restore is refused and the invoice stays in the trash.
 
-Every entry, its change and its deletion reach the audit log, under its task or under its project. When a task is purged from the trash, its time stays on its project.
+Over the API and MCP the same people change, trash and restore an entry (`time_entries:write`, see [work writes](api.md#work-writes)), under the same rules. Every entry, its change and its deletion reach the audit log, under its task or under its project. When a task is purged from the trash, its time stays on its project.
 
 ## Labels
 

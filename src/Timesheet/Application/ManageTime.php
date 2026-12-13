@@ -37,7 +37,9 @@ use Psr\Clock\ClockInterface;
  * The author edits and deletes their entries, an owner of the organisation
  * anyone's, until an entry is invoiced (Teamwork). A running timer is stopped
  * or deleted, not edited. Deleting puts an entry in the trash, from which the
- * same people restore it, once its task is out of the trash (ClickUp).
+ * same people restore it, once its task is out of the trash (ClickUp). A
+ * change locks the entry first, so it never lands on time an invoice billed
+ * meanwhile.
  */
 final readonly class ManageTime
 {
@@ -108,7 +110,10 @@ final readonly class ManageTime
         [, $task] = $this->target($entry->project()->id(), $taskId);
         $minutes = $this->minutes($minutes, $startedAt, $endedAt);
         $note = $this->note($note);
-        $this->unit->run(static fn () => $entry->change($task, $workedOn, $minutes, $startedAt, $endedAt, $note, $billable));
+        $this->unit->run(function () use ($entry, $task, $workedOn, $minutes, $startedAt, $endedAt, $note, $billable): void {
+            $this->locked($entry);
+            $entry->change($task, $workedOn, $minutes, $startedAt, $endedAt, $note, $billable);
+        });
     }
 
     /**
@@ -122,6 +127,7 @@ final readonly class ManageTime
         $userId = $this->me()->user()->id();
 
         return $this->unit->run(function () use ($entry, $userId): TimeEntry {
+            $this->locked($entry);
             $entry->trash($userId, $this->clock->now());
 
             return $entry;
@@ -246,6 +252,24 @@ final readonly class ManageTime
         }
 
         return $entry;
+    }
+
+    /**
+     * Locks the entry as stored, in the transaction of its change: an invoice
+     * that billed it, or a deletion, since it was read refuses the change, as
+     * the invoice refuses time changed since it was chosen.
+     *
+     * @throws TimeRefused
+     */
+    private function locked(TimeEntry $entry): void
+    {
+        $invoiced = $this->entries->lock($entry);
+        if (null === $invoiced) {
+            throw new TimeRefused('unknown');
+        }
+        if ($invoiced) {
+            throw new TimeRefused('time_invoiced');
+        }
     }
 
     /**
