@@ -436,7 +436,7 @@ final class SendInvoiceApiTest extends ApiTestCase
      */
     private function summary(array $result): string
     {
-        $content = $result['content'][0] ?? null;
+        $content = \is_array($result['content'] ?? null) ? $result['content'][0] ?? null : null;
 
         return \is_array($content) && \is_string($content['text'] ?? null) ? $content['text'] : '';
     }

@@ -471,7 +471,7 @@ final class SendInvoiceTest extends SendingTestCase
         $this->worker->run();
         self::assertSame(SendRefused::ALREADY_SENT, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice, ['firstOnly' => true])));
         self::assertSame(1, $this->sendCount());
-        self::assertSame(1, \count($this->mailQueue->getSent()), 'nothing was queued for the refused sends');
+        self::assertCount(1, $this->mailQueue->getSent(), 'nothing was queued for the refused sends');
 
         // Without the check, as the screen and the recurring invoices send, it goes again.
         $this->sent($invoice);
