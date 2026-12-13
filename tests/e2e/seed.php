@@ -74,6 +74,9 @@ const WORLDS = [
     'api' => ['Example API', 'api@example.com', 'Api Example'],
     // One sent invoice for the public link page; its links go to var/e2e-links.json.
     'public' => ['Example Sender', null, null],
+    // A new instance with no one in it: the tutorial spec creates the owner and a token on the
+    // console and sets up everything else over the API, as docs/tutorial.md does.
+    'tutorial' => ['Example Studio', null, null],
     'paying' => ['Example Paying', 'paying@example.com', 'Paying Example'],
     'movements' => ['Example Bank Movements', 'movements@example.com', 'Movements Example'],
     'recurring' => ['Example Recurring', 'recurring@example.com', 'Recurring Example'],

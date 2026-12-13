@@ -2,6 +2,7 @@
 
 Every page of the Foresi documentation, by the reader it is for and by its kind:
 
+- A **tutorial** teaches by doing: one path from start to finish that always works.
 - A **how-to** takes you through a job, step by step.
 - A **reference** lists settings, commands, operations or rules, to look things up in.
 - An **explanation** says why something is the way it is.
@@ -11,6 +12,7 @@ how to set the feature up. The feature pages are under [Using Foresi](#using-for
 
 ## Where to start
 
+- To learn Foresi by using it, follow the [tutorial](tutorial.md): an empty install to a paid invoice, over the API.
 - To run Foresi on a server, read [Operations](operations.md).
 - To run it on your own machine, read [Development](development.md).
 - To call its API, read [REST API](api.md). To connect an AI assistant, read [MCP server](mcp.md).
@@ -88,6 +90,7 @@ For those who connect another system or an AI assistant.
 
 | Page | Kind | What is in it |
 | --- | --- | --- |
+| [Tutorial](tutorial.md) | Tutorial | An empty install to a paid invoice over the REST API, then the same data from an AI assistant |
 | [REST API](api.md) | Reference | Tokens, scopes, endpoints, events, webhooks, errors and limits |
 | [MCP server](mcp.md) | How-to and reference | Connecting an assistant, and every tool |
 | [Mail](mail.md) | Reference | Addresses, limits and the relay webhook of inbound mail |
