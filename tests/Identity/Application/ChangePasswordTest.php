@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Identity\Application;
 
-use Foresi\Identity\Application\ChangePassword;
 use Foresi\Identity\Application\BreachCheck;
+use Foresi\Identity\Application\ChangePassword;
 use Foresi\Identity\Application\CompromisedPasswords;
 use Foresi\Identity\Application\PasswordChangedNotice;
 use Foresi\Identity\Application\PasswordHashing;

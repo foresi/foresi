@@ -35,18 +35,18 @@ final class CheckPasswordAtSignInTest extends TestCase
     {
         self::assertFalse($this->check());
 
-        self::assertSame(['the-typed-password'], $this->asked);
+        self::assertSame(['the-typed-password'], $this->asked());
         self::assertEquals($this->clock->now(), $this->user->passwordCheckedAt());
         self::assertSame(1, $this->saved);
 
         $this->clock->modify('+30 days -1 second');
         self::assertFalse($this->check());
-        self::assertCount(1, $this->asked);
+        self::assertCount(1, $this->asked());
         self::assertSame(1, $this->saved);
 
         $this->clock->modify('+1 second');
         self::assertFalse($this->check());
-        self::assertCount(2, $this->asked);
+        self::assertCount(2, $this->asked());
         self::assertSame(2, $this->saved);
     }
 
@@ -57,7 +57,7 @@ final class CheckPasswordAtSignInTest extends TestCase
         self::assertTrue($this->check());
         self::assertTrue($this->check());
 
-        self::assertCount(2, $this->asked);
+        self::assertCount(2, $this->asked());
         self::assertNull($this->user->passwordCheckedAt());
         self::assertSame(0, $this->saved);
     }
@@ -69,7 +69,7 @@ final class CheckPasswordAtSignInTest extends TestCase
         self::assertFalse($this->check());
         self::assertFalse($this->check());
 
-        self::assertCount(2, $this->asked);
+        self::assertCount(2, $this->asked());
         self::assertNull($this->user->passwordCheckedAt());
         self::assertSame(0, $this->saved);
     }
@@ -78,7 +78,7 @@ final class CheckPasswordAtSignInTest extends TestCase
     {
         self::assertFalse($this->service()->mustChange('no-such-id', 'the-typed-password'));
 
-        self::assertSame([], $this->asked);
+        self::assertSame([], $this->asked());
     }
 
     private function check(): bool
@@ -131,6 +131,16 @@ final class CheckPasswordAtSignInTest extends TestCase
         };
 
         return new CheckPasswordAtSignIn($users, $compromised, $this->clock);
+    }
+
+    /**
+     * The passwords looked up so far; read through a method, since the fake adds to them.
+     *
+     * @return list<string>
+     */
+    private function asked(): array
+    {
+        return $this->asked;
     }
 
     /** @internal for the fakes above */

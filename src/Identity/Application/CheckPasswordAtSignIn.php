@@ -34,7 +34,7 @@ final readonly class CheckPasswordAtSignIn
     {
         $user = $this->users->findById($userId);
         $now = $this->clock->now();
-        if (null === $user || !$user->passwordCheckDue($now)) {
+        if (!$user instanceof \Foresi\Identity\Domain\User || !$user->passwordCheckDue($now)) {
             return false;
         }
         $check = $this->compromised->check($password);

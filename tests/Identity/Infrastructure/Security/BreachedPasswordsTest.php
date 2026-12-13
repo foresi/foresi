@@ -14,8 +14,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator;
+use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\Validation;
 
 /**
@@ -24,7 +24,6 @@ use Symfony\Component\Validator\Validation;
  */
 final class BreachedPasswordsTest extends TestCase
 {
-
     /** @var list<string> */
     private array $urls = [];
     /** @var list<string> */
@@ -62,7 +61,7 @@ final class BreachedPasswordsTest extends TestCase
             ->getValidator();
         $test = $this;
         $logger = new class($test) extends AbstractLogger {
-            public function __construct(private BreachedPasswordsTest $test)
+            public function __construct(private readonly BreachedPasswordsTest $test)
             {
             }
 

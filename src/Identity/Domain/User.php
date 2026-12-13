@@ -243,7 +243,7 @@ class User
      */
     public function passwordCheckDue(\DateTimeImmutable $now): bool
     {
-        return null === $this->passwordCheckedAt || $this->passwordCheckedAt->add(new \DateInterval(self::PASSWORD_CHECK_INTERVAL)) <= $now;
+        return !$this->passwordCheckedAt instanceof \DateTimeImmutable || $this->passwordCheckedAt->add(new \DateInterval(self::PASSWORD_CHECK_INTERVAL)) <= $now;
     }
 
     /** The password was found in no known breach at this time. */

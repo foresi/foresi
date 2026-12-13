@@ -59,7 +59,7 @@ final class BreachedPasswordSignInTest extends WebTestCase
         $this->browser->signIn();
 
         self::assertResponseRedirects('/');
-        self::assertSame([IdentityFixtures::PASSWORD], $this->asked);
+        self::assertSame([IdentityFixtures::PASSWORD], $this->asked());
         $checkedAt = $this->user()->passwordCheckedAt();
         self::assertNotNull($checkedAt);
         self::assertEqualsWithDelta(self::getContainer()->get(ClockInterface::class)->now()->getTimestamp(), $checkedAt->getTimestamp(), 5);
@@ -70,7 +70,7 @@ final class BreachedPasswordSignInTest extends WebTestCase
 
         $this->client->getCookieJar()->clear();
         $this->browser->signIn();
-        self::assertCount(1, $this->asked);
+        self::assertCount(1, $this->asked());
     }
 
     public function testAnUnreachableListLetsThePersonIn(): void
@@ -136,7 +136,7 @@ final class BreachedPasswordSignInTest extends WebTestCase
         $this->client->followRedirect();
 
         self::assertResponseRedirects('/account/password/breached');
-        self::assertCount(2, $this->asked);
+        self::assertCount(2, $this->asked());
     }
 
     public function testAForgedFormChangesNothing(): void
@@ -148,6 +148,16 @@ final class BreachedPasswordSignInTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(403);
         self::assertTrue(password_verify(IdentityFixtures::PASSWORD, $this->user()->passwordHash()));
+    }
+
+    /**
+     * The passwords looked up so far; read through a method, since the fake adds to them.
+     *
+     * @return list<string>
+     */
+    private function asked(): array
+    {
+        return $this->asked;
     }
 
     /** @internal for the fake above */
@@ -179,6 +189,6 @@ final class BreachedPasswordSignInTest extends WebTestCase
         $transport = self::getContainer()->get('messenger.transport.mail');
         self::assertInstanceOf(InMemoryTransport::class, $transport);
 
-        return array_values(array_filter(array_map(static fn ($envelope): object => $envelope->getMessage(), $transport->getSent()), static fn (object $message): bool => $message instanceof SystemMail));
+        return array_values(array_filter(array_map(static fn (\Symfony\Component\Messenger\Envelope $envelope): object => $envelope->getMessage(), $transport->getSent()), static fn (object $message): bool => $message instanceof SystemMail));
     }
 }
