@@ -37,32 +37,33 @@ final class PageQueryCountTest extends WebTestCase
     private const array BUDGETS = [
         // A person's membership role is read once a request (DoctrineMembershipDirectory), so
         // the many role checks of a page cost one query between them.
-        'dashboard' => 70,
-        'contacts' => 74,
-        'contacts search' => 49,
-        'contact' => 43,
-        'invoices' => 97,
+        // The firm is read once a request (FirmReads), though a page asks for it many times.
+        'dashboard' => 57,
+        'contacts' => 71,
+        'contacts search' => 44,
+        'contact' => 38,
+        'invoices' => 92,
         // An invoice's lines are a list with views, which reads its views and the person's
         // remembered display.
-        'invoice' => 67,
-        'received documents' => 80,
+        'invoice' => 61,
+        'received documents' => 74,
         // The project rows count overdue tasks, so the pages that list projects read the
         // firm's timezone for today once (InstanceClock).
-        'projects' => 54,
-        'project' => 130,
+        'projects' => 48,
+        'project' => 119,
         // My priorities is a seventh shipped view of the task list, which a first visit stores
         // one lookup by system key at a time (SavedViews).
-        'tasks' => 119,
+        'tasks' => 112,
         // The task page asks Meetings whether the task came from a meeting (MeetingTaskFacts):
         // the module check and one lookup of its action items. Its subtasks are a list with
         // views, which reads its views and the person's remembered display.
-        'task' => 102,
-        'time week' => 44,
+        'task' => 96,
+        'time week' => 38,
         // The totals of the report are a list with views beside the entries, whose views are read.
-        'time report' => 73,
-        'deals' => 81,
+        'time report' => 65,
+        'deals' => 76,
         // The forecast is a list with views, which are read with the columns the person keeps.
-        'cash flow' => 79,
+        'cash flow' => 70,
         'api contacts' => 10,
         'api invoices' => 9,
         'api time entries' => 8,
