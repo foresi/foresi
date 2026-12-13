@@ -384,9 +384,27 @@ Asking to invoice the same period again is refused with `409 nothing`.
 
 ## 10. Send the invoice
 
-> **Coming with a later release:** sending the invoice to the client by e-mail over the API. Until then, this step marks the invoice as sent, as you do when you send the PDF yourself. A local install has no mail server anyway; see [Sending documents by e-mail](sending.md) for a real one.
+E-mail the invoice to Acme Corp. Without `to`, it goes to the contact's addresses for invoices, or to the address the invoice copied from the contact, here `billing@acme.example.com`; only addresses the contact holds are accepted. The subject and the text are the firm's template, and the e-mail carries a link where the client opens and downloads the invoice. Sending requires an `Idempotency-Key`, because an e-mail cannot be called back:
 
-Record that the invoice went to the client. This cannot be undone: a sent invoice keeps its number and no longer goes to the trash.
+```bash
+curl -s -X POST "$FORESI/invoices/$INVOICE_ID/send" \
+  -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{}' | jq '{code, detail}'
+```
+
+A local install has no mail server, so it refuses and nothing leaves:
+
+```json
+{
+  "code": "no_mail_server",
+  "detail": "The firm has no mail server, so Foresi sends no e-mail; an owner sets one up in Foresi among the e-mail settings of the firm. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent."
+}
+```
+
+On an instance with a mail server ([Sending documents by e-mail](sending.md)) the answer is `202` with the send queued, and `GET $FORESI/invoices/$INVOICE_ID/sends` shows it `sent` once the mail server took it; the invoice then counts as sent. A second send is refused with `409 already_sent` unless you ask for `"resend": true`. See [Sending invoices](api.md#sending-invoices).
+
+Here, mark the invoice as sent instead, as you do when you send the PDF yourself. Record that the invoice went to the client. This cannot be undone: a sent invoice keeps its number and no longer goes to the trash.
 
 ```bash
 curl -s -X POST "$FORESI/invoices/$INVOICE_ID/mark-sent" \
