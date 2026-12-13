@@ -9,6 +9,7 @@ declare(strict_types=1);
 use Foresi\Instance\Contract\ScheduledJob;
 use Foresi\Invoicing\Application\Api\InvoiceWrites;
 use Foresi\Invoicing\Application\Api\RecurringWrites;
+use Foresi\Invoicing\Application\Api\SendWrites;
 use Foresi\Invoicing\Application\BilledWork;
 use Foresi\Invoicing\Application\BilledWorkRelease;
 use Foresi\Invoicing\Application\CancelPayment;
@@ -191,6 +192,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     // Lazy: the operations route loader builds every handler, and these writes reach
     // IssueRecurringInvoices and so LinkTokens, which needs the application secret.
     $services->set(RecurringWrites::class)->lazy();
+    // Lazy for the same reason: sending reaches DocumentLinks and so LinkTokens.
+    $services->set(SendWrites::class)->lazy();
 
     // Links to sent documents are derived from the application secret, never stored.
     $services->set(LinkTokens::class)

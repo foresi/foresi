@@ -250,6 +250,8 @@ invoice:
       rate_limited: Too many sends in a short time. Try again in a moment.
       undrawable: The invoice cannot be drawn as a PDF, so it cannot be sent.
       reminder_taken: This reminder of the invoice has been queued already.
+      recipient_not_of_contact: An address is not one of the customer's contact.
+      already_sent: The invoice has been sent or queued for sending already.
   export_state:
     label: Accountant export
     not_exported: Not exported
@@ -1596,5 +1598,6 @@ api_tokens:
   resource:
     invoices: Invoices
     payments: Payments
+    invoice_sends: E-mails of invoices
   module:
     invoicing: Invoicing

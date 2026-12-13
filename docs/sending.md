@@ -17,6 +17,8 @@ A reminder can lose its reason while it waits in the queue. Just before it leave
 
 "Copy to me" sends a second message, with a link of its own, to the firm's contact e-mail (or the signed-in user's), so opening your own copy never marks the customer's link as read.
 
+The API and MCP send through the same steps ([Sending invoices](api.md#sending-invoices)), with two checks the dialog leaves to you: every address must be one the customer's contact holds, and a document that was e-mailed or waits to be is not sent again unless asked. A send of a token counts towards its person's minute limit.
+
 ## Mail templates
 
 **Firm › E-mails › Templates** lists the kinds of mail (invoice, advance invoice, tax document on a payment, corrective tax document, reminder) and shows for each document language whether the firm has its own text or the built-in one. A row opens the template in a side sheet: a tab per language with the subject, the text and the variables to insert by click or drag, Restore the built-in text for a language with its own text, and Save for both languages of that kind.

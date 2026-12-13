@@ -157,7 +157,7 @@ bin/console app:migrations:owners
 
 All surfaces of a module (the screen, REST and MCP) call the same use cases, so a rule is written once. In acme/fleet they are the methods of `Application/Fleet`: `add()`, `all()` and `withoutDriver()`.
 
-A use case refuses what it cannot do by throwing an exception that implements `Foresi\Shared\Contract\Refused`. The core turns it into the answer of each surface: a REST error with its status, a refused MCP call, a message on the screen. `RefusalKind` says which kind of refusal it is (`Invalid`, `Conflict`, `Forbidden` and so on). See [`Application/VehicleRefused.php`](../tests/Fixtures/modules/acme-fleet/Application/VehicleRefused.php).
+A use case refuses what it cannot do by throwing an exception that implements `Foresi\Shared\Contract\Refused`. The core turns it into the answer of each surface: a REST error with its status, a refused MCP call, a message on the screen. `RefusalKind` says which kind of refusal it is (`Invalid`, `Conflict`, `Forbidden`, `RateLimited` and so on). See [`Application/VehicleRefused.php`](../tests/Fixtures/modules/acme-fleet/Application/VehicleRefused.php).
 
 Who may do something is decided in the use case, not in the controller. Fleet is for the staff, so it asks `Foresi\Identity\Contract\StaffCheck` whether the person signed in is an owner or member of the organisation:
 
@@ -765,7 +765,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.16.0), and `"provide": {"foresi/module-api": "3.16.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.17.0), and `"provide": {"foresi/module-api": "3.17.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -801,11 +801,12 @@ What each version brought:
 | 3.14 | `Foresi\Invoicing\Contract\BilledWorkInvoices` with `BilledWorkHeader`: a module's operation issues an invoice of the work it bills, its `BilledWork` draft and origin, with the header `POST /api/v1/invoices` takes, and answers as that endpoint, as the time of Timesheet is invoiced over the API. `BilledWorkHolder` (tag `foresi.invoicing.billed_work_holder`): a module says whether an invoice bills its work, so `PATCH /api/v1/invoices/{id}` refuses to replace its lines (`409 billed_work`). A module that uses them requires `^3.14`. |
 | 3.15 | `Operation::$requiresIdempotencyKey`: an operation declared with `requiresIdempotencyKey: true` is refused without an idempotency key, REST `400 idempotency_key_required` naming the `Idempotency-Key` header, which its OpenAPI entry marks required, and its MCP tool's schema requires `idempotency_key`. For a write whose repeat could not be told from a second, wanted one, such as recording a part payment. It defaults to `false`. A module that declares one requires `^3.15`. |
 | 3.16 | Cash-flow scenarios ([ADR 0055](adr/0055-cash-flow-scenarios.md)): `Foresi\CashFlow\Contract\ForecastQuery::$scenario`, the id of the scenario whose planned items a `ForecastReader` counts, the main one when null, and the events `cash-flow.scenario.created`, `changed` and `deleted` in `Foresi\CashFlow\Contract\Event`. A module that reads another scenario or listens to these events requires `^3.16`. |
+| 3.17 | `RefusalKind::RateLimited`: a refusal because a budget of the person or the installation is spent for a while, such as the sends of invoices; REST answers `429` with the reason as the error, MCP the reason as the code. A module that refuses so requires `^3.17`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.16.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.17.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:

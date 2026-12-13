@@ -19,7 +19,7 @@ final class RefusalKindTest extends TestCase
     public function testEachKindHasItsStatus(): void
     {
         self::assertSame(
-            ['invalid' => 400, 'forbidden' => 403, 'not_found' => 404, 'conflict' => 409, 'unavailable' => 503],
+            ['invalid' => 400, 'forbidden' => 403, 'not_found' => 404, 'conflict' => 409, 'unavailable' => 503, 'rate_limited' => 429],
             array_combine(
                 array_map(static fn (RefusalKind $kind): string => $kind->value, RefusalKind::cases()),
                 array_map(static fn (RefusalKind $kind): int => $kind->status(), RefusalKind::cases()),

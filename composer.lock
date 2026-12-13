@@ -3631,7 +3631,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "8023c8bee0fa2badfb58b4d083a4d8dd8e83ec4c"
+                "reference": "6ecce336c6495d92f3cc4cbe76caf8fb7f48cb74"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3687,7 +3687,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.16.0"
+                "foresi/module-api": "3.17.0"
             },
             "type": "foresi-module",
             "extra": {

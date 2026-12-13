@@ -136,7 +136,16 @@ test.describe('the tutorial', () => {
     expect(again.status()).toBe(409);
     expect((await again.json()).code).toBe('nothing');
 
-    // 10. Sent. Sending by e-mail over the API comes with a later release.
+    // 10. Sent: e-mailing needs a mail server, which the local install has none of, so it is marked sent.
+    const mailed = await write('post', `invoices/${invoice.id}/send`);
+    expect(mailed.status()).toBe(409);
+    const unsent = await mailed.json();
+    expect({ code: unsent.code, detail: unsent.detail }).toEqual({
+      code: 'no_mail_server',
+      detail: 'The firm has no mail server, so Foresi sends no e-mail; an owner sets one up in Foresi among the e-mail settings of the firm. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent.',
+    });
+    const sends = await data(await api.get(`invoices/${invoice.id}/sends`));
+    expect(sends).toEqual([]);
     const sent = await data(await write('post', `invoices/${invoice.id}/mark-sent`));
     expect({ number: sent.number, sent: sent.sent }).toEqual({ number: invoice.number, sent: true });
 
