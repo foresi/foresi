@@ -1245,6 +1245,8 @@ deptrac:
       - identity
       - identity_contract
       - import_contract
+      - instance
+      - instance_contract
       - shared
       - shared_contract
       - ui
@@ -1254,6 +1256,8 @@ deptrac:
       - audit_contract
       - identity
       - identity_contract
+      - instance
+      - instance_contract
       - shared
       - shared_contract
       - ui_contract

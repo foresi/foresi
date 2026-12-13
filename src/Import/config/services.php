@@ -43,8 +43,10 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->load('Foresi\\Import\\', '../')
         ->exclude(['../config/', '../Integration/', '../migrations/', '../ImportBundle.php', '../Infrastructure/Target/CustomFieldTarget.php']);
 
-    // Uploaded import sources; never below public/.
-    $container->parameters()->set('app.import_files_dir', '%kernel.project_dir%/var/imports');
+    // Uploaded import sources; never below public/. APP_IMPORT_DIR moves them, such as onto a data volume.
+    $container->parameters()
+        ->set('env(APP_IMPORT_DIR)', '')
+        ->set('app.import_files_dir', '%env(import_dir:APP_IMPORT_DIR)%');
 
     // Modules plug into the import by implementing its target contract...
     // ...and contribute presets of the known sources they can read.

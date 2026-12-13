@@ -214,10 +214,15 @@ inbox is the only channel and the notification settings say so; nothing fails.
 
 ## Scheduled jobs
 
+The worker that consumes `scheduler_foresi` runs the timed work of the
+application itself, so it needs no cron: once a day it deletes the files of
+imports that ended over 30 days ago (`import-purge`), and every 15 minutes it
+fails stalled imports and starts queued ones (`import-health`). The commands
+`app:import:purge` and `app:import:health` run the same work by hand. What is
+left for cron or timers is the local check and the backups:
+
 | When | Command | Why |
 | --- | --- | --- |
-| daily 03:15 | `bin/console app:import:purge` | deletes the files of imports ended over 30 days ago |
-| every 15 minutes | `bin/console app:import:health` | fails stalled imports and starts queued ones |
 | every 5 minutes | `bin/console app:health` | optional local check; non-zero exit when down |
 | nightly 02:30 | `ops/backup.sh` | database dump and data directories into restic |
 | weekly | `ops/restore-check.sh` | proves the latest backup restores |
@@ -227,8 +232,6 @@ With cron (`crontab -u www-data -e`); cron mails the output of a failing job to
 
 ```cron
 MAILTO=ops@example.com
-15 3 * * *   cd /srv/foresi/current && php bin/console app:import:purge --env=prod --quiet
-*/15 * * * * cd /srv/foresi/current && php bin/console app:import:health --env=prod --quiet
 30 2 * * *   /srv/foresi/current/ops/backup.sh > /dev/null
 0 5 * * 0    /srv/foresi/current/ops/restore-check.sh > /dev/null
 ```
@@ -660,7 +663,7 @@ time too, if the schema has changed since ([rollback](#rollback)).
 - [ ] `SYMFONY_TRUSTED_PROXIES` set when a proxy is in front.
 - [ ] `MCP_ALLOWED_HOSTS` holds the public host (such as `app.example.com`) if assistants connect to `/mcp`.
 - [ ] The worker runs under a supervisor and restarts after a reboot; `/health` shows the worker and the schedule `ok`.
-- [ ] Cron or timers run `app:import:purge`, `app:import:health`, the backup and the restore check; failure mail reaches you.
+- [ ] Cron or timers run the backup and the restore check; failure mail reaches you.
 - [ ] One backup has run and the restore check passed; the restic password and the pgBackRest cipher pass are kept outside the server.
 - [ ] WAL archiving runs (`pgbackrest --stanza=foresi check`).
 - [ ] An uptime check calls `/health` every five minutes.
