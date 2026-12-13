@@ -237,6 +237,29 @@ final class ManageTimeTest extends WorkTestCase
         $this->assertRefused('time_invoiced', fn (): TimeEntry => $this->time->delete($entry->id()));
     }
 
+    public function testTimeInvoicedOrDeletedWhileItWasReadIsNotChanged(): void
+    {
+        $day = new \DateTimeImmutable('2026-11-09');
+        $invoiced = $this->time->log($this->project->id(), null, $day, 30);
+        $trashed = $this->time->log($this->project->id(), null, $day, 30);
+        $purged = $this->time->log($this->project->id(), null, $day, 30);
+        // Another request bills, deletes or purges each after this one read them, still in memory as they were.
+        $this->em->getConnection()->update('time_entry', ['invoice_line_id' => Id::generate()], ['id' => $invoiced->id()]);
+        $this->em->getConnection()->update('time_entry', ['deleted_at' => '2026-11-10 08:00:00'], ['id' => $trashed->id()]);
+        $this->em->getConnection()->delete('time_entry', ['id' => $purged->id()]);
+
+        $this->assertRefused('time_invoiced', fn () => $this->time->edit($invoiced->id(), null, $day, 60, null, null, '', false));
+        $this->assertRefused('time_invoiced', fn (): TimeEntry => $this->time->delete($invoiced->id()));
+        $this->assertRefused('unknown', fn () => $this->time->edit($trashed->id(), null, $day, 60, null, null, '', false));
+        $this->assertRefused('unknown', fn (): TimeEntry => $this->time->delete($trashed->id()));
+        $this->assertRefused('unknown', fn () => $this->time->edit($purged->id(), null, $day, 60, null, null, '', false));
+
+        $this->em->clear();
+        $stored = $this->em->find(TimeEntry::class, $invoiced->id());
+        self::assertSame([30, false], [$stored?->minutes(), $stored?->isDeleted()]);
+        self::assertSame(30, $this->em->find(TimeEntry::class, $trashed->id())?->minutes());
+    }
+
     public function testTimeIsAuditedUnderItsTaskOrItsProject(): void
     {
         $onTask = $this->time->log($this->project->id(), $this->task->id(), new \DateTimeImmutable('2026-11-09'), 30);

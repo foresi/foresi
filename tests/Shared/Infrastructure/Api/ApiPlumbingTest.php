@@ -357,7 +357,10 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/labels' => ['get' => '200'],
                 '/api/v1/time-entries' => ['get' => '200', 'post' => '201'],
                 '/api/v1/time-entries/timer' => ['post' => '201'],
+                '/api/v1/time-entries/{entryId}' => ['patch' => '200'],
                 '/api/v1/time-entries/{entryId}/stop' => ['post' => '200'],
+                '/api/v1/time-entries/{entryId}/trash' => ['post' => '200'],
+                '/api/v1/time-entries/{entryId}/restore' => ['post' => '200'],
             ],
             'webhooks' => [
                 '/api/v1/webhook-endpoints/{id}/deliveries' => ['get' => '200'],

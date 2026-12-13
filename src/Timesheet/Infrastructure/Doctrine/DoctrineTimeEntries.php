@@ -60,6 +60,16 @@ final readonly class DoctrineTimeEntries implements TimeEntries
         return $byId;
     }
 
+    public function lock(TimeEntry $entry): ?bool
+    {
+        $connection = $this->entityManager->getConnection();
+        // One write that changes nothing takes the row until the transaction ends, on SQLite and PostgreSQL alike.
+        $connection->executeStatement('UPDATE time_entry SET created_by = created_by WHERE id = :id', ['id' => $entry->id()]);
+        $stored = $connection->fetchAssociative('SELECT invoice_line_id, deleted_at FROM time_entry WHERE id = :id', ['id' => $entry->id()]);
+
+        return false === $stored || null !== $stored['deleted_at'] ? null : null !== $stored['invoice_line_id'];
+    }
+
     public function idsInvoicedBy(string $invoiceId): array
     {
         if (!Id::isValid($invoiceId)) {

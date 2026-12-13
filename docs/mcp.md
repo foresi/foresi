@@ -178,6 +178,9 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_log_time` | **Write.** Logs time on a project or task: `worked_on` with `minutes`, or `started_at` and `ended_at`. |
 | `foresi_start_timer` | **Write.** Starts your timer on a project or task; one that runs is stopped first. |
 | `foresi_stop_timer` | **Write.** Stops your running timer (`entry_id`). |
+| `foresi_update_time_entry` | **Write.** Changes the fields given of a time entry (`entry_id`, optional `task_id`, `worked_on`, `minutes` or `started_at` and `ended_at`, `note`, `billable`); its project and person never change. Yours, or anyone's for an owner; not once invoiced or while its timer runs. |
+| `foresi_trash_time_entry` | **Write, destructive.** Puts a time entry in the trash for 30 days (`entry_id`); a running timer is stopped first. Yours, or anyone's for an owner; not once invoiced. Ask the person first. |
+| `foresi_restore_time_entry` | **Write.** Takes a time entry out of the trash (`entry_id`), once its task is out of the trash. |
 | `foresi_set_minimum_balance` | **Write.** Sets the minimum balance of the firm in CZK, or removes it with `null`. |
 | `foresi_get_tax_profile` | The owner profile the taxes and contributions are estimated from: the dated statuses, the inputs of each year and the authority accounts. Owner only. |
 | `foresi_tax_amounts` | The actual income and costs of a year to date (`year`, this one by default), in CZK, by month, kind and source, with net, VAT and what the records count. Owner only. |
