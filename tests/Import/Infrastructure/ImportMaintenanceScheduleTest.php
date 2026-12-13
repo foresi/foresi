@@ -69,7 +69,7 @@ final class ImportMaintenanceScheduleTest extends KernelTestCase
 
     public function testAnImportDirectoryThatIsNoStringIsRefused(): void
     {
-        $this->expectExceptionMessage('APP_IMPORT_DIR must be a string');
+        $this->expectExceptionMessageIsOrContains('APP_IMPORT_DIR must be a string');
 
         new ImportDirEnvVarProcessor('/srv/a')->getEnv('import_dir', 'APP_IMPORT_DIR', static fn (): bool => true);
     }
