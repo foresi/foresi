@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Identity\Application;
 
+use Foresi\Identity\Application\BreachCheck;
 use Foresi\Identity\Application\CompromisedPasswords;
 use Foresi\Identity\Application\PasswordPolicy;
 use Foresi\Identity\Application\PasswordRefused;
@@ -53,14 +54,20 @@ final class PasswordPolicyTest extends TestCase
         $this->policy(true)->check(str_repeat('é', 12));
         $this->policy(false)->check('correct horse battery');
         $this->policy(true)->check(str_repeat('a', PasswordPolicy::MAX_LENGTH));
+        // Fail open: an outage of the list keeps nobody from setting a password.
+        $this->policy(true)->check('the list is down today');
     }
 
     private function policy(bool $twoFactorRequired): PasswordPolicy
     {
         return new PasswordPolicy(new class implements CompromisedPasswords {
-            public function isCompromised(#[\SensitiveParameter] string $password): bool
+            public function check(#[\SensitiveParameter] string $password): BreachCheck
             {
-                return 'password1234' === $password;
+                return match ($password) {
+                    'password1234' => BreachCheck::Breached,
+                    'the list is down today' => BreachCheck::Unavailable,
+                    default => BreachCheck::Clear,
+                };
             }
         }, $twoFactorRequired);
     }

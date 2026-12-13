@@ -38,6 +38,10 @@ After the change:
 - Browsers trusted to skip the two-factor code ask for it again.
 - The person gets an e-mail saying when the password was changed and to contact the firm's administrator if it was not them. Without system mail the change still takes effect.
 
+#### A breached password at sign-in
+
+After a successful sign-in with a password, Foresi checks that password against the known data breaches, once every 30 days and at the first sign-in after a change. When it appears in a breach, the person is asked to choose a new one before reaching any page (NIST SP 800-63B: a change is forced on evidence of compromise). Two-factor sign-in still asks for its code first. The page asks only for the new password, since the person has just given the current one, and refuses the breached one. After the change the person goes on to the page they first asked for, and everything listed above applies, the e-mail included. Signing out stays possible; the next sign-in asks again. When the breach list cannot be reached, the person is let in and the check is tried at the next sign-in.
+
 ### Sign-in e-mail
 
 **Profile > Sign-in e-mail** changes the address the person signs in with. After **Confirm it's you**, a dialog takes the new address and Foresi sends a link to it. The link works for 24 hours and once. Until it is opened the person keeps signing in with the current address, and the page shows the change waiting, with **Cancel change** in the header. A new start replaces the waiting change and its link; five starts an hour are allowed.

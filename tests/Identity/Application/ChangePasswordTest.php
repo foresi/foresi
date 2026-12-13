@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Identity\Application;
 
 use Foresi\Identity\Application\ChangePassword;
+use Foresi\Identity\Application\BreachCheck;
 use Foresi\Identity\Application\CompromisedPasswords;
 use Foresi\Identity\Application\PasswordChangedNotice;
 use Foresi\Identity\Application\PasswordHashing;
@@ -89,6 +90,52 @@ final class ChangePasswordTest extends TestCase
         self::assertSame(2, $this->saved);
     }
 
+    public function testABreachedPasswordIsReplacedWithoutTheCurrentOne(): void
+    {
+        $this->service()->replaceBreached($this->user->id(), 'a long new passphrase');
+
+        self::assertSame('hashed:a long new passphrase', $this->user->passwordHash());
+        self::assertSame(1, $this->user->trustedDeviceVersion());
+        self::assertSame(1, $this->saved);
+        self::assertCount(1, $this->notices);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function breachedReplacementRefusals(): iterable
+    {
+        // The list may be down, so the breached password itself is refused by its hash.
+        yield 'the breached password again' => [self::CURRENT, PasswordRefused::COMPROMISED];
+        yield 'another breached password' => ['password1234', PasswordRefused::COMPROMISED];
+        yield 'too short' => ['too short', PasswordRefused::TOO_SHORT];
+    }
+
+    #[DataProvider('breachedReplacementRefusals')]
+    public function testABreachedPasswordIsReplacedOnlyByOneThePolicyTakes(string $new, string $reason): void
+    {
+        $this->compromised = ['password1234'];
+
+        try {
+            $this->service()->replaceBreached($this->user->id(), $new);
+            self::fail('The password was changed.');
+        } catch (PasswordRefused $refused) {
+            self::assertSame($reason, $refused->reason());
+            self::assertSame(PasswordRefused::NEW_FIELD, $refused->field());
+        }
+
+        self::assertSame('hashed:'.self::CURRENT, $this->user->passwordHash());
+        self::assertSame(0, $this->saved);
+        self::assertSame([], $this->notices);
+    }
+
+    public function testAnUnknownPersonHasNoBreachedPasswordToReplace(): void
+    {
+        $this->expectException(PasswordRefused::class);
+
+        $this->service()->replaceBreached('no-such-id', 'a long new passphrase');
+    }
+
     public function testAnUnknownPersonIsRefusedAsNotFound(): void
     {
         try {
@@ -163,9 +210,9 @@ final class ChangePasswordTest extends TestCase
             {
             }
 
-            public function isCompromised(string $password): bool
+            public function check(string $password): BreachCheck
             {
-                return $this->test->isCompromised($password);
+                return $this->test->isCompromised($password) ? BreachCheck::Breached : BreachCheck::Clear;
             }
         };
         $notice = new readonly class($test) implements PasswordChangedNotice {

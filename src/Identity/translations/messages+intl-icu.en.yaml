@@ -434,6 +434,10 @@ password:
     new: New password
     new_help: 'At least {min} characters, no rules for symbols or digits.'
     show: Show passwords
+    show_one: Show password
+  breached:
+    title: Choose a new password
+    intro: The password you signed in with appears in a known data breach, so others may try it. Choose a new one to go on. Your other devices will be signed out and you get an e-mail.
   flash:
     changed: Your password is changed. Your other devices were signed out.
   error:
