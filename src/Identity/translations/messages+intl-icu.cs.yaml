@@ -434,6 +434,10 @@ password:
     new: Nové heslo
     new_help: 'Aspoň {min} znaků, bez pravidel pro symboly a číslice.'
     show: Zobrazit hesla
+    show_one: Zobrazit heslo
+  breached:
+    title: Zvolte nové heslo
+    intro: Heslo, kterým jste se přihlásili, se objevilo v úniku dat, takže ho mohou zkoušet i jiní. Než budete pokračovat, zvolte nové. Ostatní zařízení se odhlásí a přijde vám e-mail.
   flash:
     changed: Heslo je změněné. Ostatní zařízení jsme odhlásili.
   error:

@@ -14,6 +14,7 @@ use Foresi\Identity\Application\PasswordPolicy;
 use Foresi\Identity\Application\PasswordRefused;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Identity\Infrastructure\Security\UserProvider;
+use Foresi\Identity\Integration\Ui\Security\BreachedPasswordGate;
 use Foresi\Identity\Integration\Ui\Security\Reauthentication;
 use Foresi\Identity\Integration\Ui\Security\ReauthenticationFailed;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,7 +42,9 @@ final class PasswordController extends AbstractController
 {
     public const string ROUTE = 'app_account_password';
     public const string CHANGE_ROUTE = 'app_account_password_change';
+    public const string BREACHED_ROUTE = 'app_account_password_breached';
     public const string TOKEN = 'password';
+    public const string BREACHED_TOKEN = 'password_breached';
 
     public function __construct(
         private readonly ChangePassword $passwords,
@@ -94,6 +97,42 @@ final class PasswordController extends AbstractController
             'min' => $this->policy->minLength(),
             'errors' => $errors,
         ], new Response(status: [] === $errors ? 200 : 422));
+    }
+
+    /**
+     * The password just used to sign in is known from a breach, and the person
+     * chooses another before going on (BreachedPasswordGate). The current one is
+     * not asked again: it was given a moment ago, as for a completed sign-in on
+     * sensitive pages. A page of its own, like the two-factor enrolment.
+     */
+    #[Route('/account/password/breached', name: self::BREACHED_ROUTE, methods: ['GET', 'POST'])]
+    public function breached(Request $request, #[CurrentUser] SecurityUser $me): Response
+    {
+        if (!BreachedPasswordGate::isRequired($request->getSession())) {
+            return $this->redirectToRoute('app_dashboard');
+        }
+        $error = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid(self::BREACHED_TOKEN, $request->request->getString('_token'))) {
+                throw new AccessDeniedHttpException('Invalid CSRF token.');
+            }
+            try {
+                $this->passwords->replaceBreached($me->id(), $request->request->getString('newPassword'));
+                $target = BreachedPasswordGate::release($request->getSession());
+                $this->keepSignedIn($request, $me);
+                $this->addFlash('success', $this->translator->trans('password.flash.changed'));
+
+                return null === $target ? $this->redirectToRoute('app_dashboard') : $this->redirect($target);
+            } catch (PasswordRefused $refused) {
+                $error = $this->translator->trans('password.error.'.$refused->reason(), ['min' => $this->policy->minLength()]);
+            }
+        }
+
+        return $this->render('@Identity/password/breached.html.twig', [
+            'email' => $me->getUserIdentifier(),
+            'min' => $this->policy->minLength(),
+            'error' => $error,
+        ], new Response(status: null === $error ? 200 : 422));
     }
 
     /**

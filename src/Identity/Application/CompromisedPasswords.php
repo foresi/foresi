@@ -10,10 +10,10 @@ namespace Foresi\Identity\Application;
 
 /**
  * Whether a password is known from a breach or is too common to keep anyone out
- * (NIST SP 800-63B: check new passwords against such a list). An installation
- * without the internet turns the check off.
+ * (NIST SP 800-63B: check passwords against such a list). An installation
+ * without the internet turns the check off, and then every password is Clear.
  */
 interface CompromisedPasswords
 {
-    public function isCompromised(#[\SensitiveParameter] string $password): bool;
+    public function check(#[\SensitiveParameter] string $password): BreachCheck;
 }

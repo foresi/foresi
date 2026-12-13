@@ -40,6 +40,8 @@ class User
     public const string DENSITY_NORMAL = 'normal';
     public const string DENSITY_SPACIOUS = 'spacious';
     public const array DENSITIES = [self::DENSITY_COMPACT, self::DENSITY_NORMAL, self::DENSITY_SPACIOUS];
+    /** How often a password is checked against the known breaches at sign-in. */
+    public const string PASSWORD_CHECK_INTERVAL = 'P30D';
 
     #[ORM\Id]
     #[ORM\Column(type: 'guid')]
@@ -90,6 +92,10 @@ class User
 
     #[ORM\Column(type: 'string', length: 16, options: ['default' => self::DENSITY_NORMAL])]
     private string $density = self::DENSITY_NORMAL;
+
+    /** When the password was last found in no known breach at sign-in; null until then and after a change. */
+    #[ORM\Column(name: 'password_checked_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $passwordCheckedAt = null;
 
     public function __construct(
         string $email,
@@ -224,7 +230,31 @@ class User
             throw new \InvalidArgumentException('A user needs a password hash.');
         }
         $this->passwordHash = $passwordHash;
+        // The check at sign-in was for the old password; the new one is checked at the next.
+        $this->passwordCheckedAt = null;
         $this->forgetTrustedDevices();
+    }
+
+    /**
+     * Whether the password is due to be checked against the known breaches at
+     * sign-in: never checked yet, or not for PASSWORD_CHECK_INTERVAL. A list of
+     * breaches grows, so a password clear once may not stay so (NIST SP 800-63B:
+     * force a change on evidence of compromise).
+     */
+    public function passwordCheckDue(\DateTimeImmutable $now): bool
+    {
+        return !$this->passwordCheckedAt instanceof \DateTimeImmutable || $this->passwordCheckedAt->add(new \DateInterval(self::PASSWORD_CHECK_INTERVAL)) <= $now;
+    }
+
+    /** The password was found in no known breach at this time. */
+    public function markPasswordChecked(\DateTimeImmutable $at): void
+    {
+        $this->passwordCheckedAt = $at;
+    }
+
+    public function passwordCheckedAt(): ?\DateTimeImmutable
+    {
+        return $this->passwordCheckedAt;
     }
 
     /**
