@@ -39,7 +39,9 @@ final class PageQueryCountTest extends WebTestCase
         // the many role checks of a page cost one query between them.
         // The firm is read once a request (FirmReads), though a page asks for it many times.
         'dashboard' => 57,
-        'contacts' => 71,
+        // The definitions of every list read the scenarios of the cash flow once a request
+        // (DoctrineCashFlowStore), for the scenario filter of its lists (ADR 0055).
+        'contacts' => 70,
         'contacts search' => 44,
         'contact' => 38,
         'invoices' => 92,
@@ -63,7 +65,8 @@ final class PageQueryCountTest extends WebTestCase
         'time report' => 65,
         'deals' => 76,
         // The forecast is a list with views, which are read with the columns the person keeps.
-        'cash flow' => 70,
+        // Its planned items and scenarios are read once a request (DoctrineCashFlowStore).
+        'cash flow' => 64,
         'api contacts' => 10,
         'api invoices' => 9,
         'api time entries' => 8,
