@@ -49,7 +49,7 @@ final class GuestAccessTest extends WebTestCase
         'app_mcp_setup', 'app_llms_txt',
         // The API and MCP, whose firewalls only an API token signs in to: a guest has no personal token,
         // and a guest's OAuth connection holds only the scopes a guest may hold (ADR 0041).
-        'api_v1_me', 'api_v1_currencies', 'api_v1_invoices', 'api_v1_invoice', 'api_v1_contacts', 'api_v1_contact', 'api_v1_firm', 'api_v1_payments', 'api_v1_payment', 'api_v1_events',
+        'api_v1_me', 'api_v1_currencies', 'api_v1_invoices', 'api_v1_invoice', 'api_v1_invoice_sends', 'api_v1_contacts', 'api_v1_contact', 'api_v1_firm', 'api_v1_payments', 'api_v1_payment', 'api_v1_events',
         'api_v1_webhook_endpoints', 'api_v1_webhook_endpoint_create', 'api_v1_webhook_endpoint', 'api_v1_webhook_endpoint_update', 'api_v1_webhook_endpoint_delete',
         'api_v1_webhook_endpoint_rotate', 'api_v1_webhook_endpoint_secret', 'api_v1_webhook_endpoint_ping',
         'api_v1_webhook_deliveries', 'api_v1_webhook_delivery', 'api_v1_webhook_delivery_redeliver', '_mcp_endpoint_default',
@@ -98,7 +98,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_exchange_rate_source', 'api_v1_operation_exchange-rate.source.set',
         'api_v1_bank_movements', 'api_v1_bank_movement', 'api_v1_operation_bank.movement.mark', 'api_v1_operation_bank.movement.unmark',
         'api_v1_operation_vat.period.return_amount.set', 'api_v1_operation_vat.period.return_amount.clear', 'api_v1_operation_vat.period.settle', 'api_v1_operation_vat.period.reopen', 'api_v1_operation_vat.payment.assign', 'api_v1_operation_vat.payment.reset',
-        'api_v1_operation_invoices.create', 'api_v1_operation_invoices.update', 'api_v1_operation_invoices.trash', 'api_v1_operation_invoices.restore', 'api_v1_operation_invoices.mark_sent', 'api_v1_operation_payments.record', 'api_v1_operation_payments.cancel',
+        'api_v1_operation_invoices.create', 'api_v1_operation_invoices.update', 'api_v1_operation_invoices.trash', 'api_v1_operation_invoices.restore', 'api_v1_operation_invoices.mark_sent', 'api_v1_operation_payments.record', 'api_v1_operation_payments.cancel', 'api_v1_operation_invoices.send',
         'api_v1_recurring_invoices', 'api_v1_recurring_invoice', 'api_v1_recurring_invoice_preview',
         'api_v1_operation_recurring-invoices.create', 'api_v1_operation_recurring-invoices.update', 'api_v1_operation_recurring-invoices.pause', 'api_v1_operation_recurring-invoices.resume', 'api_v1_operation_recurring-invoices.end',
         'api_v1_lists', 'api_v1_fields', 'api_v1_views', 'api_v1_view', 'api_v1_view_count',

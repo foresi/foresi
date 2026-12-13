@@ -70,7 +70,8 @@
             ],
             "scopes": [
                 "invoices",
-                "payments"
+                "payments",
+                "invoice_sends"
             ]
         }
     }

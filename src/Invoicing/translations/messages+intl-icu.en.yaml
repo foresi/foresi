@@ -1596,5 +1596,6 @@ api_tokens:
   resource:
     invoices: Invoices
     payments: Payments
+    invoice_sends: E-mails of invoices
   module:
     invoicing: Invoicing

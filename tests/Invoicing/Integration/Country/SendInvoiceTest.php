@@ -39,6 +39,8 @@ use Foresi\Invoicing\Domain\PaymentSource;
 use Foresi\Invoicing\Domain\SendPurpose;
 use Foresi\Invoicing\Infrastructure\Mail\RateLimitedSends;
 use Foresi\Invoicing\Infrastructure\Mail\RouterDocumentLinks;
+use Foresi\Party\Domain\EmailPurpose;
+use Foresi\Party\Domain\PartyEmail;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Invoicing\Application\SendingTestCase;
@@ -427,6 +429,67 @@ final class SendInvoiceTest extends SendingTestCase
         self::mockTime('2026-11-03 10:40:00');
         $tick();
         self::assertSame([], $this->worker->pending(), 'a sent row is not stuck');
+    }
+
+    public function testOnlyAddressesOfTheContactAreSentToWhenTheRequestAsks(): void
+    {
+        $invoice = $this->issue->issue($this->input());
+
+        foreach ([['to' => ['stranger@example.com']], ['cc' => ['billing@example.com.evil.example']]] as $addresses) {
+            try {
+                $this->sent($invoice, $addresses + ['contactOnly' => true]);
+                self::fail('An address outside the contact was sent to.');
+            } catch (SendRefused $refused) {
+                self::assertSame([SendRefused::NOT_OF_CONTACT, array_values($addresses)[0]], [$refused->reason, $refused->details]);
+            }
+        }
+        $this->assertNothingStoredOrQueued();
+
+        // The screen keeps free addresses.
+        self::assertSame(['stranger@example.com'], $this->sent($invoice, ['to' => ['stranger@example.com']])->to());
+    }
+
+    public function testEveryAddressOfTheContactAndTheOneTheDocumentCopiedMay(): void
+    {
+        $invoice = $this->issue->issue($this->input());
+        $this->em->persist(new PartyEmail($this->customer, 'office@example.com', EmailPurpose::General));
+        $this->em->flush();
+        $this->connection->executeStatement('UPDATE invoice SET customer_email = ? WHERE id = ?', ['document@example.com', $invoice->id()]);
+        $this->em->clear();
+
+        $send = $this->sent($invoice, ['to' => ['BILLING@example.com', 'office@example.com'], 'cc' => ['Document@example.com'], 'contactOnly' => true]);
+
+        self::assertSame([['BILLING@example.com', 'office@example.com'], ['Document@example.com']], [$send->to(), $send->cc()]);
+    }
+
+    public function testAFirstSendIsRefusedWhileOneWaitsAndAfterOneWentOut(): void
+    {
+        $invoice = $this->issue->issue($this->input());
+        $this->sent($invoice);
+
+        self::assertSame(SendRefused::ALREADY_SENT, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice, ['firstOnly' => true])));
+        $this->worker->run();
+        self::assertSame(SendRefused::ALREADY_SENT, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice, ['firstOnly' => true])));
+        self::assertSame(1, $this->sendCount());
+        self::assertSame(1, \count($this->mailQueue->getSent()), 'nothing was queued for the refused sends');
+
+        // Without the check, as the screen and the recurring invoices send, it goes again.
+        $this->sent($invoice);
+        self::assertSame(2, $this->sendCount());
+    }
+
+    public function testASendThatFailedOrWasCancelledLeavesTheInvoiceToSendFirst(): void
+    {
+        $failed = $this->issue->issue($this->input());
+        $this->sent($failed, ['to' => [RecordingMailGateway::REFUSING_RECIPIENT]]);
+        $this->runWorkerExpectingFailure();
+        self::assertSame('queued', $this->sent($failed, ['firstOnly' => true])->status()->value);
+
+        $cancelled = $this->issue->issue($this->input());
+        $this->sent($cancelled);
+        $this->trash->trash($cancelled->id(), 'Wrong customer');
+        $this->trash->restore($cancelled->id());
+        self::assertSame('queued', $this->sent($cancelled, ['firstOnly' => true])->status()->value);
     }
 
     private function runWorkerExpectingFailure(): void

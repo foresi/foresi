@@ -229,6 +229,8 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/invoices/{invoiceId}/restore' => ['post' => '200'],
                 '/api/v1/invoices/{invoiceId}/mark-sent' => ['post' => '200'],
                 '/api/v1/invoices/{invoiceId}/payments' => ['post' => '201'],
+                '/api/v1/invoices/{invoiceId}/send' => ['post' => '202'],
+                '/api/v1/invoices/{invoiceId}/sends' => ['get' => '200'],
                 '/api/v1/payments' => ['get' => '200'],
                 '/api/v1/payments/{id}' => ['get' => '200'],
                 '/api/v1/payments/{paymentId}/cancel' => ['post' => '200'],

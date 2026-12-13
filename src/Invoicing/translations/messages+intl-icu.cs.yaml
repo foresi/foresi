@@ -1596,5 +1596,6 @@ api_tokens:
   resource:
     invoices: Faktury
     payments: Platby
+    invoice_sends: E-maily faktur
   module:
     invoicing: Fakturace

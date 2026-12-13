@@ -283,6 +283,30 @@ components:
                                   id: { type: string, format: uuid }
                                   number: { type: string }
                                   trashed: { type: boolean }
+        InvoiceSend:
+            type: object
+            description: One e-mail of a sales document to its customer, with a link to it.
+            required: [id, invoice_id, document_number, purpose, reminder_step, status, to, cc, copy_to, subject, text, queued_at, sent_at, failed_at, cancelled_at, attempts, error_code, first_opened_at, opened]
+            properties:
+                id: { type: string, format: uuid }
+                invoice_id: { type: string, format: uuid }
+                document_number: { type: string }
+                purpose: { type: string, enum: [invoice, reminder], description: 'The document itself, or a reminder of what is still owed.' }
+                reminder_step: { type: integer, nullable: true, description: 'Which reminder of the invoice, from 1; null for the document itself.' }
+                status: { type: string, enum: [queued, sent, failed, cancelled], description: 'sent means the firm''s mail server took the mail, not that it reached an inbox. cancelled: the document went to the trash before it went out.' }
+                to: { type: array, items: { type: string } }
+                cc: { type: array, items: { type: string } }
+                copy_to: { type: string, nullable: true, description: 'Where the copy for the firm went: its contact address, or the address of the person who sent it.' }
+                subject: { type: string }
+                text: { type: string, description: 'Markdown, with {link} where the link went; the link was added at the end when it has none.' }
+                queued_at: { type: string, format: date-time }
+                sent_at: { type: string, format: date-time, nullable: true }
+                failed_at: { type: string, format: date-time, nullable: true }
+                cancelled_at: { type: string, format: date-time, nullable: true }
+                attempts: { type: integer, description: 'How many times the mail server was tried.' }
+                error_code: { type: string, nullable: true, description: 'Why the last try failed, such as login_refused or recipient_refused; null when none did.' }
+                first_opened_at: { type: string, format: date-time, nullable: true, description: 'When the customer first opened the link.' }
+                opened: { type: integer, description: 'How many times the customer opened the link.' }
         PaymentPage:
             type: object
             required: [data, next_cursor]
