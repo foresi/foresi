@@ -18,6 +18,7 @@ use Foresi\Import\Domain\ImportRow;
 use Foresi\Import\Domain\ImportState;
 use Foresi\Import\Infrastructure\Console\PurgeImportsCommand;
 use Foresi\Import\Infrastructure\LocalImportFiles;
+use Foresi\Import\Infrastructure\Maintenance\PurgeImports;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -35,6 +36,7 @@ final class PurgeImportsCommandTest extends KernelTestCase
     private LocalImportFiles $files;
     private string $base;
     private CommandTester $tester;
+    private PurgeImports $purge;
 
     /** @var array<string, string> import ids by file key */
     private array $importIds = [];
@@ -53,7 +55,8 @@ final class PurgeImportsCommandTest extends KernelTestCase
         $this->base = sys_get_temp_dir().'/foresi-purge-'.bin2hex(random_bytes(6));
         mkdir($this->base);
         $this->files = new LocalImportFiles($this->base.'/imports');
-        $command = new PurgeImportsCommand($this->em->getConnection(), $this->files, new MockClock(self::NOW));
+        $this->purge = new PurgeImports($this->em->getConnection(), $this->files, new MockClock(self::NOW));
+        $command = new PurgeImportsCommand($this->purge);
         $application = new Application();
         $application->addCommand($command);
         $this->tester = new CommandTester($application->find('app:import:purge'));
@@ -83,6 +86,19 @@ final class PurgeImportsCommandTest extends KernelTestCase
         self::assertSame(2, $kept->total());
         self::assertStringContainsString('1 imports', $this->tester->getDisplay());
         self::assertStringContainsString('1 files and 2 rows', $this->tester->getDisplay());
+    }
+
+    public function testTheSchedulePurgesOnceADay(): void
+    {
+        $old = $this->finished('2026-10-16 11:59:59', 2);
+        $this->em->clear();
+
+        $this->purge->run();
+
+        self::assertSame('import-purge', $this->purge->name());
+        self::assertSame('1 day', $this->purge->every());
+        self::assertFileDoesNotExist($this->pathOf($old));
+        self::assertSame(0, $this->rowCount($old));
     }
 
     public function testRemovesTheMissingRecordsAndAmbiguousMatchesToo(): void
