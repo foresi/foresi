@@ -23,6 +23,7 @@ use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Timesheet\Application\View\TimeTotalLists;
+use Foresi\Timesheet\Domain\ProjectTimeSetting;
 use Foresi\Timesheet\Domain\TimeEntry;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Work\Domain\Project;
@@ -199,9 +200,10 @@ final class TimePagesControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-column-picker-form]'));
         self::assertCount(0, $crawler->filter('[data-filter-sheet-form] select[name=period]'), 'no fixed select is left (D11)');
         self::assertStringContainsString($today->modify('first day of this month')->format('Y-m-d'), $crawler->filter('#report-range')->text());
-        self::assertSame(['3 h 45 min', '3 h 15 min', '30 min', '4'], $this->kpis($crawler));
+        // An owner sees what is left to invoice in place of the time not billable (ADR 0056); no rate is set here.
+        self::assertSame(['3 h 45 min', '3 h 15 min', 'No rate', '4'], $this->kpis($crawler));
         self::assertSame([['Website', '3 h'], ['Secret', '45 min']], $this->totals($crawler));
-        self::assertSame('3 h 45 min', trim($crawler->filter('[data-time-report-totals] tfoot td')->last()->text()));
+        self::assertSame('3 h 45 min', trim($crawler->filter('[data-time-report-totals] tfoot td')->eq(3)->text()));
         self::assertCount(4, $crawler->filter('[data-time-report-entries] tbody tr'));
 
         $crawler = $this->client->request('GET', '/time/report?view=last_month');
@@ -223,6 +225,49 @@ final class TimePagesControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/time/report?view=this_month&f=nonsense');
         self::assertSame('3 h 45 min', $this->kpis($crawler)[0], 'a filter the report cannot read shows the view');
+    }
+
+    public function testAnOwnerSeesWhatTheTimeLeftToInvoiceIsWorth(): void
+    {
+        $this->seed();
+        $today = $this->today();
+        // 25 h 50 min at 950 CZK, logged in two entries, is 25.83 h: 24,538.50 CZK, as an invoice by project bills it.
+        $this->em->persist(new ProjectTimeSetting($this->project('Website')));
+        $this->em->flush();
+        $this->em->getConnection()->executeStatement('UPDATE project_time_setting SET hourly_rate_minor = 95000, hourly_rate_currency = ? WHERE project_id = ?', ['CZK', $this->projectId('Website')]);
+        $this->logged('Wireframes', 1_000, $today, billable: true);
+        $this->logged(null, 550, $today, billable: true);
+        $this->logged('Brief', 30, $today);
+        $this->logged('Brief', 120, $today, billable: true);
+        $this->invoiced($this->entryId(120));
+        // Secret has no rate anywhere: its time counts, worth nothing until one is set.
+        $this->logged(null, 45, $today, billable: true, project: 'Secret');
+
+        $crawler = $this->client->request('GET', '/time/report?view=all');
+        $kpi = $crawler->filter('[data-time-report] [data-kpi]')->eq(2);
+        self::assertSame('To invoice', trim($kpi->filter('.text-muted span')->first()->text()));
+        self::assertSame("24,538.50\u{a0}CZK", trim($kpi->filter('.num')->text()));
+        self::assertStringContainsString('26 h 35 min to invoice · 45 min without a rate', $kpi->text());
+        $toInvoice = static fn (Crawler $crawler): array => $crawler->filter('[data-time-report-totals] tbody tr')->each(static fn (Crawler $row): string => trim($row->filter('td')->last()->text()));
+        self::assertSame(["24,538.50\u{a0}CZK", 'No rate'], $toInvoice($crawler));
+        self::assertSame("24,538.50\u{a0}CZK", trim($crawler->filter('[data-time-report-totals] tfoot td')->last()->text()));
+        $entries = $crawler->filter('[data-time-report-entries] tbody tr')->each(static fn (Crawler $row): string => trim($row->filter('td')->last()->text()));
+        sort($entries);
+        // Each entry still to invoice at its rate, as a line of its own bills it (16.67 h and 9.17 h); invoiced and non-billable time has none.
+        self::assertSame(["15,836.50\u{a0}CZK", "8,711.50\u{a0}CZK", 'No rate', 'Not set', 'Not set'], $entries);
+
+        // A cash-flow item of the project's unbilled time leads to the report of it.
+        $this->client->request('GET', '/time/unbilled/'.$this->projectId('Website'));
+        self::assertResponseRedirects();
+        $crawler = $this->client->followRedirect();
+        self::assertSame('All time', trim($crawler->filter('#report-range')->text()));
+        self::assertSame(['25 h 50 min', '25 h 50 min', "24,538.50\u{a0}CZK", '2'], $this->kpis($crawler));
+
+        // Only an owner sees rates, so a member sees the time as before, without money.
+        $this->signInAs(self::JANA);
+        $crawler = $this->client->request('GET', '/time/report?view=all');
+        self::assertSame(['Total time', 'Billable time', 'Not billable', 'Entries'], $crawler->filter('[data-time-report] [data-kpi] .text-muted span')->each(static fn (Crawler $label): string => trim($label->text())));
+        self::assertNotContains('To invoice', $crawler->filter('[data-time-report-totals] thead th')->each(static fn (Crawler $th): string => trim($th->text())));
     }
 
     public function testTheGroupingIsSavedWithTheView(): void
@@ -262,12 +307,12 @@ final class TimePagesControllerTest extends WebTestCase
 
         $crawler = $page([]);
         self::assertListTable($crawler, '[data-time-report-totals]', ['view' => 'this_month', 'totals' => ['widths' => '']], 'totals[widths]');
-        self::assertSame(['Project', 'Entries', 'Billable time', 'Time'], $heads($crawler));
-        self::assertSame(['Total', '4', '3 h 15 min', '3 h 45 min'], $sums($crawler));
-        self::assertSame(['Website', '3', '2 h 30 min', '3 h'], $crawler->filter('[data-time-report-totals] tbody tr')->first()->filter('td')->each(static fn (Crawler $cell): string => trim($cell->filter('span')->count() > 0 ? $cell->filter('span')->first()->text() : $cell->text())));
+        self::assertSame(['Project', 'Entries', 'Billable time', 'Time', 'To invoice'], $heads($crawler));
+        self::assertSame(['Total', '4', '3 h 15 min', '3 h 45 min', 'No rate'], $sums($crawler));
+        self::assertSame(['Website', '3', '2 h 30 min', '3 h', 'No rate'], $crawler->filter('[data-time-report-totals] tbody tr')->first()->filter('td')->each(static fn (Crawler $cell): string => trim($cell->filter('span')->count() > 0 ? $cell->filter('span')->first()->text() : $cell->text())));
         // The column that names the total says what it adds up by, and stays when others go.
-        self::assertSame(['Person', 'Entries', 'Billable time', 'Time'], $heads($page(['group' => 'person'])));
-        self::assertSame(['Task', 'Project', 'Entries', 'Billable time', 'Time'], $heads($page(['group' => 'task'])));
+        self::assertSame(['Person', 'Entries', 'Billable time', 'Time', 'To invoice'], $heads($page(['group' => 'person'])));
+        self::assertSame(['Task', 'Project', 'Entries', 'Billable time', 'Time', 'To invoice'], $heads($page(['group' => 'task'])));
         self::assertSame(['Project', 'Time'], $heads($page(['group' => 'project', 'totals' => ['cols' => 'minutes']])));
         self::assertSame(['Person', 'Time'], $heads($page(['group' => 'person'])), 'The columns picked are remembered for the totals.');
         $page(['totals' => ['widths' => '']]);
@@ -275,7 +320,7 @@ final class TimePagesControllerTest extends WebTestCase
         // The search and the filter narrow the totals alone, and the sum is of those shown.
         $crawler = $page(['group' => 'project', 'totals' => ['q' => 'SECRET']]);
         self::assertSame([['Secret', '45 min']], $this->totals($crawler));
-        self::assertSame(['Total', '1', '45 min', '45 min'], $sums($crawler));
+        self::assertSame(['Total', '1', '45 min', '45 min', 'No rate'], $sums($crawler));
         self::assertCount(4, $crawler->filter('[data-time-report-entries] tbody tr'));
         self::assertSame(['Website'], $kept('entries', 'gt', 1));
         self::assertSame(['Secret'], $kept('name', 'is', 'Secret'));
@@ -566,13 +611,18 @@ final class TimePagesControllerTest extends WebTestCase
      */
     private function totals(Crawler $crawler): array
     {
-        return $crawler->filter('[data-time-report-totals] tbody tr')->each(static function (Crawler $row): array {
+        // The time is the column of its own key; an owner sees what is left to invoice after it.
+        $keys = $crawler->filter('[data-time-report-totals] thead th')->each(static fn (Crawler $th): string => (string) $th->attr('data-key'));
+        $time = array_search('minutes', $keys, true);
+        self::assertIsInt($time);
+
+        return $crawler->filter('[data-time-report-totals] tbody tr')->each(static function (Crawler $row) use ($time): array {
             $cells = $row->filter('td');
 
             $secondary = $cells->first()->filter('[data-row-secondary]');
             $name = trim($cells->first()->text());
 
-            return [$secondary->count() > 0 ? trim(substr($name, 0, -\strlen(trim($secondary->text())))) : $name, trim($cells->last()->text())];
+            return [$secondary->count() > 0 ? trim(substr($name, 0, -\strlen(trim($secondary->text())))) : $name, trim($cells->eq($time)->text())];
         });
     }
 

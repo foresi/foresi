@@ -765,7 +765,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.17.0), and `"provide": {"foresi/module-api": "3.17.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.18.0), and `"provide": {"foresi/module-api": "3.18.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -802,11 +802,12 @@ What each version brought:
 | 3.15 | `Operation::$requiresIdempotencyKey`: an operation declared with `requiresIdempotencyKey: true` is refused without an idempotency key, REST `400 idempotency_key_required` naming the `Idempotency-Key` header, which its OpenAPI entry marks required, and its MCP tool's schema requires `idempotency_key`. For a write whose repeat could not be told from a second, wanted one, such as recording a part payment. It defaults to `false`. A module that declares one requires `^3.15`. |
 | 3.16 | Cash-flow scenarios ([ADR 0055](adr/0055-cash-flow-scenarios.md)): `Foresi\CashFlow\Contract\ForecastQuery::$scenario`, the id of the scenario whose planned items a `ForecastReader` counts, the main one when null, and the events `cash-flow.scenario.created`, `changed` and `deleted` in `Foresi\CashFlow\Contract\Event`. A module that reads another scenario or listens to these events requires `^3.16`. |
 | 3.17 | `RefusalKind::RateLimited`: a refusal because a budget of the person or the installation is spent for a while, such as the sends of invoices; REST answers `429` with the reason as the error, MCP the reason as the code. A module that refuses so requires `^3.17`. |
+| 3.18 | Unbilled time in the cash flow ([ADR 0056](adr/0056-unbilled-time.md)): the certainty `FlowCertainty::Work` (`work`), billable time logged and not invoiced yet, between `document` and `schedule`. A source that gives it, or a module that reads the certainties, requires `^3.18`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.17.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.18.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:

@@ -177,3 +177,4 @@ its status says so.
 - [0053. private_key_jwt for OAuth clients with a metadata document](adr/0053-private-key-jwt-for-oauth-clients.md)
 - [0054. MONETA connector](adr/0054-moneta-connector.md)
 - [0055. Cash-flow scenarios](adr/0055-cash-flow-scenarios.md)
+- [0056. Unbilled time as money](adr/0056-unbilled-time.md)

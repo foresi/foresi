@@ -92,6 +92,7 @@ cash_flow:
     reset: Zrušit filtr
   certainty:
     document: Otevřené doklady
+    work: Nevyfakturovaný čas
     schedule: Opakované faktury
     deal: Vyhrané obchody
     plan: Plánované položky
@@ -109,6 +110,7 @@ cash_flow:
     invoicing_recurring_invoices: Opakované faktury
     received_documents_received_documents: Přijaté doklady
     banking_movements: Pohyby na účtu
+    timesheet_unbilled_time: Nevyfakturovaný čas
   empty:
     no_firm_title: Nejdřív nastavte firmu
     no_firm_text: Cash flow předpovídá peníze firmy, z jejích bankovních účtů a dokladů.
