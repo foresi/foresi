@@ -57,7 +57,7 @@ RestartSec=5
 User=www-data
 ```
 
-With supervisor, use the same command with `autorestart=true` and `stopwaitsecs=3600`. On SQLite run exactly one worker (SQLite allows a single writer). Failed messages are retried three times (2 s, 8 s, 32 s) and then kept in the `failed` queue: inspect them with `bin/console messenger:failed:show` and retry with `messenger:failed:retry`. A message is redelivered if its handler runs longer than two hours (`redeliver_timeout: 7200`). The `e2e` environment has no worker and handles messages inline. Imports need the worker and two scheduled commands (`app:import:purge`, `app:import:health`); see [docs/import.md](import.md). Sending invoices needs the `mail` and `scheduler_foresi` transports in the worker and `MAIL_SECRET_KEYS`; see [docs/sending.md](sending.md).
+With supervisor, use the same command with `autorestart=true` and `stopwaitsecs=3600`. On SQLite run exactly one worker (SQLite allows a single writer). Failed messages are retried three times (2 s, 8 s, 32 s) and then kept in the `failed` queue: inspect them with `bin/console messenger:failed:show` and retry with `messenger:failed:retry`. A message is redelivered if its handler runs longer than two hours (`redeliver_timeout: 7200`). The `e2e` environment has no worker and handles messages inline. Imports need the worker, including `scheduler_foresi`, which purges old import files and fails stalled imports; see [docs/import.md](import.md). Sending invoices needs the `mail` and `scheduler_foresi` transports in the worker and `MAIL_SECRET_KEYS`; see [docs/sending.md](sending.md).
 
 ## End-to-end tests
 

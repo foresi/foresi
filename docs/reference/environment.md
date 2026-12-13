@@ -15,6 +15,7 @@ after the cache is cleared and PHP-FPM and the worker restart; see
 | [`APP_ENV`](#app_env) | `dev` | no |
 | [`APP_SECRET`](#app_secret) | empty | **yes** |
 | [`APP_SHARE_DIR`](#app_share_dir) | `var/share` | no |
+| [`APP_IMPORT_DIR`](#app_import_dir) | empty | no |
 | [`SYMFONY_TRUSTED_PROXIES`](#symfony_trusted_proxies) | empty (built in) | no |
 | [`DEFAULT_URI`](#default_uri) | `http://localhost` | no |
 | [`DATABASE_URL`](#database_url) | `sqlite:///%kernel.project_dir%/var/data.db` | **yes** |
@@ -63,6 +64,10 @@ Signs the public links of sent documents and the links that stop notification e-
 ## `APP_SHARE_DIR`
 
 The data directory, relative to the release. The server layout of docs/operations.md links it to shared/var/share. The application uses <APP_SHARE_DIR>/<APP_ENV>/: firm-images, sent-documents, inbound-mail, idoklad-documents, original-documents, attachments, user-photos, mcp-sessions and lock. Include it in backups.
+
+## `APP_IMPORT_DIR`
+
+The directory of the uploaded import files, relative to the release or absolute, such as a data volume. Empty means var/imports, which the server layout of docs/operations.md links to shared/var/imports. Include it in backups.
 
 ## `SYMFONY_TRUSTED_PROXIES`
 

@@ -2922,7 +2922,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Import",
-                "reference": "22d6118bfb913950cf104cb7e14cb14b02158213"
+                "reference": "d879cb6e4c07cd7601adae5894a49147cb80f012"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2931,6 +2931,7 @@
                 "doctrine/persistence": "^4.2",
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
+                "foresi/instance": "self.version",
                 "foresi/module-api": "^3.0",
                 "foresi/shared": "self.version",
                 "foresi/ui": "self.version",
