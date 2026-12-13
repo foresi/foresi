@@ -38,6 +38,7 @@ use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Banking\Integration\Invoicing\Support\InvoiceBankingTestCase;
 use Foresi\Tests\Banking\Support\LockLog;
 use Foresi\Tests\Banking\Support\LoggingPaymentPairing;
+use Foresi\Tests\Banking\Support\RefusingPaymentPairing;
 
 final class PairMovementTest extends InvoiceBankingTestCase
 {
@@ -273,18 +274,32 @@ final class PairMovementTest extends InvoiceBankingTestCase
         self::assertSame(0, $this->paymentCount());
     }
 
+    public function testAMovementBookedTomorrowPaysOnTheDayItsBankBooked(): void
+    {
+        $invoice = $this->issue->issue($this->input());
+        // A bank books a weekend payment on the next working day.
+        $movement = $this->recordMovement->record($this->incoming('1210.00', bookedOn: '2026-11-21'), self::verified());
+
+        $paymentId = $this->pairing->auto($movement->id());
+
+        self::assertNotNull($paymentId);
+        self::assertSame(MovementState::Paired, $this->storedMovement($movement->id())->state());
+        self::assertSame('2026-11-21', $this->em->getConnection()->fetchOne('SELECT received_on FROM payment WHERE id = ?', [$paymentId]));
+        self::assertSame([$invoice->id()], $this->em->getConnection()->fetchFirstColumn('SELECT invoice_id FROM payment_allocation WHERE payment_id = ?', [$paymentId]));
+    }
+
     public function testAPaymentTheInvoiceRefusesLeavesTheMovementUnmatchedWithTheReason(): void
     {
         $this->issue->issue($this->input());
-        // Booked tomorrow, as a bank in another time zone may date it: no payment is received in the future.
-        $movement = $this->recordMovement->record($this->incoming('1210.00', bookedOn: '2026-11-21'), self::verified());
+        $movement = $this->recordMovement->record($this->incoming('1210.00'), self::verified());
+        $pairing = $this->pairingMeanwhile(static function (): void {}, refusing: true);
 
-        self::assertNull($this->pairing->auto($movement->id()));
+        self::assertNull($pairing->auto($movement->id()));
 
         $stored = $this->storedMovement($movement->id());
         self::assertSame([MovementState::Unmatched, UnmatchedReason::Refused, null], [$stored->state(), $stored->unmatchedReason(), $stored->paymentId()]);
         self::assertSame(0, $this->paymentCount());
-        self::assertNull($this->pairing->auto($movement->id()), 'a second look refuses the same and changes nothing');
+        self::assertNull($pairing->auto($movement->id()), 'a second look refuses the same and changes nothing');
         self::assertSame(UnmatchedReason::Refused, $this->storedMovement($movement->id())->unmatchedReason());
         self::assertSame('Faktura platbu nepřijala. Spárujte ji ručně.', self::getContainer()->get('translator')->getCatalogue('cs')->get('bank.movement.reason.'.UnmatchedReason::Refused->value, 'messages+intl-icu'));
     }
@@ -445,11 +460,10 @@ final class PairMovementTest extends InvoiceBankingTestCase
     public function testAPaymentRefusedAfterAnotherPathPaidTheMovementLeavesItsReason(): void
     {
         $invoice = $this->issue->issue($this->input());
-        // Booked tomorrow: the invoice refuses the payment.
-        $movement = $this->recordMovement->record($this->incoming('1210.00', bookedOn: '2026-11-21'), self::verified());
+        $movement = $this->recordMovement->record($this->incoming('1210.00'), self::verified());
         $before = $this->storedMovement($movement->id())->unmatchedReason();
 
-        self::assertNull($this->pairingMeanwhile(fn () => $this->payFromAnotherPath($movement->id(), $invoice->id(), '1.00'))->auto($movement->id()));
+        self::assertNull($this->pairingMeanwhile(fn () => $this->payFromAnotherPath($movement->id(), $invoice->id(), '1.00'), refusing: true)->auto($movement->id()));
 
         self::assertNotSame(UnmatchedReason::Refused, $before);
         self::assertSame($before, $this->storedMovement($movement->id())->unmatchedReason(), 'the payment of the other path stands, and the reason with it');
@@ -475,7 +489,7 @@ final class PairMovementTest extends InvoiceBankingTestCase
      * Pairing whose first unit lets another path pay the movement once it failed, or
      * before it fails with the given failure, as a notice committing meanwhile would.
      */
-    private function pairingMeanwhile(\Closure $meanwhile, ?\Throwable $failure = null): PairMovement
+    private function pairingMeanwhile(\Closure $meanwhile, ?\Throwable $failure = null, bool $refusing = false): PairMovement
     {
         $container = self::getContainer();
         $work = new class($container->get(TransactionalWork::class), $meanwhile, $failure) implements TransactionalWork {
@@ -510,7 +524,7 @@ final class PairMovementTest extends InvoiceBankingTestCase
             $this->movements,
             $this->matcher,
             $container->get(FirmPairingRules::class),
-            $container->get(PaymentPairing::class),
+            $refusing ? new RefusingPaymentPairing($container->get(PaymentPairing::class)) : $container->get(PaymentPairing::class),
             $work,
             $container->get(ConflictRetry::class),
         );

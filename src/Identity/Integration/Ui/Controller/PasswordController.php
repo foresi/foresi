@@ -10,8 +10,8 @@ namespace Foresi\Identity\Integration\Ui\Controller;
 
 use Foresi\Identity\Application\ChangePassword;
 use Foresi\Identity\Application\OpenToGuest;
+use Foresi\Identity\Application\PasswordPolicy;
 use Foresi\Identity\Application\PasswordRefused;
-use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Identity\Infrastructure\Security\UserProvider;
 use Foresi\Identity\Integration\Ui\Security\Reauthentication;
@@ -45,6 +45,7 @@ final class PasswordController extends AbstractController
 
     public function __construct(
         private readonly ChangePassword $passwords,
+        private readonly PasswordPolicy $policy,
         private readonly Reauthentication $reauthentication,
         private readonly UserProvider $userProvider,
         private readonly TokenStorageInterface $tokens,
@@ -84,13 +85,13 @@ final class PasswordController extends AbstractController
                 if (PasswordRefused::CURRENT_WRONG === $refused->reason()) {
                     $this->reauthentication->failedAttempt($me->id());
                 }
-                $errors[(string) $refused->field()] = $this->translator->trans('password.error.'.$refused->reason(), ['min' => User::MIN_PASSWORD_LENGTH]);
+                $errors[(string) $refused->field()] = $this->translator->trans('password.error.'.$refused->reason(), ['min' => $this->policy->minLength()]);
             }
         }
 
         return $this->render('@Identity/password/change.html.twig', [
             'email' => $me->getUserIdentifier(),
-            'min' => User::MIN_PASSWORD_LENGTH,
+            'min' => $this->policy->minLength(),
             'errors' => $errors,
         ], new Response(status: [] === $errors ? 200 : 422));
     }

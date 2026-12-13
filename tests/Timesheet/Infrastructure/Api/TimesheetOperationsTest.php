@@ -25,6 +25,9 @@ final class TimesheetOperationsTest extends KernelTestCase
         'time_entries.log' => ['POST', '/api/v1/time-entries', 'foresi_log_time', 'time_entries:write', false],
         'time_entries.start_timer' => ['POST', '/api/v1/time-entries/timer', 'foresi_start_timer', 'time_entries:write', false],
         'time_entries.stop_timer' => ['POST', '/api/v1/time-entries/{entryId}/stop', 'foresi_stop_timer', 'time_entries:write', false],
+        'time_entries.update' => ['PATCH', '/api/v1/time-entries/{entryId}', 'foresi_update_time_entry', 'time_entries:write', false],
+        'time_entries.trash' => ['POST', '/api/v1/time-entries/{entryId}/trash', 'foresi_trash_time_entry', 'time_entries:write', true],
+        'time_entries.restore' => ['POST', '/api/v1/time-entries/{entryId}/restore', 'foresi_restore_time_entry', 'time_entries:write', false],
         'work.project_budget.add_change' => ['POST', '/api/v1/projects/{projectId}/budget-changes', 'foresi_add_project_budget_change', 'projects:write', false],
         'work.project_budget.remove_change' => ['DELETE', '/api/v1/projects/{projectId}/budget-changes/{changeId}', 'foresi_remove_project_budget_change', 'projects:write', true],
         'work.project_budget.set_counting' => ['PUT', '/api/v1/projects/{projectId}/budget-counting', 'foresi_set_project_budget_counting', 'projects:write', false],
@@ -45,6 +48,7 @@ final class TimesheetOperationsTest extends KernelTestCase
     public function testTheLengthsAreThoseOfTheDomain(): void
     {
         self::assertSame(['note' => TimeEntry::MAX_NOTE_LENGTH], $this->lengths('time_entries.log'));
+        self::assertSame(['note' => TimeEntry::MAX_NOTE_LENGTH], $this->lengths('time_entries.update'));
         self::assertSame(ProjectBudgetChange::MAX_NOTE_LENGTH, $this->lengths('work.project_budget.add_change')['note'] ?? null);
     }
 

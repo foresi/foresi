@@ -17,6 +17,7 @@ use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceSend;
 use Foresi\Invoicing\Domain\LinkAudience;
 use Foresi\Invoicing\Domain\SendPurpose;
+use Foresi\Party\Application\PartyDetails;
 use Foresi\Party\Domain\PartyEmail;
 use Foresi\Shared\Application\ConflictRetry;
 use Foresi\Shared\Application\TransactionalWork;
@@ -67,6 +68,7 @@ final readonly class SendInvoice
         private ConflictRetry $retry,
         private ClockInterface $clock,
         private DocumentOutputs $outputs,
+        private PartyDetails $contacts,
     ) {
     }
 
@@ -79,6 +81,9 @@ final readonly class SendInvoice
     public function send(SendRequest $request): InvoiceSend
     {
         [$to, $cc] = $this->recipients($request);
+        if ($request->contactOnly) {
+            $this->checkContact($request->invoiceId, [...$to, ...$cc]);
+        }
         $this->checkText($request);
         if (!$this->links->allowed()) {
             throw new SendRefused(SendRefused::LOCAL_LINK_BASE);
@@ -164,6 +169,10 @@ final readonly class SendInvoice
                 // the unique key catches anything that came past it, and the retry lands here again.
                 if (null !== $request->reminderStep && $this->sends->hasReminderStep($invoice, $request->reminderStep)) {
                     throw new SendRefused(SendRefused::REMINDER_TAKEN);
+                }
+                // Under the same lock, so of two first sends at once the second sees the first queued.
+                if ($request->firstOnly && ($this->sends->hasQueued($invoice) || $this->sends->hasGoneOut($invoice))) {
+                    throw new SendRefused(SendRefused::ALREADY_SENT);
                 }
                 if ($invoice->version() !== $drawnVersion || $this->owed($request)?->minor() !== $drawnOwed?->minor()) {
                     return null;
@@ -256,6 +265,26 @@ final readonly class SendInvoice
         }
 
         return $addresses;
+    }
+
+    /**
+     * Every address must be one the customer's contact holds, of any purpose, or
+     * the one the document copied from it, as the dialog offers that one too.
+     *
+     * @param list<string> $addresses
+     *
+     * @throws UnknownInvoice
+     */
+    private function checkContact(string $invoiceId, array $addresses): void
+    {
+        $invoice = $this->store->get($invoiceId);
+        $known = array_map(static fn (PartyEmail $email): string => mb_strtolower($email->address()), $this->contacts->emails($invoice->customerParty()));
+        $known[] = mb_strtolower(trim($invoice->customer()->email ?? ''));
+        foreach ($addresses as $address) {
+            if (!\in_array(mb_strtolower($address), $known, true)) {
+                throw new SendRefused(SendRefused::NOT_OF_CONTACT, [$address]);
+            }
+        }
     }
 
     private function checkText(SendRequest $request): void

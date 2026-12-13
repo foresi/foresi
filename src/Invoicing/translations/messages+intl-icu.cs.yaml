@@ -250,6 +250,8 @@ invoice:
       rate_limited: Příliš mnoho odeslání za krátkou dobu. Zkuste to za chvíli.
       undrawable: Fakturu nejde vytisknout do PDF, a proto ani odeslat.
       reminder_taken: Tahle upomínka faktury už je ve frontě k odeslání.
+      recipient_not_of_contact: Adresa nepatří kontaktu zákazníka.
+      already_sent: Faktura už byla odeslána nebo čeká ve frontě k odeslání.
   export_state:
     label: Export pro účetní
     not_exported: Neexportováno
@@ -1596,5 +1598,6 @@ api_tokens:
   resource:
     invoices: Faktury
     payments: Platby
+    invoice_sends: E-maily faktur
   module:
     invoicing: Fakturace

@@ -132,6 +132,7 @@ abstract class SendWorker extends KernelTestCase
                     'deliver' => self::deliver($bus, $gateway, $ids['sends'][$slot]),
                     'trash' => $trash->trash($invoice, 'Wrong customer')->isTrashed() ? 'done' : 'not trashed',
                     'send' => '' !== $sending->send(self::request($invoice))->id() ? 'done' : 'no id',
+                    'first' => '' !== $sending->send(self::request($invoice, true))->id() ? 'done' : 'no id',
                     default => throw new \InvalidArgumentException('Unknown job.'),
                 };
             } catch (SendRefused $refused) {
@@ -244,9 +245,12 @@ abstract class SendWorker extends KernelTestCase
         return $mailed ? 'mailed' : 'left alone';
     }
 
-    private static function request(string $invoice): SendRequest
+    /**
+     * @param bool $first as the API sends: refused once a send of the invoice waits or went out
+     */
+    private static function request(string $invoice, bool $first = false): SendRequest
     {
-        return new SendRequest($invoice, ['billing@example.com'], [], false, 'Invoice 20260001', "Invoice 20260001\n{link}");
+        return new SendRequest($invoice, ['billing@example.com'], [], false, 'Invoice 20260001', "Invoice 20260001\n{link}", firstOnly: $first);
     }
 
     private static function enter(): void

@@ -24,6 +24,8 @@ enum RefusalKind: string
     case Conflict = 'conflict';
     /** The installation cannot do this now, and only its operator can change that: 503. */
     case Unavailable = 'unavailable';
+    /** A budget of the person or the installation is spent for a while, such as the sends of invoices: 429. */
+    case RateLimited = 'rate_limited';
 
     public function status(): int
     {
@@ -33,6 +35,7 @@ enum RefusalKind: string
             self::NotFound => 404,
             self::Conflict => 409,
             self::Unavailable => 503,
+            self::RateLimited => 429,
         };
     }
 }

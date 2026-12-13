@@ -29,7 +29,7 @@ The lists have no density of their own any more: the profile's density is the on
 
 ### Password
 
-**Profile > Password** changes the password in a dialog: the current password, then the new one once, with **Show passwords** to check what was typed. Pasting works, so a password manager can fill both. A password has at least 12 characters and no rules about symbols or numbers; one that appears in a known data breach is refused (`APP_PASSWORD_BREACH_CHECK`, see [operations](operations.md)). Five wrong current passwords in five minutes block further attempts for a while.
+**Profile > Password** changes the password in a dialog: the current password, then the new one once, with **Show passwords** to check what was typed. Pasting works, so a password manager can fill both. A password has at least 12 characters (15 on an instance where two-factor sign-in is not required, `APP_REQUIRE_2FA`) and no rules about symbols or numbers; one that appears in a known data breach is refused (`APP_PASSWORD_BREACH_CHECK`, see [operations](operations.md)). The same rule applies when a person accepts an invitation and when `app:user:create` creates a user. Five wrong current passwords in five minutes block further attempts for a while.
 
 After the change:
 
@@ -73,7 +73,7 @@ The owner clicks **Invite** and enters the e-mail address, the name, the role (t
 
 Following the link:
 
-- A person without an account chooses a name and a password (at least 12 characters) and is signed in. When `APP_REQUIRE_2FA` is on, the two-factor enrolment follows, as on every sign-in.
+- A person without an account chooses a name and a password, under the same rule as a password change (see [Password](#password)), and is signed in. When `APP_REQUIRE_2FA` is on, the two-factor enrolment follows, as on every sign-in.
 - A person with an account signs in first and comes back to the link to accept. Signed in as another account, they are asked to sign out.
 - An unknown, expired, revoked or used link shows a page that says so.
 

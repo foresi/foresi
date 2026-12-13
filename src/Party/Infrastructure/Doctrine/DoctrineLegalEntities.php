@@ -14,21 +14,22 @@ use Foresi\Party\Application\LegalEntities;
 use Foresi\Party\Application\UnknownLegalEntity;
 use Foresi\Party\Domain\LegalEntity;
 
+/**
+ * The firms in Doctrine. The list of them is read once a request (FirmReads).
+ */
 final readonly class DoctrineLegalEntities implements LegalEntities
 {
     /** A write that changes nothing: SQLite has no row lock, but a write takes the database's, as PostgreSQL takes the row's. */
     private const string LOCK = 'UPDATE legal_entity SET name = name WHERE id = :id';
 
-    public function __construct(private EntityManagerInterface $em)
+    public function __construct(private EntityManagerInterface $em, private FirmReads $reads)
     {
     }
 
     public function all(): array
     {
-        /** @var list<LegalEntity> $firms */
-        $firms = $this->em->createQuery('SELECT f FROM '.LegalEntity::class.' f ORDER BY f.name, f.id')->getResult();
-
-        return $firms;
+        /* @var list<LegalEntity> */
+        return $this->reads->all(fn (): array => $this->em->createQuery('SELECT f FROM '.LegalEntity::class.' f ORDER BY f.name, f.id')->getResult(), $this->em->contains(...));
     }
 
     public function get(string $id): LegalEntity

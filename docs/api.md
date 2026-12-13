@@ -2,7 +2,7 @@
 
 Foresi has a REST API. Scripts and other systems use it to read the data of an organisation and to change its contacts. The decisions behind it are in [ADR 0027](adr/0027-api-and-mcp.md) and [ADR 0032](adr/0032-api-writes.md). Assistants use the [MCP server](mcp.md), which is built on the same code.
 
-The API lists and shows invoices, contacts and payments, [records and cancels payments](#payment-writes), and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It sets up [the firm](#firm) and adds [its bank accounts](#firm-bank-accounts), writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
+The API lists and shows invoices, contacts and payments, [e-mails invoices](#sending-invoices), [records and cancels payments](#payment-writes), and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It sets up [the firm](#firm) and adds [its bank accounts](#firm-bank-accounts), writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
 
 ## Personal API tokens
 
@@ -59,7 +59,7 @@ A scope says what a token may reach. A token has one or more:
 | `<resource>:read` | Reading one kind of record. |
 | `<resource>:write` | Changing one kind of record, and reading it. |
 
-The resources are `activities`, `bank_movements` (the bank movements), `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `firm_bank_accounts` (the firm's bank accounts, where customers pay; owners only), `hourly_rates` (the hourly rates of projects; owners only), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
+The resources are `activities`, `bank_movements` (the bank movements), `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `firm_bank_accounts` (the firm's bank accounts, where customers pay; owners only), `hourly_rates` (the hourly rates of projects; owners only), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `invoice_sends` (e-mailing sales documents to customers and reading those e-mails; staff only), `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
 
 ## Using the API
 
@@ -301,6 +301,51 @@ Query parameters of `GET /api/v1/payments`:
 | `received_from`, `received_to` | Date received range, `YYYY-MM-DD`, both ends included. |
 | `include_cancelled` | `true` also lists cancelled payments. Default `false`. |
 | `limit`, `cursor` | Paging, as above. |
+
+### Sending invoices
+
+A sales document is e-mailed to its customer over the API as the **Send** dialog sends it in Foresi: from the firm's mail server, with a link where the customer opens and downloads it, and a copy to the firm's contact address, or to the token's person when the firm has none. Sending needs `invoice_sends:write` and reading the sends `invoice_sends:read`; `invoices:write` reaches neither, as e-mail leaves the firm and cannot be called back. The owners and members of the organisation only: a guest's token is refused with `403 forbidden`. There is an MCP tool for each (see [Safety](mcp.md#safety)).
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/v1/invoices/{invoiceId}/send` | Queues the document to be e-mailed. `202` with the send, `status` `queued`, and `Location` of its sends. The mail leaves after the answer, so it cannot be undone. **The `Idempotency-Key` header is required** (`400 idempotency_key_required` without it). |
+| `GET /api/v1/invoices/{invoiceId}/sends` | The sends of the document, oldest first, reminders included. |
+
+The fields of a send, all optional:
+
+| Field | Value |
+| --- | --- |
+| `to` | The addresses the mail goes to. Each must be one the customer's contact holds, of any purpose, or the one the document copied from it; another is refused with `recipient_not_of_contact`. The contact's addresses for invoices when left out. |
+| `cc` | The addresses that get a copy, as `to`. The contact's addresses for a copy when left out; `[]` for none. At most 15 addresses in `to` and `cc` together. |
+| `subject` | The firm's template for the kind of document, in its language, when left out. Not blank, one line, without `{link}`, up to 255 characters. |
+| `text` | Markdown, with `{link}` where the link goes; the link is added at the end when the text has none. The firm's template when left out. Up to 10,000 characters. |
+| `resend` | `true` sends a document that was e-mailed already or waits to be. Default `false`. |
+
+A send has `id`, `invoice_id`, `document_number`, `purpose` (`invoice`, or `reminder` for a reminder Foresi sent), `reminder_step`, `status` (`queued`, `sent` once the mail server took it, `failed`, or `cancelled` when the document went to the trash first), `to`, `cc`, `copy_to`, `subject`, `text`, `queued_at`, `sent_at`, `failed_at`, `cancelled_at`, `attempts`, `error_code` (such as `recipient_refused`), `first_opened_at` (when the customer first opened the link) and `opened` (how often). Once a send went out, the document counts as sent: `sent_at` of the invoice is set and its number is fixed.
+
+A document that was e-mailed, or waits to be, is refused with `409 already_sent` unless `resend` is `true`; a failed or cancelled send does not count. It is checked under the lock of the invoice, so two sends at once with two keys queue one. The budgets of sends apply as in Foresi: a person may send 30 a minute and the installation 500 a day ([Sending](sending.md)), and a send over either is refused with `429 rate_limited`, which a retry with the same key may try again later.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | The send was made without an `Idempotency-Key`. |
+| 400 | `invalid_parameter` | A field cannot be used; `parameter` names it and `reason` is `recipient_not_of_contact`, `recipient_invalid` (not an e-mail address), `no_recipient` (none, or a contact without an address for invoices), `too_many_recipients`, `subject_invalid` or `id_invalid`. |
+| 403 | `forbidden` | A guest's token. |
+| 404 | `not_found` | No such document. |
+| 409 | `already_sent` | E-mailed already or waiting to be; send `resend: true` to send it again. |
+| 409 | `trashed` | The document is in the trash. |
+| 409 | `no_mail_server` | The firm has no mail server; an owner sets one up among the firm's e-mail settings. |
+| 409 | `local_link_base`, `insecure_link_base` | The address of the installation (`DEFAULT_URI`) is one the customer could not open, or not https. |
+| 409 | `undrawable` | The PDF of the document cannot be drawn. |
+| 429 | `rate_limited` | The person's or the installation's budget of sends is spent for now. |
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{}' \
+  https://app.example.com/api/v1/invoices/0194d1a2-0000-7000-8000-000000000001/send
+```
+
+Marking a document sent (`POST /api/v1/invoices/{invoiceId}/mark-sent`) is the other way: it records that the customer got it outside Foresi and e-mails nothing.
 
 ### Payment writes
 
@@ -658,6 +703,9 @@ The writes of projects need `projects:write`, those of tasks and comments `tasks
 | `POST /api/v1/time-entries` | `201` with the entry. |
 | `POST /api/v1/time-entries/timer` | `201` with the running entry. A timer that ran already is stopped and saved first. |
 | `POST /api/v1/time-entries/{entryId}/stop` | The stopped entry. The entry must be the person's running timer. |
+| `PATCH /api/v1/time-entries/{entryId}` | The entry as it is now. |
+| `POST /api/v1/time-entries/{entryId}/trash` | `{"id", "trashed": true}`. The entry goes to the trash for 30 days; a running timer is stopped first. |
+| `POST /api/v1/time-entries/{entryId}/restore` | The entry out of the trash. |
 
 Fields of a task: `project_id` (required on create, it does not change), `title` (required, at most 500 characters), `description` (Markdown), `section_id`, `parent_id` (create only: a subtask of a task of the same project), `status_id` (a status of its project; the first open one when left out), `responsible_id` (a person from `GET /api/v1/projects/{projectId}/people`), `due_on` (`YYYY-MM-DD`), `priority` (`none`, `low`, `medium`, `high` or `urgent`) and `label_ids` (it replaces the labels of the task). `PATCH` changes only the fields sent; `responsible_id`, `due_on` and `section_id` sent as `null` are cleared. A `PATCH` is saved whole or not at all. To complete a task, set `status_id` to a status of type `done` or `closed`; to reopen it, to one of type `open`. A new responsible is told, and the watchers hear of a new status, as on the screens.
 
@@ -667,7 +715,7 @@ curl -X PATCH -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: app
   "https://app.example.com/api/v1/tasks/0193a1b2-0000-7000-8000-000000000010"
 ```
 
-A comment takes `body` (Markdown, at most 20,000 characters) and `internal` (`true` keeps it to the people of the organisation). A project takes `name` (at most 200 characters), `client_id` (a contact), `description` and, on create, `workflow` (`simple` or `development`); its sharing and sections are kept on the screens. A budget change takes `hours` (a decimal number in a string, plus or minus, at most two decimal places, such as `"8"` or `"-2.5"`) or `minutes`, not both, `effective_on` (`YYYY-MM-DD`, today when left out), `note` (at most 500 characters) and `source_activity_id` (an activity linked to the project); the counting takes `counting` (`all` or `billable`). The hourly rate takes `amount`, zero or more as a decimal string with at most two decimal places such as `"1500.00"`, and `currency`, an ISO 4217 code required with an amount; `amount` `null` takes the project's own rate away, so the client's or the person's applies. Time already invoiced keeps its rate, and a currency other than the firm's is accepted here and refused when the time is invoiced. The rate of a deal line linked to the project comes before the project's, the client's and then the person's. Time takes `project_id`, `task_id`, `worked_on` (`YYYY-MM-DD`), `minutes` or `started_at` and `ended_at` (ISO 8601 with the offset) but not both, `note` (at most 2,000 characters) and `billable` (the default of the project when left out); a timer takes `project_id`, `task_id`, `note` and `billable`.
+A comment takes `body` (Markdown, at most 20,000 characters) and `internal` (`true` keeps it to the people of the organisation). A project takes `name` (at most 200 characters), `client_id` (a contact), `description` and, on create, `workflow` (`simple` or `development`); its sharing and sections are kept on the screens. A budget change takes `hours` (a decimal number in a string, plus or minus, at most two decimal places, such as `"8"` or `"-2.5"`) or `minutes`, not both, `effective_on` (`YYYY-MM-DD`, today when left out), `note` (at most 500 characters) and `source_activity_id` (an activity linked to the project); the counting takes `counting` (`all` or `billable`). The hourly rate takes `amount`, zero or more as a decimal string with at most two decimal places such as `"1500.00"`, and `currency`, an ISO 4217 code required with an amount; `amount` `null` takes the project's own rate away, so the client's or the person's applies. Time already invoiced keeps its rate, and a currency other than the firm's is accepted here and refused when the time is invoiced. The rate of a deal line linked to the project comes before the project's, the client's and then the person's. Time takes `project_id`, `task_id`, `worked_on` (`YYYY-MM-DD`), `minutes` or `started_at` and `ended_at` (ISO 8601 with the offset) but not both, `note` (at most 2,000 characters) and `billable` (the default of the project when left out); a timer takes `project_id`, `task_id`, `note` and `billable`. `PATCH` of an entry changes only the fields sent of `task_id` (another task of its project, or `null` for none), `worked_on`, `minutes` or `started_at` and `ended_at`, `note` and `billable`; its project and person never change. Without `minutes`, `started_at` and `ended_at` its time stays as it is, a start and an end included. Only whoever logged the entry or an owner changes, trashes and restores it. Invoiced time and a running timer do not change, and time on a task in the trash comes back once the task does. A change locks the entry first, so it never lands on time an invoice billed meanwhile. Trashing an entry in the trash and restoring one that is not are `404 not_found`.
 
 ### Recurring tasks
 
@@ -697,7 +745,7 @@ What a work write refuses:
 | 403 | `owner_only` | Only an owner reads and sets the hourly rate of a project. |
 | 404 | `not_found` | No such project, section, status, task, label, comment or entry the person sees. |
 | 409 | `archived` | The project is archived. |
-| 409 | `parent_in_trash`, `comment_deleted`, `time_invoiced`, `timer_running`, `timer_not_running` | The record is in a state that does not allow it. |
+| 409 | `parent_in_trash`, `comment_deleted`, `time_invoiced`, `time_task_in_trash`, `timer_running`, `timer_not_running` | The record is in a state that does not allow it. |
 | 409 | `budget_below_zero` | The change, or removing it, would take the project's time budget below zero. |
 
 ## Cash flow
@@ -1213,7 +1261,7 @@ Every write (`POST`, `PATCH` and `DELETE` under `/api/v1`) takes an optional `Id
 - What is saved: a success, and a refusal of the change itself (`403 forbidden`, `404` and `409`). What is not saved, so you can fix the request and send the same key again: `400`, `401`, a missing scope, `429` and any `5xx`.
 - A key belongs to its token and its endpoint, and is kept for 24 hours.
 
-A request without a key is not protected: retrying a `POST` that timed out may create twice. A write whose repeat could not be told from a second, wanted one requires a key and is refused without it with `400 idempotency_key_required`, `parameter` `Idempotency-Key`: [recording a payment](#payment-writes), as a part payment sent twice would be two payments. The OpenAPI document marks the header required there.
+A request without a key is not protected: retrying a `POST` that timed out may create twice. A write whose repeat could not be told from a second, wanted one requires a key and is refused without it with `400 idempotency_key_required`, `parameter` `Idempotency-Key`: [recording a payment](#payment-writes), as a part payment sent twice would be two payments, and [e-mailing an invoice](#sending-invoices), which cannot be called back. The OpenAPI document marks the header required there.
 
 ## Webhooks
 

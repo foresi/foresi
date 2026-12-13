@@ -145,6 +145,14 @@ final class InvoicingRefused extends \DomainException implements Refused
         return new self($reason, RefusalKind::Conflict, null, $message, previous: $previous);
     }
 
+    /**
+     * A budget is spent for a while, such as the sends of the person or the installation.
+     */
+    public static function rateLimited(string $message, ?\Throwable $previous = null): self
+    {
+        return new self('rate_limited', RefusalKind::RateLimited, null, $message, previous: $previous);
+    }
+
     public function reason(): string
     {
         return $this->reason;
