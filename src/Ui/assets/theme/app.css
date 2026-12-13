@@ -86,6 +86,18 @@
     --color-badge-amber-text: #8a5310;
     --color-badge-red: #fbe7e4;
     --color-badge-red-text: #a3342a;
+    /*
+     * The tones that tell tags apart and say nothing (spec 36.18, D3): muted and warm like the four
+     * above, each text at 4.5:1 or more on its fill (tests/Ui/ContrastTest.php).
+     */
+    --color-badge-blue: #e6edf5;
+    --color-badge-blue-text: #2d4f73;
+    --color-badge-purple: #efe9f4;
+    --color-badge-purple-text: #5b3d78;
+    --color-badge-teal: #e2efed;
+    --color-badge-teal-text: #235c57;
+    --color-badge-pink: #f8e8ee;
+    --color-badge-pink-text: #8a3558;
 
     /*
      * Radius: small marks, every interactive control (4 px, level.io's "rounded"), the option rows

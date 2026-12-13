@@ -11,7 +11,7 @@
         "foresi/contacts": "*",
         "foresi/identity": "*",
         "foresi/invoicing": "*",
-        "foresi/module-api": "^3.9",
+        "foresi/module-api": "^3.18",
         "foresi/party": "*",
         "foresi/shared": "*",
         "foresi/ui": "*",
@@ -39,7 +39,9 @@
             "kind": "module",
             "namespace": "Acme\\Fleet\\",
             "bundle": "Acme\\Fleet\\AcmeFleetBundle",
-            "optional": [],
+            "optional": [
+                "tags"
+            ],
             "scopes": [
                 "acme_fleet_vehicles"
             ]

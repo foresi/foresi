@@ -1,0 +1,163 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Tests\Tags\Application;
+
+use Foresi\Shared\Contract\RefusalKind;
+use Foresi\Tags\Application\Api\TrashTagInput;
+use Foresi\Tags\Application\TagsRefused;
+use Foresi\Tags\Contract\TagView;
+use Foresi\Tags\Domain\Tag;
+use Foresi\Tags\Domain\TagLink;
+use Foresi\Tests\Tags\Fixtures\FixtureTagTarget;
+use Foresi\Tests\Tags\Support\TagsTestCase;
+
+/**
+ * Contract\Tags as another module uses it: the tags of its records, setting
+ * them, and the relation its lists filter by.
+ */
+final class RecordTagsTest extends TagsTestCase
+{
+    private const string NOTE_A = '0193a000-0000-7000-8000-00000000000a';
+    private const string NOTE_B = '0193a000-0000-7000-8000-00000000000b';
+
+    public function testTheTagsOfRecordsAreReadAtOnce(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $vip = $this->tag('VIP', 'pink');
+        $this->tagNote(self::NOTE_A, [$urgent, $vip]);
+        $this->tagNote(self::NOTE_B, [$vip]);
+
+        $tags = $this->tags()->of(FixtureTagTarget::KIND, [self::NOTE_A, self::NOTE_B, 'not-an-id']);
+
+        self::assertSame([self::NOTE_A, self::NOTE_B], $this->sortedKeys($tags));
+        self::assertEquals([new TagView($vip->id(), 'VIP', 'pink')], $tags[self::NOTE_B]);
+        self::assertSame(['id' => $vip->id(), 'name' => 'VIP', 'colour' => 'pink'], $tags[self::NOTE_B][0]->toArray());
+        self::assertSame([], $this->tags()->of(FixtureTagTarget::KIND, ['not-an-id']));
+        self::assertSame([], $this->tags()->of('another_kind', [self::NOTE_A]));
+    }
+
+    public function testSettingTagsAddsAndRemovesOnlyWhatChangedAndTellsTheModule(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $vip = $this->tag('VIP');
+        $late = $this->tag('Late');
+        $this->tagNote(self::NOTE_A, [$urgent, $vip]);
+        $first = $this->links();
+
+        $this->tagNote(self::NOTE_A, [$vip, $late]);
+
+        self::assertSame(['Late', 'VIP'], $this->sortedNames(self::NOTE_A));
+        self::assertContains($first[$vip->id()], $this->links(), 'A tag the record keeps keeps its link.');
+        self::assertSame([self::NOTE_A, self::NOTE_A], $this->notes()->changed);
+
+        $this->tagNote(self::NOTE_A, [$late, $vip]);
+        self::assertSame([self::NOTE_A, self::NOTE_A], $this->notes()->changed, 'Nothing changed, so the module is not told.');
+
+        $this->tagNote(self::NOTE_A, []);
+        self::assertSame([], $this->namesOn(self::NOTE_A));
+    }
+
+    public function testATrashedTagStaysOnItsRecordsWhateverTheyAreSetTo(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $vip = $this->tag('VIP');
+        $this->tagNote(self::NOTE_A, [$urgent, $vip]);
+        $this->writes()->trash(new TrashTagInput($urgent->id()));
+
+        $this->tagNote(self::NOTE_A, []);
+
+        self::assertCount(1, $this->links(), 'The link of the trashed tag waits for its restore.');
+        $this->refused(fn () => $this->tagNote(self::NOTE_A, [$urgent]), 'tag_not_found', RefusalKind::Invalid, 'tagIds');
+    }
+
+    public function testOnlyARecordTheModuleLetsBeTaggedIsTagged(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $this->notes()->locked = [self::NOTE_B];
+
+        $this->refused(fn () => $this->tagNote(self::NOTE_B, [$urgent]), 'not_found', RefusalKind::NotFound, null);
+        $this->refused(fn () => $this->tagNote('not-an-id', [$urgent]), 'not_found', RefusalKind::NotFound, null);
+        $this->refused(fn () => $this->tags()->set('another_kind', self::NOTE_A, [$urgent->id()]), 'not_found', RefusalKind::NotFound, null);
+        $this->refused(fn () => $this->tags()->set(FixtureTagTarget::KIND, self::NOTE_A, ['nope']), 'tag_not_found', RefusalKind::Invalid, 'tagIds');
+        self::assertSame([], $this->links());
+    }
+
+    public function testTheRelationFiltersARecordByTheNamesOfItsLiveTags(): void
+    {
+        $relation = $this->tags()->relation('fixture_note', 'note');
+
+        self::assertSame('tags', $relation->key);
+        self::assertSame('tags.relation.tags', $relation->label);
+        self::assertSame('tags_tag.name', $relation->name);
+        self::assertSame('tags.relation.name', $relation->nameLabel);
+        self::assertSame(\sprintf("%s tags_link, %s tags_tag WHERE tags_link.tag = tags_tag AND tags_tag.deletedAt IS NULL AND tags_link.kind = 'fixture_note' AND tags_link.recordId = note.id", TagLink::class, Tag::class), $relation->within);
+        self::assertTrue($relation->many());
+
+        foreach ([['Fixture', 'note'], ['fixture_note', 'n.id'], ["x' OR 1=1", 'note']] as [$kind, $alias]) {
+            try {
+                $this->tags()->relation($kind, $alias);
+                self::fail($kind.' '.$alias);
+            } catch (\InvalidArgumentException $error) {
+                self::assertStringContainsString('snake case', $error->getMessage());
+            }
+        }
+    }
+
+    /**
+     * @return array<string, string> link id by tag id
+     */
+    private function links(): array
+    {
+        $links = [];
+        foreach ($this->em->getRepository(TagLink::class)->findAll() as $link) {
+            $links[$link->tag()->id()] = $link->id();
+        }
+
+        return $links;
+    }
+
+    /**
+     * @param callable(): mixed $write
+     */
+    private function refused(callable $write, string $reason, RefusalKind $kind, ?string $field): void
+    {
+        try {
+            $write();
+        } catch (TagsRefused $refusal) {
+            self::assertSame([$reason, $kind, $field], [$refusal->reason(), $refusal->kind(), $refusal->field()]);
+
+            return;
+        }
+        self::fail(\sprintf('Not refused as %s.', $reason));
+    }
+
+    /**
+     * @param array<string, mixed> $tags
+     *
+     * @return list<string>
+     */
+    private function sortedKeys(array $tags): array
+    {
+        $keys = array_map(strval(...), array_keys($tags));
+        sort($keys);
+
+        return $keys;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function sortedNames(string $noteId): array
+    {
+        $names = $this->namesOn($noteId);
+        sort($names);
+
+        return $names;
+    }
+}

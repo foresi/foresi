@@ -82,6 +82,7 @@ For the owners, team members and guests who work in it.
 | --- | --- | --- |
 | [Projects and tasks](projects.md) | Feature | Projects, boards, tasks, time, sharing and notifications |
 | [Meetings](meetings.md) | Feature | Meeting series, meetings and minutes |
+| [Tags](tags.md) | Feature | The firm's tags, which records of any module carry |
 | [Calendar](calendar.md) | Feature | Calendar feeds for your own calendar app |
 
 ## Integrators
