@@ -12,6 +12,7 @@ use Foresi\Identity\Application\ChangePassword;
 use Foresi\Identity\Application\CompromisedPasswords;
 use Foresi\Identity\Application\PasswordChangedNotice;
 use Foresi\Identity\Application\PasswordHashing;
+use Foresi\Identity\Application\PasswordPolicy;
 use Foresi\Identity\Application\PasswordRefused;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\User;
@@ -55,9 +56,9 @@ final class ChangePasswordTest extends TestCase
     {
         yield 'wrong current password' => ['not-the-password', 'a long new passphrase', PasswordRefused::CURRENT_WRONG, PasswordRefused::CURRENT_FIELD];
         yield 'empty current password' => ['', 'a long new passphrase', PasswordRefused::CURRENT_WRONG, PasswordRefused::CURRENT_FIELD];
-        yield 'too short' => [self::CURRENT, str_repeat('a', User::MIN_PASSWORD_LENGTH - 1), PasswordRefused::TOO_SHORT, PasswordRefused::NEW_FIELD];
-        yield 'too short in characters though long in bytes' => [self::CURRENT, str_repeat('é', User::MIN_PASSWORD_LENGTH - 1), PasswordRefused::TOO_SHORT, PasswordRefused::NEW_FIELD];
-        yield 'too long' => [self::CURRENT, str_repeat('a', ChangePassword::MAX_LENGTH + 1), PasswordRefused::TOO_LONG, PasswordRefused::NEW_FIELD];
+        yield 'too short' => [self::CURRENT, str_repeat('a', PasswordPolicy::MIN_LENGTH_WITH_TWO_FACTOR - 1), PasswordRefused::TOO_SHORT, PasswordRefused::NEW_FIELD];
+        yield 'too short in characters though long in bytes' => [self::CURRENT, str_repeat('é', PasswordPolicy::MIN_LENGTH_WITH_TWO_FACTOR - 1), PasswordRefused::TOO_SHORT, PasswordRefused::NEW_FIELD];
+        yield 'too long' => [self::CURRENT, str_repeat('a', PasswordPolicy::MAX_LENGTH + 1), PasswordRefused::TOO_LONG, PasswordRefused::NEW_FIELD];
         yield 'compromised' => [self::CURRENT, 'password1234', PasswordRefused::COMPROMISED, PasswordRefused::NEW_FIELD];
     }
 
@@ -82,8 +83,8 @@ final class ChangePasswordTest extends TestCase
 
     public function testTheShortestAndTheLongestPasswordsAreAccepted(): void
     {
-        $this->service()->change($this->user->id(), self::CURRENT, str_repeat('é', User::MIN_PASSWORD_LENGTH));
-        $this->service()->change($this->user->id(), str_repeat('é', User::MIN_PASSWORD_LENGTH), str_repeat('a', ChangePassword::MAX_LENGTH));
+        $this->service()->change($this->user->id(), self::CURRENT, str_repeat('é', PasswordPolicy::MIN_LENGTH_WITH_TWO_FACTOR));
+        $this->service()->change($this->user->id(), str_repeat('é', PasswordPolicy::MIN_LENGTH_WITH_TWO_FACTOR), str_repeat('a', PasswordPolicy::MAX_LENGTH));
 
         self::assertSame(2, $this->saved);
     }
@@ -178,7 +179,7 @@ final class ChangePasswordTest extends TestCase
             }
         };
 
-        return new ChangePassword($users, $hashing, $compromised, $notice, new MockClock('2026-11-26 10:00:00'));
+        return new ChangePassword($users, $hashing, new PasswordPolicy($compromised, true), $notice, new MockClock('2026-11-26 10:00:00'));
     }
 
     /** @internal for the fakes above */

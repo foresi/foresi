@@ -152,6 +152,16 @@ final class CreateUserCommandTest extends KernelTestCase
         self::assertNull($this->users()->findByEmail('testing@example.com'));
     }
 
+    public function testRejectsAPasswordShorterThanFifteenWhenTwoFactorSignInIsNotRequired(): void
+    {
+        // The tests run without required two-factor sign-in, so the password may be the only factor.
+        $status = $this->create(['email' => 'testing@example.com', 'role' => 'owner'], 'fourteen-chars');
+
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('at least 15 characters', $this->tester->getDisplay());
+        self::assertNull($this->users()->findByEmail('testing@example.com'));
+    }
+
     public function testRefusesAnExistingUser(): void
     {
         $this->create(['email' => 'testing@example.com', 'role' => 'owner'], self::PASSWORD);

@@ -179,7 +179,8 @@ Create a user and their membership.
 
 Creates a person who can sign in, together with their membership, in one transaction. Run it once
 after installation to create the first owner, or later to add a user without an invitation. It asks
-for a display name and a password of at least 12 characters.
+for a display name and a password: at least 12 characters (15 when APP_REQUIRE_2FA is off), and not
+one known from a data breach (APP_PASSWORD_BREACH_CHECK).
 A guest must represent an existing contact, so pass --contact with its id.
 It writes one user and one membership. It is not safe to repeat: a second run for the same e-mail
 address fails with exit code 1 and changes nothing.

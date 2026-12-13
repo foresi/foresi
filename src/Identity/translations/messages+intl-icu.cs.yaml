@@ -307,6 +307,9 @@ invitation:
     password: Heslo
     password_help: 'Alespoň {min} znaků'
     password_repeat: Heslo znovu
+  error:
+    name: Zadejte své jméno.
+    password_mismatch: Hesla se neshodují.
   new_account:
     intro: 'Zvolte heslo pro {email}. Touto adresou se budete přihlašovat.'
     submit: Vytvořit účet a připojit se
