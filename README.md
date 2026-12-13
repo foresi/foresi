@@ -55,6 +55,7 @@ The interface is in Czech and English. Tax rules are subject to professional tax
 
 ## Get started
 
+- Learn it by doing: [the tutorial](docs/tutorial.md) takes an empty install to a paid invoice over the API
 - Find every page of the documentation: [docs/README.md](docs/README.md)
 - Run it on your machine: [docs/development.md](docs/development.md)
 - Run it on a server: [docs/operations.md](docs/operations.md)
