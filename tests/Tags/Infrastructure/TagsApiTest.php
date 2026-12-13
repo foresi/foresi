@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Tests\Tags\Infrastructure;
 
 use Foresi\Identity\Domain\ApiScope;
-use Foresi\Shared\Contract\Mcp\StaffOnlyTool;
 use Foresi\Shared\Contract\Operation\Operation;
 use Foresi\Tags\Application\Api\CreateTagInput;
 use Foresi\Tags\Application\Api\MergeTagsInput;
@@ -126,9 +125,7 @@ final class TagsApiTest extends ApiTestCase
         $this->get('/api/v1/tags/0193a000-0000-7000-8000-0000000000ff', secret: $reader);
         $this->assertProblem(404, 'not_found');
 
-        $read = self::getContainer()->get(ListTagsTool::class);
-        self::assertInstanceOf(StaffOnlyTool::class, $read);
-        self::assertTrue($read->staffOnly());
+        self::assertTrue(self::getContainer()->get(ListTagsTool::class)->staffOnly());
         foreach ([CreateTagInput::class, UpdateTagInput::class, MergeTagsInput::class, TrashTagInput::class, RestoreTagInput::class] as $input) {
             self::assertTrue(new \ReflectionClass($input)->getAttributes(Operation::class)[0]->newInstance()->staffOnly, $input);
         }

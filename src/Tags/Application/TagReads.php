@@ -65,8 +65,14 @@ final readonly class TagReads
     private function summaries(array $tags): array
     {
         $usage = [] === $tags ? [] : $this->store->usage();
-        $deleters = array_values(array_unique(array_filter(array_map(static fn (Tag $tag): ?string => $tag->deletedBy(), $tags), \is_string(...))));
-        $names = [] === $deleters ? [] : $this->users->namesOf($deleters);
+        $deleters = [];
+        foreach ($tags as $tag) {
+            $by = $tag->deletedBy();
+            if (null !== $by) {
+                $deleters[$by] = $by;
+            }
+        }
+        $names = $this->users->namesOf(array_values($deleters));
 
         return array_map(static fn (Tag $tag): TagSummary => new TagSummary(
             $tag->id(),
@@ -75,7 +81,7 @@ final readonly class TagReads
             $usage[$tag->id()] ?? [],
             $tag->createdAt(),
             $tag->deletedAt(),
-            null === $tag->deletedBy() ? null : ($names[$tag->deletedBy()] ?? null),
+            $names[$tag->deletedBy() ?? ''] ?? null,
         ), $tags);
     }
 }

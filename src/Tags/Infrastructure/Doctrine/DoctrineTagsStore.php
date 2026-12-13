@@ -36,14 +36,7 @@ final readonly class DoctrineTagsStore implements TagsStore
      */
     public function named(string $name): ?Tag
     {
-        $wanted = mb_strtolower(trim($name));
-        foreach ($this->all() as $tag) {
-            if (mb_strtolower($tag->name()) === $wanted) {
-                return $tag;
-            }
-        }
-
-        return null;
+        return $this->em->getRepository(Tag::class)->findOneBy(['liveName' => Tag::fold($name)]);
     }
 
     public function all(): array

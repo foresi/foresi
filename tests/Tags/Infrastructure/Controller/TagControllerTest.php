@@ -14,6 +14,7 @@ use Foresi\Tags\Application\View\TagLists;
 use Foresi\Tags\Contract\Tags;
 use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagColour;
+use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Tags\Fixtures\FixtureTagTarget;
 use Foresi\Tests\Ui\Support\ListPageAssertions;
@@ -72,6 +73,11 @@ final class TagControllerTest extends WebTestCase
         self::assertSame(['Design'], $this->names($crawler));
         self::assertSame(['name', 'preview', 'records'], $this->columns($crawler));
         self::assertSame('Notes 2', trim($crawler->filter('tr[data-id="'.$design->id().'"] td')->eq(2)->text()));
+        $this->em->persist(new TagLink($this->em->find(Tag::class, $design->id()) ?? throw new \LogicException('Design.'), 'gone_kind', self::NOTE_A, new \DateTimeImmutable(), null));
+        $this->em->flush();
+        self::getContainer()->get(Tags::class)->set(FixtureTagTarget::MEMO, self::NOTE_A, [$design->id()]);
+        $crawler = $this->client->request('GET', '/settings/tags');
+        self::assertSame('Memos 1 · Notes 2 · gone_kind 1', trim($crawler->filter('tr[data-id="'.$design->id().'"] td')->eq(2)->text()), 'A kind no module serves any more shows as it is.');
         self::assertCount(1, $crawler->filter('tbody [data-badges] .bg-badge-green'));
         self::assertListTable($crawler, '[data-tags]', ['widths' => '']);
 
@@ -164,7 +170,7 @@ final class TagControllerTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('main', 'Customer is merged into Client; 2 records changed.');
         self::assertSame(['Client'], $this->em->getConnection()->fetchFirstColumn('SELECT name FROM tags_tag'));
-        self::assertSame(2, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM tags_link'));
+        self::assertCount(2, $this->em->getConnection()->fetchFirstColumn('SELECT id FROM tags_link'));
     }
 
     public function testTrashingATagIsUndoneFromItsMessageAndRestoredFromTheTrash(): void
@@ -244,6 +250,6 @@ final class TagControllerTest extends WebTestCase
 
     private function carry(string $noteId, Tag ...$tags): void
     {
-        self::getContainer()->get(Tags::class)->set(FixtureTagTarget::KIND, $noteId, array_map(static fn (Tag $tag): string => $tag->id(), $tags));
+        self::getContainer()->get(Tags::class)->set(FixtureTagTarget::KIND, $noteId, array_values(array_map(static fn (Tag $tag): string => $tag->id(), $tags)));
     }
 }

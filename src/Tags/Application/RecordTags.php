@@ -39,12 +39,8 @@ final readonly class RecordTags implements Tags
 
     public function of(string $kind, array $ids): array
     {
-        $ids = Id::onlyUuids($ids);
-        if ([] === $ids) {
-            return [];
-        }
         $tags = [];
-        foreach ($this->store->liveLinksOfRecords($kind, $ids) as $link) {
+        foreach ($this->store->liveLinksOfRecords($kind, Id::onlyUuids($ids)) as $link) {
             $tag = $link->tag();
             $tags[$link->recordId()][] = new TagView($tag->id(), $tag->name(), $tag->colour()->value);
         }

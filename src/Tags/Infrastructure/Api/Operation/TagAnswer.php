@@ -8,11 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Tags\Infrastructure\Api\Operation;
 
+use Foresi\Shared\Contract\Operation\OperationOutput;
 use Foresi\Tags\Application\TagReads;
 use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Infrastructure\Api\TagsApiController;
 use Foresi\Tags\Infrastructure\Api\TagsJson;
-use Foresi\Shared\Contract\Operation\OperationOutput;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**

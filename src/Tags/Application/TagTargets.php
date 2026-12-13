@@ -36,7 +36,7 @@ final readonly class TagTargets
     }
 
     /**
-     * @return array<string, string> the label of each kind on offer, by kind, sorted by kind
+     * @return array<string, string> the label of each kind on offer, by kind
      */
     public function kinds(): array
     {
@@ -46,7 +46,6 @@ final readonly class TagTargets
                 $kinds[$kind] = $target->kindLabel($kind);
             }
         }
-        ksort($kinds);
 
         return $kinds;
     }

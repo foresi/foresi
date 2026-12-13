@@ -85,13 +85,22 @@ class Tag implements Audited
     }
 
     /**
+     * A name as its uniqueness sees it: case folded one character for one, so
+     * the database refuses "Urgent" beside "URGENT" and the length stays.
+     */
+    public static function fold(string $name): string
+    {
+        return mb_convert_case($name, \MB_CASE_FOLD_SIMPLE);
+    }
+
+    /**
      * @throws InvalidTagName
      */
     public function rename(string $name): void
     {
         $this->name = self::cleanName($name);
         if (!$this->isDeleted()) {
-            $this->liveName = $this->name;
+            $this->liveName = self::fold($this->name);
         }
     }
 
@@ -120,12 +129,12 @@ class Tag implements Audited
     {
         $this->deletedAt = null;
         $this->deletedBy = null;
-        $this->liveName = $this->name;
+        $this->liveName = self::fold($this->name);
     }
 
     public function isDeleted(): bool
     {
-        return null !== $this->deletedAt;
+        return $this->deletedAt instanceof \DateTimeImmutable;
     }
 
     public function id(): string

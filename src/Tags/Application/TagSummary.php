@@ -37,6 +37,6 @@ final readonly class TagSummary
 
     public function isTrashed(): bool
     {
-        return null !== $this->deletedAt;
+        return $this->deletedAt instanceof \DateTimeImmutable;
     }
 }

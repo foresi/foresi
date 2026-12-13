@@ -8,14 +8,18 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Tags\Application;
 
+use Foresi\Audit\Domain\AuditAction;
+use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Tags\Application\Api\TrashTagInput;
 use Foresi\Tags\Application\TagsRefused;
 use Foresi\Tags\Contract\TagView;
 use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagLink;
+use Foresi\Tests\Tags\Fixtures\FixtureNote;
 use Foresi\Tests\Tags\Fixtures\FixtureTagTarget;
 use Foresi\Tests\Tags\Support\TagsTestCase;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
  * Contract\Tags as another module uses it: the tags of its records, setting
@@ -59,8 +63,28 @@ final class RecordTagsTest extends TagsTestCase
         $this->tagNote(self::NOTE_A, [$late, $vip]);
         self::assertSame([self::NOTE_A, self::NOTE_A], $this->notes()->changed, 'Nothing changed, so the module is not told.');
 
+        $this->em->clear();
         $this->tagNote(self::NOTE_A, []);
         self::assertSame([], $this->namesOn(self::NOTE_A));
+        self::assertSame([self::NOTE_A, self::NOTE_A, self::NOTE_A], $this->notes()->changed, 'Taking tags off is a change too.');
+        $removed = $this->em->getRepository(AuditEntry::class)->findBy(['entityClass' => TagLink::class, 'action' => AuditAction::Deleted]);
+        self::assertCount(3, $removed);
+        foreach ($removed as $entry) {
+            self::assertSame([FixtureNote::class, self::NOTE_A], [$entry->rootClass(), $entry->rootId()]);
+        }
+    }
+
+    public function testAModuleWithoutASignedInPersonSetsTags(): void
+    {
+        $urgent = $this->tag('Urgent');
+        self::getContainer()->get(TokenStorageInterface::class)->setToken(null);
+
+        $this->tagNote(self::NOTE_A, [$urgent]);
+        $this->em->clear();
+
+        $links = $this->em->getRepository(TagLink::class)->findAll();
+        self::assertCount(1, $links);
+        self::assertNull($links[0]->createdBy());
     }
 
     public function testATrashedTagStaysOnItsRecordsWhateverTheyAreSetTo(): void

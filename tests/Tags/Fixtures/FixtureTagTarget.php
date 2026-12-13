@@ -12,13 +12,14 @@ use Foresi\Tags\Contract\TagAuditRoot;
 use Foresi\Tags\Contract\TagTarget;
 
 /**
- * The notes of a module only the tests have, which carry tags: every note
+ * The notes and memos of a module only the tests have, which carry tags: every note
  * exists and may be tagged unless a test says otherwise, and the target keeps
  * which notes it was told about.
  */
 final class FixtureTagTarget implements TagTarget
 {
     public const string KIND = 'fixture_note';
+    public const string MEMO = 'fixture_memo';
 
     /** @var list<string> */
     public array $locked = [];
@@ -28,12 +29,12 @@ final class FixtureTagTarget implements TagTarget
 
     public function kinds(): array
     {
-        return [self::KIND];
+        return [self::KIND, self::MEMO];
     }
 
     public function kindLabel(string $kind): string
     {
-        return 'Notes';
+        return self::MEMO === $kind ? 'Memos' : 'Notes';
     }
 
     public function canSee(string $kind, string $id): bool
@@ -46,17 +47,17 @@ final class FixtureTagTarget implements TagTarget
         return !\in_array($id, $this->locked, true);
     }
 
-    public function label(string $kind, string $id): ?string
+    public function label(string $kind, string $id): string
     {
         return 'Note '.$id;
     }
 
-    public function url(string $kind, string $id): ?string
+    public function url(string $kind, string $id): string
     {
         return '/fixture-notes/'.$id;
     }
 
-    public function auditRoot(string $kind, string $id): ?TagAuditRoot
+    public function auditRoot(string $kind, string $id): TagAuditRoot
     {
         return new TagAuditRoot(FixtureNote::class, $id);
     }

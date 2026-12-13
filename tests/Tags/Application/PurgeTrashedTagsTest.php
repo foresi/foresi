@@ -36,6 +36,7 @@ final class PurgeTrashedTagsTest extends TagsTestCase
         $this->clock->modify('+1 day');
         $this->writes()->trash(new TrashTagInput($fresh->id()));
         $this->clock->modify('+29 days +1 second');
+        $this->em->clear();
 
         $purge = self::getContainer()->get(PurgeTrashedTags::class);
         self::assertSame(1, $purge->run(\DateTimeImmutable::createFromInterface($this->clock->now())));

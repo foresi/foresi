@@ -20,6 +20,7 @@ use Foresi\Tags\Application\Api\CreateTagInput;
 use Foresi\Tags\Application\TagReads;
 use Foresi\Tags\Application\TagWrites;
 use Foresi\Tags\Contract\Tags;
+use Foresi\Tags\Contract\TagView;
 use Foresi\Tags\Domain\Tag;
 use Foresi\Tests\Tags\Fixtures\FixtureTagTarget;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -87,7 +88,10 @@ abstract class TagsTestCase extends KernelTestCase
 
     protected function notes(): FixtureTagTarget
     {
-        return self::getContainer()->get(FixtureTagTarget::class);
+        $notes = self::getContainer()->get(FixtureTagTarget::class); // @phpstan-ignore symfonyContainer.serviceNotFound (registered in the test environment only, and PHPStan reads the dev container)
+        self::assertInstanceOf(FixtureTagTarget::class, $notes);
+
+        return $notes;
     }
 
     protected function tag(string $name, ?string $colour = null): Tag
@@ -110,7 +114,7 @@ abstract class TagsTestCase extends KernelTestCase
      */
     protected function namesOn(string $noteId): array
     {
-        return array_map(static fn (\Foresi\Tags\Contract\TagView $tag): string => $tag->name, $this->tags()->of(FixtureTagTarget::KIND, [$noteId])[$noteId] ?? []);
+        return array_map(static fn (TagView $tag): string => $tag->name, $this->tags()->of(FixtureTagTarget::KIND, [$noteId])[$noteId] ?? []);
     }
 
     private function person(string $email, string $name, Role $role): Membership

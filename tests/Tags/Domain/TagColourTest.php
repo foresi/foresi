@@ -22,7 +22,7 @@ final class TagColourTest extends TestCase
 
     public function testOnceEveryColourIsTakenANewTagIsGray(): void
     {
-        $taken = array_values(array_filter(TagColour::cases(), static fn (TagColour $colour): bool => TagColour::Gray !== $colour));
+        $taken = [TagColour::Blue, TagColour::Green, TagColour::Purple, TagColour::Amber, TagColour::Teal, TagColour::Pink, TagColour::Red];
 
         self::assertSame(TagColour::Gray, TagColour::next($taken));
         self::assertSame(TagColour::Gray, TagColour::next(TagColour::cases()));

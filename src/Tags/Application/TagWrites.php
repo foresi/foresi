@@ -44,11 +44,11 @@ final readonly class TagWrites
     public function create(CreateTagInput $input): Tag
     {
         $this->access->assertStaff();
-        $name = self::name($input->name);
+        $name = $this->name($input->name);
         $this->assertFree($name, null);
         $colour = null === $input->colour
             ? TagColour::next(array_map(static fn (Tag $tag): TagColour => $tag->colour(), $this->store->all()))
-            : self::colour($input->colour);
+            : $this->colour($input->colour);
         $tag = new Tag($name, $colour, $this->now(), $this->access->userId());
 
         return $this->unit->run(function () use ($tag): Tag {
@@ -64,8 +64,8 @@ final readonly class TagWrites
     public function update(UpdateTagInput $input): Tag
     {
         $tag = $this->liveTag($input->tagId);
-        $name = $input->name instanceof Omitted ? null : self::name($input->name);
-        $colour = $input->colour instanceof Omitted ? null : self::colour($input->colour);
+        $name = $input->name instanceof Omitted ? null : $this->name($input->name);
+        $colour = $input->colour instanceof Omitted ? null : $this->colour($input->colour);
         if (null !== $name) {
             $this->assertFree($name, $tag);
         }
@@ -74,7 +74,7 @@ final readonly class TagWrites
             if (null !== $name) {
                 $tag->rename($name);
             }
-            if (null !== $colour) {
+            if ($colour instanceof TagColour) {
                 $tag->recolour($colour);
             }
 
@@ -107,7 +107,7 @@ final readonly class TagWrites
             $now = $this->now();
             $carrying = [];
             foreach ($this->store->linksOfTag($target) as $link) {
-                $carrying[$link->kind().':'.$link->recordId()] = true;
+                $carrying[$link->kind().':'.$link->recordId()] = $link;
             }
             $changed = [];
             foreach ($merged as $tag) {
@@ -119,7 +119,7 @@ final readonly class TagWrites
                         $added = new TagLink($target, $link->kind(), $link->recordId(), $now, $this->access->userId());
                         $added->rootedAt($this->targets->auditRoot($link->kind(), $link->recordId()));
                         $this->store->add($added);
-                        $carrying[$key] = true;
+                        $carrying[$key] = $added;
                     }
                     $changed[$key] = [$link->kind(), $link->recordId()];
                 }
@@ -195,7 +195,7 @@ final readonly class TagWrites
         }
     }
 
-    private static function name(string $name): string
+    private function name(string $name): string
     {
         try {
             return Tag::cleanName($name);
@@ -204,7 +204,7 @@ final readonly class TagWrites
         }
     }
 
-    private static function colour(string $colour): TagColour
+    private function colour(string $colour): TagColour
     {
         return TagColour::tryFrom($colour) ?? throw TagsRefused::invalid('colour_unknown', 'colour', \sprintf('A colour is one of %s.', implode(', ', array_map(static fn (TagColour $colour): string => $colour->value, TagColour::cases()))));
     }

@@ -29,9 +29,6 @@ final readonly class PurgeTrashedTags
     public function run(\DateTimeImmutable $now): int
     {
         $expired = $this->store->trashedBefore($now->modify(\sprintf('-%d days', self::DAYS)));
-        if ([] === $expired) {
-            return 0;
-        }
         $this->unit->run(function () use ($expired): void {
             foreach ($expired as $tag) {
                 foreach ($this->store->linksOfTag($tag) as $link) {

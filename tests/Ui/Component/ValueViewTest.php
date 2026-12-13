@@ -54,7 +54,7 @@ final class ValueViewTest extends TestCase
         yield 'an unsafe link' => [['links' => [['text' => 'x', 'href' => 'javascript:alert(1)']]]];
         yield 'a link that opens nowhere' => [['links' => [['text' => 'x', 'href' => '/x', 'opens' => 'tab']]]];
         yield 'a hint that is no text' => [['label' => 'Paid', 'hint' => 3]];
-        yield 'a badge of an unknown tone' => [['label' => 'Paid', 'tone' => 'blue']];
+        yield 'a badge of an unknown tone' => [['label' => 'Paid', 'tone' => 'violet']];
     }
 
     #[DataProvider('invalid')]
