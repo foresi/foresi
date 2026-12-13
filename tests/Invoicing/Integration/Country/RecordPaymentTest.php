@@ -363,6 +363,17 @@ final class RecordPaymentTest extends InvoiceTestCase
         self::assertSame('2026-11-21', $this->payments->get($payment->id())->receivedOn()->format('Y-m-d'));
     }
 
+    public function testABankMovementKeepsTheDayItsBankBookedEvenAheadOfToday(): void
+    {
+        $invoice = $this->issue->issue($this->input());
+
+        // A bank books a weekend payment on the next working day.
+        $payment = $this->record->record($this->request('100.00', [new AllocationRequest($invoice->id(), $this->czk('100.00'))], on: '2026-11-23', source: PaymentSource::BankMovement, movement: self::MOVEMENT));
+
+        $this->em->clear();
+        self::assertSame('2026-11-23', $this->payments->get($payment->id())->receivedOn()->format('Y-m-d'));
+    }
+
     public function testCancellingRemovesAllocationsKeepsThePaymentAndIsIdempotent(): void
     {
         Clock::set(new MockClock('2026-11-20 10:00:00', 'UTC'));

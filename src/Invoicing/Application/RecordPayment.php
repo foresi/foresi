@@ -94,7 +94,8 @@ final readonly class RecordPayment
             }
             $this->checkInvoices($request, $invoices);
             $before = $this->transitions->before(array_values($invoices));
-            if ($request->receivedOn->format('Y-m-d') > $this->today()->format('Y-m-d')) {
+            // A bank books a weekend payment on its next working day: that day is the bank's fact, not a typo.
+            if (PaymentSource::BankMovement !== $request->source && $request->receivedOn->format('Y-m-d') > $this->today()->format('Y-m-d')) {
                 throw new PaymentRefused(PaymentRefused::FUTURE_DATE);
             }
             foreach ($request->allocations as $allocation) {
