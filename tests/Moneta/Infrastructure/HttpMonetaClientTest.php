@@ -243,13 +243,25 @@ final class HttpMonetaClientTest extends TestCase
 
     public function testAReferenceThatIsNoVariableSymbolIsKeptAsTheMessage(): void
     {
-        foreach (['RF18539007547034', 'VS 2026001', 'Invoice 2026001 for December'] as $reference) {
+        foreach (['RF18539007547034', 'VS:20260141 SS:42', 'Invoice 2026001 for December'] as $reference) {
             $body = $this->entryBody(['remittanceInformation' => ['structured' => ['creditorReferenceInformation' => ['reference' => $reference]]]]);
 
             $entries = $this->client([$this->json(200, $body)])->bookedEntries(self::TOKEN, '1', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-07'));
 
             self::assertNull($entries[0]->variableSymbol, $reference);
             self::assertSame($reference, $entries[0]->message);
+        }
+    }
+
+    public function testAReferenceMarkedAsAVariableSymbolIsOne(): void
+    {
+        foreach (['VS:20260141', 'VS: 20260141', 'VS 20260141', 'vs:20260141'] as $reference) {
+            $body = $this->entryBody(['remittanceInformation' => ['structured' => ['creditorReferenceInformation' => ['reference' => $reference]]]]);
+
+            $entries = $this->client([$this->json(200, $body)])->bookedEntries(self::TOKEN, '1', new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-07'));
+
+            self::assertSame('20260141', $entries[0]->variableSymbol, $reference);
+            self::assertNull($entries[0]->message, $reference);
         }
     }
 
