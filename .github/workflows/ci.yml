@@ -868,6 +868,9 @@ jobs:
           REQUIRE_UBL_SCHEMA: '1'
           REQUIRE_POPPLER: '1'
           SHARD: ${{ matrix.shard }}
+          # The pg_dump of app:upgrade (UpgradeCommandTest): the service container's, so its
+          # version is the server's; it takes the connection app:upgrade sets in the environment.
+          PG_DUMP: docker exec -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE ${{ job.services.postgres.id }} pg_dump
         run: |
           php bin/test-shard config "${SHARD}" "${TEST_SHARD_COUNT}"
           php -d max_execution_time=0 -d memory_limit=2G vendor/bin/paratest -c phpunit.shard.xml \

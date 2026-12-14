@@ -34,6 +34,12 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     // The health check is degraded when less of the data directory's disk is free, in percent.
     $container->parameters()->set('env(HEALTH_DISK_MIN_FREE_PERCENT)', '5');
 
+    // Where app:upgrade dumps the database before it migrates, and the pg_dump it runs (ADR 0056).
+    $container->parameters()
+        ->set('env(APP_BACKUP_DIR)', '')
+        ->set('env(PG_DUMP)', 'pg_dump')
+        ->set('app.backup_dir', '%env(backup_dir:APP_BACKUP_DIR)%');
+
     // Timed work done once per period, and timed work of the installation; see Foresi\Instance\Application\Schedule.
     // Jobs are implemented in Application layers, which may not use the Symfony attribute.
     $builder->registerForAutoconfiguration(ScheduledJob::class)->addTag(ScheduledJob::TAG);
@@ -46,6 +52,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->arg('$name', param('app.timezone'));
 
     if ('test' === $container->env()) {
+        // Inside the test cache, so a test never writes to the real backup directory.
+        $container->parameters()->set('app.backup_dir', '%kernel.cache_dir%/backups');
         // A scheduled job that counts its runs, and the run records it is claimed through.
         $services->set(CountingJob::class)->tag(ScheduledJob::TAG);
         $services->set(CountingOperatorTask::class)->tag(OperatorTask::TAG);
