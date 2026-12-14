@@ -29,7 +29,7 @@ final class BreachedPasswordsTest extends TestCase
     private array $urls = [];
     /** @var list<string> */
     private array $logged = [];
-    /** @var list<array<string, mixed>> */
+    /** @var list<array<mixed>> */
     private array $options = [];
 
     public function testAPasswordWhoseSuffixTheListHasIsBreached(): void
@@ -83,7 +83,7 @@ final class BreachedPasswordsTest extends TestCase
 
             return $response;
         });
-        $client = null === $wrap ? $client : $wrap($client);
+        $client = $wrap instanceof \Closure ? $wrap($client) : $client;
         $validator = Validation::createValidatorBuilder()
             ->setConstraintValidatorFactory(new ConstraintValidatorFactory([NotCompromisedPasswordValidator::class => new NotCompromisedPasswordValidator($client)]))
             ->getValidator();
