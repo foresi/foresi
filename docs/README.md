@@ -27,6 +27,7 @@ For whoever runs an instance.
 | --- | --- | --- |
 | [Operations](operations.md) | How-to | Requirements, installation, the worker, scheduled jobs, deploys, rollbacks, monitoring, backups and restores |
 | [Docker](docker.md) | How-to | The container image: install with Docker Compose, its settings, upgrades, backups, a reverse proxy, provenance |
+| [Standalone binary](binary.md) | How-to | A preview: Foresi as one executable file with systemd units, on SQLite or PostgreSQL |
 | [Upgrading](upgrading.md) | How-to | The steps of every upgrade and what each release asks of you |
 | [Logging and error mails](logging.md) | How-to | Where the log is and how errors reach the operator |
 | [Environment variables](reference/environment.md) | Reference | Every variable of an installation with its default |

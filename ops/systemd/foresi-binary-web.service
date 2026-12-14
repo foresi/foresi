@@ -1,0 +1,56 @@
+# The web server of the standalone binary (docs/binary.md), a preview: FrankenPHP
+# serves Foresi, with automatic HTTPS when FORESI_SERVER_ARGS names a --domain.
+# Before it starts, app:upgrade brings the database to the binary's version
+# (dumping it first when migrations are pending), so an upgrade is: replace the
+# binary, then `systemctl restart foresi-binary-web` (the worker restarts with it).
+#
+# The binary unpacks the application into TMPDIR, a directory per version; the
+# data, the logs and Caddy's certificates live beside it in /var/lib/foresi.
+[Unit]
+Description=Foresi web (standalone binary)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=foresi
+Group=foresi
+# php-cli prefers a bin/console of the working directory to the embedded one.
+WorkingDirectory=/var/lib/foresi
+Environment=APP_ENV=prod
+Environment=APP_SHARE_DIR=/var/lib/foresi/share
+Environment=APP_IMPORT_DIR=/var/lib/foresi/imports
+Environment=APP_BACKUP_DIR=/var/lib/foresi/backups
+Environment=APP_LOG_DIR=/var/lib/foresi/log
+Environment=TMPDIR=/var/lib/foresi/app
+Environment=XDG_DATA_HOME=/var/lib/foresi
+Environment=XDG_CONFIG_HOME=/var/lib/foresi
+Environment=PHP_INI_SCAN_DIR=/etc/foresi/php.d
+Environment="FORESI_SERVER_ARGS=--listen 127.0.0.1:8080"
+# The installation's settings and secrets (mode 0600); its values win over the ones above.
+EnvironmentFile=/etc/foresi/foresi.env
+StateDirectory=foresi foresi/app foresi/share foresi/imports foresi/backups foresi/log
+StateDirectoryMode=0700
+ExecStartPre=/usr/local/bin/foresi php-cli bin/console app:upgrade --no-interaction
+ExecStart=/usr/local/bin/foresi php-server $FORESI_SERVER_ARGS
+# app:upgrade may dump and migrate a large database.
+TimeoutStartSec=1h
+# A request may run up to max_execution_time (the accountant pack).
+TimeoutStopSec=660
+Restart=on-failure
+RestartSec=5
+# Ports 80 and 443 without root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
