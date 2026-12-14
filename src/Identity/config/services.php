@@ -57,6 +57,8 @@ return static function (ContainerConfigurator $container): void {
 
     // The people's own photos, outside the web root, on the storage the instance keeps.
     $container->parameters()->set('app.user_photo_dir', '%kernel.share_dir%/user-photos');
+    // Two-factor sign-in is required; an installation whose environment predates the setting keeps it so.
+    $container->parameters()->set('env(APP_REQUIRE_2FA)', 'true');
     // Every person must use two-factor sign-in unless APP_REQUIRE_2FA is off; then a password may be the only factor.
     $services->set(PasswordPolicy::class)->arg('$twoFactorRequired', '%env(bool:APP_REQUIRE_2FA)%');
 

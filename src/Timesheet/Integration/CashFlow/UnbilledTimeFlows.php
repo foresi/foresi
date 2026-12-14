@@ -25,7 +25,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Billable time logged and not invoiced yet, as money the firm will invoice
- * (ADR 0056): one undated flow per project and currency, its value at the
+ * (ADR 0057): one undated flow per project and currency, its value at the
  * rates invoicing would take now, money in, revenue, certainty work, the
  * client as the counterparty. Nobody said when it will be invoiced, so it has
  * no day and is in no balance (D1), until it is invoiced: then the entries

@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * GET /api/v1/time-entries/unbilled: the time waiting to be invoiced, by
- * project, with what it is worth at the rates invoicing would take now (ADR 0056).
+ * project, with what it is worth at the rates invoicing would take now (ADR 0057).
  */
 #[AsController]
 final readonly class UnbilledTimeController

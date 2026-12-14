@@ -12,7 +12,7 @@ use Foresi\Shared\Domain\Money;
 
 /**
  * The hourly rate a person's time on a project would be invoiced at now, for
- * the value of time not invoiced yet (ADR 0056). The billing of time answers
+ * the value of time not invoiced yet (ADR 0057). The billing of time answers
  * it when Invoicing is installed; without it time has no rate and no value.
  * The first rate given wins. Implementations are tagged TAG by autoconfiguration.
  */

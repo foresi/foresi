@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Says whether a change needs the PostgreSQL tests: CI runs them on a pull request only
+# when it changes Doctrine queries, entities or migrations. After each merge to main and
+# every night they always run.
+#
+#   bin/postgres-scope BASE [HEAD]
+#
+# Prints the reasons, one line each, for the change from BASE to HEAD (default HEAD);
+# nothing when the change does not need them. A git error fails the script, so CI never
+# reads a failure as "not needed".
+#
+# A change needs them when it
+#   - changes a path that is Doctrine by its place: a migration (src/*/migrations), the
+#     Doctrine or DBAL adapters (*/Infrastructure/Doctrine, */Infrastructure/Dbal), the
+#     migration tooling (src/Shared/Infrastructure/Migration) or a doctrine*.yaml config;
+#   - adds or removes a line of PHP under src/, packages/ or tests/ that names the ORM
+#     mapping, the entity manager, a repository, the query builder, DBAL calls, column types
+#     or SQL keywords (the pattern below);
+#   - moves a doctrine/* package or symfony/doctrine-bridge to another version in
+#     composer.lock;
+#   - changes how CI runs the PostgreSQL tests (this script, ci.yml, bin/test-shard,
+#     bin/migration-roundtrip, tests/bootstrap.php, phpunit.dist.xml).
+set -euo pipefail
+
+[ $# -ge 1 ] && [ $# -le 2 ] || { sed -n '4,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+base=$1
+head=${2:-HEAD}
+
+# Changed PHP lines that touch the database. Upper-case SQL keywords are matched as words,
+# so prose in lower case does not count.
+pattern='ORM\\|Doctrine\\(ORM|DBAL|Migrations|Persistence)\\|EntityManager|getRepository\(|createQueryBuilder|createQuery\(|executeQuery\(|executeStatement\(|->fetch(One|Associative|AllAssociative|AllNumeric|FirstColumn|AllKeyValue)\(|->(andWhere|orWhere|addSelect|leftJoin|innerJoin|groupBy|addGroupBy|orderBy|addOrderBy|having)\(|setParameter|Types::|->flush\(|\b(SELECT|INSERT INTO|UPDATE|DELETE FROM|JOIN|WHERE|ORDER BY|GROUP BY|ON CONFLICT)\b'
+
+files=$(git diff --name-only "${base}" "${head}")
+
+while IFS= read -r file; do
+	case "${file}" in
+	src/*/migrations/* | */Infrastructure/Doctrine/* | */Infrastructure/Dbal/* | src/Shared/Infrastructure/Migration/* | */doctrine*.yaml)
+		echo "Doctrine path: ${file}"
+		;;
+	bin/postgres-scope | .github/workflows/ci.yml | bin/test-shard | bin/migration-roundtrip | tests/bootstrap.php | phpunit.dist.xml)
+		echo "How CI runs the PostgreSQL tests: ${file}"
+		;;
+	esac
+done <<<"${files}"
+
+while IFS= read -r file; do
+	case "${file}" in
+	src/*.php | packages/*.php | tests/*.php)
+		if git diff --unified=0 "${base}" "${head}" -- "${file}" |
+			grep -Ev '^(\+\+\+|---) ' | grep -E '^[+-]' | grep -Eq "${pattern}"; then
+			echo "Database code: ${file}"
+		fi
+		;;
+	esac
+done <<<"${files}"
+
+if printf '%s\n' "${files}" | grep -qx composer.lock; then
+	versions() {
+		git show "$1:composer.lock" 2>/dev/null |
+			jq -c '[.packages[], .["packages-dev"][] | select(.name | test("^(doctrine/|symfony/doctrine-bridge$)")) | {name, version}] | sort_by(.name)' ||
+			echo '[]'
+	}
+	if [ "$(versions "${base}")" != "$(versions "${head}")" ]; then
+		echo "Doctrine packages: composer.lock"
+	fi
+fi

@@ -105,7 +105,7 @@ A won deal is in the forecast through its [billing plan](sales.md#billing-plan),
 
 ## Unbilled time
 
-Billable time that is logged and not invoiced yet is money the firm has earned and will invoice (ADR 0056). It is in the forecast as income without a day, certainty `work`, between an open document and a recurring invoice: the work is done, the invoice is not.
+Billable time that is logged and not invoiced yet is money the firm has earned and will invoice (ADR 0057). It is in the forecast as income without a day, certainty `work`, between an open document and a recurring invoice: the work is done, the invoice is not.
 
 - **Worth**: the time of each project, rounded to a hundredth of an hour per rate as an invoice bills it, at the rate invoicing would take now (deal line, project, client, person). Time without a rate counts in the report but is worth nothing here. A running timer, time not billable and time in the trash are left out.
 - **No day**: when the time is invoiced is a decision Foresi does not guess. It is under No date, outside the balance and outside what other modules read, such as the taxes forecast. Its item leads to the time report of the project's unbilled time.

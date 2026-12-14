@@ -39,7 +39,7 @@
   in: ['Identity/Application/OAuth/*', 'Identity/Infrastructure/OAuth/*', 'Shared/config/api/schemas.yaml', 'Shared/Infrastructure/Mcp/ListCurrenciesTool.php', 'Shared/Infrastructure/Currency/*']
   reason: The metadata document of OAuth, the OpenAPI document and any document with an amount.
 - words: [project]
-  in: ['Audit/AuditBundle.php', 'Shared/SharedBundle.php', 'Shared/config/packages/*', 'Shared/Infrastructure/*']
+  in: ['Audit/AuditBundle.php', 'Shared/SharedBundle.php', 'Shared/config/packages/*', 'Shared/Infrastructure/*', 'Instance/Infrastructure/Upgrade/BackupDirEnvVarProcessor.php']
   reason: The directory of the application, kernel.project_dir.
 - words: [project]
   in: ['Identity/Integration/Ui/templates/api/mcp-setup.md.twig', 'Identity/translations/*.en.yaml']
@@ -77,6 +77,9 @@
 - words: [deals, document-templates, document_templates, documents, received-documents, received_documents, webhook, webhook_endpoint]
   in: ['Shared/Infrastructure/Migration/*']
   reason: The names in the migration history of installations older than the renamed modules.
+- words: [webhook, webhook_secret]
+  in: ['Instance/Infrastructure/Upgrade/RequiredSettings.php']
+  reason: WEBHOOK_SECRET_KEYS on the one list of the settings an installation must set, which the documentation and a test hold the environment to.
 
 # A reference to a record in Markdown is neutral in Shared; the editor is not yet.
 - words: [task]

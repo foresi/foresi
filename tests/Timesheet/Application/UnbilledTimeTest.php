@@ -20,7 +20,7 @@ use Foresi\Timesheet\Application\ValuedTime;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The time waiting to be invoiced (ADR 0056): only billable time not invoiced
+ * The time waiting to be invoiced (ADR 0057): only billable time not invoiced
  * and finished, valued with the rates of all of it asked at once.
  */
 final class UnbilledTimeTest extends TestCase

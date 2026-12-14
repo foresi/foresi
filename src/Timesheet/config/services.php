@@ -34,7 +34,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
     // A line of invoiced time names its invoice, when the billing of time (Integration/Invoicing/) is loaded.
     $services->alias(InvoiceNumbers::class, CollectedInvoiceNumbers::class);
-    // Time has a rate, and so a value, when the billing of time (Integration/Invoicing/) gives one (ADR 0056).
+    // Time has a rate, and so a value, when the billing of time (Integration/Invoicing/) gives one (ADR 0057).
     $services->alias(TimeRates::class, CollectedTimeRates::class);
 
     if ('test' === $container->env()) {

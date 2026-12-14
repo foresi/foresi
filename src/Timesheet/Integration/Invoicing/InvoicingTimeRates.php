@@ -13,7 +13,7 @@ use Foresi\Timesheet\Application\TimeRates;
 
 /**
  * The rate time would be invoiced at now, by the levels of RateResolver, for
- * the value of time not invoiced yet (ADR 0056).
+ * the value of time not invoiced yet (ADR 0057).
  */
 final readonly class InvoicingTimeRates implements TimeRates
 {

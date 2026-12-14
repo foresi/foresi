@@ -20,7 +20,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The columns of the totals of the time report, those it always showed: what they add up by, named
  * by it and locked, the project of a task, the entries, the billable time and the time; and for an
- * owner what is left to invoice (ADR 0056). The context is the grouping (GROUP) and, for an owner,
+ * owner what is left to invoice (ADR 0057). The context is the grouping (GROUP) and, for an owner,
  * the money left to invoice by total (TO_INVOICE).
  */
 final readonly class TimeTotalColumns implements DataSource
@@ -28,7 +28,7 @@ final readonly class TimeTotalColumns implements DataSource
     public const string LIST = TimeTotalLists::KEY;
     /** What the totals add up by, a value of TimeGrouping, in the list's context. */
     public const string GROUP = 'group';
-    /** In the list's context for an owner: what is left to invoice of each total, in words, by its key (ADR 0056). */
+    /** In the list's context for an owner: what is left to invoice of each total, in words, by its key (ADR 0057). */
     public const string TO_INVOICE = 'to_invoice';
 
     public function __construct(private TranslatorInterface $translator, private DurationText $duration)

@@ -60,12 +60,12 @@ final class PageQueryCountTest extends WebTestCase
         'task' => 96,
         'time week' => 38,
         // The totals of the report are a list with views beside the entries, whose views are read.
-        // To an owner it values the unbilled time (ADR 0056): its entries, and the rates of all
+        // To an owner it values the unbilled time (ADR 0057): its entries, and the rates of all
         // of it in one read each of projects, people, time settings, clients and deal lines.
         'time report' => 74,
         'deals' => 76,
         // The forecast is a list with views, which are read with the columns the person keeps.
-        // The unbilled time is a source (ADR 0056), read and valued as in the time report.
+        // The unbilled time is a source (ADR 0057), read and valued as in the time report.
         'cash flow' => 79,
         'api contacts' => 10,
         'api invoices' => 9,

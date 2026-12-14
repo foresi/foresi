@@ -17,7 +17,7 @@ namespace Foresi\CashFlow\Contract;
 enum FlowCertainty: string
 {
     case Document = 'document';
-    /** Billable time logged and not invoiced yet: work done and owed, its invoice not issued (ADR 0056). */
+    /** Billable time logged and not invoiced yet: work done and owed, its invoice not issued (ADR 0057). */
     case Work = 'work';
     case Schedule = 'schedule';
     /** A won deal's planned invoice, not issued yet: agreed with the client, its day still a plan. */

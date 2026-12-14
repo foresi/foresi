@@ -11,7 +11,7 @@ namespace Foresi\Timesheet\Application;
 use Foresi\Shared\Domain\Money;
 
 /**
- * What time not invoiced yet is worth (ADR 0056): its minutes, the minutes of
+ * What time not invoiced yet is worth (ADR 0057): its minutes, the minutes of
  * them without a rate, and its amount in each currency of its rates, never
  * converted. The minutes at one rate are summed, turned into hours rounded to
  * a hundredth and multiplied by the rate, as an invoice line bills them.

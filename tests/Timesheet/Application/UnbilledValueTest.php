@@ -17,7 +17,7 @@ use Foresi\Timesheet\Application\ValuedTime;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What time not invoiced yet is worth (ADR 0056): the minutes at one rate
+ * What time not invoiced yet is worth (ADR 0057): the minutes at one rate
  * summed, made hours rounded to a hundredth, times the rate; each currency
  * apart; time without a rate counted, but worth nothing.
  */

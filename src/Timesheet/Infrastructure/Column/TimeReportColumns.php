@@ -15,14 +15,14 @@ use Foresi\Ui\Contract\DataSource;
 
 /**
  * The columns of the entries of the time report, the ones it showed before saved views,
- * and for an owner what is left to invoice of each (ADR 0056); each cell renders one
+ * and for an owner what is left to invoice of each (ADR 0057); each cell renders one
  * TimeReportEntryRow. The work leads and stays; the entries keep
  * their one order, newest first, so no column sorts.
  */
 final readonly class TimeReportColumns implements DataSource
 {
     public const string LIST = TimeReportLists::KEY;
-    /** In the list's context when the money of the time is shown: only an owner sees rates (ADR 0056). */
+    /** In the list's context when the money of the time is shown: only an owner sees rates (ADR 0057). */
     public const string MONEY = 'money';
 
     public function attributes(string $list): iterable
