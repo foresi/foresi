@@ -9,13 +9,13 @@ declare(strict_types=1);
 namespace Foresi\Work\Infrastructure\Directory;
 
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Work\Application\ProjectDetail;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Contract\ProjectDirectory;
 use Foresi\Work\Contract\ProjectSummary;
-use Foresi\Work\Infrastructure\Controller\ProjectController;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Foresi\Work\Contract\WorkScreens;
 
 /**
  * The contract over Work's own reads (WorkQueries), so the rule of who sees a
@@ -23,7 +23,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class WorkProjectDirectory implements ProjectDirectory
 {
-    public function __construct(private WorkQueries $queries, private UrlGeneratorInterface $urls)
+    public function __construct(private WorkQueries $queries, private ScreenUrls $urls)
     {
     }
 
@@ -45,6 +45,6 @@ final readonly class WorkProjectDirectory implements ProjectDirectory
 
     private function summary(ProjectRow $row): ProjectSummary
     {
-        return new ProjectSummary($row->id, $row->name, $row->clientId, $row->archived, $this->urls->generate(ProjectController::PROJECT_ROUTE, ['id' => $row->id]));
+        return new ProjectSummary($row->id, $row->name, $row->clientId, $row->archived, $this->urls->of(WorkScreens::PROJECT, ['id' => $row->id]));
     }
 }

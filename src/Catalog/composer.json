@@ -17,7 +17,6 @@
         "foresi/instance": "self.version",
         "foresi/module-api": "^3.0",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/framework-bundle": "7.4.*",
         "symfony/http-foundation": "^7.4 || ^8.0",
@@ -40,7 +39,9 @@
             "kind": "module",
             "namespace": "Foresi\\Catalog\\",
             "bundle": "Foresi\\Catalog\\CatalogBundle",
-            "optional": [],
+            "optional": [
+                "ui"
+            ],
             "scopes": [
                 "catalog"
             ]

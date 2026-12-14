@@ -15,8 +15,8 @@ use Foresi\Shared\Application\SystemMail;
 use Foresi\Shared\Application\SystemMailer;
 use Foresi\Shared\Application\SystemMailUnavailable;
 use Foresi\Webhooks\Domain\DisabledReason;
-use Foresi\Webhooks\Infrastructure\Controller\WebhookEndpointController;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
@@ -36,6 +36,9 @@ use Twig\Environment;
  */
 final readonly class EndpointDisabledMailer
 {
+    /** The endpoint's page, which only an instance with Ui has. */
+    public const string ENDPOINT_ROUTE = 'app_webhook';
+
     public function __construct(
         private SystemMailer $mailer,
         private UserRepository $users,
@@ -72,7 +75,7 @@ final readonly class EndpointDisabledMailer
             'locale' => $locale,
             'reason' => $this->translator->trans('webhooks.disabled_mail.reason.'.$reason->value, ['host' => $host], null, $locale),
             'host' => $host,
-            'endpointUrl' => $this->urls->generate(WebhookEndpointController::SHOW_ROUTE, ['id' => $endpointId], UrlGeneratorInterface::ABSOLUTE_URL),
+            'endpointUrl' => $this->endpointUrl($endpointId),
         ];
 
         $this->mailer->send(new SystemMail(
@@ -83,5 +86,17 @@ final readonly class EndpointDisabledMailer
             $locale,
             $this->directory->organisationOf($ownerId)?->name,
         ));
+    }
+
+    /**
+     * The endpoint's page; null on an instance without screens, whose mail names the host only.
+     */
+    private function endpointUrl(string $endpointId): ?string
+    {
+        try {
+            return $this->urls->generate(self::ENDPOINT_ROUTE, ['id' => $endpointId], UrlGeneratorInterface::ABSOLUTE_URL);
+        } catch (RouteNotFoundException) {
+            return null;
+        }
     }
 }

@@ -20,7 +20,6 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/framework-bundle": "7.4.*",
         "symfony/http-foundation": "^7.4 || ^8.0",
@@ -49,13 +48,14 @@
             "optional": [
                 "activities",
                 "cash-flow",
-                "document-templates",
-                "invoicing",
-                "timesheet",
-                "work",
-                "inbox",
                 "contacts",
-                "meetings"
+                "document-templates",
+                "inbox",
+                "invoicing",
+                "meetings",
+                "timesheet",
+                "ui",
+                "work"
             ],
             "scopes": [
                 "deals"

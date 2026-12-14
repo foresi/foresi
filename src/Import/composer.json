@@ -18,7 +18,6 @@
         "foresi/instance": "self.version",
         "foresi/module-api": "^3.0",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "openspout/openspout": "^5.12",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
@@ -47,7 +46,9 @@
             "kind": "module",
             "namespace": "Foresi\\Import\\",
             "bundle": "Foresi\\Import\\ImportBundle",
-            "optional": []
+            "optional": [
+                "ui"
+            ]
         }
     }
 }

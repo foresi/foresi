@@ -18,7 +18,7 @@ use Foresi\Inbox\Domain\StepState;
 use Foresi\Inbox\Domain\Suggestion;
 use Foresi\Inbox\Domain\SuggestionState;
 use Foresi\Inbox\Domain\SuggestionStep;
-use Foresi\Inbox\Infrastructure\Controller\SuggestionCards;
+use Foresi\Inbox\Integration\Ui\Controller\SuggestionCards;
 use Foresi\Mail\Application\ReceiveMail;
 use Foresi\Mail\Application\ReceiveOutcome;
 use Foresi\Mail\Contract\AddressIssuer;

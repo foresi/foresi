@@ -19,7 +19,6 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -48,7 +47,8 @@
             "optional": [
                 "cash-flow",
                 "invoicing",
-                "received-documents"
+                "received-documents",
+                "ui"
             ],
             "scopes": [
                 "vat"

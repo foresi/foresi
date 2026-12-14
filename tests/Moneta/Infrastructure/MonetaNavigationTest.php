@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Tests\Moneta\Infrastructure;
 
 use Foresi\Identity\Domain\Role;
-use Foresi\Moneta\Infrastructure\Controller\MonetaController;
-use Foresi\Moneta\Infrastructure\Navigation\MonetaNavigation;
+use Foresi\Moneta\Integration\Ui\Controller\MonetaController;
+use Foresi\Moneta\Integration\Ui\Navigation\MonetaNavigation;
 use Foresi\Tests\Moneta\Support\MonetaTestCase;
 use Foresi\Ui\Contract\Navigation\CoreNavigationAreas;
 use Foresi\Ui\Contract\Navigation\NavigationArea;

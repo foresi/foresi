@@ -19,7 +19,6 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "foresi/work": "self.version",
         "openspout/openspout": "^5.12",
         "psr/clock": "^1.0",
@@ -51,7 +50,8 @@
             "optional": [
                 "activities",
                 "inbox",
-                "invoicing"
+                "invoicing",
+                "ui"
             ],
             "scopes": [
                 "time_entries",

@@ -195,7 +195,7 @@ abstract class ModuleBundle extends AbstractBundle
             if (is_dir($translations)) {
                 $builder->prependExtensionConfig('framework', ['translator' => ['paths' => [$translations]]]);
             }
-            $this->prependControllers($builder, $integration->directory.'/assets/controllers', '/'.$integration->uses->value);
+            $this->prependControllers($builder, $integration->directory.'/assets/controllers', '/'.$integration->uses->value.(null === $integration->with ? '' : '/'.$integration->with->value));
         }
     }
 

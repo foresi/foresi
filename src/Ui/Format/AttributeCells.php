@@ -8,13 +8,13 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Format;
 
+use Foresi\Shared\Application\Format\MoneyText;
 use Foresi\Shared\Domain\Countries;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\View\AttributeType;
 use Foresi\Ui\Component\DataTable;
 use Foresi\Ui\Component\Style;
 use Foresi\Ui\Contract\Attribute;
-use Foresi\Ui\Contract\Format\MoneyText;
 use Foresi\Ui\Contract\Opens;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

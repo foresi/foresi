@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui\Support;
 
+use Foresi\Shared\Application\Format\MoneyText;
 use Foresi\Ui\Column\ListColumnRegistry;
 use Foresi\Ui\Contract\DataSource;
-use Foresi\Ui\Contract\Format\MoneyText;
 use Foresi\Ui\Format\AttributeCells;
 use Symfony\Component\Translation\IdentityTranslator;
 use Symfony\Component\Translation\LocaleSwitcher;

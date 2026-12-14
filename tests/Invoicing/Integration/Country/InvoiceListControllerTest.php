@@ -48,7 +48,7 @@ use Foresi\Invoicing\Domain\PaymentSource;
 use Foresi\Invoicing\Domain\SendPurpose;
 use Foresi\Invoicing\Domain\Series;
 use Foresi\Invoicing\Domain\SeriesFormat;
-use Foresi\Invoicing\Infrastructure\Controller\InvoiceListController;
+use Foresi\Invoicing\Integration\Ui\Controller\InvoiceListController;
 use Foresi\Party\Application\FirmBankAccounts;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\AddressType;

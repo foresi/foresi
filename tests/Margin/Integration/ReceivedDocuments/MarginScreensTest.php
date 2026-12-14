@@ -14,7 +14,7 @@ use Foresi\Margin\Application\CostShareCalculation;
 use Foresi\Margin\Domain\CostShare;
 use Foresi\Margin\Domain\DocumentAllocation;
 use Foresi\Margin\Domain\LineAllocation;
-use Foresi\Margin\Integration\ReceivedDocuments\MarginPanel;
+use Foresi\Margin\Integration\ReceivedDocuments\Ui\MarginPanel;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;

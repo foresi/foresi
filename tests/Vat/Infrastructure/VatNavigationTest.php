@@ -11,7 +11,7 @@ namespace Foresi\Tests\Vat\Infrastructure;
 use Foresi\Tests\Vat\Support\VatTestCase;
 use Foresi\Ui\Contract\Navigation\CoreNavigationAreas;
 use Foresi\Ui\Contract\Navigation\NavigationItem;
-use Foresi\Vat\Infrastructure\Navigation\VatNavigation;
+use Foresi\Vat\Integration\Ui\Navigation\VatNavigation;
 
 /**
  * The VAT in the sidebar under Money, after the taxes and contributions,

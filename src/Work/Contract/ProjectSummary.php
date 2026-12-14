@@ -19,7 +19,7 @@ final readonly class ProjectSummary
         public ?string $clientId,
         public bool $archived,
         /** The address of the project's page, relative to the site. */
-        public string $url,
+        public ?string $url,
     ) {
     }
 }

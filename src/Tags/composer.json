@@ -17,7 +17,6 @@
         "foresi/instance": "self.version",
         "foresi/module-api": "^3.0",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/framework-bundle": "7.4.*",
@@ -41,7 +40,9 @@
             "kind": "module",
             "namespace": "Foresi\\Tags\\",
             "bundle": "Foresi\\Tags\\TagsBundle",
-            "optional": [],
+            "optional": [
+                "ui"
+            ],
             "scopes": [
                 "tags"
             ]

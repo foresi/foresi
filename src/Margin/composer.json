@@ -19,7 +19,6 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "symfony/console": "7.4.*",
         "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -48,9 +47,10 @@
             "bundle": "Foresi\\Margin\\MarginBundle",
             "optional": [
                 "cash-flow",
+                "contacts",
                 "invoicing",
                 "received-documents",
-                "contacts"
+                "ui"
             ],
             "scopes": [
                 "margin"

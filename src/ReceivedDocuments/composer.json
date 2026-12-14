@@ -24,7 +24,6 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "smalot/pdfparser": "^2.13",
@@ -59,6 +58,7 @@
                 "cash-flow",
                 "margin",
                 "taxes-and-contributions",
+                "ui",
                 "vat"
             ],
             "scopes": [

@@ -218,7 +218,7 @@
         // and NumberFormatter formats an integer without failing.
         "CastString": {"ignore": [
             // Equivalent mutant: the invoicing enums are backed by strings, so their values are string keys already.
-            "Foresi\\Invoicing\\Integration\\Contacts\\ContactDefaultsColumns::options",
+            "Foresi\\Invoicing\\Integration\\Contacts\\Ui\\ContactDefaultsColumns::options",
             // Equivalent mutants of Margin: the percent of a percent split is always set (checked when the allocation is made), and only a staff member decides, who is a stored user, so the actor has an id.
             "Foresi\\Margin\\Domain\\ShareSplitter::percent",
             "Foresi\\Margin\\Application\\AllocationWrites::setLine",

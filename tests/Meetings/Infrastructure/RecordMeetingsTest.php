@@ -12,7 +12,7 @@ use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Meetings\Application\MeetingTargets;
 use Foresi\Meetings\Application\MeetingVisibility;
-use Foresi\Meetings\Infrastructure\Slot\ProjectMeetingsSection;
+use Foresi\Meetings\Integration\Ui\Slot\ProjectMeetingsSection;
 use Foresi\Tests\Meetings\Support\RecordMeetings;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
 use Foresi\Work\Contract\ProjectSlots;

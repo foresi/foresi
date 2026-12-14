@@ -12,7 +12,7 @@ use Foresi\Contacts\Contract\ContactTabs;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Margin\Domain\SupplierDefault;
-use Foresi\Margin\Integration\Contacts\MarginContactTab;
+use Foresi\Margin\Integration\Contacts\Ui\MarginContactTab;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;

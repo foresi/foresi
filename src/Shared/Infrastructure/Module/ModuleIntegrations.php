@@ -22,10 +22,17 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
  * directories out; the kernel registers one only when <Other> is installed,
  * so a module runs unchanged without it and its integration code never meets
  * a missing class.
+ *
+ * Integration/<Other>/Ui/ holds the screens the module adds to <Other>'s: an
+ * integration of its own, loaded only when Ui is installed too, and left out of
+ * Integration/<Other>/ (ModuleIntegration).
  */
 final readonly class ModuleIntegrations
 {
     public const string DIRECTORY = 'Integration';
+
+    /** The screens of an integration, under its directory: they need Ui as well. */
+    public const string SCREENS = 'Ui';
 
     /**
      * @param string|null $srcDir        null reads each module from the directory Composer installed
@@ -53,7 +60,7 @@ final readonly class ModuleIntegrations
                 ? $this->ofModule($module, InstalledModules::directoryOf($module), $graph)
                 : $this->in($module, $this->srcDir.'/'.$module->id->directory(), $this->rootNamespace.$module->id->directory().'\\', $graph))];
         }
-        usort($integrations, static fn (ModuleIntegration $a, ModuleIntegration $b): int => [$a->module->value, $a->uses->value] <=> [$b->module->value, $b->uses->value]);
+        usort($integrations, static fn (ModuleIntegration $a, ModuleIntegration $b): int => [$a->module->value, $a->uses->value, $a->with?->value] <=> [$b->module->value, $b->uses->value, $b->with?->value]);
 
         return $integrations;
     }
@@ -87,6 +94,18 @@ final readonly class ModuleIntegrations
                 $base.'/'.$name,
                 $graph->has($uses),
             );
+            if ('ui' === $uses->value || !is_dir($base.'/'.$name.'/'.self::SCREENS)) {
+                continue;
+            }
+            $ui = $this->optionalIn($module, self::SCREENS) ?? throw new InvalidManifest(\sprintf('Module %s has screens in %s/%s/%s/%s but lists no module ui in extra.foresi.optional of its composer.json.', $module->id->value, $module->id->directory(), self::DIRECTORY, $name, self::SCREENS));
+            $integrations[] = new ModuleIntegration(
+                $module->id,
+                $uses,
+                $namespace.self::DIRECTORY.'\\'.$name.'\\'.self::SCREENS.'\\',
+                $base.'/'.$name.'/'.self::SCREENS,
+                $graph->has($uses) && $graph->has($ui),
+                $ui,
+            );
         }
 
         return $integrations;
@@ -104,7 +123,10 @@ final readonly class ModuleIntegrations
         $services = $container->services()->defaults()->autowire()->autoconfigure();
         foreach ($integrations as $integration) {
             if ($integration->loaded) {
-                $services->load($integration->namespace, $integration->directory.'/');
+                // The screens below it are an integration of their own (Integration/<Other>/Ui/).
+                $screens = null === $integration->with ? $integration->directory.'/'.self::SCREENS.'/' : null;
+                $services->load($integration->namespace, $integration->directory.'/')
+                    ->exclude(null !== $screens && is_dir($screens) ? [$screens] : []);
             }
         }
 

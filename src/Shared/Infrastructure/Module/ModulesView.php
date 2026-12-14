@@ -21,7 +21,7 @@ final class ModulesView
     /**
      * @param list<ModuleIntegration> $integrations
      *
-     * @return array{modules: list<array{id: string, kind: string, package: string, requires: list<string>, optional: list<string>, scopes: list<string>}>, integrations: list<array{module: string, uses: string, namespace: string, loaded: bool}>, problems: list<string>}
+     * @return array{modules: list<array{id: string, kind: string, package: string, requires: list<string>, optional: list<string>, scopes: list<string>}>, integrations: list<array{module: string, uses: string, namespace: string, loaded: bool, with?: string}>, problems: list<string>}
      */
     public static function toArray(ModuleGraph $graph, array $integrations = []): array
     {
@@ -39,6 +39,8 @@ final class ModulesView
                 'uses' => $integration->uses->value,
                 'namespace' => $integration->namespace,
                 'loaded' => $integration->loaded,
+                // The screens of an integration need Ui as well.
+                ...($integration->with instanceof ModuleId ? ['with' => $integration->with->value] : []),
             ], $integrations),
             'problems' => array_map(static fn (GraphProblem $problem): string => $problem->code, $graph->problems()),
         ];

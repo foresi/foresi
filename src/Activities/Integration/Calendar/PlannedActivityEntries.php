@@ -10,12 +10,13 @@ namespace Foresi\Activities\Integration\Calendar;
 
 use Foresi\Activities\Application\ActivitiesStore;
 use Foresi\Activities\Application\ActivityTypeNames;
+use Foresi\Activities\Contract\ActivityScreens;
 use Foresi\Activities\Domain\Activity;
 use Foresi\Activities\Domain\ActivityType;
-use Foresi\Activities\Infrastructure\Controller\ActivityController;
 use Foresi\Calendar\Contract\CalendarEntry;
 use Foresi\Calendar\Contract\CalendarEntrySource;
 use Foresi\Calendar\Contract\CalendarUids;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -32,7 +33,7 @@ final readonly class PlannedActivityEntries implements CalendarEntrySource
         private ActivitiesStore $store,
         private ActivityTypeNames $names,
         private CalendarUids $uids,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
     ) {
     }
 
@@ -56,7 +57,7 @@ final readonly class PlannedActivityEntries implements CalendarEntrySource
                 $at instanceof \DateTimeImmutable && null !== $activity->durationMinutes() ? $at->modify('+'.$activity->durationMinutes().' minutes') : null,
                 !$at instanceof \DateTimeImmutable,
                 $activity->updatedAt(),
-                $this->urls->generate(ActivityController::SHOW_ROUTE, ['id' => $activity->id()], UrlGeneratorInterface::ABSOLUTE_URL),
+                $this->urls->of(ActivityScreens::ACTIVITY, ['id' => $activity->id()], UrlGeneratorInterface::ABSOLUTE_URL),
             );
         }
     }

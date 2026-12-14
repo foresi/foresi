@@ -15,6 +15,7 @@ use Foresi\CashFlow\Application\PairDocumentInput;
 use Foresi\CashFlow\Application\PairingWrites;
 use Foresi\CashFlow\Application\PlannedOccurrences;
 use Foresi\CashFlow\Application\UnpairDocumentInput;
+use Foresi\CashFlow\Contract\CashFlowScreens;
 use Foresi\CashFlow\Contract\DocumentPairings;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowSubject;
@@ -27,7 +28,7 @@ use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\PairingCandidate;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\Shared\Contract\RefusalKind;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 
 /**
  * Cash flow's pairings for the screens of a document module: the panel of a document's page, the dialog that
@@ -40,7 +41,7 @@ final readonly class DocumentPairingsScreen implements DocumentPairings
         private CashFlowStore $store,
         private PairingWrites $writes,
         private PlannedOccurrences $occurrences,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
     ) {
     }
 
@@ -111,7 +112,7 @@ final readonly class DocumentPairingsScreen implements DocumentPairings
             return null;
         }
 
-        return new PairingOption($item->id(), $item->name(), $candidate->occurrenceOn, $this->urls->generate(PlannedItemScreen::itemRoute($item->direction()), ['id' => $item->id()]));
+        return new PairingOption($item->id(), $item->name(), $candidate->occurrenceOn, $this->urls->of(CashFlowScreens::plannedItem($item->direction()), ['id' => $item->id()]));
     }
 
     private function staff(): void

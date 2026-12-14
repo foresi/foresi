@@ -19,7 +19,6 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "symfony/console": "7.4.*",
@@ -47,7 +46,8 @@
             "namespace": "Foresi\\CashFlow\\",
             "bundle": "Foresi\\CashFlow\\CashFlowBundle",
             "optional": [
-                "margin"
+                "margin",
+                "ui"
             ],
             "scopes": [
                 "cashflow"

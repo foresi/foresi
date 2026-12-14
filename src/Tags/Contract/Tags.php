@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Tags\Contract;
 
 use Foresi\Shared\Contract\Refused;
-use Foresi\Ui\Contract\Relation;
 
 /**
  * The tags of records, for the module that owns the records (since module API
@@ -40,10 +39,10 @@ interface Tags
     public function set(string $kind, string $id, array $tagIds): void;
 
     /**
-     * The filter of a list by its rows' tags (Ui's to-many relation, key "tags"):
-     * whether a row has any tag, and whether one of them is so named.
+     * How a query over records of the kind under the alias reaches their live tags, for
+     * a filter by tags in a list, the REST API or MCP (since module API 3.19).
      *
-     * @param string $alias the list query's alias of the record, whose "id" the links point to
+     * @throws \InvalidArgumentException for a kind or an alias that is not snake case, as they go into the DQL
      */
-    public function relation(string $kind, string $alias): Relation;
+    public function filter(string $kind, string $alias): TagFilter;
 }

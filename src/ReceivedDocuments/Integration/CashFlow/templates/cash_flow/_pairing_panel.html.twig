@@ -6,7 +6,7 @@
     in the header "Another item…" (a dialog) and "Do not pair". Not paired, or nothing proposed: "Pair…".
     Variables: documentId, pairing (PairingView or null).
 #}
-{% set token = csrf_token(constant('Foresi\\ReceivedDocuments\\Integration\\CashFlow\\PairingController::TOKEN')) %}
+{% set token = csrf_token(constant('Foresi\\ReceivedDocuments\\Integration\\CashFlow\\Ui\\PairingController::TOKEN')) %}
 {% set focus = constant('Foresi\\Ui\\Component\\Style::FOCUS') %}
 {% set state = pairing ? pairing.state.value : 'none' %}
 {% set paired = state == 'auto' or state == 'confirmed' %}

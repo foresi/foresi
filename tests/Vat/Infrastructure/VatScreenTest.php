@@ -28,7 +28,7 @@ use Foresi\Vat\Contract\VatPayment;
 use Foresi\Vat\Contract\VatPeriod;
 use Foresi\Vat\Contract\VatSubject;
 use Foresi\Vat\Infrastructure\Column\VatPartRow;
-use Foresi\Vat\Infrastructure\Screen\VatScreen;
+use Foresi\Vat\Integration\Ui\Screen\VatScreen;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
 

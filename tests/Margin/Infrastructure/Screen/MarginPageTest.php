@@ -13,7 +13,7 @@ use Foresi\Identity\Domain\Role;
 use Foresi\Margin\Application\View\MarginClientLists;
 use Foresi\Margin\Domain\CostShare;
 use Foresi\Margin\Domain\CostShareSource;
-use Foresi\Margin\Infrastructure\Navigation\MarginNavigation;
+use Foresi\Margin\Integration\Ui\Navigation\MarginNavigation;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;

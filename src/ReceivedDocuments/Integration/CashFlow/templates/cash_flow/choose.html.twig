@@ -17,7 +17,7 @@
         <p class="m-0 text-small text-muted" data-pairing-no-options>{{ 'received_documents.pairing.no_options'|trans }}</p>
     {% else %}
         <form method="post" id="pairing-form" action="{{ path('app_received_document_pairing_pair', {id: document.id}) }}" class="grid gap-4" novalidate>
-            <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\ReceivedDocuments\\Integration\\CashFlow\\PairingController::TOKEN')) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\ReceivedDocuments\\Integration\\CashFlow\\Ui\\PairingController::TOKEN')) }}">
             <twig:Ui:Select name="choice" id="pairing-choice" :label="'received_documents.pairing.field'|trans" :options="options" required />
         </form>
     {% endif %}

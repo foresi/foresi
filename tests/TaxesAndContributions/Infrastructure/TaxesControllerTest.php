@@ -18,7 +18,7 @@ use Foresi\Shared\Domain\Money;
 use Foresi\TaxesAndContributions\Contract\Authority;
 use Foresi\TaxesAndContributions\Contract\DuePayment;
 use Foresi\TaxesAndContributions\Contract\EstimateView;
-use Foresi\TaxesAndContributions\Infrastructure\Screen\TaxesScreen;
+use Foresi\TaxesAndContributions\Integration\Ui\Screen\TaxesScreen;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

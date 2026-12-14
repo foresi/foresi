@@ -62,7 +62,7 @@
   in: ['Party/*']
   reason: The party record and the firm hold their VAT status, bank accounts and what their documents need (36.6 §8); the registers move with the country port, after 36.7.
 - words: [contact]
-  in: ['Identity/*', 'Shared/Contract/Field/*', 'Shared/Application/Field/*', 'Shared/Infrastructure/Field/*', 'Shared/Infrastructure/View/FilterSheet.php', 'Shared/config/api/schemas.yaml', 'Ui/Column/CustomFieldColumns.php', 'Ui/Component/CustomFields.php', 'Ui/Controller/FieldReferenceController.php', 'Ui/Contract/Field/*', 'Ui/Field/*', 'Ui/templates/components/CustomFields.html.twig']
+  in: ['Identity/*', 'Shared/Contract/Field/*', 'Shared/Application/Field/*', 'Shared/Infrastructure/Field/*', 'Shared/Infrastructure/View/FilterSheet.php', 'Shared/config/api/schemas.yaml', 'Ui/Column/CustomFieldColumns.php', 'Ui/Component/CustomFields.php', 'Ui/Controller/FieldReferenceController.php', 'Ui/Field/*', 'Ui/templates/components/CustomFields.html.twig']
   reason: A party of the core, as the kind of a custom field and as the contact a person of the instance is.
 
 # The information architecture of the interface; plan 36.4.

@@ -21,7 +21,6 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -53,8 +52,9 @@
             "bundle": "Foresi\\Work\\WorkBundle",
             "optional": [
                 "activities",
+                "contacts",
                 "inbox",
-                "contacts"
+                "ui"
             ],
             "scopes": [
                 {

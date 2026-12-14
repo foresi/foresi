@@ -10,6 +10,7 @@ namespace Foresi\Work\Infrastructure\Api;
 
 use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Infrastructure\Api\JsonValues;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Work\Application\Choice;
 use Foresi\Work\Application\CommentView;
 use Foresi\Work\Application\LabelBadge;
@@ -20,7 +21,7 @@ use Foresi\Work\Application\TaskDetail;
 use Foresi\Work\Application\TaskRow;
 use Foresi\Work\Contract\Field\ProjectExtension;
 use Foresi\Work\Contract\Field\TaskExtension;
-use Foresi\Work\Infrastructure\Controller\TaskController;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -32,7 +33,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class WorkJson
 {
-    public function __construct(private UrlGeneratorInterface $urls, private CustomFieldPayload $customFields)
+    public function __construct(private ScreenUrls $urls, private CustomFieldPayload $customFields)
     {
     }
 
@@ -123,7 +124,7 @@ final readonly class WorkJson
             'done' => $task->done,
             'private' => $task->private,
             'starred' => $task->starred,
-            'url' => $this->urls->generate(TaskController::ROUTE, ['id' => $task->id], UrlGeneratorInterface::ABSOLUTE_URL),
+            'url' => $this->urls->of(WorkScreens::TASK, ['id' => $task->id], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
     }
 

@@ -26,7 +26,7 @@ use Foresi\Banking\Contract\BankMessageParser;
 use Foresi\Banking\Contract\ParseResult;
 use Foresi\Banking\Domain\InboundMessage;
 use Foresi\Banking\Domain\InboundStatus;
-use Foresi\Banking\Infrastructure\Navigation\BankNotices;
+use Foresi\Banking\Integration\Ui\Navigation\BankNotices;
 use Foresi\Identity\Application\MembershipDirectory;
 use Foresi\Identity\Application\Organisation;
 use Foresi\Identity\Application\StaffCheck;

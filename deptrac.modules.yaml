@@ -14,11 +14,23 @@ deptrac:
     - name: activities_integration_calendar
       collectors:
         - type: classLike
-          value: ^Foresi\\Activities\\Integration\\Calendar\\.*
+          value: ^Foresi\\Activities\\Integration\\Calendar\\(?!Ui\\).*
+    - name: activities_integration_calendar_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Activities\\Integration\\Calendar\\Ui\\.*
     - name: activities_integration_inbox
       collectors:
         - type: classLike
-          value: ^Foresi\\Activities\\Integration\\Inbox\\.*
+          value: ^Foresi\\Activities\\Integration\\Inbox\\(?!Ui\\).*
+    - name: activities_integration_inbox_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Activities\\Integration\\Inbox\\Ui\\.*
+    - name: activities_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Activities\\Integration\\Ui\\.*
     - name: ai_reader
       collectors:
         - type: classLike
@@ -27,6 +39,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\AiReader\\Contract\\.*
+    - name: ai_reader_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\AiReader\\Integration\\Ui\\.*
     - name: attachment
       collectors:
         - type: classLike
@@ -54,11 +70,23 @@ deptrac:
     - name: banking_integration_cash_flow
       collectors:
         - type: classLike
-          value: ^Foresi\\Banking\\Integration\\CashFlow\\.*
+          value: ^Foresi\\Banking\\Integration\\CashFlow\\(?!Ui\\).*
+    - name: banking_integration_cash_flow_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Banking\\Integration\\CashFlow\\Ui\\.*
     - name: banking_integration_invoicing
       collectors:
         - type: classLike
-          value: ^Foresi\\Banking\\Integration\\Invoicing\\.*
+          value: ^Foresi\\Banking\\Integration\\Invoicing\\(?!Ui\\).*
+    - name: banking_integration_invoicing_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Banking\\Integration\\Invoicing\\Ui\\.*
+    - name: banking_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Banking\\Integration\\Ui\\.*
     - name: calendar
       collectors:
         - type: classLike
@@ -67,6 +95,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Calendar\\Contract\\.*
+    - name: calendar_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Calendar\\Integration\\Ui\\.*
     - name: cash_flow
       collectors:
         - type: classLike
@@ -78,7 +110,15 @@ deptrac:
     - name: cash_flow_integration_margin
       collectors:
         - type: classLike
-          value: ^Foresi\\CashFlow\\Integration\\Margin\\.*
+          value: ^Foresi\\CashFlow\\Integration\\Margin\\(?!Ui\\).*
+    - name: cash_flow_integration_margin_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\CashFlow\\Integration\\Margin\\Ui\\.*
+    - name: cash_flow_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\CashFlow\\Integration\\Ui\\.*
     - name: catalog
       collectors:
         - type: classLike
@@ -87,6 +127,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Catalog\\Contract\\.*
+    - name: catalog_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Catalog\\Integration\\Ui\\.*
     - name: contacts
       collectors:
         - type: classLike
@@ -98,15 +142,31 @@ deptrac:
     - name: contacts_integration_activities
       collectors:
         - type: classLike
-          value: ^Foresi\\Contacts\\Integration\\Activities\\.*
+          value: ^Foresi\\Contacts\\Integration\\Activities\\(?!Ui\\).*
+    - name: contacts_integration_activities_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Contacts\\Integration\\Activities\\Ui\\.*
     - name: contacts_integration_document_templates
       collectors:
         - type: classLike
-          value: ^Foresi\\Contacts\\Integration\\DocumentTemplates\\.*
+          value: ^Foresi\\Contacts\\Integration\\DocumentTemplates\\(?!Ui\\).*
+    - name: contacts_integration_document_templates_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Contacts\\Integration\\DocumentTemplates\\Ui\\.*
     - name: contacts_integration_import
       collectors:
         - type: classLike
-          value: ^Foresi\\Contacts\\Integration\\Import\\.*
+          value: ^Foresi\\Contacts\\Integration\\Import\\(?!Ui\\).*
+    - name: contacts_integration_import_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Contacts\\Integration\\Import\\Ui\\.*
+    - name: contacts_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Contacts\\Integration\\Ui\\.*
     - name: country
       collectors:
         - type: classLike
@@ -154,39 +214,79 @@ deptrac:
     - name: deals_integration_activities
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\Activities\\.*
+          value: ^Foresi\\Deals\\Integration\\Activities\\(?!Ui\\).*
+    - name: deals_integration_activities_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Activities\\Ui\\.*
     - name: deals_integration_cash_flow
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\CashFlow\\.*
+          value: ^Foresi\\Deals\\Integration\\CashFlow\\(?!Ui\\).*
+    - name: deals_integration_cash_flow_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\CashFlow\\Ui\\.*
     - name: deals_integration_contacts
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\Contacts\\.*
+          value: ^Foresi\\Deals\\Integration\\Contacts\\(?!Ui\\).*
+    - name: deals_integration_contacts_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Contacts\\Ui\\.*
     - name: deals_integration_document_templates
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\DocumentTemplates\\.*
+          value: ^Foresi\\Deals\\Integration\\DocumentTemplates\\(?!Ui\\).*
+    - name: deals_integration_document_templates_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\DocumentTemplates\\Ui\\.*
     - name: deals_integration_inbox
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\Inbox\\.*
+          value: ^Foresi\\Deals\\Integration\\Inbox\\(?!Ui\\).*
+    - name: deals_integration_inbox_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Inbox\\Ui\\.*
     - name: deals_integration_invoicing
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\Invoicing\\.*
+          value: ^Foresi\\Deals\\Integration\\Invoicing\\(?!Ui\\).*
+    - name: deals_integration_invoicing_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Invoicing\\Ui\\.*
     - name: deals_integration_meetings
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\Meetings\\.*
+          value: ^Foresi\\Deals\\Integration\\Meetings\\(?!Ui\\).*
+    - name: deals_integration_meetings_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Meetings\\Ui\\.*
     - name: deals_integration_timesheet
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\Timesheet\\.*
+          value: ^Foresi\\Deals\\Integration\\Timesheet\\(?!Ui\\).*
+    - name: deals_integration_timesheet_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Timesheet\\Ui\\.*
+    - name: deals_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Ui\\.*
     - name: deals_integration_work
       collectors:
         - type: classLike
-          value: ^Foresi\\Deals\\Integration\\Work\\.*
+          value: ^Foresi\\Deals\\Integration\\Work\\(?!Ui\\).*
+    - name: deals_integration_work_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Work\\Ui\\.*
     - name: document_templates
       collectors:
         - type: classLike
@@ -195,6 +295,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\DocumentTemplates\\Contract\\.*
+    - name: document_templates_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\DocumentTemplates\\Integration\\Ui\\.*
     - name: events
       collectors:
         - type: classLike
@@ -211,6 +315,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\ExchangeRate\\Contract\\.*
+    - name: exchange_rate_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\ExchangeRate\\Integration\\Ui\\.*
     - name: identity
       collectors:
         - type: classLike
@@ -231,6 +339,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Idoklad\\Contract\\.*
+    - name: idoklad_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Idoklad\\Integration\\Ui\\.*
     - name: import
       collectors:
         - type: classLike
@@ -239,6 +351,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Import\\Contract\\.*
+    - name: import_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Import\\Integration\\Ui\\.*
     - name: inbox
       collectors:
         - type: classLike
@@ -250,7 +366,15 @@ deptrac:
     - name: inbox_integration_contacts
       collectors:
         - type: classLike
-          value: ^Foresi\\Inbox\\Integration\\Contacts\\.*
+          value: ^Foresi\\Inbox\\Integration\\Contacts\\(?!Ui\\).*
+    - name: inbox_integration_contacts_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Inbox\\Integration\\Contacts\\Ui\\.*
+    - name: inbox_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Inbox\\Integration\\Ui\\.*
     - name: instance
       collectors:
         - type: classLike
@@ -270,27 +394,55 @@ deptrac:
     - name: invoicing_integration_cash_flow
       collectors:
         - type: classLike
-          value: ^Foresi\\Invoicing\\Integration\\CashFlow\\.*
+          value: ^Foresi\\Invoicing\\Integration\\CashFlow\\(?!Ui\\).*
+    - name: invoicing_integration_cash_flow_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Invoicing\\Integration\\CashFlow\\Ui\\.*
     - name: invoicing_integration_contacts
       collectors:
         - type: classLike
-          value: ^Foresi\\Invoicing\\Integration\\Contacts\\.*
+          value: ^Foresi\\Invoicing\\Integration\\Contacts\\(?!Ui\\).*
+    - name: invoicing_integration_contacts_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Invoicing\\Integration\\Contacts\\Ui\\.*
     - name: invoicing_integration_deals
       collectors:
         - type: classLike
-          value: ^Foresi\\Invoicing\\Integration\\Deals\\.*
+          value: ^Foresi\\Invoicing\\Integration\\Deals\\(?!Ui\\).*
+    - name: invoicing_integration_deals_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Invoicing\\Integration\\Deals\\Ui\\.*
     - name: invoicing_integration_margin
       collectors:
         - type: classLike
-          value: ^Foresi\\Invoicing\\Integration\\Margin\\.*
+          value: ^Foresi\\Invoicing\\Integration\\Margin\\(?!Ui\\).*
+    - name: invoicing_integration_margin_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Invoicing\\Integration\\Margin\\Ui\\.*
     - name: invoicing_integration_taxes_and_contributions
       collectors:
         - type: classLike
-          value: ^Foresi\\Invoicing\\Integration\\TaxesAndContributions\\.*
+          value: ^Foresi\\Invoicing\\Integration\\TaxesAndContributions\\(?!Ui\\).*
+    - name: invoicing_integration_taxes_and_contributions_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Invoicing\\Integration\\TaxesAndContributions\\Ui\\.*
+    - name: invoicing_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Invoicing\\Integration\\Ui\\.*
     - name: invoicing_integration_vat
       collectors:
         - type: classLike
-          value: ^Foresi\\Invoicing\\Integration\\Vat\\.*
+          value: ^Foresi\\Invoicing\\Integration\\Vat\\(?!Ui\\).*
+    - name: invoicing_integration_vat_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Invoicing\\Integration\\Vat\\Ui\\.*
     - name: mail
       collectors:
         - type: classLike
@@ -310,19 +462,39 @@ deptrac:
     - name: margin_integration_cash_flow
       collectors:
         - type: classLike
-          value: ^Foresi\\Margin\\Integration\\CashFlow\\.*
+          value: ^Foresi\\Margin\\Integration\\CashFlow\\(?!Ui\\).*
+    - name: margin_integration_cash_flow_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Margin\\Integration\\CashFlow\\Ui\\.*
     - name: margin_integration_contacts
       collectors:
         - type: classLike
-          value: ^Foresi\\Margin\\Integration\\Contacts\\.*
+          value: ^Foresi\\Margin\\Integration\\Contacts\\(?!Ui\\).*
+    - name: margin_integration_contacts_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Margin\\Integration\\Contacts\\Ui\\.*
     - name: margin_integration_invoicing
       collectors:
         - type: classLike
-          value: ^Foresi\\Margin\\Integration\\Invoicing\\.*
+          value: ^Foresi\\Margin\\Integration\\Invoicing\\(?!Ui\\).*
+    - name: margin_integration_invoicing_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Margin\\Integration\\Invoicing\\Ui\\.*
     - name: margin_integration_received_documents
       collectors:
         - type: classLike
-          value: ^Foresi\\Margin\\Integration\\ReceivedDocuments\\.*
+          value: ^Foresi\\Margin\\Integration\\ReceivedDocuments\\(?!Ui\\).*
+    - name: margin_integration_received_documents_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Margin\\Integration\\ReceivedDocuments\\Ui\\.*
+    - name: margin_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Margin\\Integration\\Ui\\.*
     - name: meetings
       collectors:
         - type: classLike
@@ -334,15 +506,31 @@ deptrac:
     - name: meetings_integration_calendar
       collectors:
         - type: classLike
-          value: ^Foresi\\Meetings\\Integration\\Calendar\\.*
+          value: ^Foresi\\Meetings\\Integration\\Calendar\\(?!Ui\\).*
+    - name: meetings_integration_calendar_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Meetings\\Integration\\Calendar\\Ui\\.*
     - name: meetings_integration_contacts
       collectors:
         - type: classLike
-          value: ^Foresi\\Meetings\\Integration\\Contacts\\.*
+          value: ^Foresi\\Meetings\\Integration\\Contacts\\(?!Ui\\).*
+    - name: meetings_integration_contacts_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Meetings\\Integration\\Contacts\\Ui\\.*
     - name: meetings_integration_deals
       collectors:
         - type: classLike
-          value: ^Foresi\\Meetings\\Integration\\Deals\\.*
+          value: ^Foresi\\Meetings\\Integration\\Deals\\(?!Ui\\).*
+    - name: meetings_integration_deals_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Meetings\\Integration\\Deals\\Ui\\.*
+    - name: meetings_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Meetings\\Integration\\Ui\\.*
     - name: moneta
       collectors:
         - type: classLike
@@ -351,6 +539,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Moneta\\Contract\\.*
+    - name: moneta_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Moneta\\Integration\\Ui\\.*
     - name: party
       collectors:
         - type: classLike
@@ -374,19 +566,39 @@ deptrac:
     - name: received_documents_integration_cash_flow
       collectors:
         - type: classLike
-          value: ^Foresi\\ReceivedDocuments\\Integration\\CashFlow\\.*
+          value: ^Foresi\\ReceivedDocuments\\Integration\\CashFlow\\(?!Ui\\).*
+    - name: received_documents_integration_cash_flow_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\ReceivedDocuments\\Integration\\CashFlow\\Ui\\.*
     - name: received_documents_integration_margin
       collectors:
         - type: classLike
-          value: ^Foresi\\ReceivedDocuments\\Integration\\Margin\\.*
+          value: ^Foresi\\ReceivedDocuments\\Integration\\Margin\\(?!Ui\\).*
+    - name: received_documents_integration_margin_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\ReceivedDocuments\\Integration\\Margin\\Ui\\.*
     - name: received_documents_integration_taxes_and_contributions
       collectors:
         - type: classLike
-          value: ^Foresi\\ReceivedDocuments\\Integration\\TaxesAndContributions\\.*
+          value: ^Foresi\\ReceivedDocuments\\Integration\\TaxesAndContributions\\(?!Ui\\).*
+    - name: received_documents_integration_taxes_and_contributions_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\ReceivedDocuments\\Integration\\TaxesAndContributions\\Ui\\.*
+    - name: received_documents_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\ReceivedDocuments\\Integration\\Ui\\.*
     - name: received_documents_integration_vat
       collectors:
         - type: classLike
-          value: ^Foresi\\ReceivedDocuments\\Integration\\Vat\\.*
+          value: ^Foresi\\ReceivedDocuments\\Integration\\Vat\\(?!Ui\\).*
+    - name: received_documents_integration_vat_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\ReceivedDocuments\\Integration\\Vat\\Ui\\.*
     - name: shared
       collectors:
         - type: classLike
@@ -403,6 +615,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Tags\\Contract\\.*
+    - name: tags_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Tags\\Integration\\Ui\\.*
     - name: taxes_and_contributions
       collectors:
         - type: classLike
@@ -414,15 +630,31 @@ deptrac:
     - name: taxes_and_contributions_integration_cash_flow
       collectors:
         - type: classLike
-          value: ^Foresi\\TaxesAndContributions\\Integration\\CashFlow\\.*
+          value: ^Foresi\\TaxesAndContributions\\Integration\\CashFlow\\(?!Ui\\).*
+    - name: taxes_and_contributions_integration_cash_flow_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\TaxesAndContributions\\Integration\\CashFlow\\Ui\\.*
     - name: taxes_and_contributions_integration_invoicing
       collectors:
         - type: classLike
-          value: ^Foresi\\TaxesAndContributions\\Integration\\Invoicing\\.*
+          value: ^Foresi\\TaxesAndContributions\\Integration\\Invoicing\\(?!Ui\\).*
+    - name: taxes_and_contributions_integration_invoicing_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\TaxesAndContributions\\Integration\\Invoicing\\Ui\\.*
     - name: taxes_and_contributions_integration_received_documents
       collectors:
         - type: classLike
-          value: ^Foresi\\TaxesAndContributions\\Integration\\ReceivedDocuments\\.*
+          value: ^Foresi\\TaxesAndContributions\\Integration\\ReceivedDocuments\\(?!Ui\\).*
+    - name: taxes_and_contributions_integration_received_documents_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\TaxesAndContributions\\Integration\\ReceivedDocuments\\Ui\\.*
+    - name: taxes_and_contributions_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\TaxesAndContributions\\Integration\\Ui\\.*
     - name: timesheet
       collectors:
         - type: classLike
@@ -434,15 +666,31 @@ deptrac:
     - name: timesheet_integration_activities
       collectors:
         - type: classLike
-          value: ^Foresi\\Timesheet\\Integration\\Activities\\.*
+          value: ^Foresi\\Timesheet\\Integration\\Activities\\(?!Ui\\).*
+    - name: timesheet_integration_activities_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Timesheet\\Integration\\Activities\\Ui\\.*
     - name: timesheet_integration_inbox
       collectors:
         - type: classLike
-          value: ^Foresi\\Timesheet\\Integration\\Inbox\\.*
+          value: ^Foresi\\Timesheet\\Integration\\Inbox\\(?!Ui\\).*
+    - name: timesheet_integration_inbox_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Timesheet\\Integration\\Inbox\\Ui\\.*
     - name: timesheet_integration_invoicing
       collectors:
         - type: classLike
-          value: ^Foresi\\Timesheet\\Integration\\Invoicing\\.*
+          value: ^Foresi\\Timesheet\\Integration\\Invoicing\\(?!Ui\\).*
+    - name: timesheet_integration_invoicing_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Timesheet\\Integration\\Invoicing\\Ui\\.*
+    - name: timesheet_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Timesheet\\Integration\\Ui\\.*
     - name: ui
       collectors:
         - type: classLike
@@ -462,15 +710,31 @@ deptrac:
     - name: vat_integration_cash_flow
       collectors:
         - type: classLike
-          value: ^Foresi\\Vat\\Integration\\CashFlow\\.*
+          value: ^Foresi\\Vat\\Integration\\CashFlow\\(?!Ui\\).*
+    - name: vat_integration_cash_flow_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Vat\\Integration\\CashFlow\\Ui\\.*
     - name: vat_integration_invoicing
       collectors:
         - type: classLike
-          value: ^Foresi\\Vat\\Integration\\Invoicing\\.*
+          value: ^Foresi\\Vat\\Integration\\Invoicing\\(?!Ui\\).*
+    - name: vat_integration_invoicing_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Vat\\Integration\\Invoicing\\Ui\\.*
     - name: vat_integration_received_documents
       collectors:
         - type: classLike
-          value: ^Foresi\\Vat\\Integration\\ReceivedDocuments\\.*
+          value: ^Foresi\\Vat\\Integration\\ReceivedDocuments\\(?!Ui\\).*
+    - name: vat_integration_received_documents_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Vat\\Integration\\ReceivedDocuments\\Ui\\.*
+    - name: vat_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Vat\\Integration\\Ui\\.*
     - name: webhooks
       collectors:
         - type: classLike
@@ -479,6 +743,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Webhooks\\Contract\\.*
+    - name: webhooks_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Webhooks\\Integration\\Ui\\.*
     - name: work
       collectors:
         - type: classLike
@@ -490,15 +758,31 @@ deptrac:
     - name: work_integration_activities
       collectors:
         - type: classLike
-          value: ^Foresi\\Work\\Integration\\Activities\\.*
+          value: ^Foresi\\Work\\Integration\\Activities\\(?!Ui\\).*
+    - name: work_integration_activities_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Work\\Integration\\Activities\\Ui\\.*
     - name: work_integration_contacts
       collectors:
         - type: classLike
-          value: ^Foresi\\Work\\Integration\\Contacts\\.*
+          value: ^Foresi\\Work\\Integration\\Contacts\\(?!Ui\\).*
+    - name: work_integration_contacts_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Work\\Integration\\Contacts\\Ui\\.*
     - name: work_integration_inbox
       collectors:
         - type: classLike
-          value: ^Foresi\\Work\\Integration\\Inbox\\.*
+          value: ^Foresi\\Work\\Integration\\Inbox\\(?!Ui\\).*
+    - name: work_integration_inbox_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Work\\Integration\\Inbox\\Ui\\.*
+    - name: work_integration_ui
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Work\\Integration\\Ui\\.*
   ruleset:
     activities:
       - activities_contract
@@ -512,7 +796,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui_contract
     activities_contract:
       - attachment
       - attachment_contract
@@ -539,6 +822,22 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
+    activities_integration_calendar_ui:
+      - activities
+      - activities_contract
+      - activities_integration_calendar
+      - activities_integration_ui
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - calendar_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
       - ui_contract
     activities_integration_inbox:
       - activities
@@ -554,14 +853,50 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
+    activities_integration_inbox_ui:
+      - activities
+      - activities_contract
+      - activities_integration_inbox
+      - activities_integration_ui
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - inbox_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    activities_integration_ui:
+      - activities
+      - activities_contract
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
       - ui_contract
     ai_reader:
       - ai_reader_contract
       - received_documents_contract
       - shared
       - shared_contract
-      - ui_contract
     ai_reader_contract:
+      - received_documents_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    ai_reader_integration_ui:
+      - ai_reader
+      - ai_reader_contract
       - received_documents_contract
       - shared
       - shared_contract
@@ -607,7 +942,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     banking_contract:
       - audit
       - audit_contract
@@ -636,6 +970,23 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    banking_integration_cash_flow_ui:
+      - audit
+      - audit_contract
+      - banking
+      - banking_contract
+      - banking_integration_cash_flow
+      - banking_integration_ui
+      - cash_flow_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - mail_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     banking_integration_invoicing:
       - audit
@@ -652,6 +1003,38 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    banking_integration_invoicing_ui:
+      - audit
+      - audit_contract
+      - banking
+      - banking_contract
+      - banking_integration_invoicing
+      - banking_integration_ui
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing_contract
+      - mail_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    banking_integration_ui:
+      - audit
+      - audit_contract
+      - banking
+      - banking_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - mail_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     calendar:
       - audit
@@ -663,10 +1046,21 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui_contract
     calendar_contract:
       - audit
       - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    calendar_integration_ui:
+      - audit
+      - audit_contract
+      - calendar
+      - calendar_contract
       - identity
       - identity_contract
       - instance
@@ -687,7 +1081,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     cash_flow_contract:
       - audit
       - audit_contract
@@ -716,6 +1109,38 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    cash_flow_integration_margin_ui:
+      - audit
+      - audit_contract
+      - cash_flow
+      - cash_flow_contract
+      - cash_flow_integration_margin
+      - cash_flow_integration_ui
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - margin_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    cash_flow_integration_ui:
+      - audit
+      - audit_contract
+      - cash_flow
+      - cash_flow_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     catalog:
       - audit
@@ -727,10 +1152,21 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui_contract
     catalog_contract:
       - audit
       - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    catalog_integration_ui:
+      - audit
+      - audit_contract
+      - catalog
+      - catalog_contract
       - identity
       - identity_contract
       - instance
@@ -750,7 +1186,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     contacts_contract:
       - audit
       - audit_contract
@@ -777,12 +1212,44 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    contacts_integration_activities_ui:
+      - activities_contract
+      - audit
+      - audit_contract
+      - contacts
+      - contacts_contract
+      - contacts_integration_activities
+      - contacts_integration_ui
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     contacts_integration_document_templates:
       - audit
       - audit_contract
       - contacts
       - contacts_contract
+      - document_templates_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+    contacts_integration_document_templates_ui:
+      - audit
+      - audit_contract
+      - contacts
+      - contacts_contract
+      - contacts_integration_document_templates
+      - contacts_integration_ui
       - document_templates_contract
       - identity
       - identity_contract
@@ -801,6 +1268,36 @@ deptrac:
       - identity
       - identity_contract
       - import_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+    contacts_integration_import_ui:
+      - audit
+      - audit_contract
+      - contacts
+      - contacts_contract
+      - contacts_integration_import
+      - contacts_integration_ui
+      - identity
+      - identity_contract
+      - import_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    contacts_integration_ui:
+      - audit
+      - audit_contract
+      - contacts
+      - contacts_contract
+      - identity
+      - identity_contract
       - instance
       - instance_contract
       - party
@@ -902,7 +1399,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     deals_contract:
       - audit
       - audit_contract
@@ -931,6 +1427,23 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    deals_integration_activities_ui:
+      - activities_contract
+      - audit
+      - audit_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - deals_integration_activities
+      - deals_integration_ui
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     deals_integration_cash_flow:
       - audit
@@ -939,6 +1452,23 @@ deptrac:
       - catalog_contract
       - deals
       - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+    deals_integration_cash_flow_ui:
+      - audit
+      - audit_contract
+      - cash_flow_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - deals_integration_cash_flow
+      - deals_integration_ui
       - identity
       - identity_contract
       - instance
@@ -963,6 +1493,23 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    deals_integration_contacts_ui:
+      - audit
+      - audit_contract
+      - catalog_contract
+      - contacts_contract
+      - deals
+      - deals_contract
+      - deals_integration_contacts
+      - deals_integration_ui
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     deals_integration_document_templates:
       - audit
@@ -970,6 +1517,23 @@ deptrac:
       - catalog_contract
       - deals
       - deals_contract
+      - document_templates_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+    deals_integration_document_templates_ui:
+      - audit
+      - audit_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - deals_integration_document_templates
+      - deals_integration_ui
       - document_templates_contract
       - identity
       - identity_contract
@@ -996,6 +1560,24 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    deals_integration_inbox_ui:
+      - activities_contract
+      - audit
+      - audit_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - deals_integration_inbox
+      - deals_integration_ui
+      - identity
+      - identity_contract
+      - inbox_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     deals_integration_invoicing:
       - audit
@@ -1012,6 +1594,23 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    deals_integration_invoicing_ui:
+      - audit
+      - audit_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - deals_integration_invoicing
+      - deals_integration_ui
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     deals_integration_meetings:
       - audit
@@ -1019,6 +1618,24 @@ deptrac:
       - catalog_contract
       - deals
       - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - meetings_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - work_contract
+    deals_integration_meetings_ui:
+      - audit
+      - audit_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - deals_integration_meetings
+      - deals_integration_ui
       - identity
       - identity_contract
       - instance
@@ -1045,14 +1662,64 @@ deptrac:
       - shared
       - shared_contract
       - timesheet_contract
+      - work_contract
+    deals_integration_timesheet_ui:
+      - audit
+      - audit_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - deals_integration_timesheet
+      - deals_integration_ui
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - timesheet_contract
       - ui_contract
       - work_contract
+    deals_integration_ui:
+      - audit
+      - audit_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
     deals_integration_work:
       - audit
       - audit_contract
       - catalog_contract
       - deals
       - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - work_contract
+    deals_integration_work_ui:
+      - audit
+      - audit_contract
+      - catalog_contract
+      - deals
+      - deals_contract
+      - deals_integration_ui
+      - deals_integration_work
       - identity
       - identity_contract
       - instance
@@ -1075,12 +1742,25 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui_contract
     document_templates_contract:
       - attachment
       - attachment_contract
       - audit
       - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    document_templates_integration_ui:
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - document_templates
+      - document_templates_contract
       - identity
       - identity_contract
       - instance
@@ -1116,10 +1796,23 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     exchange_rate_contract:
       - audit
       - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    exchange_rate_integration_ui:
+      - audit
+      - audit_contract
+      - exchange_rate
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -1149,6 +1842,7 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+      - ui_contract
     identity_integration_ui:
       - audit
       - audit_contract
@@ -1176,13 +1870,29 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     idoklad_contract:
       - audit
       - audit_contract
       - contacts_contract
       - identity
       - identity_contract
+      - import_contract
+      - instance
+      - instance_contract
+      - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    idoklad_integration_ui:
+      - audit
+      - audit_contract
+      - contacts_contract
+      - identity
+      - identity_contract
+      - idoklad
+      - idoklad_contract
       - import_contract
       - instance
       - instance_contract
@@ -1202,12 +1912,23 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui_contract
     import_contract:
       - audit
       - audit_contract
       - identity
       - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    import_integration_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - import
+      - import_contract
       - instance
       - instance_contract
       - shared
@@ -1227,7 +1948,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     inbox_contract:
       - activities_contract
       - audit
@@ -1247,6 +1967,40 @@ deptrac:
       - audit
       - audit_contract
       - contacts_contract
+      - identity
+      - identity_contract
+      - inbox
+      - inbox_contract
+      - instance
+      - instance_contract
+      - mail_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+    inbox_integration_contacts_ui:
+      - activities_contract
+      - audit
+      - audit_contract
+      - contacts_contract
+      - identity
+      - identity_contract
+      - inbox
+      - inbox_contract
+      - inbox_integration_contacts
+      - inbox_integration_ui
+      - instance
+      - instance_contract
+      - mail_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    inbox_integration_ui:
+      - activities_contract
+      - audit
+      - audit_contract
       - identity
       - identity_contract
       - inbox
@@ -1279,7 +2033,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     invoicing_contract:
       - audit
       - audit_contract
@@ -1306,6 +2059,22 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    invoicing_integration_cash_flow_ui:
+      - audit
+      - audit_contract
+      - cash_flow_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing
+      - invoicing_contract
+      - invoicing_integration_cash_flow
+      - invoicing_integration_ui
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     invoicing_integration_contacts:
       - audit
@@ -1317,6 +2086,22 @@ deptrac:
       - instance_contract
       - invoicing
       - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+    invoicing_integration_contacts_ui:
+      - audit
+      - audit_contract
+      - contacts_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing
+      - invoicing_contract
+      - invoicing_integration_contacts
+      - invoicing_integration_ui
       - party
       - party_contract
       - shared
@@ -1336,6 +2121,22 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    invoicing_integration_deals_ui:
+      - audit
+      - audit_contract
+      - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing
+      - invoicing_contract
+      - invoicing_integration_deals
+      - invoicing_integration_ui
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     invoicing_integration_margin:
       - audit
@@ -1346,6 +2147,22 @@ deptrac:
       - instance_contract
       - invoicing
       - invoicing_contract
+      - margin_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+    invoicing_integration_margin_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing
+      - invoicing_contract
+      - invoicing_integration_margin
+      - invoicing_integration_ui
       - margin_contract
       - party
       - party_contract
@@ -1366,6 +2183,36 @@ deptrac:
       - shared
       - shared_contract
       - taxes_and_contributions_contract
+    invoicing_integration_taxes_and_contributions_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing
+      - invoicing_contract
+      - invoicing_integration_taxes_and_contributions
+      - invoicing_integration_ui
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - taxes_and_contributions_contract
+      - ui_contract
+    invoicing_integration_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing
+      - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     invoicing_integration_vat:
       - audit
@@ -1376,6 +2223,22 @@ deptrac:
       - instance_contract
       - invoicing
       - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - vat_contract
+    invoicing_integration_vat_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing
+      - invoicing_contract
+      - invoicing_integration_ui
+      - invoicing_integration_vat
       - party
       - party_contract
       - shared
@@ -1413,7 +2276,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     margin_contract:
       - audit
       - audit_contract
@@ -1440,6 +2302,22 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    margin_integration_cash_flow_ui:
+      - audit
+      - audit_contract
+      - cash_flow_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - margin
+      - margin_contract
+      - margin_integration_cash_flow
+      - margin_integration_ui
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     margin_integration_contacts:
       - audit
@@ -1451,6 +2329,22 @@ deptrac:
       - instance_contract
       - margin
       - margin_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+    margin_integration_contacts_ui:
+      - audit
+      - audit_contract
+      - contacts_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - margin
+      - margin_contract
+      - margin_integration_contacts
+      - margin_integration_ui
       - party
       - party_contract
       - shared
@@ -1470,6 +2364,22 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+    margin_integration_invoicing_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing_contract
+      - margin
+      - margin_contract
+      - margin_integration_invoicing
+      - margin_integration_ui
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     margin_integration_received_documents:
       - audit
@@ -1485,6 +2395,36 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
+    margin_integration_received_documents_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - margin
+      - margin_contract
+      - margin_integration_received_documents
+      - margin_integration_ui
+      - party
+      - party_contract
+      - received_documents_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    margin_integration_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - margin
+      - margin_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
     meetings:
       - audit
@@ -1498,7 +2438,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
       - work_contract
     meetings_contract:
       - audit
@@ -1527,6 +2466,23 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+      - work_contract
+    meetings_integration_calendar_ui:
+      - audit
+      - audit_contract
+      - calendar_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - meetings
+      - meetings_contract
+      - meetings_integration_calendar
+      - meetings_integration_ui
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
       - work_contract
     meetings_integration_contacts:
@@ -1543,12 +2499,61 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+      - work_contract
+    meetings_integration_contacts_ui:
+      - audit
+      - audit_contract
+      - contacts_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - meetings
+      - meetings_contract
+      - meetings_integration_contacts
+      - meetings_integration_ui
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
       - work_contract
     meetings_integration_deals:
       - audit
       - audit_contract
       - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - meetings
+      - meetings_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - work_contract
+    meetings_integration_deals_ui:
+      - audit
+      - audit_contract
+      - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - meetings
+      - meetings_contract
+      - meetings_integration_deals
+      - meetings_integration_ui
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+      - work_contract
+    meetings_integration_ui:
+      - audit
+      - audit_contract
       - identity
       - identity_contract
       - instance
@@ -1574,7 +2579,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
     moneta_contract:
       - audit
       - audit_contract
@@ -1583,6 +2587,21 @@ deptrac:
       - identity_contract
       - instance
       - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+    moneta_integration_ui:
+      - audit
+      - audit_contract
+      - banking_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - moneta
+      - moneta_contract
       - party
       - party_contract
       - shared
@@ -1604,6 +2623,7 @@ deptrac:
       - party
       - shared
       - shared_contract
+      - ui_contract
     party_integration_ui:
       - audit
       - audit_contract
@@ -1630,7 +2650,6 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
-      - ui_contract
     received_documents_contract:
       - attachment
       - attachment_contract
@@ -1665,6 +2684,26 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
+    received_documents_integration_cash_flow_ui:
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - cash_flow_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - mail_contract
+      - party
+      - party_contract
+      - received_documents
+      - received_documents_contract
+      - received_documents_integration_cash_flow
+      - received_documents_integration_ui
+      - shared
+      - shared_contract
       - ui_contract
     received_documents_integration_margin:
       - attachment
@@ -1682,6 +2721,26 @@ deptrac:
       - party_contract
       - received_documents
       - received_documents_contract
+      - shared
+      - shared_contract
+    received_documents_integration_margin_ui:
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - mail_contract
+      - margin_contract
+      - party
+      - party_contract
+      - received_documents
+      - received_documents_contract
+      - received_documents_integration_margin
+      - received_documents_integration_ui
       - shared
       - shared_contract
       - ui_contract
@@ -1703,6 +2762,44 @@ deptrac:
       - shared
       - shared_contract
       - taxes_and_contributions_contract
+    received_documents_integration_taxes_and_contributions_ui:
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - mail_contract
+      - party
+      - party_contract
+      - received_documents
+      - received_documents_contract
+      - received_documents_integration_taxes_and_contributions
+      - received_documents_integration_ui
+      - shared
+      - shared_contract
+      - taxes_and_contributions_contract
+      - ui_contract
+    received_documents_integration_ui:
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - mail_contract
+      - party
+      - party_contract
+      - received_documents
+      - received_documents_contract
+      - shared
+      - shared_contract
       - ui_contract
     received_documents_integration_vat:
       - attachment
@@ -1721,6 +2818,26 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
+      - vat_contract
+    received_documents_integration_vat_ui:
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - mail_contract
+      - party
+      - party_contract
+      - received_documents
+      - received_documents_contract
+      - received_documents_integration_ui
+      - received_documents_integration_vat
+      - shared
+      - shared_contract
       - ui_contract
       - vat_contract
     shared:
@@ -1737,7 +2854,6 @@ deptrac:
       - shared
       - shared_contract
       - tags_contract
-      - ui_contract
     tags_contract:
       - audit
       - audit_contract
@@ -1747,6 +2863,18 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
+      - ui_contract
+    tags_integration_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - tags
+      - tags_contract
       - ui_contract
     taxes_and_contributions:
       - audit
@@ -1761,7 +2889,6 @@ deptrac:
       - shared
       - shared_contract
       - taxes_and_contributions_contract
-      - ui_contract
     taxes_and_contributions_contract:
       - audit
       - audit_contract
@@ -1790,6 +2917,23 @@ deptrac:
       - shared_contract
       - taxes_and_contributions
       - taxes_and_contributions_contract
+    taxes_and_contributions_integration_cash_flow_ui:
+      - audit
+      - audit_contract
+      - cash_flow_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - taxes_and_contributions
+      - taxes_and_contributions_contract
+      - taxes_and_contributions_integration_cash_flow
+      - taxes_and_contributions_integration_ui
       - ui_contract
     taxes_and_contributions_integration_invoicing:
       - audit
@@ -1806,6 +2950,23 @@ deptrac:
       - shared_contract
       - taxes_and_contributions
       - taxes_and_contributions_contract
+    taxes_and_contributions_integration_invoicing_ui:
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - taxes_and_contributions
+      - taxes_and_contributions_contract
+      - taxes_and_contributions_integration_invoicing
+      - taxes_and_contributions_integration_ui
       - ui_contract
     taxes_and_contributions_integration_received_documents:
       - audit
@@ -1818,6 +2979,38 @@ deptrac:
       - party
       - party_contract
       - received_documents_contract
+      - shared
+      - shared_contract
+      - taxes_and_contributions
+      - taxes_and_contributions_contract
+    taxes_and_contributions_integration_received_documents_ui:
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - received_documents_contract
+      - shared
+      - shared_contract
+      - taxes_and_contributions
+      - taxes_and_contributions_contract
+      - taxes_and_contributions_integration_received_documents
+      - taxes_and_contributions_integration_ui
+      - ui_contract
+    taxes_and_contributions_integration_ui:
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
       - shared
       - shared_contract
       - taxes_and_contributions
@@ -1835,7 +3028,6 @@ deptrac:
       - shared
       - shared_contract
       - timesheet_contract
-      - ui_contract
       - work_contract
     timesheet_contract:
       - audit
@@ -1864,6 +3056,23 @@ deptrac:
       - shared_contract
       - timesheet
       - timesheet_contract
+      - work_contract
+    timesheet_integration_activities_ui:
+      - activities_contract
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - timesheet
+      - timesheet_contract
+      - timesheet_integration_activities
+      - timesheet_integration_ui
       - ui_contract
       - work_contract
     timesheet_integration_inbox:
@@ -1881,6 +3090,24 @@ deptrac:
       - shared_contract
       - timesheet
       - timesheet_contract
+      - work_contract
+    timesheet_integration_inbox_ui:
+      - activities_contract
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - inbox_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - timesheet
+      - timesheet_contract
+      - timesheet_integration_inbox
+      - timesheet_integration_ui
       - ui_contract
       - work_contract
     timesheet_integration_invoicing:
@@ -1891,6 +3118,38 @@ deptrac:
       - instance
       - instance_contract
       - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - timesheet
+      - timesheet_contract
+      - work_contract
+    timesheet_integration_invoicing_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - timesheet
+      - timesheet_contract
+      - timesheet_integration_invoicing
+      - timesheet_integration_ui
+      - ui_contract
+      - work_contract
+    timesheet_integration_ui:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
       - party
       - party_contract
       - shared
@@ -1918,7 +3177,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
       - vat_contract
     vat_contract:
       - audit
@@ -1946,10 +3204,42 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+      - vat
+      - vat_contract
+    vat_integration_cash_flow_ui:
+      - audit
+      - audit_contract
+      - cash_flow_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
       - vat
       - vat_contract
+      - vat_integration_cash_flow
+      - vat_integration_ui
     vat_integration_invoicing:
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - invoicing_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - vat
+      - vat_contract
+    vat_integration_invoicing_ui:
       - audit
       - audit_contract
       - exchange_rate_contract
@@ -1965,6 +3255,8 @@ deptrac:
       - ui_contract
       - vat
       - vat_contract
+      - vat_integration_invoicing
+      - vat_integration_ui
     vat_integration_received_documents:
       - audit
       - audit_contract
@@ -1976,6 +3268,38 @@ deptrac:
       - party
       - party_contract
       - received_documents_contract
+      - shared
+      - shared_contract
+      - vat
+      - vat_contract
+    vat_integration_received_documents_ui:
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - received_documents_contract
+      - shared
+      - shared_contract
+      - ui_contract
+      - vat
+      - vat_contract
+      - vat_integration_received_documents
+      - vat_integration_ui
+    vat_integration_ui:
+      - audit
+      - audit_contract
+      - exchange_rate_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
       - shared
       - shared_contract
       - ui_contract
@@ -1992,7 +3316,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui_contract
       - webhooks_contract
     webhooks_contract:
       - audit
@@ -2006,6 +3329,20 @@ deptrac:
       - shared
       - shared_contract
       - ui_contract
+    webhooks_integration_ui:
+      - audit
+      - audit_contract
+      - events
+      - events_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - ui_contract
+      - webhooks
+      - webhooks_contract
     work:
       - attachment
       - attachment_contract
@@ -2019,7 +3356,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui_contract
       - work_contract
     work_contract:
       - attachment
@@ -2049,10 +3385,44 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+      - work
+      - work_contract
+    work_integration_activities_ui:
+      - activities_contract
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
       - ui_contract
       - work
       - work_contract
+      - work_integration_activities
+      - work_integration_ui
     work_integration_contacts:
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - contacts_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - work
+      - work_contract
+    work_integration_contacts_ui:
       - attachment
       - attachment_contract
       - audit
@@ -2069,6 +3439,8 @@ deptrac:
       - ui_contract
       - work
       - work_contract
+      - work_integration_contacts
+      - work_integration_ui
     work_integration_inbox:
       - activities_contract
       - attachment
@@ -2078,6 +3450,41 @@ deptrac:
       - identity
       - identity_contract
       - inbox_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - work
+      - work_contract
+    work_integration_inbox_ui:
+      - activities_contract
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - inbox_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - ui_contract
+      - work
+      - work_contract
+      - work_integration_inbox
+      - work_integration_ui
+    work_integration_ui:
+      - attachment
+      - attachment_contract
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
       - instance
       - instance_contract
       - party

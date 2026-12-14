@@ -19,7 +19,6 @@
         "foresi/module-api": "^3.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "openspout/openspout": "^5.12",
         "psr/clock": "^1.0",
         "psr/event-dispatcher": "^1.0",
@@ -62,11 +61,12 @@
             "bundle": "Foresi\\Invoicing\\InvoicingBundle",
             "optional": [
                 "cash-flow",
-                "margin",
+                "contacts",
                 "deals",
+                "margin",
                 "taxes-and-contributions",
-                "vat",
-                "contacts"
+                "ui",
+                "vat"
             ],
             "scopes": [
                 "invoices",

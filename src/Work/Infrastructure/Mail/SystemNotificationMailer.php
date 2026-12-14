@@ -115,7 +115,7 @@ final readonly class SystemNotificationMailer implements NotificationMailer
     /**
      * @param array<string, mixed> $context
      */
-    private function send(Membership $recipient, string $locale, string $subject, string $template, array $context, string $unsubscribe): void
+    private function send(Membership $recipient, string $locale, string $subject, string $template, array $context, ?string $unsubscribe): void
     {
         $this->mailer->send(new SystemMail(
             $recipient->user()->email(),
@@ -124,7 +124,7 @@ final readonly class SystemNotificationMailer implements NotificationMailer
             $this->twig->render($template.'.html.twig', $context),
             $locale,
             $this->organisation($recipient),
-            ['List-Unsubscribe' => '<'.$unsubscribe.'>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'],
+            null === $unsubscribe ? [] : ['List-Unsubscribe' => '<'.$unsubscribe.'>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'],
         ));
     }
 

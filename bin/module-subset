@@ -32,7 +32,8 @@ declare(strict_types=1);
  *
  *   bin/module-subset phpunit DIR
  *       Writes phpunit.subset.xml: phpunit.dist.xml with one test suite, tests/DIR, less
- *       tests/DIR/Integration/OTHER for every OTHER module that is not installed.
+ *       tests/DIR/Integration/OTHER for every OTHER module that is not installed, and
+ *       tests/DIR/Integration/OTHER/Ui when Ui is not.
  *
  *   bin/module-subset paths
  *       Prints the template directories of the installed application for lint:twig.
@@ -221,6 +222,9 @@ function writePhpunit(string $root, string $dir): int
     foreach (glob($root.'/tests/'.$dir.'/Integration/*', \GLOB_ONLYDIR) ?: [] as $integration) {
         if (!in_array(basename($integration), $installed, true)) {
             $excludes .= "\n            <exclude>tests/{$dir}/Integration/".basename($integration).'</exclude>';
+        } elseif (!in_array('Ui', $installed, true) && is_dir($integration.'/Ui')) {
+            // The screens the module adds to another's load only with Ui too.
+            $excludes .= "\n            <exclude>tests/{$dir}/Integration/".basename($integration).'/Ui</exclude>';
         }
     }
     $suite = <<<XML

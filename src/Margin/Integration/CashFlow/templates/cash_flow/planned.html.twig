@@ -16,7 +16,7 @@
 
 {% block dialog_body %}
     <form method="post" id="margin-planned-form" action="{{ path('app_margin_planned', {id: itemId}) }}" class="grid gap-4" novalidate data-margin-planned-form>
-        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Margin\\Integration\\CashFlow\\PlannedMappingController::TOKEN')) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Margin\\Integration\\CashFlow\\Ui\\PlannedMappingController::TOKEN')) }}">
         {# The first submit button of a form is what Enter presses: it is Save (the footer buttons come later). #}
         <button type="submit" name="_action" value="save" class="sr-only" tabindex="-1" aria-hidden="true"></button>
         {% if supplierSaved %}<twig:Ui:Alert tone="info" data-margin-supplier-saved>{{ 'margin.planned.supplier_saved'|trans }}</twig:Ui:Alert>{% endif %}

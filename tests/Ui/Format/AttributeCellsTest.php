@@ -8,11 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui\Format;
 
+use Foresi\Shared\Application\Format\MoneyText;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\View\AttributeType;
 use Foresi\Ui\Contract\Attribute;
-use Foresi\Ui\Contract\Format\MoneyText;
 use Foresi\Ui\Format\AttributeCells;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
