@@ -68,7 +68,6 @@ use Foresi\Shared\Application\ActorRole;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\View\FilterRows;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -78,15 +77,16 @@ use Foresi\Shared\Contract\Operation\Omitted;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Column\RememberedDisplay;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\Field\CustomFieldSubmission;
 use Foresi\Ui\Contract\Guard;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\Slot\SlotItems;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\Field\CustomFieldForm;
-use Foresi\Ui\Field\CustomFieldSubmission;
-use Foresi\Ui\Slot\SlotRegistry;
-use Foresi\Ui\View\ViewBar;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -147,15 +147,14 @@ final class DealController extends AbstractController
         private readonly PartyQuery $partyQuery,
         private readonly ListViews $listViews,
         private readonly ActorRole $actorRole,
-        private readonly RememberedDisplay $rememberedDisplay,
-        private readonly ViewBar $viewBar,
+        private readonly RememberedDisplays $rememberedDisplay,
+        private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
-        private readonly SlotRegistry $slots,
+        private readonly SlotItems $slots,
         private readonly LineProjects $lineProjects,
-        private readonly CustomFieldForm $customFields,
+        private readonly CustomFieldForms $customFields,
         private readonly DealLineLists $lineLists,
         private readonly BillingPlanLists $billingLists,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly DealHistory $history,
         private readonly ?ClientPersons $clientPersons = null,

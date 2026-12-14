@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Ui\Format;
+namespace Foresi\Ui\Contract\Format;
 
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;

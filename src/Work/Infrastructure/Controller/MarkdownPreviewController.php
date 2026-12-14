@@ -10,7 +10,7 @@ namespace Foresi\Work\Infrastructure\Controller;
 
 use Foresi\Identity\Application\OpenToGuest;
 use Foresi\Shared\Application\Markdown;
-use Foresi\Ui\Component\MarkdownEditor;
+use Foresi\Ui\Contract\Component\MarkdownPreview;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +35,7 @@ final class MarkdownPreviewController extends AbstractController
     #[Route('/markdown/preview', name: 'app_markdown_preview', methods: ['POST'])]
     public function __invoke(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid(MarkdownEditor::TOKEN, $request->request->getString('_token'))) {
+        if (!$this->isCsrfTokenValid(MarkdownPreview::TOKEN, $request->request->getString('_token'))) {
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
         $text = $request->request->getString('text');

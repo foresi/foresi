@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Tests\Ui\Component;
 
 use Foresi\Tests\Ui\Support\TestPersonPhotos;
-use Foresi\Ui\Avatar;
 use Foresi\Ui\Component\DataTable;
+use Foresi\Ui\Contract\Format\Avatar;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;

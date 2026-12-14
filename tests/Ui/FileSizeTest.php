@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui;
 
-use Foresi\Ui\FileSize;
+use Foresi\Ui\Contract\Format\FileSize;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -10,9 +10,9 @@ namespace Foresi\Webhooks\Infrastructure\Controller;
 
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ListTable;
 use Foresi\Webhooks\Application\DeliveryNotRedeliverable;
 use Foresi\Webhooks\Application\InvalidWebhookEndpoint;
 use Foresi\Webhooks\Application\InvalidWebhookUrl;
@@ -85,7 +85,7 @@ final class WebhookEndpointController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
         private readonly WebhookEndpointLists $lists,
-        private readonly ListTable $listTable,
+        private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
         private readonly WebhookDeliveryLists $deliveryLists,
         private readonly WebhookAttemptLists $attemptLists,

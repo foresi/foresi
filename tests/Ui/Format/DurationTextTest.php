@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui\Format;
 
-use Foresi\Ui\Format\DurationText;
+use Foresi\Ui\Contract\Format\DurationText;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

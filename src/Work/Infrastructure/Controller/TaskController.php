@@ -19,16 +19,16 @@ use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\Field\CustomFieldSubmission;
+use Foresi\Ui\Contract\Format\DurationText;
+use Foresi\Ui\Contract\Format\FileSize;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\Field\CustomFieldForm;
-use Foresi\Ui\Field\CustomFieldSubmission;
-use Foresi\Ui\FileSize;
-use Foresi\Ui\Format\DurationText;
 use Foresi\Work\Application\Choice;
 use Foresi\Work\Application\Comments;
 use Foresi\Work\Application\CommentView;
@@ -132,13 +132,12 @@ final class TaskController extends AbstractController
         private readonly VisibleAttachments $attachments,
         private readonly ManageNotifications $notifications,
         private readonly DurationText $duration,
-        private readonly CustomFieldForm $customFields,
+        private readonly CustomFieldForms $customFields,
         private readonly Fields $fields,
         private readonly VisibleFields $visibleFields,
         private readonly TaskPageSlots $pageSlots,
         private readonly ManageTaskStars $stars,
         private readonly SubtaskLists $subtaskLists,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
     ) {

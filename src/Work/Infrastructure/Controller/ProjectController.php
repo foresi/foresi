@@ -25,14 +25,14 @@ use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\ViewState;
 use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Column\RememberedDisplay;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\Field\CustomFieldSubmission;
 use Foresi\Ui\Contract\Opens;
+use Foresi\Ui\Contract\QuickPins;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\Field\CustomFieldForm;
-use Foresi\Ui\Field\CustomFieldSubmission;
-use Foresi\Ui\View\QuickPins;
-use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\DueBucket;
 use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ManageProjects;
@@ -118,13 +118,13 @@ final class ProjectController extends AbstractController
         private readonly ProjectTaskColumns $taskColumns,
         private readonly ListViews $listViews,
         private readonly ActorRole $actorRole,
-        private readonly RememberedDisplay $rememberedDisplay,
-        private readonly ViewBar $viewBar,
+        private readonly RememberedDisplays $rememberedDisplay,
+        private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
         private readonly ProjectPageSlots $pageSlots,
         private readonly ProjectTrashPage $trashPage,
         private readonly ProjectTrashTable $trashTable,
-        private readonly CustomFieldForm $customFields,
+        private readonly CustomFieldForms $customFields,
         private readonly ProjectHistory $history,
         private readonly ?ProjectClients $clients = null,
     ) {

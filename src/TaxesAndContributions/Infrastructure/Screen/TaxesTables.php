@@ -11,7 +11,6 @@ namespace Foresi\TaxesAndContributions\Infrastructure\Screen;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ListTablePage;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\RowConditions;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
@@ -28,6 +27,7 @@ use Foresi\TaxesAndContributions\Infrastructure\Column\TaxForecastRow;
 use Foresi\TaxesAndContributions\Infrastructure\Column\TaxPaymentColumns;
 use Foresi\TaxesAndContributions\Infrastructure\Column\TaxSummaryColumns;
 use Foresi\TaxesAndContributions\Infrastructure\Controller\TaxesController;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -49,7 +49,6 @@ final readonly class TaxesTables
         private TaxForecastLists $forecastLists,
         private TaxPaymentLists $paymentLists,
         private MethodComparisonLists $comparisonLists,
-        /** @var ListTables<WorkingState> */
         private ListTables $listTable,
         private FilterSheet $filterSheet,
         private TaxesScreen $screen,

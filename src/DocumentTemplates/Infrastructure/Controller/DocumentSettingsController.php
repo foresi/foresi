@@ -34,9 +34,9 @@ use Foresi\DocumentTemplates\Infrastructure\Screen\TemplatePreview;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ListTable;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -79,7 +79,7 @@ final class DocumentSettingsController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly DocumentTypeLists $typeLists,
         private readonly DocumentTemplateLists $templateLists,
-        private readonly ListTable $listTable,
+        private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
     ) {
     }

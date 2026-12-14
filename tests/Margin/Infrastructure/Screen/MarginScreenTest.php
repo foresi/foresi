@@ -21,7 +21,7 @@ use Foresi\Margin\Infrastructure\Screen\MarginScreen;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Margin\Support\FixedCostSource;
-use Foresi\Ui\Format\MoneyText;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;

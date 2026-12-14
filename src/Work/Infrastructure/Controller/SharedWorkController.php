@@ -12,8 +12,8 @@ use Foresi\Identity\Application\OpenToGuest;
 use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
 use Foresi\Work\Application\SharedProject;
@@ -57,7 +57,6 @@ final class SharedWorkController extends AbstractController
         private readonly SharedProjectLists $projectLists,
         private readonly SharedTaskLists $taskLists,
         private readonly SharedProjectColumns $projectColumns,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
     ) {

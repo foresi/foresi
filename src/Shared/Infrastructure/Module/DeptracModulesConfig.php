@@ -55,11 +55,11 @@ final readonly class DeptracModulesConfig
             $requiredLayers = [];
             $requiredContracts = [];
             foreach ($required as $id) {
-                $requiredLayers[] = $this->layer($id);
-                $requiredLayers[] = $this->layer($id).'_contract';
                 if (ModuleKind::Core === $graph->get($id)->kind) {
+                    $requiredLayers[] = $this->layer($id);
                     $requiredContracts[] = $this->layer($id);
                 }
+                $requiredLayers[] = $this->layer($id).'_contract';
                 $requiredContracts[] = $this->layer($id).'_contract';
             }
             $rules[$own] = [$contract, ...$requiredLayers];

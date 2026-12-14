@@ -20,11 +20,12 @@ use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Column\RememberedDisplay;
 use Foresi\Ui\Contract\Opens;
+use Foresi\Ui\Contract\QuickPins;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\ManageNotifications;
 use Foresi\Work\Application\NotificationQueries;
 use Foresi\Work\Application\NotificationRow;
@@ -73,9 +74,9 @@ final class NotificationController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ListViews $listViews,
         private readonly ActorRole $actor,
-        private readonly RememberedDisplay $rememberedDisplay,
+        private readonly RememberedDisplays $rememberedDisplay,
         private readonly WorkingDisplay $workingDisplay,
-        private readonly ViewBar $viewBar,
+        private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
     ) {
     }
@@ -98,7 +99,7 @@ final class NotificationController extends AbstractController
         // Columns are kept for staff with the view; a guest has no saved views, only the address.
         $working = $this->actor->isStaff()
             ? $this->rememberedDisplay->read(NotificationColumns::LIST, [], $list->key, $view, $request->query->all(), filters: $list)
-            : $this->workingDisplay->read(NotificationColumns::LIST, [], $view->display, $request->query->all(), pins: RememberedDisplay::pinsOf($list));
+            : $this->workingDisplay->read(NotificationColumns::LIST, [], $view->display, $request->query->all(), pins: QuickPins::ofList($list));
         $query += $working->query;
         if ([] === $inbox->rows && $page > 1) {
             return $this->redirectToRoute(self::ROUTE, $query);

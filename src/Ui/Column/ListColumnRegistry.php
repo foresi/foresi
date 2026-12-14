@@ -12,6 +12,7 @@ use Foresi\Shared\Application\View\ViewRules;
 use Foresi\Ui\Contract\Attribute;
 use Foresi\Ui\Contract\Column;
 use Foresi\Ui\Contract\DataSource;
+use Foresi\Ui\Contract\ListColumns;
 use Foresi\Ui\Contract\ListDisplay;
 use Foresi\Ui\Contract\ResolvedColumn;
 use Foresi\Ui\Format\AttributeCells;
@@ -30,7 +31,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * default order. An attribute of a series (Attribute::$series) it neither shows nor keeps hidden
  * is shown after the one before it, as wide as that one.
  */
-final class ListColumnRegistry
+final class ListColumnRegistry implements ListColumns
 {
     /** @var array<string, array{columns: list<Column>, keys: array<string, string>}> by list */
     private array $lists = [];

@@ -15,7 +15,7 @@ use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeRefused;
 use Foresi\Timesheet\Application\TimeTarget;
 use Foresi\Timesheet\Domain\TimeEntry;
-use Foresi\Ui\Format\DurationText;
+use Foresi\Ui\Contract\Format\DurationText;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Application\WorkRefused;
 use Foresi\Work\Domain\Duration;

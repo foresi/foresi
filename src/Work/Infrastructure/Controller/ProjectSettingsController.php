@@ -10,8 +10,8 @@ namespace Foresi\Work\Infrastructure\Controller;
 
 use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Shared\Application\Field\FieldRefused;
-use Foresi\Ui\Field\CustomFieldForm;
-use Foresi\Ui\Field\CustomFieldSubmission;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\Field\CustomFieldSubmission;
 use Foresi\Work\Application\Choice;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageSections;
@@ -58,7 +58,7 @@ final class ProjectSettingsController extends AbstractController
         private readonly ManageWorkflow $workflow,
         private readonly StaffCheck $staff,
         private readonly TranslatorInterface $translator,
-        private readonly CustomFieldForm $customFields,
+        private readonly CustomFieldForms $customFields,
         private readonly ProjectPageSlots $pageSlots,
         private readonly ProjectTrashPage $trash,
         private readonly ?ProjectClients $clients = null,

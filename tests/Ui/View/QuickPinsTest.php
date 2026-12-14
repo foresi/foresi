@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui\View;
 
-use Foresi\Ui\View\QuickPins;
+use Foresi\Ui\Contract\QuickPins;
 use PHPUnit\Framework\TestCase;
 
 /**

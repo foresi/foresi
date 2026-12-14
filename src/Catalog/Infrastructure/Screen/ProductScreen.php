@@ -13,7 +13,7 @@ use Foresi\Catalog\Contract\BillingKind;
 use Foresi\Catalog\Domain\Product;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
-use Foresi\Ui\Format\MoneyText;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

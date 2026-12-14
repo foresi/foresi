@@ -26,8 +26,7 @@ use Foresi\Invoicing\Infrastructure\Form\AmountText;
 use Foresi\Invoicing\Infrastructure\Form\PaymentPanel;
 use Foresi\Invoicing\Infrastructure\View\LineTable;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
-use Foresi\Ui\Contract\WorkingState;
+use Foresi\Ui\Contract\ListTables;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,7 +56,6 @@ final class InvoiceDetailController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly InvoiceLineLists $lineLists,
         private readonly LineTable $lineTable,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
     ) {
     }

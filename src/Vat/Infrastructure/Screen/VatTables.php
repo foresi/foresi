@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Vat\Infrastructure\Screen;
 
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
 use Foresi\Vat\Application\PeriodView;
 use Foresi\Vat\Application\View\VatPartLists;
@@ -30,7 +30,6 @@ final readonly class VatTables
     public function __construct(
         private VatPeriodLists $periodLists,
         private VatPartLists $partLists,
-        /** @var ListTables<WorkingState> */
         private ListTables $listTable,
         private FilterSheet $filterSheet,
         private VatScreen $screen,

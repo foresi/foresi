@@ -11,7 +11,7 @@ namespace Foresi\Vat\Infrastructure\Screen;
 use Foresi\Party\Contract\VatPeriodLength;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
-use Foresi\Ui\Format\MoneyText;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Foresi\Vat\Application\CalculationStep;
 use Foresi\Vat\Application\PaymentView;
 use Foresi\Vat\Application\PeriodAmounts;

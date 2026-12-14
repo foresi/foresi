@@ -22,11 +22,11 @@ use Foresi\Shared\Application\View\ViewRules;
 use Foresi\Shared\Application\View\ViewState;
 use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Column\RememberedDisplay;
 use Foresi\Ui\Contract\Opens;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\TaskRow;
 use Foresi\Work\Application\TaskSearch;
@@ -77,8 +77,8 @@ final class TaskListController extends AbstractController
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
         private readonly InlineTaskEdits $edits,
-        private readonly RememberedDisplay $rememberedDisplay,
-        private readonly ViewBar $viewBar,
+        private readonly RememberedDisplays $rememberedDisplay,
+        private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
         private readonly WorkVisibility $visibility,
         private readonly People $people,

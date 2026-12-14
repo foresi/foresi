@@ -6,10 +6,9 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Ui\View;
+namespace Foresi\Ui\Contract;
 
-use Foresi\Ui\Column\RegistryWorkingDisplay;
-use Foresi\Ui\Contract\WorkingDisplay;
+use Foresi\Shared\Application\View\ListDefinition;
 
 /**
  * The quick filters of a list that keeps no saved views, such as the board or the week of time:
@@ -36,8 +35,8 @@ final readonly class QuickPins
     public static function read(array $query, array $fields, array $default): self
     {
         $names = array_keys($fields);
-        $own = RegistryWorkingDisplay::pins($default, $names) ?? [];
-        $pinned = \array_key_exists(WorkingDisplay::PINNED, $query) ? (RegistryWorkingDisplay::pins($query[WorkingDisplay::PINNED], $names) ?? []) : $own;
+        $own = self::names($default, $names) ?? [];
+        $pinned = \array_key_exists(WorkingDisplay::PINNED, $query) ? (self::names($query[WorkingDisplay::PINNED], $names) ?? []) : $own;
         $pinnable = [];
         foreach ($pinned as $name) {
             $pinnable[$name] = ['key' => $name, 'label' => $fields[$name], 'pinned' => true];
@@ -48,5 +47,44 @@ final readonly class QuickPins
         $modified = $pinned !== $own;
 
         return new self($pinned, array_values($pinnable), $modified, $modified ? [WorkingDisplay::PINNED => implode(',', $pinned)] : []);
+    }
+
+    /**
+     * The quick filters a value names: a comma separated string (or a list, as a form without
+     * JavaScript sends it), each a field the list can pin, once and at most MAX_PINNED; null when
+     * it names none at all.
+     *
+     * @param list<string> $fields
+     *
+     * @return list<string>|null
+     */
+    public static function names(mixed $value, array $fields): ?array
+    {
+        if (\is_string($value)) {
+            $value = '' === $value ? [] : explode(',', $value);
+        }
+        if (!\is_array($value)) {
+            return null;
+        }
+        $keys = [];
+        foreach ($value as $key) {
+            $key = \is_string($key) ? trim($key) : '';
+            if (\in_array($key, $fields, true) && !\in_array($key, $keys, true)) {
+                $keys[] = $key;
+            }
+        }
+
+        return \array_slice($keys, 0, WorkingDisplay::MAX_PINNED);
+    }
+
+    /**
+     * What WorkingDisplay takes of a list's quick filters: the fields one can pin and those the
+     * list pins by default.
+     *
+     * @return array{fields: list<string>, default: list<string>}
+     */
+    public static function ofList(ListDefinition $list): array
+    {
+        return ['fields' => array_keys($list->fields), 'default' => $list->pinned];
     }
 }

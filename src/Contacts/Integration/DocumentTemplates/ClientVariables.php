@@ -13,7 +13,7 @@ use Foresi\DocumentTemplates\Contract\VariableDefinition;
 use Foresi\Party\Contract\Field\ContactExtension;
 use Foresi\Party\Contract\PartyDirectory;
 use Foresi\Party\Contract\PartyPersonSummary;
-use Foresi\Ui\Field\CustomFieldTemplates;
+use Foresi\Ui\Contract\Field\CustomFieldTemplates;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

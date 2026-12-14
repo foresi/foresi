@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Ui\Format;
+namespace Foresi\Ui\Contract\Format;
 
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Attribute\AsTwigFilter;

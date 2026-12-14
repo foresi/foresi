@@ -27,8 +27,8 @@ use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Infrastructure\Http\SubmissionTokens;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
-use Foresi\Ui\Field\CustomFieldForm;
-use Foresi\Ui\Field\CustomFieldSubmission;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\Field\CustomFieldSubmission;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -73,7 +73,7 @@ final class PartyFormController extends AbstractController
         private readonly SubmissionTokens $tokens,
         private readonly TranslatorInterface $translator,
         private readonly TransactionalWork $transaction,
-        private readonly CustomFieldForm $customFields,
+        private readonly CustomFieldForms $customFields,
     ) {
     }
 

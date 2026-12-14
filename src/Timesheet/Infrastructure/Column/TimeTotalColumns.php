@@ -14,7 +14,7 @@ use Foresi\Timesheet\Application\TimeTotal;
 use Foresi\Timesheet\Application\View\TimeTotalLists;
 use Foresi\Ui\Contract\Attribute;
 use Foresi\Ui\Contract\DataSource;
-use Foresi\Ui\Format\DurationText;
+use Foresi\Ui\Contract\Format\DurationText;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

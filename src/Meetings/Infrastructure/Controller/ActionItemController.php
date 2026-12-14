@@ -23,7 +23,7 @@ use Foresi\Meetings\Infrastructure\Target\ProjectMeetingTarget;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Id;
-use Foresi\Ui\Component\MarkdownEditor;
+use Foresi\Ui\Contract\Component\MarkdownPreview;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\WorkQueries;
@@ -157,7 +157,7 @@ final class ActionItemController extends AbstractController
     #[Route('/meetings/{id}/minutes/preview', name: 'app_meetings_minutes_preview', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
     public function preview(string $id, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid(MarkdownEditor::TOKEN, $request->request->getString('_token'))) {
+        if (!$this->isCsrfTokenValid(MarkdownPreview::TOKEN, $request->request->getString('_token'))) {
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
         $this->view($id);

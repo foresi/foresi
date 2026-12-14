@@ -54,13 +54,13 @@ use Foresi\Shared\Application\View\ViewState;
 use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Column\RememberedDisplay;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\Field\CustomFieldSubmission;
+use Foresi\Ui\Contract\ListTables;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\Field\CustomFieldForm;
-use Foresi\Ui\Field\CustomFieldSubmission;
-use Foresi\Ui\View\ListTable;
-use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\WorkQueries;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -100,7 +100,7 @@ final class MeetingController extends AbstractController
     public function __construct(
         private readonly MeetingLists $meetingLists,
         private readonly MeetingTrashLists $trashLists,
-        private readonly ListTable $listTable,
+        private readonly ListTables $listTable,
         private readonly MeetingReads $reads,
         private readonly MeetingWrites $writes,
         private readonly MeetingHistory $history,
@@ -113,10 +113,10 @@ final class MeetingController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ListViews $listViews,
         private readonly ActorRole $actorRole,
-        private readonly RememberedDisplay $rememberedDisplay,
-        private readonly ViewBar $viewBar,
+        private readonly RememberedDisplays $rememberedDisplay,
+        private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
-        private readonly CustomFieldForm $customFields,
+        private readonly CustomFieldForms $customFields,
         private readonly WorkQueries $work,
         private readonly PartyQuery $parties,
         private readonly ActionItemReads $actionItems,

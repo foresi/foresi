@@ -61,12 +61,12 @@ use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Column\ListColumnRegistry;
-use Foresi\Ui\Column\RememberedDisplay;
+use Foresi\Ui\Contract\ListColumns;
 use Foresi\Ui\Contract\ListDisplay;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ViewBar;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -122,9 +122,9 @@ final class InvoiceListController extends AbstractController
         private readonly InvoiceDetails $details,
         private readonly ListViews $views,
         private readonly AuditActor $actor,
-        private readonly ListColumnRegistry $listColumns,
-        private readonly RememberedDisplay $workingDisplay,
-        private readonly ViewBar $viewBar,
+        private readonly ListColumns $listColumns,
+        private readonly RememberedDisplays $workingDisplay,
+        private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
         private readonly CustomerPicker $customers,
         private readonly TaxDocumentQueueTabs $queueTabs,

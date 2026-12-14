@@ -13,7 +13,7 @@ use Foresi\Timesheet\Application\TrashedTime;
 use Foresi\Timesheet\Application\View\TrashedTimeLists;
 use Foresi\Ui\Contract\Attribute;
 use Foresi\Ui\Contract\DataSource;
-use Foresi\Ui\Format\DurationText;
+use Foresi\Ui\Contract\Format\DurationText;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

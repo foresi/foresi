@@ -26,7 +26,7 @@ use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Contract\PartyDirectory;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
-use Foresi\Ui\Format\MoneyText;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;

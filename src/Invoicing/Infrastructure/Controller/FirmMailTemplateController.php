@@ -28,7 +28,7 @@ use Foresi\Party\Domain\LegalEntity;
 use Foresi\Shared\Application\Markdown;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Domain\Currency;
-use Foresi\Ui\Component\MarkdownEditor;
+use Foresi\Ui\Contract\Component\MarkdownPreview;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -135,7 +135,7 @@ final class FirmMailTemplateController extends AbstractController
     {
         $this->denyUnlessOwner();
         $this->firm();
-        if (!$this->isCsrfTokenValid(MarkdownEditor::TOKEN, $request->request->getString('_token'))) {
+        if (!$this->isCsrfTokenValid(MarkdownPreview::TOKEN, $request->request->getString('_token'))) {
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
         $values = $this->samples->valuesFor(

@@ -10,8 +10,8 @@ namespace Foresi\Tests\Ui\Support;
 
 use Foresi\Ui\Column\ListColumnRegistry;
 use Foresi\Ui\Contract\DataSource;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Foresi\Ui\Format\AttributeCells;
-use Foresi\Ui\Format\MoneyText;
 use Symfony\Component\Translation\IdentityTranslator;
 use Symfony\Component\Translation\LocaleSwitcher;
 

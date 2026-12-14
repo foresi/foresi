@@ -35,9 +35,9 @@ use Foresi\Import\Infrastructure\Column\HistoryRow;
 use Foresi\Import\Infrastructure\Column\ImportColumns;
 use Foresi\Import\Infrastructure\Column\ImportPreviewColumns;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -82,7 +82,6 @@ final class ImportController extends AbstractController
         private readonly ImportLists $importLists,
         private readonly ImportPreviewLists $previewLists,
         private readonly ImportPreviewColumns $previewColumns,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
         private readonly AuditActor $actor,

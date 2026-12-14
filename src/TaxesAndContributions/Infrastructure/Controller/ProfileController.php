@@ -28,7 +28,7 @@ use Foresi\TaxesAndContributions\Contract\ReturnRoute;
 use Foresi\TaxesAndContributions\Infrastructure\Column\ProfileStatusColumns;
 use Foresi\TaxesAndContributions\Infrastructure\Column\StatusRow;
 use Foresi\TaxesAndContributions\Infrastructure\Screen\ProfileScreen;
-use Foresi\Ui\View\ListTable;
+use Foresi\Ui\Contract\ListTables;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,7 +57,7 @@ final class ProfileController extends AbstractController
         private readonly TaxesAccess $access,
         private readonly TranslatorInterface $translator,
         private readonly ProfileStatusLists $lists,
-        private readonly ListTable $listTable,
+        private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
     ) {
     }

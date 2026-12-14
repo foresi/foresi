@@ -10,7 +10,6 @@ namespace Foresi\Timesheet\Infrastructure\Controller;
 
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Timesheet\Application\BudgetHours;
 use Foresi\Timesheet\Application\ProjectBudgetReads;
 use Foresi\Timesheet\Application\ProjectBudgets;
@@ -18,7 +17,7 @@ use Foresi\Timesheet\Application\TimeRefused;
 use Foresi\Timesheet\Application\View\BudgetChangeLists;
 use Foresi\Timesheet\Domain\BudgetCounting;
 use Foresi\Timesheet\Infrastructure\Slot\ProjectBudgetFacts;
-use Foresi\Ui\Contract\WorkingState;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Application\WorkRefused;
@@ -54,7 +53,6 @@ final class ProjectBudgetController extends AbstractController
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
         private readonly BudgetChangeLists $lists,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
     ) {
     }

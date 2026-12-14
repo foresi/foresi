@@ -29,7 +29,6 @@ use Foresi\Identity\Integration\Ui\Column\PeopleColumns;
 use Foresi\Identity\Integration\Ui\Column\PeopleRow;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Language\Languages;
@@ -37,6 +36,7 @@ use Foresi\Shared\Domain\Currencies;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Infrastructure\Http\TypedAmount;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
 use Psr\Clock\ClockInterface;
@@ -67,9 +67,6 @@ final class PeopleController extends AbstractController
     private const int MAX_NAME = 255;
     private const string LINK_KEY = 'identity.invitation_link.';
 
-    /**
-     * @param ListTables<WorkingState> $listTable
-     */
     public function __construct(
         private readonly People $people,
         private readonly Invitations $invitations,

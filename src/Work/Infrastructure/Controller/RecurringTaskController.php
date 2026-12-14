@@ -13,11 +13,11 @@ use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Domain\Schedule\PeriodText;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\Field\CustomFieldSubmission;
+use Foresi\Ui\Contract\Format\DurationText;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\Field\CustomFieldForm;
-use Foresi\Ui\Field\CustomFieldSubmission;
-use Foresi\Ui\Format\DurationText;
-use Foresi\Ui\View\ListTable;
 use Foresi\Work\Application\Api\CreateRecurringTaskInput;
 use Foresi\Work\Application\Api\UpdateRecurringTaskInput;
 use Foresi\Work\Application\LabelBadge;
@@ -71,9 +71,9 @@ final class RecurringTaskController extends AbstractController
         private readonly WorkVisibility $visibility,
         private readonly RecurringTaskLists $lists,
         private readonly RecurringTaskOccurrenceLists $occurrenceLists,
-        private readonly ListTable $listTable,
+        private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
-        private readonly CustomFieldForm $customFields,
+        private readonly CustomFieldForms $customFields,
         private readonly DurationText $duration,
         private readonly TranslatorInterface $translator,
     ) {

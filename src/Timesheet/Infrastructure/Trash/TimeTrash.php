@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Timesheet\Infrastructure\Trash;
 
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
 use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TrashedTime;
@@ -17,8 +16,9 @@ use Foresi\Timesheet\Application\View\TrashedTimeLists;
 use Foresi\Timesheet\Infrastructure\Column\TrashedTimeColumns;
 use Foresi\Timesheet\Infrastructure\Controller\TimeController;
 use Foresi\Timesheet\Infrastructure\Controller\TimeTrashController;
+use Foresi\Ui\Contract\Format\DurationText;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\Format\DurationText;
 use Foresi\Work\Contract\ProjectTrashSection;
 use Foresi\Work\Contract\ProjectTrashSources;
 use Foresi\Work\Infrastructure\Controller\ProjectController;
@@ -44,7 +44,6 @@ final readonly class TimeTrash implements ProjectTrashSources
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urls,
         private TrashedTimeLists $lists,
-        /** @var ListTables<WorkingState> */
         private ListTables $listTable,
         private FilterSheet $filterSheet,
         private RequestStack $requests,

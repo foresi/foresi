@@ -23,8 +23,8 @@ use Foresi\Idoklad\Infrastructure\Column\IdokladYearRow;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ListTablePage;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -43,7 +43,6 @@ final readonly class IdokladTables
         private IdokladPullLists $pullLists,
         private IdokladStageLists $stageLists,
         private IdokladYearLists $yearLists,
-        /** @var ListTables<WorkingState> */
         private ListTables $listTable,
         private FilterSheet $filterSheet,
         private TranslatorInterface $translator,

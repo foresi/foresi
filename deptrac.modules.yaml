@@ -512,7 +512,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     activities_contract:
       - attachment
@@ -540,7 +539,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     activities_integration_inbox:
       - activities
@@ -556,15 +554,12 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     ai_reader:
       - ai_reader_contract
-      - received_documents
       - received_documents_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     ai_reader_contract:
       - received_documents_contract
@@ -607,13 +602,11 @@ deptrac:
       - identity_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - party
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     banking_contract:
       - audit
@@ -638,13 +631,11 @@ deptrac:
       - identity_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - party
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     banking_integration_invoicing:
       - audit
@@ -656,13 +647,11 @@ deptrac:
       - instance
       - instance_contract
       - invoicing_contract
-      - mail
       - mail_contract
       - party
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     calendar:
       - audit
@@ -674,7 +663,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     calendar_contract:
       - audit
@@ -690,7 +678,6 @@ deptrac:
       - audit
       - audit_contract
       - cash_flow_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -700,7 +687,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     cash_flow_contract:
       - audit
@@ -720,7 +706,6 @@ deptrac:
       - audit_contract
       - cash_flow
       - cash_flow_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -731,7 +716,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     catalog:
       - audit
@@ -743,7 +727,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     catalog_contract:
       - audit
@@ -767,7 +750,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     contacts_contract:
       - audit
@@ -795,7 +777,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     contacts_integration_document_templates:
       - audit
@@ -811,7 +792,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     contacts_integration_import:
       - audit
@@ -827,10 +807,8 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     country:
-      - contacts
       - contacts_contract
       - country_contract
       - party
@@ -845,7 +823,6 @@ deptrac:
       - shared_contract
     country_integration_banking:
       - banking_contract
-      - contacts
       - contacts_contract
       - country
       - country_contract
@@ -855,7 +832,6 @@ deptrac:
       - shared
       - shared_contract
     country_integration_exchange_rate:
-      - contacts
       - contacts_contract
       - country
       - country_contract
@@ -865,7 +841,6 @@ deptrac:
       - shared
       - shared_contract
     country_integration_invoicing:
-      - contacts
       - contacts_contract
       - country
       - country_contract
@@ -875,7 +850,6 @@ deptrac:
       - shared
       - shared_contract
     country_integration_mail:
-      - contacts
       - contacts_contract
       - country
       - country_contract
@@ -885,7 +859,6 @@ deptrac:
       - shared
       - shared_contract
     country_integration_received_documents:
-      - contacts
       - contacts_contract
       - country
       - country_contract
@@ -897,7 +870,6 @@ deptrac:
       - shared
       - shared_contract
     country_integration_taxes_and_contributions:
-      - contacts
       - contacts_contract
       - country
       - country_contract
@@ -908,7 +880,6 @@ deptrac:
       - shared_contract
       - taxes_and_contributions_contract
     country_integration_vat:
-      - contacts
       - contacts_contract
       - country
       - country_contract
@@ -921,7 +892,6 @@ deptrac:
     deals:
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - deals_contract
       - identity
@@ -932,7 +902,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     deals_contract:
       - audit
@@ -951,7 +920,6 @@ deptrac:
       - activities_contract
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - deals
       - deals_contract
@@ -963,13 +931,11 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     deals_integration_cash_flow:
       - audit
       - audit_contract
       - cash_flow_contract
-      - catalog
       - catalog_contract
       - deals
       - deals_contract
@@ -981,12 +947,10 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     deals_integration_contacts:
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - contacts_contract
       - deals
@@ -999,12 +963,10 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     deals_integration_document_templates:
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - deals
       - deals_contract
@@ -1017,13 +979,11 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     deals_integration_inbox:
       - activities_contract
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - deals
       - deals_contract
@@ -1036,12 +996,10 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     deals_integration_invoicing:
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - deals
       - deals_contract
@@ -1054,12 +1012,10 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     deals_integration_meetings:
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - deals
       - deals_contract
@@ -1072,13 +1028,11 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - work_contract
     deals_integration_timesheet:
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - deals
       - deals_contract
@@ -1091,13 +1045,11 @@ deptrac:
       - shared
       - shared_contract
       - timesheet_contract
-      - ui
       - ui_contract
       - work_contract
     deals_integration_work:
       - audit
       - audit_contract
-      - catalog
       - catalog_contract
       - deals
       - deals_contract
@@ -1109,7 +1061,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - work_contract
     document_templates:
@@ -1124,7 +1075,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     document_templates_contract:
       - attachment
@@ -1166,7 +1116,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     exchange_rate_contract:
       - audit
@@ -1215,22 +1164,18 @@ deptrac:
     idoklad:
       - audit
       - audit_contract
-      - contacts
       - contacts_contract
       - identity
       - identity_contract
       - idoklad_contract
-      - import
       - import_contract
       - instance
       - instance_contract
-      - invoicing
       - invoicing_contract
       - party
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     idoklad_contract:
       - audit
@@ -1257,7 +1202,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     import_contract:
       - audit
@@ -1270,7 +1214,6 @@ deptrac:
       - shared_contract
       - ui_contract
     inbox:
-      - activities
       - activities_contract
       - audit
       - audit_contract
@@ -1279,13 +1222,11 @@ deptrac:
       - inbox_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - party
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     inbox_contract:
       - activities_contract
@@ -1302,7 +1243,6 @@ deptrac:
       - shared_contract
       - ui_contract
     inbox_integration_contacts:
-      - activities
       - activities_contract
       - audit
       - audit_contract
@@ -1313,13 +1253,11 @@ deptrac:
       - inbox_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - party
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     instance:
       - instance_contract
@@ -1341,7 +1279,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     invoicing_contract:
       - audit
@@ -1369,7 +1306,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     invoicing_integration_contacts:
       - audit
@@ -1385,7 +1321,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     invoicing_integration_deals:
       - audit
@@ -1401,7 +1336,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     invoicing_integration_margin:
       - audit
@@ -1417,7 +1351,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     invoicing_integration_taxes_and_contributions:
       - audit
@@ -1433,7 +1366,6 @@ deptrac:
       - shared
       - shared_contract
       - taxes_and_contributions_contract
-      - ui
       - ui_contract
     invoicing_integration_vat:
       - audit
@@ -1448,7 +1380,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - vat_contract
     mail:
@@ -1482,7 +1413,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     margin_contract:
       - audit
@@ -1510,7 +1440,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     margin_integration_contacts:
       - audit
@@ -1526,7 +1455,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     margin_integration_invoicing:
       - audit
@@ -1542,7 +1470,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     margin_integration_received_documents:
       - audit
@@ -1558,7 +1485,6 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     meetings:
       - audit
@@ -1572,9 +1498,7 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
-      - work
       - work_contract
     meetings_contract:
       - audit
@@ -1603,9 +1527,7 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
-      - work
       - work_contract
     meetings_integration_contacts:
       - audit
@@ -1621,9 +1543,7 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
-      - work
       - work_contract
     meetings_integration_deals:
       - audit
@@ -1639,14 +1559,11 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
-      - work
       - work_contract
     moneta:
       - audit
       - audit_contract
-      - banking
       - banking_contract
       - identity
       - identity_contract
@@ -1657,7 +1574,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     moneta_contract:
       - audit
@@ -1703,20 +1619,17 @@ deptrac:
       - attachment_contract
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - party
       - party_contract
       - received_documents_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     received_documents_contract:
       - attachment
@@ -1740,13 +1653,11 @@ deptrac:
       - audit
       - audit_contract
       - cash_flow_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - party
       - party_contract
@@ -1754,20 +1665,17 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     received_documents_integration_margin:
       - attachment
       - attachment_contract
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - margin_contract
       - party
@@ -1776,20 +1684,17 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
     received_documents_integration_taxes_and_contributions:
       - attachment
       - attachment_contract
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - party
       - party_contract
@@ -1798,20 +1703,17 @@ deptrac:
       - shared
       - shared_contract
       - taxes_and_contributions_contract
-      - ui
       - ui_contract
     received_documents_integration_vat:
       - attachment
       - attachment_contract
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
       - instance
       - instance_contract
-      - mail
       - mail_contract
       - party
       - party_contract
@@ -1819,7 +1721,6 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - vat_contract
     shared:
@@ -1836,7 +1737,6 @@ deptrac:
       - shared
       - shared_contract
       - tags_contract
-      - ui
       - ui_contract
     tags_contract:
       - audit
@@ -1851,7 +1751,6 @@ deptrac:
     taxes_and_contributions:
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -1862,7 +1761,6 @@ deptrac:
       - shared
       - shared_contract
       - taxes_and_contributions_contract
-      - ui
       - ui_contract
     taxes_and_contributions_contract:
       - audit
@@ -1881,7 +1779,6 @@ deptrac:
       - audit
       - audit_contract
       - cash_flow_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -1893,12 +1790,10 @@ deptrac:
       - shared_contract
       - taxes_and_contributions
       - taxes_and_contributions_contract
-      - ui
       - ui_contract
     taxes_and_contributions_integration_invoicing:
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -1911,12 +1806,10 @@ deptrac:
       - shared_contract
       - taxes_and_contributions
       - taxes_and_contributions_contract
-      - ui
       - ui_contract
     taxes_and_contributions_integration_received_documents:
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -1929,7 +1822,6 @@ deptrac:
       - shared_contract
       - taxes_and_contributions
       - taxes_and_contributions_contract
-      - ui
       - ui_contract
     timesheet:
       - audit
@@ -1943,9 +1835,7 @@ deptrac:
       - shared
       - shared_contract
       - timesheet_contract
-      - ui
       - ui_contract
-      - work
       - work_contract
     timesheet_contract:
       - audit
@@ -1974,9 +1864,7 @@ deptrac:
       - shared_contract
       - timesheet
       - timesheet_contract
-      - ui
       - ui_contract
-      - work
       - work_contract
     timesheet_integration_inbox:
       - activities_contract
@@ -1993,9 +1881,7 @@ deptrac:
       - shared_contract
       - timesheet
       - timesheet_contract
-      - ui
       - ui_contract
-      - work
       - work_contract
     timesheet_integration_invoicing:
       - audit
@@ -2011,9 +1897,7 @@ deptrac:
       - shared_contract
       - timesheet
       - timesheet_contract
-      - ui
       - ui_contract
-      - work
       - work_contract
     ui:
       - shared
@@ -2025,7 +1909,6 @@ deptrac:
     vat:
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -2035,7 +1918,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - vat_contract
     vat_contract:
@@ -2055,7 +1937,6 @@ deptrac:
       - audit
       - audit_contract
       - cash_flow_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -2065,14 +1946,12 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - vat
       - vat_contract
     vat_integration_invoicing:
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -2083,14 +1962,12 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - vat
       - vat_contract
     vat_integration_received_documents:
       - audit
       - audit_contract
-      - exchange_rate
       - exchange_rate_contract
       - identity
       - identity_contract
@@ -2101,7 +1978,6 @@ deptrac:
       - received_documents_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - vat
       - vat_contract
@@ -2116,7 +1992,6 @@ deptrac:
       - instance_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - webhooks_contract
     webhooks_contract:
@@ -2144,7 +2019,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - work_contract
     work_contract:
@@ -2175,7 +2049,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - work
       - work_contract
@@ -2193,7 +2066,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - work
       - work_contract
@@ -2212,7 +2084,6 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
-      - ui
       - ui_contract
       - work
       - work_contract

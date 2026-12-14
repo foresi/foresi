@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Timesheet\Infrastructure\Slot;
 
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
 use Foresi\Timesheet\Application\BudgetChangeRow;
 use Foresi\Timesheet\Application\ProjectBudget;
@@ -17,6 +16,7 @@ use Foresi\Timesheet\Application\ProjectBudgetReads;
 use Foresi\Timesheet\Application\View\BudgetChangeLists;
 use Foresi\Timesheet\Infrastructure\Column\BudgetChangeColumns;
 use Foresi\Timesheet\Infrastructure\Controller\ProjectBudgetController;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Slot\SlotItem;
 use Foresi\Ui\Contract\Slot\SlotProvider;
 use Foresi\Ui\Contract\WorkingState;
@@ -59,7 +59,6 @@ final readonly class ProjectBudgetFacts implements SlotProvider
         private TranslatorInterface $translator,
         private BudgetChangeLists $lists,
         private BudgetChangeColumns $columns,
-        /** @var ListTables<WorkingState> */
         private ListTables $listTable,
         private FilterSheet $filterSheet,
         private RequestStack $requests,

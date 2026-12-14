@@ -21,7 +21,7 @@ use Foresi\Margin\Contract\CostDocument;
 use Foresi\Margin\Infrastructure\Column\MarginLine;
 use Foresi\Margin\Infrastructure\Controller\MarginPageController;
 use Foresi\Shared\Domain\Money;
-use Foresi\Ui\Format\MoneyText;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Symfony\Component\Routing\Exception\InvalidParameterException;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;

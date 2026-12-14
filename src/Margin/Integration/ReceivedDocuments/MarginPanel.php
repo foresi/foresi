@@ -14,9 +14,9 @@ use Foresi\Margin\Application\ShareView;
 use Foresi\Margin\Domain\MarginRefused;
 use Foresi\ReceivedDocuments\Contract\PurchasingSlots;
 use Foresi\Shared\Domain\Money;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Foresi\Ui\Contract\Slot\SlotItem;
 use Foresi\Ui\Contract\Slot\SlotProvider;
-use Foresi\Ui\Format\MoneyText;
 
 /**
  * The Margin panel of the page of a received document: who bears the cost of each line, how much, and where that

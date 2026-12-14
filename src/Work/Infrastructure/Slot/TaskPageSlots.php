@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Infrastructure\Slot;
 
-use Foresi\Ui\Slot\SlotRegistry;
+use Foresi\Ui\Contract\Slot\SlotItems;
 use Foresi\Work\Contract\TaskSlots;
 use Foresi\Work\Infrastructure\Controller\TaskController;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class TaskPageSlots
 {
-    public function __construct(private SlotRegistry $slots, private UrlGeneratorInterface $urls)
+    public function __construct(private SlotItems $slots, private UrlGeneratorInterface $urls)
     {
     }
 

@@ -12,11 +12,11 @@ use Foresi\Invoicing\Application\View\InvoiceLineLists;
 use Foresi\Invoicing\Infrastructure\Column\LineRow;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Slot\SlotItem;
+use Foresi\Ui\Contract\Slot\SlotItems;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\Slot\SlotRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -26,13 +26,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class LineTable
 {
-    /**
-     * @param ListTables<WorkingState> $listTable
-     */
     public function __construct(
         private ListTables $listTable,
         private FilterSheet $filterSheet,
-        private SlotRegistry $slots,
+        private SlotItems $slots,
         private TranslatorInterface $translator,
     ) {
     }

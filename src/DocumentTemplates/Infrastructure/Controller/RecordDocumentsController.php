@@ -18,9 +18,8 @@ use Foresi\DocumentTemplates\Infrastructure\Column\RecordDocumentColumns;
 use Foresi\DocumentTemplates\Infrastructure\Column\RecordDocumentRow;
 use Foresi\DocumentTemplates\Infrastructure\Screen\DocumentScreen;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Contract\WorkingState;
+use Foresi\Ui\Contract\ListTables;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,7 +54,6 @@ final class RecordDocumentsController extends AbstractController
         private readonly DocumentsStore $store,
         private readonly DocumentScreen $screen,
         private readonly RecordDocumentLists $lists,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
         private readonly TranslatorInterface $translator,

@@ -12,7 +12,7 @@ use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\View\AttributeType;
 use Foresi\Ui\Contract\Attribute;
 use Foresi\Ui\Contract\DataSource;
-use Foresi\Ui\Format\DurationText;
+use Foresi\Ui\Contract\Format\DurationText;
 use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\View\TaskLists;
 use Foresi\Work\Contract\TaskTimes;

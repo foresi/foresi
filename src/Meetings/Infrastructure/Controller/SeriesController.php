@@ -23,8 +23,8 @@ use Foresi\Meetings\Infrastructure\Column\SeriesColumns;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ListTable;
 use Foresi\Work\Application\WorkQueries;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -53,7 +53,7 @@ final class SeriesController extends AbstractController
         private readonly MeetingPeople $people,
         private readonly WorkQueries $work,
         private readonly SeriesLists $lists,
-        private readonly ListTable $listTable,
+        private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
         private readonly TranslatorInterface $translator,
     ) {

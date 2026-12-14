@@ -25,9 +25,9 @@ use Foresi\Party\Integration\Ui\Column\VatStatusRow;
 use Foresi\Party\Integration\Ui\View\VatStretchLabel;
 use Foresi\Shared\Application\ActorRole;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -58,9 +58,6 @@ final class FirmVatController extends AbstractController
         'identified_person' => [VatStatus::IdentifiedPerson, null],
     ];
 
-    /**
-     * @param ListTables<WorkingState> $listTable
-     */
     public function __construct(
         private readonly InstanceFirm $instanceFirm,
         private readonly FirmVatStatuses $statuses,

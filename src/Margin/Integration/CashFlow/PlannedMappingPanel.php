@@ -17,9 +17,9 @@ use Foresi\Margin\Application\PlannedAllocationVersionView;
 use Foresi\Margin\Application\TermView;
 use Foresi\Margin\Domain\MarginRefused;
 use Foresi\Shared\Domain\Money;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Foresi\Ui\Contract\Slot\SlotItem;
 use Foresi\Ui\Contract\Slot\SlotProvider;
-use Foresi\Ui\Format\MoneyText;
 
 /**
  * The "Split among clients" panel of the page of a recurring planned cost: the mapping in force with the month it

@@ -14,6 +14,7 @@ use Foresi\Shared\Domain\View\AttributeType;
 use Foresi\Ui\Component\DataTable;
 use Foresi\Ui\Component\Style;
 use Foresi\Ui\Contract\Attribute;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Foresi\Ui\Contract\Opens;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

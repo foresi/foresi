@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Infrastructure\Slot;
 
-use Foresi\Ui\Slot\SlotRegistry;
+use Foresi\Ui\Contract\Slot\SlotItems;
 use Foresi\Work\Application\ProjectSummary;
 use Foresi\Work\Contract\ProjectClients;
 use Foresi\Work\Contract\ProjectSlots;
@@ -31,7 +31,7 @@ final readonly class ProjectPageSlots
     /** The id of the client combobox of a project's form (projects/_client_field.html.twig). */
     private const string CLIENT_FIELD = 'client';
 
-    public function __construct(private SlotRegistry $slots, private UrlGeneratorInterface $urls, private ?ProjectClients $clients = null)
+    public function __construct(private SlotItems $slots, private UrlGeneratorInterface $urls, private ?ProjectClients $clients = null)
     {
     }
 

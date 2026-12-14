@@ -26,7 +26,7 @@ use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\View\DqlConditions;
-use Foresi\Ui\Avatar;
+use Foresi\Ui\Contract\Format\Avatar;
 use Foresi\Work\Application\Choice;
 use Foresi\Work\Application\CommentAttachment;
 use Foresi\Work\Application\Comments;

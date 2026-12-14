@@ -11,7 +11,7 @@ namespace Foresi\Invoicing\Infrastructure\Form;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
-use Foresi\Ui\Format\MoneyText;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**

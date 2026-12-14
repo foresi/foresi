@@ -18,7 +18,7 @@ use Foresi\Deals\Infrastructure\Screen\DealScreen;
 use Foresi\DocumentTemplates\Contract\DocumentVariableSource;
 use Foresi\DocumentTemplates\Contract\VariableDefinition;
 use Foresi\Shared\Domain\Money;
-use Foresi\Ui\Field\CustomFieldTemplates;
+use Foresi\Ui\Contract\Field\CustomFieldTemplates;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

@@ -9,10 +9,9 @@ declare(strict_types=1);
 namespace Foresi\Timesheet\Infrastructure\Controller;
 
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Timesheet\Application\View\TrashedTimeLists;
 use Foresi\Timesheet\Infrastructure\Trash\TimeTrash;
-use Foresi\Ui\Contract\WorkingState;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Work\Infrastructure\Controller\ProjectController;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -32,7 +31,6 @@ final class TimeTrashController extends AbstractController
 
     public function __construct(
         private readonly TrashedTimeLists $lists,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
     ) {
     }

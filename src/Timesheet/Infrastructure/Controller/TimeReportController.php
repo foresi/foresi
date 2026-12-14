@@ -20,7 +20,6 @@ use Foresi\Shared\Application\View\FilterRows;
 use Foresi\Shared\Application\View\InvalidFilter;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -37,12 +36,13 @@ use Foresi\Timesheet\Infrastructure\Column\TimeReportColumns;
 use Foresi\Timesheet\Infrastructure\Column\TimeReportEntryRow;
 use Foresi\Timesheet\Infrastructure\Column\TimeTotalColumns;
 use Foresi\Timesheet\Infrastructure\Export\TimeReportCsv;
-use Foresi\Ui\Column\RememberedDisplay;
+use Foresi\Ui\Contract\Format\DurationText;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\Format\DurationText;
-use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Contract\ProjectClients;
 use Foresi\Work\Infrastructure\Controller\ProjectController;
@@ -98,12 +98,11 @@ final class TimeReportController extends AbstractController
         private readonly PartyQuery $parties,
         private readonly ListViews $listViews,
         private readonly ActorRole $actorRole,
-        private readonly RememberedDisplay $rememberedDisplay,
-        private readonly ViewBar $viewBar,
+        private readonly RememberedDisplays $rememberedDisplay,
+        private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
         private readonly TimeTotalLists $totalLists,
         private readonly TimeTotalColumns $totalColumns,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly ?ProjectClients $clients = null,
     ) {

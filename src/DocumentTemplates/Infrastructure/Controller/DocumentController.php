@@ -39,13 +39,12 @@ use Foresi\DocumentTemplates\Infrastructure\Screen\DocumentScreen;
 use Foresi\DocumentTemplates\Infrastructure\Screen\TemplatePreview;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Contract\WorkingState;
+use Foresi\Ui\Contract\ListTables;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -91,7 +90,6 @@ final class DocumentController extends AbstractController
         private readonly DocumentScreen $screen,
         private readonly DocumentLists $lists,
         private readonly DocumentQueries $queries,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
         private readonly TemplatePreview $preview,

@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Work\Infrastructure\Trash;
 
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
 use Foresi\Work\Application\ProjectTrash;
 use Foresi\Work\Application\TrashedTask;
@@ -30,7 +30,6 @@ final readonly class ProjectTrashTable
 {
     public function __construct(
         private TrashedTaskLists $lists,
-        /** @var ListTables<WorkingState> */
         private ListTables $listTable,
         private FilterSheet $filterSheet,
         private UrlGeneratorInterface $urls,

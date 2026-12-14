@@ -46,7 +46,6 @@ use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Application\View\FilterRows;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -56,10 +55,11 @@ use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\Schedule\PeriodText;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
-use Foresi\Ui\Column\RememberedDisplay;
+use Foresi\Ui\Contract\ListTables;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ViewBar;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -106,13 +106,12 @@ final class RecurringListController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ListViews $listViews,
         private readonly ActorRole $actor,
-        private readonly RememberedDisplay $rememberedDisplay,
-        private readonly ViewBar $viewBar,
+        private readonly RememberedDisplays $rememberedDisplay,
+        private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
         private readonly UserRepository $users,
         private readonly InvoiceLineLists $lineLists,
         private readonly LineTable $lineTable,
-        /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly ?ContactPages $contactPages = null,
     ) {

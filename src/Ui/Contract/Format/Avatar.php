@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Ui;
+namespace Foresi\Ui\Contract\Format;
 
 /**
  * The small initials avatar of a person: up to two letters of the name on a

@@ -32,9 +32,9 @@ use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Infrastructure\Http\SubmissionTokens;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ListTable;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,7 +67,7 @@ final class FirmInvoicingController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly InvoicingCountries $countries,
         private readonly SeriesLists $seriesLists,
-        private readonly ListTable $listTable,
+        private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
     ) {
     }

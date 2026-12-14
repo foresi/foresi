@@ -14,6 +14,8 @@ use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\SavedViews;
 use Foresi\Shared\Application\View\SavedViewUserStates;
 use Foresi\Shared\Application\View\ViewRules;
+use Foresi\Ui\Contract\QuickPins;
+use Foresi\Ui\Contract\RememberedDisplays;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
 
@@ -24,7 +26,7 @@ use Foresi\Ui\Contract\WorkingState;
  * address wins for what it names, the rest stays as remembered; naming the view's own (as
  * Reset does with empty widths=) forgets them.
  */
-final readonly class RememberedDisplay
+final readonly class RememberedDisplay implements RememberedDisplays
 {
     public function __construct(
         private WorkingDisplay $display,
@@ -45,7 +47,7 @@ final readonly class RememberedDisplay
      */
     public function read(string $columns, array $context, string $list, ListView $view, array $query, array $groups = [], ?ListDefinition $filters = null, bool $calendar = false): WorkingState
     {
-        $pins = $filters instanceof ListDefinition ? self::pinsOf($filters) : null;
+        $pins = $filters instanceof ListDefinition ? QuickPins::ofList($filters) : null;
         $user = $this->actor->userId();
         $named = [] !== array_intersect_key($query, array_flip(WorkingDisplay::KEYS));
         if (null === $user) {
@@ -71,17 +73,6 @@ final readonly class RememberedDisplay
         }
 
         return $working;
-    }
-
-    /**
-     * What WorkingDisplay takes of a list's quick filters: the fields one can pin and those the
-     * list pins by default.
-     *
-     * @return array{fields: list<string>, default: list<string>}
-     */
-    public static function pinsOf(ListDefinition $list): array
-    {
-        return ['fields' => array_keys($list->fields), 'default' => $list->pinned];
     }
 
     /**

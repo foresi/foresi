@@ -12,9 +12,9 @@ use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Ui\View\ListTable;
 use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ManageLabels;
 use Foresi\Work\Application\PurgeTrashedLabels;
@@ -57,7 +57,7 @@ final class LabelController extends AbstractController
         private readonly StaffCheck $staff,
         private readonly TranslatorInterface $translator,
         private readonly LabelLists $lists,
-        private readonly ListTable $listTable,
+        private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
     ) {
     }

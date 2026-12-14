@@ -33,7 +33,7 @@ use Foresi\TaxesAndContributions\Infrastructure\Column\SummaryRow;
 use Foresi\TaxesAndContributions\Infrastructure\Column\TaxFigure;
 use Foresi\TaxesAndContributions\Infrastructure\Column\TaxForecastRow;
 use Foresi\TaxesAndContributions\Infrastructure\Controller\TaxesController;
-use Foresi\Ui\Format\MoneyText;
+use Foresi\Ui\Contract\Format\MoneyText;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Translation\TranslatorInterface;

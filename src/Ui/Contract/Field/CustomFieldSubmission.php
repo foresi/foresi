@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Ui\Field;
+namespace Foresi\Ui\Contract\Field;
 
 /**
  * The custom fields of a posted form (CustomFieldForm::read()): what was typed, to show
