@@ -1,0 +1,153 @@
+name: Binary
+
+# The standalone FrankenPHP binary, a preview (docs/binary.md). Each night it builds the
+# binary of main for linux x86_64 and aarch64, each on its own runner, checks it with SQLite
+# and with PostgreSQL (ops/binary/smoke.sh) and records how long the build took in the job
+# summary and in build-time-ARCH.json. Then it installs the binary with the systemd units
+# on the runner, as docs/binary.md tells an operator to, and checks them.
+#
+# The binary joins every release, attested with the tarball, once a pull request shows a
+# build with a warm cache under 20 minutes (plan 36.15). Until then it runs only here: at
+# several releases a day, a build that compiles PHP for two architectures would hold runners
+# from the 20 GitHub Free gives the organisation. A pull request runs it only when it
+# changes the binary's own files. No job here is a required check.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/binary.yml
+      - ops/binary/**
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  binary:
+    name: Binary ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The version in the file name comes from git describe.
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: ctype, dom, gd, iconv, intl, pdo_sqlite, sodium, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-binary-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-binary-${{ runner.os }}-${{ matrix.arch }}-
+
+      # The builder's downloads and compiled libraries: with them a build only compiles
+      # what changed. The key changes with build.sh, which pins the builder, the PHP version
+      # and the extensions; one copy per architecture is kept, as it is large.
+      - name: Restore the builder's cache
+        id: builder-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binary/dist
+          key: binary-builder-${{ matrix.arch }}-${{ hashFiles('ops/binary/build.sh') }}
+
+      - name: Build the binary
+        env:
+          WORK_DIR: ${{ runner.temp }}/binary
+          # The builder downloads sources from GitHub; a token lifts the rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ops/binary/build.sh "$RUNNER_TEMP/out"
+          # The builder runs as root: give its cache back to the runner's user.
+          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/binary"
+
+      - name: Save the builder's cache
+        if: ${{ steps.builder-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/binary/dist
+          key: binary-builder-${{ matrix.arch }}-${{ hashFiles('ops/binary/build.sh') }}
+
+      - name: Check it with SQLite
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: ops/binary/smoke.sh "$RUNNER_TEMP"/out/foresi-*-linux-"$ARCH" 'sqlite:///{data}/foresi.db'
+
+      - name: Check it with PostgreSQL
+        env:
+          ARCH: ${{ matrix.arch }}
+          PORT: '8081'
+        run: ops/binary/smoke.sh "$RUNNER_TEMP"/out/foresi-*-linux-"$ARCH" 'postgresql://app:app@127.0.0.1:5432/app?serverVersion=17&charset=utf8'
+
+      - name: Check the systemd units
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: sudo ops/binary/systemd-check.sh "$(ls "$RUNNER_TEMP"/out/foresi-*-linux-"$ARCH")"
+
+      - name: Record the build time
+        if: ${{ always() }}
+        env:
+          ARCH: ${{ matrix.arch }}
+          CACHE: ${{ steps.builder-cache.outputs.cache-hit == 'true' && 'warm' || 'cold' }}
+        run: |
+          file="$RUNNER_TEMP/out/build-time-$ARCH.json"
+          [[ -f "$file" ]] || { echo "No build time: the build failed." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          jq --arg cache "$CACHE" '. + {cache: $cache}' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+          {
+            echo "### Binary $ARCH ($CACHE cache)"
+            echo
+            echo "| Step | Seconds |"
+            echo "|---|---|"
+            jq -r '"| Prepare the application | \(.prepare_seconds) |", "| Build the binary | \(.build_seconds) |", "| Total | \(.total_seconds) |"' "$file"
+            echo
+            jq -r '"Size: \(.bytes / 1048576 | floor) MiB. Under 20 minutes: \(if .total_seconds < 1200 then "yes" else "no" end)."' "$file"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: foresi-binary-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 7
+          if-no-files-found: ignore
