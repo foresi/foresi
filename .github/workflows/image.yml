@@ -123,12 +123,12 @@ jobs:
       - name: Refuses to start without APP_SECRET
         run: |
           set -uo pipefail
+          status=0
           output=$(docker run --rm \
             -e DEFAULT_URI=https://foresi.example.com \
             -e MAIL_SECRET_KEYS="k1:$(openssl rand -base64 32)" \
             -e DATABASE_URL=postgresql://foresi:foresi@127.0.0.1:5432/foresi \
-            "${IMAGE}" web 2>&1)
-          status=$?
+            "${IMAGE}" web 2>&1) || status=$?
           printf '%s\n' "${output}"
           [ "${status}" -ne 0 ] || { echo "::error::The container started without APP_SECRET"; exit 1; }
           grep -q 'set APP_SECRET' <<<"${output}"
