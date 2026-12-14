@@ -20,7 +20,9 @@ declare(strict_types=1);
  * How .env is read: a block is a run of comment lines followed by one or more
  * variables, either set (NAME=value) or commented out (# NAME=value, the built-in
  * default applies). The comment describes every variable of its block. A line
- * "# Secret: NAME, NAME." marks those variables as secrets and is not printed. The
+ * "# Secret: NAME, NAME." marks those variables as secrets and "# Required: NAME."
+ * those an installation must set (Foresi\Instance\Infrastructure\Upgrade\RequiredSettings);
+ * neither line is printed. The
  * Symfony Flex markers (###> and ###<) and the header of the file are skipped.
  *
  * The commands are those of all modules, so run it in the full application, not in
@@ -249,13 +251,19 @@ function environmentPage(string $env): string
     $out[] = 'after the cache is cleared and PHP-FPM and the worker restart; see';
     $out[] = '[operations](../operations.md#deploy).';
     $out[] = '';
-    $out[] = '| Variable | Default | Secret |';
-    $out[] = '| --- | --- | --- |';
+    $out[] = 'An installation must set the variables marked required, even to empty where the description';
+    $out[] = 'allows it: the application has no default for them, and `app:upgrade` stops without them.';
+    $out[] = 'Every other variable has its default built into the application as well, so an installation';
+    $out[] = 'whose environment predates a variable keeps working.';
+    $out[] = '';
+    $out[] = '| Variable | Default | Required | Secret |';
+    $out[] = '| --- | --- | --- | --- |';
     foreach ($blocks as $block) {
         foreach ($block['variables'] as $variable) {
             $out[] = '| '.implode(' | ', [
                 '['.code($variable['name']).'](#'.slug(blockTitle($block)).')',
                 ($variable['value'] === '' ? 'empty' : code($variable['value'])).($variable['builtIn'] ? ' (built in)' : ''),
+                in_array($variable['name'], $block['required'], true) ? '**yes**' : 'no',
                 in_array($variable['name'], $block['secrets'], true) ? '**yes**' : 'no',
             ]).' |';
         }
@@ -279,7 +287,7 @@ function blockTitle(array $block): string
 }
 
 /**
- * @return list<array{paragraphs: list<string>, secrets: list<string>, variables: list<array{name: string, value: string, builtIn: bool}>}>
+ * @return list<array{paragraphs: list<string>, required: list<string>, secrets: list<string>, variables: list<array{name: string, value: string, builtIn: bool}>}>
  */
 function envBlocks(string $env): array
 {
@@ -289,10 +297,13 @@ function envBlocks(string $env): array
     $flush = static function () use (&$blocks, &$comment, &$variables): void {
         if ($variables !== []) {
             $secrets = [];
+            $required = [];
             $text = [];
             foreach ($comment as $line) {
                 if (preg_match('/^Secret:\s*(.+?)\.?$/', $line, $match)) {
                     $secrets = [...$secrets, ...preg_split('/\s*,\s*/', $match[1]) ?: []];
+                } elseif (preg_match('/^Required:\s*(.+?)\.?$/', $line, $match)) {
+                    $required = [...$required, ...preg_split('/\s*,\s*/', $match[1]) ?: []];
                 } else {
                     $text[] = $line;
                 }
@@ -304,7 +315,7 @@ function envBlocks(string $env): array
             if ($paragraphs === []) {
                 throw new RuntimeException('.env: '.$variables[0]['name'].' has no comment that describes it.');
             }
-            $blocks[] = ['paragraphs' => $paragraphs, 'secrets' => $secrets, 'variables' => $variables];
+            $blocks[] = ['paragraphs' => $paragraphs, 'required' => $required, 'secrets' => $secrets, 'variables' => $variables];
         }
         $comment = [];
         $variables = [];

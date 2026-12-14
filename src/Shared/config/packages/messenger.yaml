@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+parameters:
+    # The database, as in .env, where the environment does not say.
+    env(MESSENGER_TRANSPORT_DSN): 'doctrine://default?auto_setup=0'
+
 framework:
     messenger:
         failure_transport: failed
