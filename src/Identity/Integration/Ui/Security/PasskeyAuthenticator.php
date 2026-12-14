@@ -11,6 +11,7 @@ namespace Foresi\Identity\Integration\Ui\Security;
 use Foresi\Identity\Application\Passkey\PasskeyRefused;
 use Foresi\Identity\Application\Passkey\SignInWithPasskey;
 use Foresi\Identity\Integration\Ui\Controller\LoginController;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -36,9 +37,12 @@ use Symfony\Component\Security\Http\Util\TargetPathTrait;
  * factor; one that does not is the same refusal on the sign-in page, whichever
  * check failed.
  */
+#[AsAlias(self::SERVICE)]
 final class PasskeyAuthenticator extends AbstractAuthenticator
 {
     use TargetPathTrait;
+    /** The id the session firewall names it by (IdentityBundle), which does not load Ui's classes. */
+    public const string SERVICE = 'foresi.passkey_authenticator';
 
     public const string STATE_KEY = 'identity.passkey_sign_in';
     public const string FAILED = 'passkeys.error.sign_in_failed';
