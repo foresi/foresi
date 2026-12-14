@@ -32,7 +32,6 @@ use Foresi\Work\Infrastructure\Directory\WorkProjectDirectory;
 use Foresi\Work\Infrastructure\Directory\WorkTaskDirectory;
 use Foresi\Work\Infrastructure\Doctrine\DoctrineRecurringTasks;
 use Foresi\Work\Infrastructure\Doctrine\DoctrineWorkQueries;
-use Foresi\Work\Infrastructure\Doctrine\RetiredLabelTables;
 use Foresi\Work\Infrastructure\Identity\SharedWorkGuestHome;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -54,7 +53,6 @@ return static function (ContainerConfigurator $container): void {
     $purgeTasks = $services->set(PurgeDeletedTasks::class)->arg('$purges', tagged_iterator(TaskPurge::TAG));
 
     // The tables of the labels wait one release for their drop, mapped by no entity (spec 36.18).
-    $services->set(RetiredLabelTables::class)->tag('doctrine.dbal.schema_filter');
 
     // A guest's first page is the work shared with them.
     $services->alias(GuestHome::class, SharedWorkGuestHome::class);

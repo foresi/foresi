@@ -122,7 +122,7 @@ final class LabelsToTagsMigrationTest extends KernelTestCase
     }
 
     /**
-     * The tables of the labels as Work made them, out of the Schema of the entities.
+     * The tables of the labels as Work made them, without the keys that tie them to the tasks.
      */
     private function labelTables(): void
     {
