@@ -20,7 +20,7 @@ use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowSubject;
 use Foresi\CashFlow\Infrastructure\Source\PlannedItemFlows;
 use Foresi\Country\Integration\TaxesAndContributions\CzechRepublic\CzechSoleTrader;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;

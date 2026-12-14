@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\ExchangeRate\Domain;
+namespace Foresi\ExchangeRate\Contract;
 
 /**
  * What a currency was worth in CZK on a date: $amount units of the currency cost

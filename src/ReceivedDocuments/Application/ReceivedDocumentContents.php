@@ -10,8 +10,8 @@ namespace Foresi\ReceivedDocuments\Application;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
-use Foresi\ExchangeRate\Application\ExchangeRates;
-use Foresi\ExchangeRate\Domain\RateNotAvailable;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
+use Foresi\ExchangeRate\Contract\RateNotAvailable;
 use Foresi\Party\Application\PartyDetails;
 use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Domain\Address;

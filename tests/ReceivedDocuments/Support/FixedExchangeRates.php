@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\ReceivedDocuments\Support;
 
-use Foresi\ExchangeRate\Application\ExchangeRates;
-use Foresi\ExchangeRate\Domain\ExchangeRate;
-use Foresi\ExchangeRate\Domain\RateNotAvailable;
+use Foresi\ExchangeRate\Contract\ExchangeRate;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
+use Foresi\ExchangeRate\Contract\RateNotAvailable;
 
 /**
  * Rates set by the test, published on the day asked for unless told

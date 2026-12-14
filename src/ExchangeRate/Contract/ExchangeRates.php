@@ -6,10 +6,9 @@
 
 declare(strict_types=1);
 
-namespace Foresi\ExchangeRate\Application;
+namespace Foresi\ExchangeRate\Contract;
 
-use Foresi\ExchangeRate\Domain\ExchangeRate;
-use Foresi\ExchangeRate\Domain\RateNotAvailable;
+use Foresi\ExchangeRate\Application\RateSources;
 
 /**
  * The rate of a currency to CZK on a date, from the source the firm converts

@@ -25,7 +25,7 @@ use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowSubject;
 use Foresi\CashFlow\Contract\UndatedFlow;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;

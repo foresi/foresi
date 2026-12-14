@@ -6,10 +6,10 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\ExchangeRate\Domain;
+namespace Foresi\Tests\ExchangeRate\Contract;
 
+use Foresi\ExchangeRate\Contract\ExchangeRate;
 use Foresi\ExchangeRate\Contract\Quote;
-use Foresi\ExchangeRate\Domain\ExchangeRate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

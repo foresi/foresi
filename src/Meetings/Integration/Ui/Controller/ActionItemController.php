@@ -25,9 +25,8 @@ use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Id;
 use Foresi\Ui\Contract\Component\MarkdownPreview;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
-use Foresi\Work\Application\ProjectRow;
-use Foresi\Work\Application\WorkQueries;
-use Foresi\Work\Domain\ProjectVisibility;
+use Foresi\Work\Contract\TaskIntake;
+use Foresi\Work\Contract\TaskProject;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -66,7 +65,7 @@ final class ActionItemController extends AbstractController
         private readonly ActionItemWrites $writes,
         private readonly ActionItemReads $tasks,
         private readonly MeetingVisibility $visibility,
-        private readonly WorkQueries $work,
+        private readonly TaskIntake $work,
         private readonly TaskPills $pills,
         private readonly TranslatorInterface $translator,
     ) {
@@ -98,7 +97,7 @@ final class ActionItemController extends AbstractController
         $creating = $post && 'create' === $request->request->getString('_action');
         if (!$creating) {
             // A C-level task does not show up for the whole firm by accident (spec, Private).
-            $values['private'] = $offersPrivate && ProjectVisibility::Organisation === ($projects[$values['project']] ?? null)?->visibility;
+            $values['private'] = $offersPrivate && true === ($projects[$values['project']] ?? null)?->organisationOnly;
         }
         $people = $this->people($view, '' === $values['project'] ? null : $values['project']);
         if (!isset($people[$values['responsible']])) {
@@ -145,7 +144,7 @@ final class ActionItemController extends AbstractController
             'meeting' => $meeting,
             'values' => $values,
             'errors' => $errors,
-            'projects' => array_map(static fn (ProjectRow $row): string => $row->name, $projects),
+            'projects' => array_map(static fn (TaskProject $row): string => $row->name, $projects),
             'people' => $people,
             'offersPrivate' => $offersPrivate,
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
@@ -197,12 +196,12 @@ final class ActionItemController extends AbstractController
      * series' default, the projects the meeting links, then those the person last
      * added a task to; only the active ones the person may add a task to.
      *
-     * @return array<string, ProjectRow> by id
+     * @return array<string, TaskProject> by id
      */
     private function projects(MeetingView $view): array
     {
         $taskable = [];
-        foreach ($this->work->taskableProjects(limit: self::MAX_PROJECTS) as $row) {
+        foreach ($this->work->projects(self::MAX_PROJECTS) as $row) {
             $taskable[$row->id] = $row;
         }
         $first = [];
@@ -224,8 +223,8 @@ final class ActionItemController extends AbstractController
     private function people(MeetingView $view, ?string $projectId): array
     {
         $seeing = [];
-        foreach (null === $projectId ? [] : ($this->work->projectPeople($projectId) ?? []) as $person) {
-            $seeing[$person->id] = $person->name;
+        foreach (null === $projectId ? [] : ($this->work->people($projectId) ?? []) as $id => $name) {
+            $seeing[$id] = $name;
         }
         $people = ['' => $this->translator->trans('meetings.task.nobody')];
         foreach ($view->attendees as $attendee) {
@@ -239,7 +238,7 @@ final class ActionItemController extends AbstractController
 
     /**
      * @param array{key: string, title: string, project: string, responsible: string, due: string, private: bool} $values
-     * @param array<string, ProjectRow>                                                                           $projects
+     * @param array<string, TaskProject>                                                                          $projects
      *
      * @return array<string, string>
      */

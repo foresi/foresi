@@ -27,7 +27,7 @@ use Foresi\CashFlow\Contract\ForecastRead;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\CashFlow\Contract\ReadFlow;
 use Foresi\Country\Integration\TaxesAndContributions\CzechRepublic\CzechSoleTrader;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Identity\Application\ApiTokenContext;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Instance\Application\InstanceClock;

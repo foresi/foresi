@@ -10,7 +10,7 @@ namespace Foresi\Tests\TaxesAndContributions\Integration\Country;
 
 use Foresi\Country\Integration\TaxesAndContributions\CzechRepublic\CzechDeadlines;
 use Foresi\Country\Integration\TaxesAndContributions\CzechRepublic\CzechSoleTrader;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\ExchangeRate\Contract\RateSource;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Currency;
