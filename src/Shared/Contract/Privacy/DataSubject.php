@@ -41,10 +41,10 @@ final readonly class DataSubject
         if ([] === $partyIds && [] === $userIds) {
             throw new \InvalidArgumentException('A data subject is a contact or a user, or both.');
         }
-        $this->partyIds = self::distinct($partyIds);
-        $this->userIds = self::distinct($userIds);
-        $this->emailAddresses = self::distinct(array_map(mb_strtolower(...), $emailAddresses));
-        $this->names = self::distinct($names);
+        $this->partyIds = $this->distinct($partyIds);
+        $this->userIds = $this->distinct($userIds);
+        $this->emailAddresses = $this->distinct(array_map(mb_strtolower(...), $emailAddresses));
+        $this->names = $this->distinct($names);
     }
 
     public function hasEmailAddress(string $address): bool
@@ -57,7 +57,7 @@ final readonly class DataSubject
      *
      * @return list<string>
      */
-    private static function distinct(array $values): array
+    private function distinct(array $values): array
     {
         return array_values(array_unique(array_filter(array_map(trim(...), $values), static fn (string $value): bool => '' !== $value)));
     }
