@@ -108,6 +108,26 @@ final readonly class DoctrineSalesStore implements SalesStore
         return $this->em->getRepository(DealLine::class)->findOneBy(['projectId' => $projectId]);
     }
 
+    public function linesWithProjects(): array
+    {
+        /* @var list<DealLine> */
+        return $this->em->createQuery('SELECT l FROM '.DealLine::class.' l WHERE l.projectId IS NOT NULL')->getResult();
+    }
+
+    public function dealsById(array $ids): array
+    {
+        $deals = [];
+        foreach (array_chunk(array_values(array_unique($ids)), 1000) as $chunk) {
+            /** @var list<Deal> $found */
+            $found = $this->em->createQuery('SELECT d FROM '.Deal::class.' d WHERE d.id IN (:ids)')->setParameter('ids', $chunk)->getResult();
+            foreach ($found as $deal) {
+                $deals[$deal->id()] = $deal;
+            }
+        }
+
+        return $deals;
+    }
+
     public function contactsOf(string $dealId): array
     {
         /** @var list<DealContact> $contacts */

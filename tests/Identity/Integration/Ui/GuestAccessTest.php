@@ -117,7 +117,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_project_hourly_rate', 'api_v1_operation_time_entries.project_hourly_rate.set',
         'api_v1_operation_time_entries.log', 'api_v1_operation_time_entries.start_timer', 'api_v1_operation_time_entries.stop_timer',
         'api_v1_operation_time_entries.update', 'api_v1_operation_time_entries.trash', 'api_v1_operation_time_entries.restore',
-        'api_v1_time_invoice_preview', 'api_v1_operation_time_entries.invoice',
+        'api_v1_time_invoice_preview', 'api_v1_operation_time_entries.invoice', 'api_v1_time_entries_unbilled',
         'api_v1_operation_views.create', 'api_v1_operation_views.update', 'api_v1_operation_views.delete', 'api_v1_operation_views.restore_defaults',
         // The OpenAPI document, which describes the API and holds no data.
         'api_v1_openapi',

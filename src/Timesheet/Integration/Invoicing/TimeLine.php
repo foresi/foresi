@@ -10,6 +10,7 @@ namespace Foresi\Timesheet\Integration\Invoicing;
 
 use Foresi\Invoicing\Contract\Quantity;
 use Foresi\Shared\Domain\Money;
+use Foresi\Timesheet\Application\BillableHours;
 
 /**
  * One line of an invoice of time: the entries it bills, all at one rate, and
@@ -60,13 +61,11 @@ final readonly class TimeLine
     }
 
     /**
-     * The hours, rounded to a hundredth. A minute is 5/3 of a hundredth, so the
-     * hundredths of whole minutes end in a third or two and never in a half:
-     * adding a third rounds two thirds up and one down.
+     * The hours, rounded to a hundredth (BillableHours).
      */
     public function hours(): Quantity
     {
-        return Quantity::ofTenThousandths(intdiv($this->minutes() * 5 + 1, 3) * 100);
+        return Quantity::ofTenThousandths(BillableHours::hundredths($this->minutes()) * 100);
     }
 
     /**

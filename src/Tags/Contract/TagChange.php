@@ -10,7 +10,7 @@ namespace Foresi\Tags\Contract;
 
 /**
  * A change of a record's tags as a REST or MCP write gives it (spec 36.18 D6,
- * since module API 3.19): the tags it carries replaced by ids ("tag_ids") or by
+ * since module API 3.20): the tags it carries replaced by ids ("tag_ids") or by
  * names ("tags"), or some added ("add_tags") and some removed ("remove_tags"),
  * each a name or an id. Tags::changed() checks the keys go together and gives
  * the ids the record carries after it.

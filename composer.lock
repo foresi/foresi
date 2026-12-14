@@ -3634,7 +3634,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "19cc7a2434935bac736725fd191f9efad9943ef6"
+                "reference": "bcc2a3129ebb6f4db58db2bea0a90452bfb7f89d"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3690,7 +3690,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.19.0"
+                "foresi/module-api": "3.20.0"
             },
             "type": "foresi-module",
             "extra": {
@@ -3882,7 +3882,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Timesheet",
-                "reference": "26bed3581cad577f688c4e89bb0c66e414364599"
+                "reference": "72f34f6a435a4401a387675d327bef49f5c68f85"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3919,6 +3919,7 @@
                     "bundle": "Foresi\\Timesheet\\TimesheetBundle",
                     "optional": [
                         "activities",
+                        "cash-flow",
                         "inbox",
                         "invoicing"
                     ],

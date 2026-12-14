@@ -48,7 +48,7 @@ interface Tags
     public function relation(string $kind, string $alias): Relation;
 
     /**
-     * The tags of the firm out of the trash, by name, as a picker offers them (since module API 3.19).
+     * The tags of the firm out of the trash, by name, as a picker offers them (since module API 3.20).
      *
      * @return list<TagView>
      */
@@ -56,7 +56,7 @@ interface Tags
 
     /**
      * The ids of the tags a record carries after a change written over the API
-     * (spec 36.18 D6, since module API 3.19), from the ids it carries now; set()
+     * (spec 36.18 D6, since module API 3.20), from the ids it carries now; set()
      * then gives them to the record. A value that is the id of a tag names it, any
      * other a name, matched whatever its case. A name of no tag is created, gray
      * when no colour is free, when the person may create tags (the staff, D2);
@@ -77,7 +77,7 @@ interface Tags
     /**
      * Lets go of every tag of a record that is deleted for good, those in the
      * trash too, without telling its module; each link removed is audited alone
-     * (since module API 3.19).
+     * (since module API 3.20).
      */
     public function forget(string $kind, string $id): void;
 }

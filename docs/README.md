@@ -179,3 +179,4 @@ its status says so.
 - [0054. MONETA connector](adr/0054-moneta-connector.md)
 - [0055. Cash-flow scenarios](adr/0055-cash-flow-scenarios.md)
 - [0056. Self-host packaging](adr/0056-self-host-packaging.md)
+- [0057. Unbilled time as money](adr/0057-unbilled-time.md)
