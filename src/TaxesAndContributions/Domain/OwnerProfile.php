@@ -10,6 +10,7 @@ namespace Foresi\TaxesAndContributions\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\TaxesAndContributions\Contract\Authority;
 
 /**
@@ -31,6 +32,7 @@ class OwnerProfile implements Audited
 
     /** @var list<array<mixed>> the inputs of each year, oldest first */
     #[ORM\Column(type: 'json')]
+    #[PersonalData]
     private array $years = [];
 
     /** @var list<array{authority: string, account: string, variable_symbol: string}> in the order of Authority */

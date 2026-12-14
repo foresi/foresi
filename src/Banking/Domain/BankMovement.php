@@ -15,6 +15,8 @@ use Foresi\Banking\Contract\MovementChannel;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Contract\MovementTrust;
 use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -114,10 +116,13 @@ class BankMovement implements Audited
         #[ORM\Column(name: 'booked_on', type: 'date_immutable')]
         private \DateTimeImmutable $bookedOn,
         #[ORM\Column(name: 'counter_account', type: 'string', length: self::MAX_COUNTER_ACCOUNT, nullable: true)]
+        #[PersonalData]
         private ?string $counterAccount,
         #[ORM\Column(name: 'counter_iban', type: 'string', length: 34, nullable: true)]
+        #[PersonalData]
         private ?string $counterIban,
         #[ORM\Column(name: 'counter_name', type: 'string', length: self::MAX_COUNTER_NAME, nullable: true)]
+        #[PersonalData]
         private ?string $counterName,
         #[ORM\Column(name: 'variable_symbol', type: 'string', length: self::MAX_SYMBOL, nullable: true)]
         private ?string $variableSymbol,
@@ -126,6 +131,7 @@ class BankMovement implements Audited
         #[ORM\Column(name: 'specific_symbol', type: 'string', length: self::MAX_SYMBOL, nullable: true)]
         private ?string $specificSymbol,
         #[ORM\Column(type: 'string', length: self::MAX_MESSAGE, nullable: true)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private ?string $message,
         #[ORM\Column(name: 'bank_reference', type: 'string', length: self::MAX_BANK_REFERENCE, nullable: true)]
         private ?string $bankReference,

@@ -181,3 +181,4 @@ its status says so.
 - [0055. Cash-flow scenarios](adr/0055-cash-flow-scenarios.md)
 - [0056. Self-host packaging](adr/0056-self-host-packaging.md)
 - [0057. Unbilled time as money](adr/0057-unbilled-time.md)
+- [0058. Personal data and the requests of the people it is about](adr/0058-personal-data-and-requests.md)

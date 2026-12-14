@@ -11,6 +11,8 @@ namespace Foresi\Invoicing\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Invoicing\Contract\TotalRounding;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -41,18 +43,23 @@ class FirmInvoicing implements Audited
     private string $constantSymbol = '';
 
     #[ORM\Column(name: 'text_before', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $textBefore = '';
 
     #[ORM\Column(name: 'text_after', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $textAfter = '';
 
     #[ORM\Column(name: 'contact_email', type: 'string', length: 255)]
+    #[PersonalData]
     private string $contactEmail = '';
 
     #[ORM\Column(name: 'contact_phone', type: 'string', length: 32)]
+    #[PersonalData]
     private string $contactPhone = '';
 
     #[ORM\Column(name: 'contact_web', type: 'string', length: 255)]
+    #[PersonalData]
     private string $contactWeb = '';
 
     private function __construct()

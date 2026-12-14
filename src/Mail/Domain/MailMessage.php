@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Mail\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 
 /**
  * One mail that arrived for an inbound address, as a machine log: what came,
@@ -38,6 +40,7 @@ class MailMessage
     public const int MAX_HEADER = 255;
 
     #[ORM\Column(type: 'string', length: self::MAX_SUBJECT)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $subject;
 
     /** The Date the sender wrote, in UTC, as the zone it named is not kept. */
@@ -45,6 +48,7 @@ class MailMessage
     private ?\DateTimeImmutable $sentAt;
 
     #[ORM\Column(name: 'from_address', type: 'string', length: self::MAX_FROM, nullable: true)]
+    #[PersonalData]
     private ?string $fromAddress;
 
     #[ORM\Column(name: 'message_id_header', type: 'string', length: self::MAX_HEADER, nullable: true)]
@@ -81,6 +85,7 @@ class MailMessage
         #[ORM\Column(name: 'dedup_key', type: 'string', length: 64, options: ['fixed' => true])]
         private string $dedupKey,
         #[ORM\Column(name: 'raw_key', type: 'string', length: self::MAX_RAW_KEY)]
+        #[PersonalData(PersonalDataKind::File)]
         private string $rawKey,
         #[ORM\Column(name: 'raw_sha256', type: 'string', length: 64, options: ['fixed' => true])]
         private string $rawSha256,

@@ -12,6 +12,9 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Identity\Domain\Membership;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
@@ -62,9 +65,11 @@ class RecurringTask implements Audited
     private int $version = 1;
 
     #[ORM\Column(type: 'string', length: Task::MAX_TITLE_LENGTH)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $title;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $description;
 
     #[ORM\ManyToOne(targetEntity: Section::class)]
@@ -86,6 +91,7 @@ class RecurringTask implements Audited
 
     /** @var list<string> */
     #[ORM\Column(name: 'tag_ids', type: 'json')]
+    #[NotPersonalData]
     private array $tagIds;
 
     /** @var list<string> membership ids */
@@ -94,10 +100,12 @@ class RecurringTask implements Audited
 
     /** @var array<string, mixed> */
     #[ORM\Column(name: 'custom_fields', type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $customFields;
 
     /** @var list<string> the titles of the subtasks */
     #[ORM\Column(type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $subtasks;
 
     #[ORM\Column(name: 'first_on', type: 'date_immutable')]

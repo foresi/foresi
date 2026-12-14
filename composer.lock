@@ -3634,7 +3634,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "bcc2a3129ebb6f4db58db2bea0a90452bfb7f89d"
+                "reference": "f6dfc2532880a8d763c906a43cd9e1cca502896f"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3690,7 +3690,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.20.0"
+                "foresi/module-api": "3.21.0"
             },
             "type": "foresi-module",
             "extra": {
@@ -4165,7 +4165,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Work",
-                "reference": "aed38bf9db96ece00cedc0a0bcf46f6a5677dc0b"
+                "reference": "f9c9b758a5051be727b267a3526ba4cba5b48f70"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4206,7 +4206,8 @@
                     "optional": [
                         "activities",
                         "inbox",
-                        "contacts"
+                        "contacts",
+                        "tags"
                     ],
                     "scopes": [
                         {

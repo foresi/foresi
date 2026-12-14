@@ -11,6 +11,7 @@ namespace Foresi\Party\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -30,6 +31,7 @@ class ContactLink implements Audited, AuditRooted
     private string $id;
 
     #[ORM\Column(type: 'string', length: 100)]
+    #[PersonalData]
     private string $position;
 
     public function __construct(

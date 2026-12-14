@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -33,9 +34,11 @@ class Invitation implements Audited
     private string $id;
 
     #[ORM\Column(type: 'string', length: 255)]
+    #[PersonalData]
     private string $email;
 
     #[ORM\Column(name: 'display_name', type: 'string', length: 255)]
+    #[PersonalData]
     private string $displayName;
 
     #[ORM\Column(name: 'expires_at', type: 'datetime_immutable')]

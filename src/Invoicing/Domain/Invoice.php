@@ -19,6 +19,8 @@ use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -118,6 +120,7 @@ class Invoice implements Audited
     private PaymentMethod $paymentMethod;
 
     #[ORM\Column(name: 'bank_account', type: 'string', length: 34, nullable: true)]
+    #[PersonalData]
     private ?string $bankAccount;
 
     #[ORM\Column(name: 'variable_symbol', type: 'string', length: 10)]
@@ -130,12 +133,15 @@ class Invoice implements Audited
     private string $orderNumber;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $description;
 
     #[ORM\Column(name: 'text_before', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $textBefore;
 
     #[ORM\Column(name: 'text_after', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $textAfter;
 
     #[ORM\Column(type: 'string', length: 2, enumType: DocumentLanguage::class, options: ['fixed' => true])]
@@ -170,6 +176,7 @@ class Invoice implements Audited
     private ?string $deletedBy = null;
 
     #[ORM\Column(name: 'deleted_reason', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $deletedReason = null;
 
     // Only an advance invoice holds a choice; NULL follows the rules.
@@ -195,6 +202,7 @@ class Invoice implements Audited
     private ?string $correctedInvoiceId = null;
 
     #[ORM\Column(name: 'correction_reason', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $correctionReason = null;
 
     #[ORM\Column(name: 'correction_type', type: 'string', length: 8, nullable: true, enumType: CorrectionType::class)]
@@ -222,6 +230,7 @@ class Invoice implements Audited
     private ?\DateTimeImmutable $importedAt = null;
 
     #[ORM\Column(name: 'original_pdf_key', type: 'string', length: 255, nullable: true)]
+    #[PersonalData(PersonalDataKind::File)]
     private ?string $originalPdfKey = null;
 
     #[ORM\Column(name: 'original_pdf_sha256', type: 'string', length: 64, nullable: true, options: ['fixed' => true])]

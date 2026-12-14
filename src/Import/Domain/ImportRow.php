@@ -11,6 +11,8 @@ namespace Foresi\Import\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Import\Contract\RowError;
 use Foresi\Import\Contract\RowOutcome;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -41,10 +43,12 @@ class ImportRow
 
     /** @var array<string, mixed>|null the record before the import changed it */
     #[ORM\Column(type: 'json', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?array $before = null;
 
     /** A fingerprint of the match key value, so a key repeated in the file is found. */
     #[ORM\Column(name: 'match_value', type: 'string', length: 40, nullable: true, options: ['fixed' => true])]
+    #[PersonalData]
     private ?string $matchValue = null;
 
     #[ORM\Column(name: 'processed_in_run', type: 'boolean')]
@@ -65,6 +69,7 @@ class ImportRow
         #[ORM\Column(type: 'integer')]
         private readonly int $chunk,
         #[ORM\Column(type: 'json')]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private readonly array $raw,
     ) {
         $this->id = Id::generate();

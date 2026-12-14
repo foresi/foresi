@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Party\Contract\Field\ContactExtension;
 use Foresi\Shared\Contract\Field\CustomField;
 use Foresi\Shared\Contract\Field\FieldKind;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 
 /**
  * The Peppol electronic address of a contact as two custom fields of it (ADR 0045):
@@ -38,6 +39,7 @@ class ContactPeppolAddress implements ContactExtension
     /** country_peppol_id */
     #[ORM\Column(name: 'peppol_id', type: 'string', length: self::MAX_ID, nullable: true)]
     #[CustomField(FieldKind::Text, 'country.peppol.field.id', template: false)]
+    #[PersonalData]
     private ?string $peppolId = null;
 
     public function __construct(

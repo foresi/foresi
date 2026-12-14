@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
 
 /**
  * A label of tasks as Work kept it before the labels became tags of the Tags
@@ -27,10 +28,13 @@ final readonly class RetiredLabel
         #[ORM\Column(type: 'guid')]
         public string $id,
         #[ORM\Column(length: 60)]
+        #[NotPersonalData]
         public string $name,
         #[ORM\Column(length: 16)]
+        #[NotPersonalData]
         public string $colour,
         #[ORM\Column(name: 'live_name', length: 60, nullable: true)]
+        #[NotPersonalData]
         public ?string $liveName,
         #[ORM\Column(name: 'deleted_at', nullable: true)]
         public ?\DateTimeImmutable $deletedAt,
