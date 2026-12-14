@@ -165,7 +165,7 @@ at the top of its minor version, with the same text (see
 
 ### 0.13
 
-#### [0.13.62](https://github.com/foresi/foresi/releases/tag/v0.13.62): app:upgrade runs every step of an upgrade (#PR)
+#### [0.13.62](https://github.com/foresi/foresi/releases/tag/v0.13.62): app:upgrade runs every step of an upgrade (#457)
 
 - `ops/deploy.sh` and `ops/ploi-deploy.sh.example` run the new `bin/console app:upgrade` instead of their own migration steps ([the upgrade command](upgrading.md#the-upgrade-command)). On Ploi, copy its step and the link of `var/backups` from the example into the site's deploy script; the script stored in Ploi does not change by itself.
 - The dump before the migrations is now `pg_dump` into `var/backups`, the newest three kept, instead of a restic snapshot by `ops/backup.sh --tag pre-migrate`. The `pg_dump` must be of the server's major version; `PG_DUMP` names another one. To keep the restic snapshot as well, set `BACKUP_COMMAND="ops/backup.sh --tag pre-migrate"` in `deploy.env`. `ops/deploy.sh` links `shared/var/backups` into each release; if `deploy.env` sets `SHARED_DIRS`, add `var/backups` to it.
