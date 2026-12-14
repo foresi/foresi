@@ -221,24 +221,26 @@
                 </form>
             {% endif %}
 
-            <div class="grid gap-1.5" data-task-labels>
-                <h3 class="m-0 text-small font-medium text-ink">{{ 'work.task.field.labels'|trans }}</h3>
-                {% if row.labels is not empty %}
-                    <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
-                        {% for label in row.labels %}<li><twig:Ui:Badge :tone="label.colour.value">{{ label.name }}</twig:Ui:Badge></li>{% endfor %}
-                    </ul>
-                {% elseif not hasLabels %}
-                    <p class="m-0 text-small text-muted">{{ 'work.task.labels_none'|trans }}</p>
-                {% endif %}
-                {% if hasLabels or canCreateLabels %}
-                    {# Search, several ticks and, for the staff, a new label from what was typed (Linear, Jira); closing posts the ticks. #}
-                    <twig:Ui:MultiSelect id="task-labels" name="labels[]" :label="'work.task.field.labels'|trans" :trigger="'work.task.labels_edit'|trans" icon="tag"
-                        :action="path('app_task_labels', {id: row.id})" :href="path('app_task_labels', {id: row.id})" :token="token"
-                        :options="labelOptions" :values="row.labels|map(l => l.id)"
-                        :searchLabel="'work.task.labels_search'|trans" :emptyLabel="'work.task.labels_no_match'|trans"
-                        :createName="canCreateLabels ? 'create' : null" :createLabel="'work.task.labels_create'|trans({name: '{name}'})" />
-                {% endif %}
-            </div>
+            {% if tagsOn %}
+                <div class="grid gap-1.5" data-task-tags>
+                    <h3 class="m-0 text-small font-medium text-ink">{{ 'work.task.field.tags'|trans }}</h3>
+                    {% if row.tags is not empty %}
+                        <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                            {% for tag in row.tags %}<li><twig:Ui:Badge :tone="tag.colour">{{ tag.name }}</twig:Ui:Badge></li>{% endfor %}
+                        </ul>
+                    {% elseif not hasTags %}
+                        <p class="m-0 text-small text-muted">{{ 'work.task.tags_none'|trans }}</p>
+                    {% endif %}
+                    {% if hasTags or canCreateTags %}
+                        {# Search, several ticks and, for the staff, a new tag from what was typed (Linear, Jira); closing posts the ticks. #}
+                        <twig:Ui:MultiSelect id="task-tags" name="tags[]" :label="'work.task.field.tags'|trans" :trigger="'work.task.tags_edit'|trans" icon="tag"
+                            :action="path('app_task_tags', {id: row.id})" :href="path('app_task_tags', {id: row.id})" :token="token"
+                            :options="tagOptions" :values="row.tags|map(t => t.id)"
+                            :searchLabel="'work.task.tags_search'|trans" :emptyLabel="'work.task.tags_no_match'|trans"
+                            :createName="canCreateTags ? 'create' : null" :createLabel="'work.task.tags_create'|trans({name: '{name}'})" />
+                    {% endif %}
+                </div>
+            {% endif %}
 
             {% if not task.parent and (task.projectOpen or sections|length > 1) %}
                 <form method="post" action="{{ path('app_task_section', {id: row.id}) }}" class="grid gap-1.5" {{ autosubmit|raw }} data-task-property="section">

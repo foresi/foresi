@@ -23,7 +23,10 @@ final readonly class DoctrineTagsStore implements TagsStore
 
     public function live(string $id): ?Tag
     {
-        return $this->em->getRepository(Tag::class)->findOneBy(['id' => $id, 'deletedAt' => null]);
+        // By id first, so a tag made earlier in the same unit, not saved yet, is found too.
+        $tag = $this->em->find(Tag::class, $id);
+
+        return $tag instanceof Tag && !$tag->isDeleted() ? $tag : null;
     }
 
     public function any(string $id): ?Tag

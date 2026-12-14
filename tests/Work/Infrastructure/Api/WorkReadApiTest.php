@@ -15,7 +15,7 @@ use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 
 /**
- * The reads of projects, tasks, comments and labels over REST: what the
+ * The reads of projects, tasks, comments and tags over REST: what the
  * token's person sees, in the shapes the OpenAPI document gives, newest first
  * and read by cursor.
  */
@@ -43,7 +43,7 @@ final class WorkReadApiTest extends WorkApiTestCase
                 'responsible' => ['id' => $me->id(), 'name' => $this->user->displayName()],
                 'due_on' => null,
                 'priority' => 'none',
-                'labels' => [],
+                'tags' => [],
                 'subtask_count' => 0,
                 'done' => false,
                 'private' => false,
@@ -107,8 +107,8 @@ final class WorkReadApiTest extends WorkApiTestCase
         $urgent = $create('Urgent', Priority::Urgent, $me);
         $none = $create('Whenever', Priority::None);
         $high = $create('High', Priority::High);
-        $label = $this->label('Design');
-        $this->as(fn () => $this->service(ManageTasks::class)->setLabels($none, [$label]));
+        $tag = $this->tag('Design');
+        $this->as(fn () => $this->service(ManageTasks::class)->changeTags($none, [$tag]));
 
         $this->get('/api/v1/tasks', ['priority' => 'high,urgent']);
         self::assertSame([$high, $urgent], $this->ids());
@@ -118,8 +118,12 @@ final class WorkReadApiTest extends WorkApiTestCase
         self::assertSame([$high], $this->ids());
         $this->get('/api/v1/tasks', ['assignee' => 'none']);
         self::assertSame([$high, $none], $this->ids());
-        $this->get('/api/v1/tasks', ['label_id' => $label]);
+        $this->get('/api/v1/tasks', ['tag' => $tag]);
         self::assertSame([$none], $this->ids());
+        $this->get('/api/v1/tasks', ['tag' => 'design,Nothing']);
+        self::assertSame([$none], $this->ids(), 'a name whatever its case, one of no tag matching nothing');
+        $this->get('/api/v1/tasks', ['tag' => 'Nothing']);
+        self::assertSame([], $this->ids());
         $this->get('/api/v1/tasks', ['created_from' => '2099-01-01']);
         self::assertSame([], $this->ids());
         // The tasks of a calendar's days: a task with no due date is left out.
@@ -253,12 +257,19 @@ final class WorkReadApiTest extends WorkApiTestCase
         self::assertNull($this->at('data', 0, 'edited_at'));
     }
 
-    public function testLabelsAreRead(): void
+    public function testATaskAnswersItsTagsAndTheLabelsAreGone(): void
     {
-        $label = $this->label('Urgent');
+        $tag = $this->tag('Urgent');
+        $project = $this->project();
+        $task = $this->as(fn (): string => $this->service(ManageTasks::class)->create($project->id(), 'Write')->id());
+        $this->as(fn () => $this->service(ManageTasks::class)->changeTags($task, [$tag]));
+
+        $this->get('/api/v1/tasks/'.$task);
+        self::assertSame([['id' => $tag, 'name' => 'Urgent', 'colour' => 'green']], $this->at('data', 'tags'));
+        self::assertArrayNotHasKey('labels', (array) $this->at('data'));
 
         $this->get('/api/v1/labels');
-        self::assertSame([['id' => $label, 'name' => 'Urgent', 'colour' => 'green']], $this->at('data'));
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testWhatDoesNotExistIsNotFound(): void
@@ -276,7 +287,7 @@ final class WorkReadApiTest extends WorkApiTestCase
 
         $this->get('/api/v1/projects', secret: $projects);
         self::assertResponseIsSuccessful();
-        foreach (['/api/v1/tasks', '/api/v1/labels'] as $path) {
+        foreach (['/api/v1/tasks', '/api/v1/tasks/'.\Foresi\Shared\Domain\Id::generate()] as $path) {
             $this->get($path, secret: $projects);
             $this->assertProblem(403, 'insufficient_scope');
         }

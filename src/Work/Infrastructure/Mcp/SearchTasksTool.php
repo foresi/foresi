@@ -47,10 +47,10 @@ final readonly class SearchTasksTool implements ReadTool
     {
         return 'Searches the tasks of the projects the person sees, subtasks included, newest first unless sort says otherwise. Without project_id, the tasks of archived projects are left out. '
             .'assignee "me" lists the tasks the person is responsible for, "none" those no one is responsible for; with finished false, those still to do. '
-            .'priority, label_id, client_id and the created and updated dates narrow further, as the filters of the task list in Foresi do. '
+            .'priority, tag (ids or names, a task with any of them), client_id and the created and updated dates narrow further, as the filters of the task list in Foresi do. '
             .'starred true lists My priorities, the tasks the person starred, and sort my_order puts them in the order the person gave them; nobody else sees whose star a task has. '
             .'view_id lists what a saved view holds, as the person sees it in Foresi: one of the list work.tasks, such as "work.tasks.mine", "work.tasks.priorities", "work.tasks.overdue", "work.tasks.unassigned", "work.tasks.high" or "work.tasks.no_due" (these leave out finished tasks unless they ask about the status type), or of work.my_tasks, such as "work.my_tasks.watching"; it needs the views:read scope. filter adds conditions in the format of foresi_list_lists, checked against the list of the view, work.tasks without one. '
-            .'Returns {items, next_cursor, applied_view}: each task has its id, title, project, section_id, parent_id, status {id, name, type}, responsible {id, name}, due_on, priority, labels, subtask_count, done, private, starred, url, the page a person opens, and custom_fields by key; a filterable custom field is a field of filter by its key (see foresi_list_fields). '
+            .'Returns {items, next_cursor, applied_view}: each task has its id, title, project, section_id, parent_id, status {id, name, type}, responsible {id, name}, due_on, priority, tags {id, name, colour}, subtask_count, done, private, starred, url, the page a person opens, and custom_fields by key; a filterable custom field is a field of filter by its key (see foresi_list_fields). '
             .'When next_cursor is not null, more tasks match: call again with the same arguments and next_cursor as cursor. '
             .'Use foresi_get_task for the description, watchers and subtasks of one task.';
     }
@@ -64,7 +64,7 @@ final readonly class SearchTasksTool implements ReadTool
                 'project_id' => ToolSchema::idSchema('Only the tasks of this project, an archived one too; find it with foresi_search_projects.'),
                 'assignee' => ['type' => 'string', 'description' => 'Only the tasks this person is responsible for: "me", "none" for those no one is responsible for, or their id as foresi_list_project_people gives it.'],
                 'priority' => ['type' => 'array', 'items' => ToolSchema::choiceSchema(array_column(Priority::cases(), 'value'), 'A priority.'), 'description' => 'Only the tasks of any of these priorities, such as ["high", "urgent"].'],
-                'label_id' => ['type' => 'array', 'items' => ToolSchema::idSchema('A label id, as foresi_list_labels gives it.'), 'description' => 'Only the tasks with any of these labels.'],
+                'tag' => ['type' => 'array', 'items' => ['type' => 'string', 'description' => 'A tag: its id as foresi_list_tags gives it, or its name whatever its case.'], 'description' => 'Only the tasks with any of these tags.'],
                 'client_id' => ToolSchema::idSchema('Only the tasks of the projects of this client; find it with foresi_search_contacts.'),
                 'due_from' => ['type' => 'string', 'format' => 'date', 'description' => 'Only the tasks due on this day or later, YYYY-MM-DD; with due_to, the tasks of a calendar week or month.'],
                 'due_to' => ['type' => 'string', 'format' => 'date', 'description' => 'Only the tasks due on this day or earlier.'],
@@ -98,7 +98,7 @@ final readonly class SearchTasksTool implements ReadTool
             ToolSchema::limit($arguments),
             ToolSchema::text($arguments, 'cursor'),
             priority: $list('priority'),
-            labelId: $list('label_id'),
+            tag: $list('tag'),
             clientId: ToolSchema::text($arguments, 'client_id'),
             createdFrom: ToolSchema::text($arguments, 'created_from'),
             createdTo: ToolSchema::text($arguments, 'created_to'),

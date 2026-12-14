@@ -63,6 +63,9 @@ final readonly class TableOwners
                 }
             }
         }
+        // A table a module keeps out of its schema, as a table it no longer maps but drops later, is no table here either.
+        $filter = $this->entityManager->getConnection()->getConfiguration()->getSchemaAssetsFilter();
+        $owners = array_filter($owners, static fn (string $table): bool => (bool) $filter($table), \ARRAY_FILTER_USE_KEY);
         ksort($owners, \SORT_STRING);
 
         return $owners;

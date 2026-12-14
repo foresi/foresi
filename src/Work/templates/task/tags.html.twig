@@ -1,0 +1,44 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The tags of a task: every tag of the firm to tick, saved together, and for the staff a new one by
+    its name. A dialog over the task; the same URL is a page of its own, which the tag picker of the
+    task page (Ui:MultiSelect) links to without JavaScript.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set row = task.task %}
+{% set crumbs = (task.manageable ? [{label: 'nav.group.work'|trans}, {label: 'work.projects.title'|trans, href: path('app_projects')}] : [{label: 'shared_with_me.title'|trans, href: path('app_shared_with_me')}])|merge([row.projectSeen ? {label: row.projectName, href: path('app_project', {id: row.projectId})} : {label: row.projectName}, {label: row.title, href: path('app_task', {id: row.id})}, {label: 'work.task.field.tags'|trans}]) %}
+{% set dialog_size = 'sm' %}
+
+{% block title %}{{ 'work.task.tags_title'|trans }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="task-tags-form" action="{{ path('app_task_tags', {id: row.id}) }}" class="grid gap-2" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Work\\Infrastructure\\Controller\\TaskController::TOKEN')) }}">
+        <fieldset class="m-0 grid gap-2 border-0 p-0">
+            <legend class="sr-only">{{ 'work.task.field.tags'|trans }}</legend>
+            {% for tag in tags %}
+                <twig:Ui:Checkbox name="tags[]" :id="'tag-' ~ tag.id" :value="tag.id" :label="tag.name" :checked="tag.id in checked" />
+            {% endfor %}
+        </fieldset>
+        {% if canCreate %}
+            <twig:Ui:TextInput name="create" id="task-tags-create" :label="'work.task.tags_new'|trans" :help="'work.task.tags_new_help'|trans" autocomplete="off" />
+        {% endif %}
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'work.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="task-tags-form" variant="primary">{{ 'work.save'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set form %}{{ block('dialog_body') }}{% endset %}
+    <div class="grid max-w-md gap-4">
+        {{ form }}
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_task', {id: row.id})">{{ 'work.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="task-tags-form" variant="primary">{{ 'work.save'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

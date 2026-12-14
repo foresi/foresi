@@ -37,7 +37,7 @@ work:
       responsible: Responsible
       due_on: Due date
       priority: Priority
-      labels: Labels
+      tags: Tags
       project: Project
       watchers: Watchers
       estimate: Estimate
@@ -61,14 +61,22 @@ work:
     nobody: Nobody
     due_clear: Clear
     no_due: No due date
-    labels_edit: Choose labels
-    labels_title: Labels of the task
-    labels_none: The organisation has no labels yet.
-    labels_search: Search labels
-    labels_no_match: No label matches.
-    labels_create: 'Create label “{name}”'
-    labels_new: New label
-    labels_new_help: Creates a gray label and adds it to the task.
+    tags_edit: Choose tags
+    tags_title: Tags of the task
+    tags_none: The firm has no tags yet.
+    tags_search: Search tags
+    tags_no_match: No tag matches.
+    tags_create: 'Create tag “{name}”'
+    tags_new: New tag
+    tags_new_help: Creates the tag in the next free colour and adds it here.
+    tags_refused:
+      tag_not_found: This tag no longer exists.
+      name_required: Enter the name of the tag.
+      name_too_long: The name of a tag is too long.
+      tags_conflict: Replace the tags or add and take some away, not both at once.
+      forbidden: You cannot change the tags of this task.
+      name_taken: A tag of this name exists already.
+      trashed: This tag is in the trash.
     created_by: 'Created by {name} on {date}'
     created: 'Created on {date}'
     watchers:
@@ -82,7 +90,7 @@ work:
       section: Choose a section of this project.
       due: Enter the due date as a date.
   refused:
-    unknown: This project, task or label no longer exists.
+    unknown: This project or task no longer exists.
     not_allowed: Only people of the organisation can do this.
     name: Enter a name that is not too long.
     client: Choose an existing contact as the client.
@@ -94,8 +102,7 @@ work:
     last_open: The project must keep at least one status of type open.
     last_done: The project must keep at least one status of type done.
     target_status: Choose another status of the same project for its tasks.
-    label_taken: A label of this name exists already.
-    label_restore_taken: A label of this name exists already. Rename it, then restore this one.
+    tags_unavailable: This Foresi has no tags.
     comment_empty: Write something first.
     comment_too_long: A comment can have at most 20,000 characters.
     comment_not_yours: Only the author can change this comment.
@@ -129,8 +136,8 @@ work:
     fields: 'Changed {fields}'
     watchers_added: '{count, plural, one {Watcher added} other {Watchers added}}: {names}'
     watchers_removed: '{count, plural, one {Watcher removed} other {Watchers removed}}: {names}'
-    labels_added: '{count, plural, one {Label added} other {Labels added}}: {names}'
-    labels_removed: '{count, plural, one {Label removed} other {Labels removed}}: {names}'
+    tags_added: '{count, plural, one {Tag added} other {Tags added}}: {names}'
+    tags_removed: '{count, plural, one {Tag removed} other {Tags removed}}: {names}'
     due: 'Due date {from} → {to}'
     priority: 'Priority {from} → {to}'
     no_date: 'not set'
@@ -290,45 +297,6 @@ work:
       title: The trash is empty
       text: Deleted tasks wait here before they go for good.
     tasks: Tasks
-  labels:
-    title: Labels
-    new: New label
-    edit: Edit
-    edit_title: 'Edit the label {name}'
-    delete: Delete
-    saved: 'The label {name} is saved.'
-    views: Views of the labels
-    search: Search by name
-    tab:
-      all: All
-      trash: Trash
-    column:
-      name: Name
-      preview: Preview
-      tasks: Tasks
-    field:
-      name: Name
-      trashed: In the trash
-      colour: Colour
-    colour:
-      gray: Gray
-      green: Green
-      amber: Amber
-      red: Red
-    empty:
-      title: No labels yet
-      text: Labels sort tasks across projects.
-      filtered_title: Nothing matches the filter
-      reset: Clear the filter
-    trash:
-      title: Trash of labels
-      deleted: 'The label {name} is in the trash.'
-      restored: 'The label {name} is restored.'
-      purge: '{days, plural, one {Labels in the trash are deleted for good after # day.} other {Labels in the trash are deleted for good after # days.}}'
-      empty: Deleted labels wait here before they are gone for good. A restored label goes back on its tasks.
-    error:
-      name_required: Enter the name of the label.
-      colour: Choose a colour.
   my_tasks:
     title: My tasks
     views: Views of my tasks
@@ -785,7 +753,6 @@ nav:
   item:
     shared_with_me: Shared with me
     projects: Projects
-    labels: Labels
     tasks: Tasks
     recurring_tasks: Recurring tasks
     notifications: Notifications

@@ -42,7 +42,7 @@ final readonly class GetRecurringTaskTool implements ReadTool, StaffOnlyTool
 
     public function description(): string
     {
-        return 'Returns one recurring task by its id: what each of its tasks gets (description, section, responsible, priority, private, estimate_minutes, label_ids, watcher_ids, subtasks, custom_fields), its schedule, create_days_before and due_days_after (null: due at the end of its period), skipped_on, '
+        return 'Returns one recurring task by its id: what each of its tasks gets (description, section, responsible, priority, private, estimate_minutes, tags, watcher_ids, subtasks, custom_fields), its schedule, create_days_before and due_days_after (null: due at the end of its period), skipped_on, '
             .'last_failure when the last run could not create its task (archived: the project is archived; custom_fields: a value its field no longer takes), next_tasks, the next five with the day each is created, its due date and title, and tasks, the last ten it created.';
     }
 

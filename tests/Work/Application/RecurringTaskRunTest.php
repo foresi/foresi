@@ -21,12 +21,10 @@ use Foresi\Work\Application\ManageRecurringTasks;
 use Foresi\Work\Application\OccurrenceRefused;
 use Foresi\Work\Application\RecurringTasks;
 use Foresi\Work\Contract\Field\TaskExtension;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\RecurringTask;
 use Foresi\Work\Domain\StatusType;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskWatcher;
 use Psr\Log\AbstractLogger;
 
@@ -104,18 +102,17 @@ final class RecurringTaskRunTest extends WorkTestCase
         self::assertNull($fields->value(TaskExtension::RECORD, $this->tasksOf($without)[0]->id(), 'test_fields_code'));
     }
 
-    public function testALabelInTheTrashIsLeftOutAndTheRestStays(): void
+    public function testATagInTheTrashIsLeftOutAndTheRestStays(): void
     {
-        $kept = $this->labels->create('Kept', LabelColour::Green);
-        $gone = $this->labels->create('Gone', LabelColour::Red);
-        $recurring = $this->create(labelIds: [$gone->id(), $kept->id()]);
-        $this->labels->delete($gone->id());
+        $kept = $this->tag('Kept');
+        $gone = $this->tag('Gone');
+        $recurring = $this->create(tagIds: [$gone, $kept]);
+        $this->trashTag($gone);
 
         $this->at('2026-11-30 09:00');
         $this->run->run(null);
 
-        $task = $this->tasksOf($recurring)[0];
-        self::assertSame(['Kept'], array_map(static fn (TaskLabel $link): string => $link->label()->name(), $this->em->getRepository(TaskLabel::class)->findBy(['task' => $task])));
+        self::assertSame(['Kept'], $this->tagsOf($this->tasksOf($recurring)[0]->id()));
     }
 
     public function testTheOwnerAndTheWatchersFollowAndWhoCannotSeeTheTaskDoesNot(): void
@@ -251,18 +248,18 @@ final class RecurringTaskRunTest extends WorkTestCase
     }
 
     /**
-     * @param list<string> $labelIds
+     * @param list<string> $tagIds
      * @param list<string> $watcherIds
      * @param list<string> $subtasks
      */
-    private function create(string $title = 'Slot', array $labelIds = [], array $watcherIds = [], array $subtasks = [], ?int $dueDaysAfter = null): RecurringTask
+    private function create(string $title = 'Slot', array $tagIds = [], array $watcherIds = [], array $subtasks = [], ?int $dueDaysAfter = null): RecurringTask
     {
         return $this->recurring->create(new CreateRecurringTaskInput(
             $this->project->id(),
             $title,
             '2026-11-30',
             dueDaysAfter: $dueDaysAfter,
-            labelIds: $labelIds,
+            tagIds: $tagIds,
             watcherIds: $watcherIds,
             subtasks: $subtasks,
         ));

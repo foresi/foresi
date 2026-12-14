@@ -37,7 +37,7 @@ work:
       responsible: Odpovědná osoba
       due_on: Termín
       priority: Priorita
-      labels: Štítky
+      tags: Štítky
       project: Projekt
       watchers: Sledující
       estimate: Odhad
@@ -61,14 +61,22 @@ work:
     nobody: Nikdo
     due_clear: Smazat
     no_due: Bez termínu
-    labels_edit: Vybrat štítky
-    labels_title: Štítky úkolu
-    labels_none: Organizace zatím nemá žádné štítky.
-    labels_search: Hledat štítky
-    labels_no_match: Žádný štítek neodpovídá.
-    labels_create: 'Vytvořit štítek «{name}»'
-    labels_new: Nový štítek
-    labels_new_help: Vytvoří šedý štítek a přidá ho k úkolu.
+    tags_edit: Vybrat štítky
+    tags_title: Štítky úkolu
+    tags_none: Firma zatím nemá žádné štítky.
+    tags_search: Hledat štítky
+    tags_no_match: Žádný štítek neodpovídá.
+    tags_create: 'Vytvořit štítek «{name}»'
+    tags_new: Nový štítek
+    tags_new_help: Vytvoří štítek v další volné barvě a přidá ho k úkolu.
+    tags_refused:
+      tag_not_found: Tento štítek už neexistuje.
+      name_required: Zadejte název štítku.
+      name_too_long: Název štítku je příliš dlouhý.
+      tags_conflict: Štítky buď nahraďte, nebo některé přidejte a odeberte, ne obojí najednou.
+      forbidden: Štítky tohoto úkolu nemůžete měnit.
+      name_taken: Štítek s tímto názvem už existuje.
+      trashed: Tento štítek je v koši.
     created_by: 'Vytvořil(a) {name} {date}'
     created: 'Vytvořeno {date}'
     watchers:
@@ -82,7 +90,7 @@ work:
       section: Vyberte sekci tohoto projektu.
       due: Zadejte termín jako datum.
   refused:
-    unknown: Tento projekt, úkol nebo štítek už neexistuje.
+    unknown: Tento projekt nebo úkol už neexistuje.
     not_allowed: Tohle mohou jen lidé z organizace.
     name: Zadejte název, který není příliš dlouhý.
     client: Jako klienta vyberte existující kontakt.
@@ -94,8 +102,7 @@ work:
     last_open: Projekt musí mít aspoň jeden stav typu otevřený.
     last_done: Projekt musí mít aspoň jeden stav typu hotový.
     target_status: Pro jeho úkoly vyberte jiný stav stejného projektu.
-    label_taken: Štítek s tímto názvem už existuje.
-    label_restore_taken: Štítek s tímto názvem už existuje. Přejmenujte ho a pak tento obnovte.
+    tags_unavailable: Tento Foresi nemá štítky.
     comment_empty: Nejdřív něco napište.
     comment_too_long: Komentář může mít nejvýš 20 000 znaků.
     comment_not_yours: Tento komentář může měnit jen jeho autor.
@@ -129,8 +136,8 @@ work:
     fields: 'Změna: {fields}'
     watchers_added: '{count, plural, one {Přidán sledující} other {Přidáni sledující}}: {names}'
     watchers_removed: '{count, plural, one {Odebrán sledující} other {Odebráni sledující}}: {names}'
-    labels_added: '{count, plural, one {Přidán štítek} other {Přidány štítky}}: {names}'
-    labels_removed: '{count, plural, one {Odebrán štítek} other {Odebrány štítky}}: {names}'
+    tags_added: '{count, plural, one {Přidán štítek} other {Přidány štítky}}: {names}'
+    tags_removed: '{count, plural, one {Odebrán štítek} other {Odebrány štítky}}: {names}'
     due: 'Termín {from} → {to}'
     priority: 'Priorita {from} → {to}'
     no_date: 'nezadáno'
@@ -290,45 +297,6 @@ work:
       title: Koš je prázdný
       text: Smazané úkoly tu čekají, než zmizí natrvalo.
     tasks: Úkoly
-  labels:
-    title: Štítky
-    new: Nový štítek
-    edit: Upravit
-    edit_title: 'Upravit štítek {name}'
-    delete: Smazat
-    saved: 'Štítek {name} je uložený.'
-    views: Pohledy na štítky
-    search: Hledat podle názvu
-    tab:
-      all: Vše
-      trash: Koš
-    column:
-      name: Název
-      preview: Vzhled
-      tasks: Úkoly
-    field:
-      name: Název
-      trashed: V koši
-      colour: Barva
-    colour:
-      gray: Šedá
-      green: Zelená
-      amber: Oranžová
-      red: Červená
-    empty:
-      title: Zatím žádné štítky
-      text: Štítky třídí úkoly napříč projekty.
-      filtered_title: Filtru nic neodpovídá
-      reset: Zrušit filtr
-    trash:
-      title: Koš štítků
-      deleted: 'Štítek {name} je v koši.'
-      restored: 'Štítek {name} je obnovený.'
-      purge: '{days, plural, one {Štítky v koši se po # dni smažou natrvalo.} other {Štítky v koši se po # dnech smažou natrvalo.}}'
-      empty: Smazané štítky tu čekají, než zmizí natrvalo. Obnovený štítek se vrátí na své úkoly.
-    error:
-      name_required: Zadejte název štítku.
-      colour: Vyberte barvu.
   my_tasks:
     title: Moje úkoly
     views: Pohledy na moje úkoly
@@ -785,7 +753,6 @@ nav:
   item:
     shared_with_me: Sdíleno se mnou
     projects: Projekty
-    labels: Štítky
     tasks: Úkoly
     recurring_tasks: Opakované úkoly
     notifications: Oznámení

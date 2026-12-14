@@ -13,6 +13,7 @@ use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Tags\Application\Api\TrashTagInput;
 use Foresi\Tags\Application\TagsRefused;
+use Foresi\Tags\Contract\TagChange;
 use Foresi\Tags\Contract\TagView;
 use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagLink;
@@ -110,6 +111,83 @@ final class RecordTagsTest extends TagsTestCase
         $this->refused(fn () => $this->tags()->set('another_kind', self::NOTE_A, [$urgent->id()]), 'not_found', RefusalKind::NotFound, null);
         $this->refused(fn () => $this->tags()->set(FixtureTagTarget::KIND, self::NOTE_A, ['nope']), 'tag_not_found', RefusalKind::Invalid, 'tagIds');
         self::assertSame([], $this->links());
+    }
+
+    public function testAllIsTheLiveTagsByName(): void
+    {
+        $vip = $this->tag('VIP', 'pink');
+        $urgent = $this->tag('urgent', 'red');
+        $this->writes()->trash(new TrashTagInput($this->tag('Old')->id()));
+
+        self::assertEquals([new TagView($urgent->id(), 'urgent', 'red'), new TagView($vip->id(), 'VIP', 'pink')], $this->tags()->all());
+    }
+
+    public function testAChangeReplacesByIdOrByNameAndANewNameIsCreated(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $vip = $this->tag('VIP');
+
+        self::assertSame([$vip->id()], $this->tags()->changed([$urgent->id()], new TagChange(ids: [$vip->id(), $vip->id()])));
+        $named = $this->tags()->changed([], new TagChange(names: ['  urgent ', 'Launch  week', 'launch week', $vip->id()]));
+        self::assertCount(3, $named, 'a name whatever its case and spaces, a new one once, an id as itself');
+        self::assertSame([$urgent->id(), $vip->id()], [$named[0], $named[2]]);
+        $launch = $this->em->find(Tag::class, $named[1]);
+        self::assertInstanceOf(Tag::class, $launch);
+        self::assertSame('Launch week', $launch->name());
+        self::assertSame([], $this->tags()->changed([$urgent->id()], new TagChange(ids: [])));
+    }
+
+    public function testAChangeAddsAndRemovesKeepingTheOthers(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $vip = $this->tag('VIP');
+        $late = $this->tag('Late');
+
+        $changed = $this->tags()->changed([$urgent->id(), $vip->id()], new TagChange(add: ['late', $urgent->id(), 'Fresh'], remove: ['vip', 'nothing', '0193a000-0000-7000-8000-0000000000ff']));
+
+        self::assertCount(3, $changed);
+        self::assertSame([$urgent->id(), $late->id()], \array_slice($changed, 0, 2), 'what it had first, then what was added, each once');
+        self::assertNotContains($vip->id(), $changed, 'a name or id it does not have changes nothing');
+        self::assertSame([$urgent->id()], $this->tags()->changed([$urgent->id()], new TagChange()));
+    }
+
+    public function testAChangeIsRefusedWhenItCannotHold(): void
+    {
+        $urgent = $this->tag('Urgent');
+
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(ids: [$urgent->id()], names: ['VIP'])), 'tags_conflict', RefusalKind::Invalid, 'tags');
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(ids: [$urgent->id()], add: ['VIP'])), 'tags_conflict', RefusalKind::Invalid, 'tags');
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(names: ['VIP'], remove: ['Urgent'])), 'tags_conflict', RefusalKind::Invalid, 'tags');
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(ids: ['0193a000-0000-7000-8000-0000000000ff'])), 'tag_not_found', RefusalKind::Invalid, 'tagIds');
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(names: [' '])), 'name_required', RefusalKind::Invalid, 'tags');
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(add: [str_repeat('a', Tag::MAX_NAME + 1)])), 'name_too_long', RefusalKind::Invalid, 'addTags');
+        $this->writes()->trash(new TrashTagInput($urgent->id()));
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(ids: [$urgent->id()])), 'tag_not_found', RefusalKind::Invalid, 'tagIds');
+
+        // A guest names only tags that exist.
+        $vip = $this->tag('VIP');
+        $this->signIn($this->guest);
+        self::assertSame([$vip->id()], $this->tags()->changed([], new TagChange(names: ['vip'])));
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(names: ['New one'])), 'tag_not_found', RefusalKind::Invalid, 'tags');
+        $this->refused(fn (): array => $this->tags()->changed([], new TagChange(add: ['New one'])), 'tag_not_found', RefusalKind::Invalid, 'addTags');
+        self::assertCount(2, $this->em->getRepository(Tag::class)->findAll());
+    }
+
+    public function testForgettingARecordTakesItsTagsOffQuietly(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $vip = $this->tag('VIP');
+        $this->tagNote(self::NOTE_A, [$urgent, $vip]);
+        $this->tagNote(self::NOTE_B, [$vip]);
+        $told = $this->notes()->changed;
+
+        $this->tags()->forget(FixtureTagTarget::KIND, self::NOTE_A);
+        $this->tags()->forget(FixtureTagTarget::KIND, 'not-an-id');
+
+        self::assertSame([], $this->namesOn(self::NOTE_A));
+        self::assertSame(['VIP'], $this->namesOn(self::NOTE_B));
+        self::assertSame($told, $this->notes()->changed, 'the module forgets its own record, so it is not told');
+        self::assertCount(2, $this->em->getRepository(AuditEntry::class)->findBy(['entityClass' => TagLink::class, 'action' => AuditAction::Deleted]));
     }
 
     public function testTheRelationFiltersARecordByTheNamesOfItsLiveTags(): void

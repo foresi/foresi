@@ -11,8 +11,6 @@ namespace Foresi\Tests\Work\Application;
 use Foresi\Work\Application\SectionTasks;
 use Foresi\Work\Application\TaskRow;
 use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Domain\Label;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\StatusType;
@@ -75,13 +73,6 @@ final class ProjectWorkflowTest extends WorkTestCase
             $list->sections,
         ));
         self::assertSame(0, $build->position());
-    }
-
-    public function testALabelNameIsTakenWhateverItsCase(): void
-    {
-        $this->labels->create('Urgent', LabelColour::Red);
-
-        $this->assertRefused('label_taken', fn (): Label => $this->labels->create(' urgent ', LabelColour::Amber));
     }
 
     public function testAGuestSeesNoWorkAndChangesNone(): void

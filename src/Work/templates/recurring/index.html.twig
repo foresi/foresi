@@ -27,7 +27,7 @@
             <twig:block name="empty">
                 {% if t.filtered or t.view != '' %}
                     <twig:Ui:EmptyState icon="search" :title="'work.recurring.empty.filtered'|trans">
-                        <twig:Ui:Button :href="t.resetHref">{{ 'work.labels.empty.reset'|trans }}</twig:Ui:Button>
+                        <twig:Ui:Button :href="t.resetHref">{{ 'work.projects.empty.reset'|trans }}</twig:Ui:Button>
                     </twig:Ui:EmptyState>
                 {% else %}
                     <twig:Ui:EmptyState icon="refresh-cw" :title="'work.recurring.empty.title'|trans" :text="'work.recurring.empty.text'|trans">

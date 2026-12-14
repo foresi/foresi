@@ -216,8 +216,8 @@ test.describe('projects and tasks', () => {
     await expectNoSeriousViolations(page);
   });
 
-  test('labels have no serious accessibility violations @a11y', async ({ page }) => {
-    await page.goto('/settings/labels');
+  test('tags have no serious accessibility violations @a11y', async ({ page }) => {
+    await page.goto('/settings/tags');
     await expect(page.locator('tbody tr').first()).toBeVisible();
     await expectNoSeriousViolations(page);
   });

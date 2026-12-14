@@ -41,4 +41,9 @@ return static function (ContainerConfigurator $container): void {
         // A record kind only the tests have (tests/Tags/Fixtures), so Tags is tested without another module.
         $services->set(Foresi\Tests\Tags\Fixtures\FixtureTagTarget::class)->public();
     }
+
+    if ('e2e' === $container->env()) {
+        // A public handle for tests/e2e/seed.php.
+        $services->alias('e2e.tag_writes', TagWrites::class)->public();
+    }
 };
