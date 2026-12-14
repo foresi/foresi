@@ -10,6 +10,7 @@ namespace Foresi\Tests\Identity\Infrastructure\Security;
 
 use Foresi\Identity\Application\BreachCheck;
 use Foresi\Identity\Infrastructure\Security\BreachedPasswords;
+use Foresi\Identity\Infrastructure\Security\BreachListClient;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -28,6 +29,8 @@ final class BreachedPasswordsTest extends TestCase
     private array $urls = [];
     /** @var list<string> */
     private array $logged = [];
+    /** @var list<array<string, mixed>> */
+    private array $options = [];
 
     public function testAPasswordWhoseSuffixTheListHasIsBreached(): void
     {
@@ -49,13 +52,38 @@ final class BreachedPasswordsTest extends TestCase
         self::assertSame(['The list of breached passwords could not be asked; the password is let through.'], $this->logged);
     }
 
-    private function passwords(MockResponse $response): BreachedPasswords
+    public function testAListThatTimesOutIsUnavailableAndLogged(): void
     {
-        $client = new MockHttpClient(function (string $method, string $url) use ($response): MockResponse {
+        // An empty chunk is how MockResponse stands for a wait past the client's timeout.
+        $hangs = new MockResponse((static function (): \Generator {
+            yield '';
+        })());
+
+        self::assertSame(BreachCheck::Unavailable, $this->passwords($hangs, BreachListClient::create(...))->check('password1234'));
+        self::assertSame(['The list of breached passwords could not be asked; the password is let through.'], $this->logged);
+    }
+
+    public function testTheListIsAskedWithAShortTimeout(): void
+    {
+        $this->passwords(new MockResponse("0000000000000000000000000000000000A:1\r\n"), BreachListClient::create(...))->check('a long unbreached passphrase');
+
+        self::assertCount(1, $this->options);
+        self::assertSame(5.0, $this->options[0]['timeout']);
+        self::assertSame(5.0, $this->options[0]['max_duration']);
+    }
+
+    /**
+     * @param (\Closure(MockHttpClient): \Symfony\Contracts\HttpClient\HttpClientInterface)|null $wrap
+     */
+    private function passwords(MockResponse $response, ?\Closure $wrap = null): BreachedPasswords
+    {
+        $client = new MockHttpClient(function (string $method, string $url, array $options) use ($response): MockResponse {
             $this->urls[] = $url;
+            $this->options[] = $options;
 
             return $response;
         });
+        $client = null === $wrap ? $client : $wrap($client);
         $validator = Validation::createValidatorBuilder()
             ->setConstraintValidatorFactory(new ConstraintValidatorFactory([NotCompromisedPasswordValidator::class => new NotCompromisedPasswordValidator($client)]))
             ->getValidator();

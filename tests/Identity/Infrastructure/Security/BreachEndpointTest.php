@@ -8,12 +8,14 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Identity\Infrastructure\Security;
 
+use Foresi\Identity\Infrastructure\DependencyInjection\BreachListClientPass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator;
 
 /**
  * APP_PASSWORD_BREACH_ENDPOINT reaches Symfony's breach check, whose
- * configuration key is not in Symfony's documentation.
+ * configuration key is not in Symfony's documentation, and the check asks
+ * through the client with a short timeout.
  */
 final class BreachEndpointTest extends KernelTestCase
 {
@@ -35,6 +37,17 @@ final class BreachEndpointTest extends KernelTestCase
         $_SERVER['APP_PASSWORD_BREACH_ENDPOINT'] = $_ENV['APP_PASSWORD_BREACH_ENDPOINT'] = '';
 
         self::assertSame('https://api.pwnedpasswords.com/range/%s', $this->endpoint());
+    }
+
+    public function testTheCheckAsksThroughTheClientWithAShortTimeout(): void
+    {
+        self::bootKernel();
+        $validator = self::getContainer()->get('validator.not_compromised_password');
+
+        self::assertSame(
+            self::getContainer()->get(BreachListClientPass::CLIENT),
+            new \ReflectionProperty(NotCompromisedPasswordValidator::class, 'httpClient')->getValue($validator),
+        );
     }
 
     private function endpoint(): string

@@ -14,10 +14,12 @@ use Foresi\Identity\Application\StaffCheck;
 use Foresi\Identity\Application\UserPhotos;
 use Foresi\Identity\Contract\Owners;
 use Foresi\Identity\Contract\StaffCheck as StaffCheckContract;
+use Foresi\Identity\Infrastructure\DependencyInjection\BreachListClientPass;
 use Foresi\Identity\Infrastructure\Console\McpStdioSignIn;
 use Foresi\Identity\Infrastructure\Doctrine\DoctrineOwners;
 use Foresi\Identity\Infrastructure\Idempotency\DbalIdempotencyKeys;
 use Foresi\Identity\Infrastructure\Photo\FilesystemUserPhotos;
+use Foresi\Identity\Infrastructure\Security\BreachListClient;
 use Foresi\Identity\Infrastructure\Security\ApiTokenHandler;
 use Foresi\Identity\Infrastructure\Security\ApiTokenLogin;
 use Foresi\Identity\Infrastructure\Security\MembershipActorRole;
@@ -31,8 +33,10 @@ use Foresi\Shared\Application\Api\ScopeGuard;
 use Foresi\Shared\Infrastructure\Mcp\ToolCaller;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 /*
  * The services of the Identity module, loaded by Foresi\Identity\IdentityBundle.
@@ -66,7 +70,13 @@ return static function (ContainerConfigurator $container): void {
     // The mcp firewall also accepts the access tokens of OAuth clients (ADR 0036); the api firewall does not.
     $services->set('foresi.mcp_token_handler', ApiTokenHandler::class)->arg('$acceptsOAuth', true);
 
+    // The list of breached passwords is asked with a short timeout (BreachListClientPass hands it to Symfony's check).
+    $services->set(BreachListClientPass::CLIENT, HttpClientInterface::class)
+        ->factory(BreachListClient::create(...))
+        ->args([service('http_client')]);
+
     if ('test' === $container->env()) {
+        $services->get(BreachListClientPass::CLIENT)->public();
         // The MCP server on stdio will sign in with it; until then only the tests do.
         $services->set(ApiTokenLogin::class)->public();
         // Inside the test cache, one directory per ParaTest process, never the real share directory.

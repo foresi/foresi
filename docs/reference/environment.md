@@ -103,7 +103,7 @@ Every user must set up two-factor sign-in (an authenticator app) before reaching
 
 ## `APP_PASSWORD_BREACH_CHECK`
 
-New passwords are checked against Have I Been Pwned and refused when they appear in a known breach. Only the first five characters of the password's SHA-1 hash leave the server (k-anonymity). Set it to false on an installation that cannot reach api.pwnedpasswords.com. When the service does not answer, the password is accepted. The check applies wherever a password is set: changing it, accepting an invitation, and app:user:create. It also runs after a sign-in with a password, once every 30 days, and a breached password must then be changed before going on.
+New passwords are checked against Have I Been Pwned and refused when they appear in a known breach. Only the first five characters of the password's SHA-1 hash leave the server (k-anonymity). Set it to false on an installation that cannot reach api.pwnedpasswords.com. When the service does not answer within 5 seconds, the password is accepted. The check applies wherever a password is set: changing it, accepting an invitation, and app:user:create. It also runs after a sign-in with a password, once every 30 days, and a breached password must then be changed before going on.
 
 ## `APP_PASSWORD_BREACH_ENDPOINT`
 
