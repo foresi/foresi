@@ -8,7 +8,9 @@
 #   ops/binary/build.sh OUTPUT_DIR
 #
 # 1. Prepares the application as ops/deploy.sh does: git archive of HEAD,
-#    composer install --no-dev, the assets compiled. No cache is warmed: the
+#    # The modules are path repositories, which Composer links into vendor/; the binary
+    # unpacks no symlinks, so they are copied.
+    COMPOSER_MIRROR_PATH_REPOS=1 composer install --no-dev, the assets compiled. No cache is warmed: the
 #    compiled container holds absolute paths, so the binary warms its cache where
 #    it unpacks the application, on its first start.
 # 2. Runs FrankenPHP's static-builder-gnu image (pinned by digest below), which
@@ -57,7 +59,9 @@ git -C "$root" rev-parse HEAD > "$app/REVISION"
 printf 'APP_ENV=prod\nAPP_DEBUG=0\n' > "$app/.env.local"
 (
     cd "$app"
-    composer install --no-dev --optimize-autoloader --classmap-authoritative --no-progress --no-interaction
+    # The modules are path repositories, which Composer links into vendor/; the binary
+    # unpacks no symlinks, so they are copied.
+    COMPOSER_MIRROR_PATH_REPOS=1 composer install --no-dev --optimize-autoloader --classmap-authoritative --no-progress --no-interaction
     console() { php bin/console --env=prod --no-interaction "$@"; }
     console app:modules:check
     console importmap:install
