@@ -33,8 +33,7 @@ final class BreachCheckTimeoutPassTest extends TestCase
 
         $client = $container->getDefinition(BreachCheckTimeoutPass::VALIDATOR)->getArgument(0);
         self::assertInstanceOf(Definition::class, $client);
-        self::assertSame('http_client', (string) $client->getFactory()[0]);
-        self::assertSame('withOptions', $client->getFactory()[1]);
+        self::assertEquals([new Reference('http_client'), 'withOptions'], $client->getFactory());
         self::assertSame([['timeout' => 2.0, 'max_duration' => 3.0]], $client->getArguments());
         self::assertSame(['UTF-8', true, null], \array_slice($container->getDefinition(BreachCheckTimeoutPass::VALIDATOR)->getArguments(), 1));
     }

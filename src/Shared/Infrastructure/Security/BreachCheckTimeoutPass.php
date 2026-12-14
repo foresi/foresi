@@ -31,7 +31,7 @@ final class BreachCheckTimeoutPass implements CompilerPassInterface
 
     public function process(ContainerBuilder $container): void
     {
-        if (!$container->hasDefinition(self::VALIDATOR) || !$container->has('http_client')) {
+        if (!$container->hasDefinition(self::VALIDATOR) || !$container->hasDefinition('http_client') && !$container->hasAlias('http_client')) {
             return;
         }
 
