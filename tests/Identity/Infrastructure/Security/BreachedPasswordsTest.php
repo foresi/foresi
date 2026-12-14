@@ -49,13 +49,27 @@ final class BreachedPasswordsTest extends TestCase
         self::assertSame(['The list of breached passwords could not be asked; the password is let through.'], $this->logged);
     }
 
-    private function passwords(MockResponse $response): BreachedPasswords
+    public function testAListThatHangsTimesOutAndIsUnavailable(): void
+    {
+        // An empty chunk is the mock's way of saying nothing arrived before the timeout.
+        $hanging = new MockResponse((static function (): \Generator {
+            yield '';
+        })());
+
+        self::assertSame(BreachCheck::Unavailable, $this->passwords($hanging, ['timeout' => 0.1])->check('password1234'));
+        self::assertSame(['The list of breached passwords could not be asked; the password is let through.'], $this->logged);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function passwords(MockResponse $response, array $options = []): BreachedPasswords
     {
         $client = new MockHttpClient(function (string $method, string $url) use ($response): MockResponse {
             $this->urls[] = $url;
 
             return $response;
-        });
+        })->withOptions($options);
         $validator = Validation::createValidatorBuilder()
             ->setConstraintValidatorFactory(new ConstraintValidatorFactory([NotCompromisedPasswordValidator::class => new NotCompromisedPasswordValidator($client)]))
             ->getValidator();
