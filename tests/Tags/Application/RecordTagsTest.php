@@ -151,6 +151,18 @@ final class RecordTagsTest extends TagsTestCase
         self::assertSame([$urgent->id()], $this->tags()->changed([$urgent->id()], new TagChange()));
     }
 
+    public function testAChangeAnswersEachTagOnceInTheOrderItCameAsAList(): void
+    {
+        $urgent = $this->tag('Urgent')->id();
+        $vip = $this->tag('VIP')->id();
+        $late = $this->tag('Late')->id();
+
+        self::assertSame([$urgent, $vip], $this->tags()->changed([], new TagChange(ids: [$urgent, $urgent, $vip])));
+        self::assertSame([$urgent, $vip, $late], $this->tags()->changed([$urgent, $urgent, $vip], new TagChange(add: [$late])));
+        self::assertSame([$vip, $late], $this->tags()->changed([$urgent, $vip, $late], new TagChange(remove: ['urgent'])));
+        $this->refused(fn (): array => $this->tags()->changed([$urgent], new TagChange(add: ['0193a000-0000-7000-8000-0000000000ff'])), 'tag_not_found', RefusalKind::Invalid, 'addTags');
+    }
+
     public function testAChangeIsRefusedWhenItCannotHold(): void
     {
         $urgent = $this->tag('Urgent');

@@ -106,6 +106,7 @@ final class RecurringTaskRunTest extends WorkTestCase
     {
         $kept = $this->tag('Kept');
         $gone = $this->tag('Gone');
+        $this->tag('Elsewhere');
         $recurring = $this->create(tagIds: [$gone, $kept]);
         $this->trashTag($gone);
 
