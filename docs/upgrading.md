@@ -23,11 +23,11 @@ collected [below](#upgrade-notes-by-version).
    running, and `bin/console messenger:failed:show` holds nothing new.
 3. Take a backup (`ops/backup.sh --tag pre-upgrade`) and confirm
    `/var/lib/foresi/backup.status` says `result=ok`.
-4. Deploy the new tag ([deploy](operations.md#deploy)). The deploy dumps again
-   before the migrations, migrates with `doctrine:migrations:migrate`, stores
-   the default views of the lists with `app:views:sync`, and ends with
-   `messenger:stop-workers`, so the supervisor starts the workers on the new
-   code.
+4. Deploy the new tag ([deploy](operations.md#deploy)). The deploy runs
+   [`app:upgrade`](#the-upgrade-command), which dumps the database again when
+   migrations are pending, migrates and stores the default views of the lists,
+   and ends with `messenger:stop-workers`, so the supervisor starts the workers
+   on the new code.
    When a release adds a module next to existing data, the release notes name
    the one-time command that fills it from what is already stored, for example
    `bin/console margin:recalculate` after installing Margin or
@@ -38,7 +38,47 @@ collected [below](#upgrade-notes-by-version).
 
 If something goes wrong, [roll back](operations.md#rollback). A rollback does
 not revert migrations; after a migration that is not backward compatible, restore
-the `pre-migrate` snapshot with the code.
+the dump `app:upgrade` took before it ([restore a pre-migrate dump](operations.md#restore-a-pre-migrate-dump))
+with the code.
+
+## The upgrade command
+
+`bin/console app:upgrade` runs every step that brings a database to the code of
+the release it belongs to ([ADR 0056](adr/0056-self-host-packaging.md)).
+`ops/deploy.sh` and the Ploi script run it before they switch to the new
+release; run it by hand after `composer update` in an application of your own.
+In order, and stopping at the first step that fails:
+
+1. In the prod environment, it checks that the variables an installation must
+   set are set (marked required in [the environment](reference/environment.md)).
+2. It takes the upgrade lock: a PostgreSQL advisory lock, or a file lock in the
+   share directory with SQLite. A second upgrade of the same database waits for
+   the first, up to `--lock-timeout` seconds (600), then gives up and changes
+   nothing.
+3. It gives the executed migrations of modules that changed their name the new
+   name ([below](#modules-that-change-their-name)).
+4. A database still on the global migration history, from before 0.9.0, is
+   left alone with exit code 2: rebase it as
+   [the module baselines](#the-module-baselines) describe, then run the command
+   again.
+5. It refuses a database that a newer Foresi migrated: one that executed a
+   migration of an installed module which this release does not have. Run that
+   newer release, or restore the backup taken before it. The executed
+   migrations of a module that is no longer installed do not count; its tables
+   stay.
+6. When migrations are pending, it dumps the database into `var/backups`
+   (`APP_BACKUP_DIR`): `pre-migrate-<from>-<to>.dump` from `pg_dump` (`PG_DUMP`
+   names another one, of the server's major version) or `.sqlite`, a copy of an
+   SQLite database. It keeps the newest three. `--no-backup` leaves the dump
+   out, such as where the volume is snapshotted; a new database has nothing to
+   dump.
+7. It runs the pending migrations in one transaction: all of them or none.
+8. It stores the default views of the lists (`app:views:sync`).
+
+Running it again changes nothing. The exit code is 0 when the database is up to
+date, 2 when it is on the global migration history and was left alone, and 1
+otherwise. The dump is the way back from a migration that went wrong, not a
+backup: keep [backups](operations.md#backups) as well.
 
 Some modules say more about their own upgrades: [import](import.md#upgrading),
 [mail](mail.md#upgrading) and [bank pairing](bank-pairing.md#upgrading).
@@ -72,14 +112,14 @@ migrated before moves onto the baselines once, by its version rows alone:
 2. Take a backup: `ops/backup.sh --tag pre-rebase`.
 3. Deploy 0.9.0 or newer. The deploy sees the global history, runs no
    migration and switches to the new release; the schema is already the one it
-   expects.
+   expects. (`app:upgrade` leaves such a database alone with exit code 2.)
 4. From the live release, run `bin/console app:migrations:rebase`. It checks
    that every global migration has been executed and that the schema matches
    the mapping, then replaces the 108 version rows with the baselines of the
    installed modules in one transaction. No table changes. On any other state
    it refuses and changes nothing.
-5. `bin/console doctrine:migrations:up-to-date` must report no pending
-   migration. The next deploys migrate as before.
+5. Run `bin/console app:upgrade`, which runs the migrations that came after
+   the baselines. The next deploys migrate as before.
 
 `app:migrations:rebase --check` changes nothing and tells the state by its
 exit code: 0 for a new database or one on the baselines, 2 for one on the
@@ -93,10 +133,10 @@ executed versions of such a module the new namespace, by their rows alone: in
 one transaction, with no DDL, and with no effect when nothing is left to
 rename. The map is `MigrationHistoryRename::RENAMES`: `Purchasing` became
 `ReceivedDocuments`, `Sales` became `Deals` and `Documents` became
-`DocumentTemplates`. `ops/deploy.sh` runs it before it looks at the
+`DocumentTemplates`. `app:upgrade` does the same before it looks at the
 migrations. `--check` changes nothing and tells the state by its exit code: 0
 when nothing is left to rename, 2 when a rename is due, 1 when the old and the
-new row of one version both exist (the deploy stops).
+new row of one version both exist (the upgrade stops).
 
 ### The address book as its own module
 
@@ -124,6 +164,12 @@ at the top of its minor version, with the same text (see
 [CONTRIBUTING](../CONTRIBUTING.md#releases)).
 
 ### 0.13
+
+#### [0.13.62](https://github.com/foresi/foresi/releases/tag/v0.13.62): app:upgrade runs every step of an upgrade (#PR)
+
+- `ops/deploy.sh` and `ops/ploi-deploy.sh.example` run the new `bin/console app:upgrade` instead of their own migration steps ([the upgrade command](#the-upgrade-command)). On Ploi, copy its step and the link of `var/backups` from the example into the site's deploy script; the script stored in Ploi does not change by itself.
+- The dump before the migrations is now `pg_dump` into `var/backups`, the newest three kept, instead of a restic snapshot by `ops/backup.sh --tag pre-migrate`. The `pg_dump` must be of the server's major version; `PG_DUMP` names another one. To keep the restic snapshot as well, set `BACKUP_COMMAND="ops/backup.sh --tag pre-migrate"` in `deploy.env`. `ops/deploy.sh` links `shared/var/backups` into each release; if `deploy.env` sets `SHARED_DIRS`, add `var/backups` to it.
+- A deploy of an older release onto a database that a newer one migrated now stops before it switches: go back with `ops/rollback.sh`, which runs no migration.
 
 #### [0.13.58](https://github.com/foresi/foresi/releases/tag/v0.13.58): imports are cleaned and checked by the schedule, without cron (#449)
 
