@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Timesheet\Application;
 
 use Foresi\Shared\Domain\Money;
-use Foresi\Work\Application\WorkQueries;
 
 /**
  * The time waiting to be invoiced, as money (ADR 0056): billable, not
@@ -24,7 +23,6 @@ final readonly class UnbilledTime
     public function __construct(
         private TimeQueries $time,
         private TimeRates $rates,
-        private WorkQueries $work,
     ) {
     }
 
@@ -40,22 +38,20 @@ final readonly class UnbilledTime
             return [];
         }
         $unbilled = new TimeReportFilter($filter->from, $filter->until, $filter->projectId, $filter->clientId, $filter->membershipId, true, false, $filter->conditions, $filter->text);
-        /** @var array<string, ?Money> $rates */
-        $rates = [];
-        $times = [];
+        $entries = [];
+        $people = [];
         foreach ($this->time->reportEntries($unbilled) as $entry) {
             // A timer that still runs has no minutes yet.
-            if (null === $entry->minutes || $entry->running) {
+            if (null === $entry->minutes) {
                 continue;
             }
-            $pair = $entry->projectId.'/'.$entry->membershipId;
-            if (!\array_key_exists($pair, $rates)) {
-                $rates[$pair] = $this->rates->rate($entry->projectId, $entry->membershipId);
-            }
-            $times[] = new ValuedTime($entry, $rates[$pair]);
+            $entries[] = $entry;
+            $people[$entry->projectId][$entry->membershipId] = true;
         }
+        // The rates of all the time in one question, so more time asks no more reads.
+        $rates = [] === $people ? [] : $this->rates->rates(array_map(array_keys(...), $people));
 
-        return $times;
+        return array_map(static fn (TimeEntryRow $entry): ValuedTime => new ValuedTime($entry, $rates[$entry->projectId][$entry->membershipId] ?? null), $entries);
     }
 
     /**
@@ -69,10 +65,6 @@ final readonly class UnbilledTime
         foreach ($this->entries($filter) as $time) {
             $groups[$time->entry->projectId][] = $time;
         }
-        if ([] === $groups) {
-            return [];
-        }
-        $clients = $this->clients();
         $projects = [];
         foreach ($groups as $projectId => $times) {
             $first = $times[0]->entry;
@@ -80,30 +72,19 @@ final readonly class UnbilledTime
             $projects[] = new UnbilledProject(
                 $projectId,
                 $first->projectName,
-                $clients[$projectId] ?? null,
+                $first->clientId,
                 $first->clientName,
                 UnbilledValue::of($times),
                 $first->workedOn,
                 $last->workedOn,
             );
         }
-        usort($projects, static fn (UnbilledProject $a, UnbilledProject $b): int => 0 !== strnatcasecmp($a->projectName, $b->projectName) ? strnatcasecmp($a->projectName, $b->projectName) : strcmp($a->projectId, $b->projectId));
+        usort($projects, static function (UnbilledProject $a, UnbilledProject $b): int {
+            $byName = strnatcasecmp($a->projectName, $b->projectName);
+
+            return 0 === $byName ? strcmp($a->projectId, $b->projectId) : $byName;
+        });
 
         return $projects;
-    }
-
-    /**
-     * The client of each project the person sees, archived ones included.
-     *
-     * @return array<string, ?string> by project id
-     */
-    private function clients(): array
-    {
-        $clients = [];
-        foreach ([...$this->work->projects(), ...$this->work->projects(true)] as $project) {
-            $clients[$project->id] = $project->clientId;
-        }
-
-        return $clients;
     }
 }

@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Foresi\Timesheet\Infrastructure;
 
-use Foresi\Shared\Domain\Money;
 use Foresi\Timesheet\Application\TimeRates;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -28,15 +27,16 @@ final readonly class CollectedTimeRates implements TimeRates
     ) {
     }
 
-    public function rate(string $projectId, string $membershipId): ?Money
+    public function rates(array $people): array
     {
-        foreach ($this->rates as $rates) {
-            $rate = $rates->rate($projectId, $membershipId);
-            if ($rate instanceof Money) {
-                return $rate;
+        $rates = [];
+        foreach ($this->rates as $source) {
+            foreach ($source->rates($people) as $projectId => $byPerson) {
+                // The first rate given wins.
+                $rates[$projectId] = ($rates[$projectId] ?? []) + $byPerson;
             }
         }
 
-        return null;
+        return $rates;
     }
 }

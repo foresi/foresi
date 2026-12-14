@@ -35,7 +35,7 @@ final readonly class UnbilledValue
     {
         $minutes = 0;
         $unrated = 0;
-        /** @var array<string, array{Money, int}> $atRate the rate and its minutes, by currency and rate */
+        /** @var array<string, array<int, array{Money, int}>> $atRate the rate and its minutes, by currency and rate */
         $atRate = [];
         foreach ($times as $time) {
             $minutes += $time->minutes();
@@ -43,14 +43,16 @@ final readonly class UnbilledValue
                 $unrated += $time->minutes();
                 continue;
             }
-            $key = $time->rate->currency()->code().'/'.$time->rate->minor();
-            $atRate[$key] = [$time->rate, ($atRate[$key][1] ?? 0) + $time->minutes()];
+            $code = $time->rate->currency()->code();
+            $minor = $time->rate->minor();
+            $atRate[$code][$minor] = [$time->rate, ($atRate[$code][$minor][1] ?? 0) + $time->minutes()];
         }
         $amounts = [];
-        foreach ($atRate as [$rate, $rated]) {
-            $amount = $rate->multipliedBy(BillableHours::decimal($rated));
-            $code = $rate->currency()->code();
-            $amounts[$code] = isset($amounts[$code]) ? $amounts[$code]->plus($amount) : $amount;
+        foreach ($atRate as $code => $rates) {
+            foreach ($rates as [$rate, $rated]) {
+                $amount = $rate->multipliedBy(BillableHours::decimal($rated));
+                $amounts[$code] = isset($amounts[$code]) ? $amounts[$code]->plus($amount) : $amount;
+            }
         }
         ksort($amounts);
 

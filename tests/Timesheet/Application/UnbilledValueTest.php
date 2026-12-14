@@ -36,15 +36,19 @@ final class UnbilledValueTest extends TestCase
     public function testEachRateIsItsLineAndEachCurrencyStaysApart(): void
     {
         $value = UnbilledValue::of([
+            // Time without a rate first: the rest is still counted after it.
+            $this->valued(45, null),
             $this->valued(60, '1000'),
+            $this->valued(15, null),
             $this->valued(30, '800'),
             $this->valued(90, '40', 'EUR'),
-            $this->valued(45, null),
+            // The same amount in another currency is another line.
+            $this->valued(60, '1000', 'EUR'),
         ]);
 
-        self::assertSame(225, $value->minutes);
-        self::assertSame(45, $value->unratedMinutes);
-        self::assertSame(['CZK' => 140_000, 'EUR' => 6_000], array_map(static fn (Money $amount): int => $amount->minor(), $value->amounts));
+        self::assertSame(300, $value->minutes);
+        self::assertSame(60, $value->unratedMinutes);
+        self::assertSame(['CZK' => 140_000, 'EUR' => 106_000], array_map(static fn (Money $amount): int => $amount->minor(), $value->amounts));
         self::assertFalse($value->isEmpty());
     }
 

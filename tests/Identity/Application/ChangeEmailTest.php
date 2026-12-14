@@ -229,6 +229,11 @@ final class ChangeEmailTest extends TestCase
                 return null;
             }
 
+            public function memberships(array $ids): array
+            {
+                return [];
+            }
+
             public function membershipOf(string $userId): ?Membership
             {
                 return null;

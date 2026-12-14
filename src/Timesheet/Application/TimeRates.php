@@ -21,7 +21,12 @@ interface TimeRates
     public const string TAG = 'foresi.timesheet.time_rates';
 
     /**
-     * @return Money|null the rate per hour; null when none is set or the project or person is unknown
+     * The rates of many people's time on many projects at once, in a few
+     * reads whatever their number.
+     *
+     * @param array<string, list<string>> $people the membership ids by project id
+     *
+     * @return array<string, array<string, Money>> the rates per hour by project id and membership id; a pair without one, or unknown, is missing
      */
-    public function rate(string $projectId, string $membershipId): ?Money;
+    public function rates(array $people): array;
 }

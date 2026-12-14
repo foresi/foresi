@@ -8,10 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Deals\Integration\Timesheet;
 
-use Foresi\Catalog\Contract\BillingKind;
 use Foresi\Deals\Application\SalesStore;
 use Foresi\Deals\Domain\Deal;
-use Foresi\Deals\Domain\DealLine;
 use Foresi\Deals\Domain\DealStatus;
 use Foresi\Shared\Domain\Money;
 use Foresi\Timesheet\Contract\ProjectRateSource;
@@ -23,13 +21,14 @@ use Symfony\Contracts\Service\ResetInterface;
  * while the deal is still negotiated takes the rate offered; a lost deal or one
  * in the trash gives none, and the time falls back to the project's rate.
  *
- * Timesheet asks once for each person's time on a project, so the answer is
- * kept per project for the request (reset between requests and messages).
+ * Timesheet asks for each project whose time it values, so the rates of all
+ * linked lines are read at the first question, in two reads, and kept for
+ * the request (reset between requests and messages).
  */
 final class DealLineRates implements ProjectRateSource, ResetInterface
 {
-    /** @var array<string, Money|null> */
-    private array $rates = [];
+    /** @var array<string, Money>|null by project id; null until read */
+    private ?array $rates = null;
 
     public function __construct(private readonly SalesStore $store)
     {
@@ -37,29 +36,38 @@ final class DealLineRates implements ProjectRateSource, ResetInterface
 
     public function rateFor(string $projectId): ?Money
     {
-        if (!\array_key_exists($projectId, $this->rates)) {
-            $this->rates[$projectId] = $this->read($projectId);
-        }
+        $this->rates ??= $this->read();
 
-        return $this->rates[$projectId];
+        return $this->rates[$projectId] ?? null;
     }
 
     public function reset(): void
     {
-        $this->rates = [];
+        $this->rates = null;
     }
 
-    private function read(string $projectId): ?Money
+    /**
+     * @return array<string, Money>
+     */
+    private function read(): array
     {
-        $line = $this->store->lineOfProject($projectId);
-        if (!$line instanceof DealLine || BillingKind::TimeBased !== $line->billingKind()) {
-            return null;
+        $lines = [];
+        $dealIds = [];
+        // Only an hourly line takes a project (project_only_on_time_based).
+        foreach ($this->store->linesWithProjects() as $line) {
+            $lines[] = $line;
+            $dealIds[] = $line->dealId();
         }
-        $deal = $this->store->deal($line->dealId());
-        if (!$deal instanceof Deal || $deal->isTrashed() || DealStatus::Lost === $deal->status()) {
-            return null;
+        $deals = [] === $dealIds ? [] : $this->store->dealsById($dealIds);
+        $rates = [];
+        foreach ($lines as $line) {
+            $deal = $deals[$line->dealId()] ?? null;
+            $rate = $line->unitPrice();
+            if ($rate instanceof Money && $deal instanceof Deal && !$deal->isTrashed() && DealStatus::Lost !== $deal->status()) {
+                $rates[(string) $line->projectId()] = $rate;
+            }
         }
 
-        return $line->unitPrice();
+        return $rates;
     }
 }

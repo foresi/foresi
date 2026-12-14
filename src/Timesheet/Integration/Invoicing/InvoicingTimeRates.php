@@ -21,12 +21,11 @@ final readonly class InvoicingTimeRates implements TimeRates
     {
     }
 
-    public function rate(string $projectId, string $membershipId): ?Money
+    public function rates(array $people): array
     {
-        try {
-            return $this->resolver->resolve($projectId, $membershipId)?->rate;
-        } catch (UnknownRateTarget) {
-            return null;
-        }
+        return array_map(
+            static fn (array $byPerson): array => array_map(static fn (ResolvedRate $rate): Money => $rate->rate, $byPerson),
+            $this->resolver->resolveMany($people),
+        );
     }
 }

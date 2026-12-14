@@ -79,7 +79,11 @@ final class RateResolverTest extends TestCase
         $membership = new Membership(new User('person@example.com', 'hash', 'Example Person'), Role::Member);
         $membership->changeHourlyRate($this->money($rates['person'] ?? null));
 
-        $resolved = $this->resolver($project, $membership)->resolve($project->id(), $membership->id());
+        $resolver = $this->resolver($project, $membership);
+        $resolved = $resolver->resolve($project->id(), $membership->id());
+        // Many at once give the same rates, and a pair without one is missing.
+        $many = $resolver->resolveMany([$project->id() => [$membership->id()]]);
+        self::assertEquals($resolved instanceof \Foresi\Timesheet\Integration\Invoicing\ResolvedRate ? [$project->id() => [$membership->id() => $resolved]] : [], $many);
 
         if (null === $expected) {
             self::assertNull($resolved);
@@ -124,6 +128,97 @@ final class RateResolverTest extends TestCase
         self::assertNotNull($resolved);
         self::assertTrue(Money::of('1000', Currency::of('CZK'))->equals($resolved->rate));
         self::assertSame(RateSource::Project, $resolved->source);
+    }
+
+    public function testManyPairsAreResolvedTogetherAndUnknownOnesLeftOut(): void
+    {
+        $party = new Party(PartyKind::Person, 'Example Client', null, null, '');
+        $this->clientDefaults[$party->id()] = $this->defaults(Money::of('1100', Currency::of('CZK')));
+        $client = new Project('Client work', $party, WorkflowTemplate::Simple, 'creator', new \DateTimeImmutable('2026-11-10 10:00'));
+        $own = new Project('Website', null, WorkflowTemplate::Simple, 'creator', new \DateTimeImmutable('2026-11-10 10:00'));
+        $this->rate($own, Money::of('1500', Currency::of('CZK')));
+        $internal = new Project('Internal', null, WorkflowTemplate::Simple, 'creator', new \DateTimeImmutable('2026-11-10 10:00'));
+        $jana = new Membership(new User('jana@example.com', 'hash', 'Jana'), Role::Member);
+        $jana->changeHourlyRate(Money::of('900', Currency::of('CZK')));
+        $petr = new Membership(new User('petr@example.com', 'hash', 'Petr'), Role::Member);
+        $unknown = '01900000-0000-7000-8000-000000000000';
+
+        $rates = $this->many([$client, $own, $internal], [$jana, $petr])->resolveMany([
+            $client->id() => [$jana->id(), $petr->id(), $unknown],
+            $own->id() => [$petr->id()],
+            $internal->id() => [$jana->id(), $petr->id()],
+            $unknown => [$jana->id()],
+        ]);
+
+        self::assertSame([
+            $client->id() => [$jana->id() => [110_000, 'client'], $petr->id() => [110_000, 'client']],
+            $own->id() => [$petr->id() => [150_000, 'project']],
+            // Petr has no rate of his own, so his internal time has none.
+            $internal->id() => [$jana->id() => [90_000, 'person']],
+        ], array_map(static fn (array $byPerson): array => array_map(static fn (\Foresi\Timesheet\Integration\Invoicing\ResolvedRate $rate): array => [$rate->rate->minor(), $rate->source->value], $byPerson), $rates));
+    }
+
+    public function testNothingAskedReadsNothing(): void
+    {
+        self::assertSame([], $this->many([], [])->resolveMany([]));
+    }
+
+    /**
+     * @param list<Project>    $projects
+     * @param list<Membership> $memberships
+     */
+    private function many(array $projects, array $memberships): RateResolver
+    {
+        $projectsById = [];
+        foreach ($projects as $project) {
+            $projectsById[$project->id()] = $project;
+        }
+        $membershipsById = [];
+        foreach ($memberships as $membership) {
+            $membershipsById[$membership->id()] = $membership;
+        }
+        $projectStore = self::createStub(Projects::class);
+        $projectStore->method('many')->willReturnCallback(static fn (array $ids): array => array_filter($projectsById, static fn (string $id): bool => \in_array($id, $ids, true), \ARRAY_FILTER_USE_KEY));
+        $people = self::createStub(People::class);
+        $people->method('memberships')->willReturnCallback(static fn (array $ids): array => array_filter($membershipsById, static fn (string $id): bool => \in_array($id, $ids, true), \ARRAY_FILTER_USE_KEY));
+        $settings = self::createStub(ProjectTimeSettingStore::class);
+        $settings->method('settingsOf')->willReturnCallback($this->settingsOf(...));
+        $defaults = $this->createMock(PartyInvoicingDefaults::class);
+        $defaults->expects(self::atMost(1))->method('ofParties')->willReturnCallback($this->defaultsOf(...));
+
+        return new RateResolver($projectStore, $people, $settings, $defaults);
+    }
+
+    /**
+     * @param list<Project> $projects
+     *
+     * @return array<string, ProjectTimeSetting>
+     */
+    private function settingsOf(array $projects): array
+    {
+        $settings = [];
+        foreach ($projects as $project) {
+            if (isset($this->settings[$project->id()])) {
+                $settings[$project->id()] = $this->settings[$project->id()];
+            }
+        }
+
+        return $settings;
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return array<string, InvoicingDefaults>
+     */
+    private function defaultsOf(array $ids): array
+    {
+        $defaults = [];
+        foreach ($ids as $id) {
+            $defaults[$id] = $this->clientDefaults[$id] ?? InvoicingDefaults::standard();
+        }
+
+        return $defaults;
     }
 
     /**
@@ -176,14 +271,18 @@ final class RateResolverTest extends TestCase
     {
         $projects = self::createStub(Projects::class);
         $projects->method('project')->willReturnCallback(static fn (string $id): ?Project => $id === $project->id() ? $project : null);
+        $projects->method('many')->willReturnCallback(static fn (array $ids): array => \in_array($project->id(), $ids, true) ? [$project->id() => $project] : []);
         $people = self::createStub(People::class);
         $people->method('membership')->willReturnCallback(static fn (string $id): ?Membership => $id === $membership->id() ? $membership : null);
+        $people->method('memberships')->willReturnCallback(static fn (array $ids): array => \in_array($membership->id(), $ids, true) ? [$membership->id() => $membership] : []);
 
         $settings = self::createStub(ProjectTimeSettingStore::class);
         $settings->method('setting')->willReturnCallback(fn (Project $of): ?ProjectTimeSetting => $this->settings[$of->id()] ?? null);
+        $settings->method('settingsOf')->willReturnCallback($this->settingsOf(...));
 
         $defaults = self::createStub(PartyInvoicingDefaults::class);
         $defaults->method('of')->willReturnCallback(fn (string $id): InvoicingDefaults => $this->clientDefaults[$id] ?? InvoicingDefaults::standard());
+        $defaults->method('ofParties')->willReturnCallback($this->defaultsOf(...));
 
         return new RateResolver($projects, $people, $settings, $defaults, $sources);
     }
