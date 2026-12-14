@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The web server of the Foresi image: FrankenPHP serves public/ and runs index.php in
+# classic mode, a fresh kernel per request as with PHP-FPM. See docs/docker.md.
+#
+#   SERVER_NAME=:80                  plain HTTP, behind a reverse proxy (the default)
+#   SERVER_NAME=foresi.example.com   automatic HTTPS from Let's Encrypt on 80 and 443
+#
+# FRANKENPHP_CONFIG takes FrankenPHP's global options. Worker mode
+# (FRANKENPHP_CONFIG="worker ./public/index.php") is off: Foresi has not been audited
+# for state kept between requests.
+{
+	skip_install_trust
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+{$CADDY_EXTRA_CONFIG}
+
+{$SERVER_NAME::80} {
+	root * /app/public
+	encode zstd br gzip
+
+	# The same limit as upload_max_filesize in docker/php.ini.
+	request_body {
+		max_size 50MB
+	}
+
+	{$CADDY_SERVER_EXTRA_DIRECTIVES}
+
+	# Files of public/, such as /assets/, else index.php. The application sets the security
+	# headers on its own answers; the files get the two that matter for them.
+	@static file
+	header @static {
+		X-Content-Type-Options nosniff
+		defer
+	}
+
+	php_server
+}
