@@ -6,12 +6,13 @@
 #
 #   sudo ops/binary/systemd-check.sh BINARY
 #
-# SQLite, php-server on 127.0.0.1:8082. It expects /health to answer 200 once the
-# web unit's app:upgrade has run, the worker to stay active, foresi-console to run
-# a command as the units do, and a restart of the web unit to restart the worker.
+# SQLite, php-server on 127.0.0.1:8082. It expects /health to find the database
+# and the worker ok once the web unit's app:upgrade has run, the worker to stay
+# active, foresi-console to run a command as the units do, and a restart of the
+# web unit to restart the worker.
 set -euo pipefail
 
-[[ $# -eq 1 && $EUID -eq 0 ]] || { sed -n '4,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[[ $# -eq 1 && $EUID -eq 0 ]] || { sed -n '4,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
 port=8082
 
@@ -22,9 +23,12 @@ fail() {
     exit 1
 }
 
+# The database and the worker ok in /health; a new installation's schedule beats only
+# every five minutes, so the overall status may still be down.
 healthy() {
-    for _ in $(seq 1 60); do
-        curl -fsS -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null && return 0
+    for _ in $(seq 1 90); do
+        curl -sS "http://127.0.0.1:$port/health" 2>/dev/null \
+            | jq -e '.checks.database.status == "ok" and .checks.worker.status == "ok"' > /dev/null 2>&1 && return 0
         sleep 1
     done
     return 1
@@ -51,8 +55,8 @@ systemctl daemon-reload
 
 log "starting the units"
 systemctl start foresi-binary-web foresi-binary-worker || fail "The units did not start."
-healthy || fail "/health did not answer 200."
-curl -fsS "http://127.0.0.1:$port/health"
+healthy || fail "/health did not find the database and the worker ok."
+curl -sS "http://127.0.0.1:$port/health"
 echo
 
 log "foresi-console"
@@ -63,7 +67,7 @@ stat -c '%U %a %n' /var/lib/foresi /var/lib/foresi/app /var/lib/foresi/foresi.db
 log "restarting the web unit"
 before=$(systemctl show --property=MainPID --value foresi-binary-worker)
 systemctl restart foresi-binary-web
-healthy || fail "/health did not answer 200 after the restart."
+healthy || fail "/health did not find the database and the worker ok after the restart."
 after=$(systemctl show --property=MainPID --value foresi-binary-worker)
 systemctl is-active --quiet foresi-binary-web || fail "The web unit is not active after the restart."
 systemctl is-active --quiet foresi-binary-worker || fail "The worker is not active after the restart."

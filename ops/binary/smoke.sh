@@ -7,10 +7,10 @@
 #
 # DATABASE_URL points at an empty SQLite file or PostgreSQL database; {data} in
 # it stands for the fresh data directory of the run. The check reads the PHP
-# version and foresi.ini, runs app:upgrade, serves the application with
-# php-server and expects 200 from /health and the sign-in page, then runs the
-# worker (the Symfony Scheduler ticks inside it) until its time limit. It exits
-# non-zero on the first failure.
+# version and foresi.ini, runs app:upgrade, runs the worker (the Symfony
+# Scheduler ticks inside it) until its time limit, serves the application with
+# php-server and expects /health to find the database and the worker ok and the
+# sign-in page to answer 200. It exits non-zero on the first failure.
 set -euo pipefail
 
 [[ $# -eq 2 ]] || { sed -n '4,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -68,11 +68,16 @@ started=$(date +%s)
 echo "first start (unpack, cache warmup, migrations): $(($(date +%s) - started)) s"
 "$binary" php-cli bin/console app:upgrade --no-interaction | grep -q 'No pending migrations'
 
+log "worker"
+receivers=$("$binary" php-cli bin/console app:worker:receivers)
+# shellcheck disable=SC2086 # the receivers are separate arguments
+"$binary" php-cli bin/console messenger:consume $receivers --time-limit=20 --no-interaction -vv
+
 log "php-server on 127.0.0.1:$port"
 "$binary" php-server --listen "127.0.0.1:$port" > "$data/server.log" 2>&1 &
 server=$!
 for _ in $(seq 1 60); do
-    curl -fsS -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null && break
+    curl -sS -o /dev/null "http://127.0.0.1:$port/login" 2>/dev/null && break
     sleep 1
 done
 expect() {
@@ -86,13 +91,12 @@ expect() {
     fi
     echo "GET $1: 200"
 }
-expect /health
-cat "$data/body"; echo
+# A new installation's schedule beats every five minutes, so /health may still say
+# down for it; the database and the worker that just ran must be ok.
+status=$(curl -sS -o "$data/body" -w '%{http_code}' "http://127.0.0.1:$port/health")
+echo "GET /health: $status"; cat "$data/body"; echo
+jq -e '.checks.database.status == "ok" and .checks.worker.status == "ok"' "$data/body" > /dev/null \
+    || { echo "/health: the database or the worker is not ok" >&2; cat "$data/server.log" >&2; exit 1; }
 expect /login
-
-log "worker"
-receivers=$("$binary" php-cli bin/console app:worker:receivers)
-# shellcheck disable=SC2086 # the receivers are separate arguments
-"$binary" php-cli bin/console messenger:consume $receivers --time-limit=20 --no-interaction -vv
 
 log "the binary works with $(echo "$DATABASE_URL" | cut -d: -f1)"

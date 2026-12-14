@@ -24,7 +24,7 @@
 set -euo pipefail
 
 # The builder, the PHP version and the extensions; CI keys the builder's cache on them.
-# shellcheck source=ops/binary/builder.env
+# shellcheck source=SCRIPTDIR/builder.env
 source "$(dirname "$0")/builder.env"
 
 [[ $# -eq 1 ]] || { sed -n '4,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
