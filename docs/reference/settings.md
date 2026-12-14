@@ -17,7 +17,7 @@ explains the feature. Settings of the installation are not here; they are
 
 - **Settings** (the area in the rail), section Firm: [Firm: Details](#firm-details),
   [Firm: VAT](#firm-vat), [Firm: Invoicing](#firm-invoicing), [Firm: E-mail](#firm-e-mail),
-  [Firm: Bank](#firm-bank), [People](#people), [Labels](#labels), [Documents](#documents),
+  [Firm: Bank](#firm-bank), [People](#people), [Tags](#tags), [Documents](#documents),
   [Received documents](#received-documents), [Exchange rates](#exchange-rates),
   [Activities](#activities), [Sales](#sales)
 - **Settings**, section Connections: [Import and export](#import-and-export),
@@ -154,18 +154,19 @@ explains the feature. Settings of the installation are not here; they are
 | Hourly rate, Currency | Used when neither the project nor the client has a rate |
 | Deactivate, Reactivate, Reset two-factor sign-in | Actions on a person |
 
-### Labels
+### Tags
 
-- Where: Settings > Labels (`/settings/labels`).
+- Where: Settings > Tags (`/settings/tags`), with the Tags module; `/settings/labels` leads here.
 - Who may change it: staff.
-- REST: none to change them; `GET /api/v1/labels` (`tasks:read`) reads them.
-- MCP: none to change them; `foresi_list_labels` reads them.
-- More: [Labels](../projects.md#labels).
+- REST: `POST /api/v1/tags`, `PATCH /api/v1/tags/{tagId}`, `POST /api/v1/tags/{tagId}/merge`,
+  `/trash` and `/restore` (`tags:write`); `GET /api/v1/tags` (`tags:read`) reads them.
+- MCP: `foresi_list_tags` reads them; the tag tools of the [MCP server](../mcp.md#tools) change them.
+- More: [Tags](../tags.md).
 
 | Setting | Values |
 | --- | --- |
-| Name | At most 60 characters |
-| Colour | Amber, Gray, Green or Red |
+| Name | At most 60 characters, one tag a name whatever its case |
+| Colour | Blue, Green, Purple, Amber, Teal, Pink, Red or Gray; the next free one by default |
 
 ### Documents
 

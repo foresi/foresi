@@ -135,7 +135,6 @@ The endpoints below are `GET`. The writes of invoices are under [Invoice writes]
 | `/api/v1/tasks` | `tasks:read` | Tasks the token's person sees, subtasks included, newest first or in the `sort` asked for. |
 | `/api/v1/tasks/{taskId}` | `tasks:read` | One task with its description, watchers and subtasks. |
 | `/api/v1/tasks/{taskId}/comments` | `tasks:read` | The comments of a task, oldest first, without paging. |
-| `/api/v1/labels` | `tasks:read` | The labels of the organisation, by name. |
 | `/api/v1/time-entries` | `time_entries:read` | Time the person sees, newest first, a running timer included. |
 | `/api/v1/cash-flow/forecast` | `cashflow:read` | The cash-flow forecast of the firm; see [Cash flow](#cash-flow). `scenario` picks the scenario counted, and `compare=id,id` adds the closings of others in `comparisons`. |
 | `/api/v1/cash-flow/planned-items` | `cashflow:read` | The planned items of the firm, oldest first, without paging. |
@@ -417,12 +416,12 @@ Query parameters of `GET /api/v1/tasks`:
 | `project_id` | Only the tasks of one project. Without it, the tasks of archived projects are left out. |
 | `assignee` | `me` for the tasks the token's person is responsible for, `none` for those no one is responsible for, or the id of a person. |
 | `priority` | Priorities, comma separated, such as `high,urgent`: a task of any of them. |
-| `label_id` | Label ids, comma separated: a task with any of these labels. |
+| `tag` | Tags, comma separated, each its id or its name whatever its case: a task with any of these tags. A name of no tag matches nothing. |
 | `client_id` | Only the tasks of the projects of this client. |
 | `starred` | `true` for the tasks the token's person starred for My priorities, `false` for the others. |
 | `due_from`, `due_to` | Only the tasks due on or after, on or before a day, `YYYY-MM-DD`: the tasks of a calendar week or month. A task with no due date is left out. |
 | `created_from`, `created_to` | Only the tasks created on or after, on or before a day, `YYYY-MM-DD`. |
-| `updated_from`, `updated_to` | Only the tasks last changed on or after, on or before a day. A task changes when one of its fields or labels does; its comments and time do not change it. |
+| `updated_from`, `updated_to` | Only the tasks last changed on or after, on or before a day. A task changes when one of its fields or tags does; its comments and time do not change it. |
 | `status_type` | `open`, `active`, `done` or `closed`. |
 | `finished` | `true` for tasks in a status of type `done` or `closed`, `false` for the others. |
 | `due` | `overdue` (before today and not finished), `today`, `next_7_days` (today and the seven days after) or `none`. |
@@ -710,7 +709,7 @@ The writes of projects need `projects:write`, those of tasks and comments `tasks
 | `POST /api/v1/time-entries/{entryId}/trash` | `{"id", "trashed": true}`. The entry goes to the trash for 30 days; a running timer is stopped first. |
 | `POST /api/v1/time-entries/{entryId}/restore` | The entry out of the trash. |
 
-Fields of a task: `project_id` (required on create, it does not change), `title` (required, at most 500 characters), `description` (Markdown), `section_id`, `parent_id` (create only: a subtask of a task of the same project), `status_id` (a status of its project; the first open one when left out), `responsible_id` (a person from `GET /api/v1/projects/{projectId}/people`), `due_on` (`YYYY-MM-DD`), `priority` (`none`, `low`, `medium`, `high` or `urgent`) and `label_ids` (it replaces the labels of the task). `PATCH` changes only the fields sent; `responsible_id`, `due_on` and `section_id` sent as `null` are cleared. A `PATCH` is saved whole or not at all. To complete a task, set `status_id` to a status of type `done` or `closed`; to reopen it, to one of type `open`. A new responsible is told, and the watchers hear of a new status, as on the screens.
+Fields of a task: `project_id` (required on create, it does not change), `title` (required, at most 500 characters), `description` (Markdown), `section_id`, `parent_id` (create only: a subtask of a task of the same project), `status_id` (a status of its project; the first open one when left out), `responsible_id` (a person from `GET /api/v1/projects/{projectId}/people`), `due_on` (`YYYY-MM-DD`), `priority` (`none`, `low`, `medium`, `high` or `urgent`) and its tags. `tag_ids` (ids, as `GET /api/v1/tags` lists them) or `tags` (names, whatever their case; a name of no tag creates it) replaces the tags of the task; on `PATCH`, `add_tags` and `remove_tags`, each names or ids, change only those, and go with neither `tag_ids` nor `tags` (`tags_conflict`). A guest names only tags that exist. A task answers its `tags`, each `{id, name, colour}`, by name, with the Tags module installed; without it, a write that names tags is refused with `tags_unavailable`. `PATCH` changes only the fields sent; `responsible_id`, `due_on` and `section_id` sent as `null` are cleared. A `PATCH` is saved whole or not at all. To complete a task, set `status_id` to a status of type `done` or `closed`; to reopen it, to one of type `open`. A new responsible is told, and the watchers hear of a new status, as on the screens.
 
 ```bash
 curl -X PATCH -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
@@ -736,7 +735,7 @@ A recurring task creates an ordinary task of its project on each date of its sch
 | `POST /api/v1/recurring-tasks/{recurringTaskId}/skip` | Leaves out the task of the date `on`, one it falls on whose task is not created yet. |
 | `POST /api/v1/recurring-tasks/{recurringTaskId}/end` | Ends it for good; the tasks it created stay. |
 
-The fields of a create: `project_id` and `title` (required; the title and `description` may hold the [period variables](recurring.md#variables-in-the-texts), such as `{week}`), `first_on` (required, `YYYY-MM-DD`), `repeat` (`day`, `week` by default, `month`, `year`), `every` (1 to 99), `last_day_of_month`, `end` (`never`, `on_date` with `ends_on`, or `after_count` with `ends_after`, 1 to 999), `create_days_before` (0 to 90, 0 by default: on the day), `due_days_after` (0 to 365; left out or `null`, a task is due at the end of its period), and what each task gets: `section_id`, `responsible_id`, `priority`, `private`, `estimate_minutes`, `label_ids`, `watcher_ids`, `subtasks` (at most 50 titles, created as new open subtasks) and `custom_fields`. Besides the refusals below it answers `400 invalid_parameter` with the reasons `schedule`, `create_days_before`, `due_days_after`, `subtasks`, `not_an_occurrence` and `no_date`, and `409` with `recurring_ended` (an ended one stays ended) and `occurrence_created` (the task of that date exists already, or its date has passed).
+The fields of a create: `project_id` and `title` (required; the title and `description` may hold the [period variables](recurring.md#variables-in-the-texts), such as `{week}`), `first_on` (required, `YYYY-MM-DD`), `repeat` (`day`, `week` by default, `month`, `year`), `every` (1 to 99), `last_day_of_month`, `end` (`never`, `on_date` with `ends_on`, or `after_count` with `ends_after`, 1 to 999), `create_days_before` (0 to 90, 0 by default: on the day), `due_days_after` (0 to 365; left out or `null`, a task is due at the end of its period), and what each task gets: `section_id`, `responsible_id`, `priority`, `private`, `estimate_minutes`, its tags as a task takes them (`tag_ids` or `tags`, and on `PATCH` `add_tags` and `remove_tags`; it answers `tags`), `watcher_ids`, `subtasks` (at most 50 titles, created as new open subtasks) and `custom_fields`. Besides the refusals below it answers `400 invalid_parameter` with the reasons `schedule`, `create_days_before`, `due_days_after`, `subtasks`, `not_an_occurrence` and `no_date`, and `409` with `recurring_ended` (an ended one stays ended) and `occurrence_created` (the task of that date exists already, or its date has passed).
 
 What a work write refuses:
 
@@ -746,7 +745,8 @@ What a work write refuses:
 | 403 | `forbidden` | Only the owners and team members do this, such as starting a project. |
 | 403 | `task_not_yours`, `comment_not_yours`, `time_not_yours` | Only who created it, or an owner, may. |
 | 403 | `owner_only` | Only an owner reads and sets the hourly rate of a project. |
-| 404 | `not_found` | No such project, section, status, task, label, comment or entry the person sees. |
+| 404 | `not_found` | No such project, section, status, task, comment or entry the person sees. |
+| 400 | `invalid_parameter` | A tag write that cannot hold: `reason` `tag_not_found` (`parameter` `tag_ids`, `tags` or `add_tags`: an id of no tag, a tag in the trash, or a name a guest may not create), `tags_conflict` (replacing and adding or removing at once), `name_required`, `name_too_long` or `tags_unavailable` (no Tags module). |
 | 409 | `archived` | The project is archived. |
 | 409 | `parent_in_trash`, `comment_deleted`, `time_invoiced`, `time_task_in_trash`, `timer_running`, `timer_not_running` | The record is in a state that does not allow it. |
 | 409 | `budget_below_zero` | The change, or removing it, would take the project's time budget below zero. |

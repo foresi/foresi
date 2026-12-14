@@ -34,8 +34,6 @@ use Foresi\Work\Application\CommentView;
 use Foresi\Work\Application\DiscussionFilter;
 use Foresi\Work\Application\DiscussionItem;
 use Foresi\Work\Application\DueBucket;
-use Foresi\Work\Application\LabelBadge;
-use Foresi\Work\Application\Labels;
 use Foresi\Work\Application\MentionCandidate;
 use Foresi\Work\Application\ProjectBoard;
 use Foresi\Work\Application\ProjectDetail;
@@ -62,7 +60,8 @@ use Foresi\Work\Application\TaskRow;
 use Foresi\Work\Application\Tasks;
 use Foresi\Work\Application\TaskSearch;
 use Foresi\Work\Application\TaskSliceFilter;
-use Foresi\Work\Application\TrashedLabel;
+use Foresi\Work\Application\TaskTag;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\TrashedTask;
 use Foresi\Work\Application\TrashPermission;
 use Foresi\Work\Application\View\MyTaskLists;
@@ -76,7 +75,6 @@ use Foresi\Work\Application\WorkVisibility;
 use Foresi\Work\Contract\Field\ProjectExtension;
 use Foresi\Work\Contract\Field\TaskExtension;
 use Foresi\Work\Contract\TaskTimes;
-use Foresi\Work\Domain\Label;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\RecurringTask;
@@ -84,7 +82,6 @@ use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\StatusType;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\TaskComment;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskStar;
 use Foresi\Work\Domain\TaskWatcher;
 use Foresi\Work\Infrastructure\Attachment\TaskAttachmentAccess;
@@ -95,7 +92,7 @@ use Foresi\Work\Infrastructure\Attachment\TaskAttachmentAccess;
  * in PHP: a private task, a private section, a task of a project the person
  * does not see are left out of every view and count as if they did not exist. A
  * project is read with the tasks the person sees and they are put in order in
- * PHP: one query for the tasks and one for their labels, whatever the view. A
+ * PHP: one query for the tasks and one for their tags, whatever the view. A
  * task in the trash is left out of every view but the trash, and of every
  * count.
  */
@@ -121,7 +118,6 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         private WorkVisibility $visibility,
         private Projects $projects,
         private Tasks $tasks,
-        private Labels $labels,
         private People $people,
         private UserRepository $users,
         private AuditActor $actor,
@@ -139,6 +135,8 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         private VisibleFields $visibleFields,
         // The time logged on tasks, by the module that keeps time; none without it.
         private ?TaskTimes $taskTimes = null,
+        // The tags of the tasks, by the Tags module; none without it.
+        private ?TaskTags $tags = null,
     ) {
     }
 
@@ -406,10 +404,10 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         }
         $project = $task->project();
         $subtasks = array_values(array_filter($this->tasks->siblings($project, $task), $scope->seesTask(...)));
-        $labels = $this->labelsOf([$task, ...$subtasks]);
+        $tags = $this->tagsOf([$task, ...$subtasks]);
         $starred = $this->starredOf([$task, ...$subtasks]);
         $deletable = $this->trash->rule();
-        $subtaskRows = array_map(fn (Task $subtask): TaskRow => $this->row($subtask, $labels, $deletable, $scope, 0, starred: $starred), $subtasks);
+        $subtaskRows = array_map(fn (Task $subtask): TaskRow => $this->row($subtask, $tags, $deletable, $scope, 0, starred: $starred), $subtasks);
         /** @var list<TaskWatcher> $watchers */
         $watchers = $this->entityManager
             ->createQuery('SELECT w, m, u FROM '.TaskWatcher::class.' w JOIN w.membership m JOIN m.user u WHERE w.task = :task ORDER BY u.displayName ASC, w.id ASC')
@@ -427,7 +425,7 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         $recurring = $task->recurringTask();
 
         return new TaskDetail(
-            $this->row($task, $labels, $deletable, $scope, \count($subtasks), $subtaskRows, $starred),
+            $this->row($task, $tags, $deletable, $scope, \count($subtasks), $subtaskRows, $starred),
             $task->description(),
             $parent instanceof Task ? new Choice($parent->id(), $parent->title()) : null,
             $task->section()?->name(),
@@ -597,49 +595,6 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         }
 
         return $candidates;
-    }
-
-    /**
-     * The labels of the organisation: anyone who has work in it puts them on a task they see.
-     */
-    public function labels(): array
-    {
-        if (!$this->me() instanceof Membership) {
-            return [];
-        }
-
-        return array_map(static fn (Label $label): LabelBadge => new LabelBadge($label->id(), $label->name(), $label->colour()), $this->labels->all());
-    }
-
-    public function labelUsage(): array
-    {
-        if (!$this->visibility->canManage()) {
-            return [];
-        }
-        $seen = ScopedDql::tasks($this->visibility->scope(), 't');
-        /** @var list<array{label: string, tasks: int|string}> $counts */
-        $counts = $seen->apply($this->entityManager
-            ->createQuery('SELECT IDENTITY(tl.label) AS label, COUNT(tl.id) AS tasks FROM '.TaskLabel::class.' tl JOIN tl.task t'.$seen->joins.' WHERE t.deletedAt IS NULL'.$seen->where.' GROUP BY tl.label'))
-            ->getArrayResult();
-
-        return array_map(intval(...), array_column($counts, 'tasks', 'label'));
-    }
-
-    public function labelTrash(): array
-    {
-        if (!$this->visibility->canManage()) {
-            return [];
-        }
-        $labels = $this->labels->inTrash();
-        $names = $this->users->namesOf(array_values(array_unique(array_filter(array_map(static fn (Label $label): ?string => $label->deletedBy(), $labels), \is_string(...)))));
-
-        return array_map(static fn (Label $label): TrashedLabel => new TrashedLabel(
-            $label->id(),
-            $label->name(),
-            $label->colour(),
-            null === $label->deletedBy() ? null : ($names[$label->deletedBy()] ?? null),
-            $label->deletedAt() ?? throw new \LogicException('A label in the trash has its date.'),
-        ), $labels);
     }
 
     public function taskSlice(TaskSliceFilter $filter, ?string $afterId, int $limit): array
@@ -1110,7 +1065,7 @@ final readonly class DoctrineWorkQueries implements WorkQueries
      */
     private function tree(array $tasks): array
     {
-        $labels = $this->labelsOf($tasks);
+        $tags = $this->tagsOf($tasks);
         $starred = $this->starredOf($tasks);
         $deletable = $this->trash->rule();
         $scope = $this->visibility->scope();
@@ -1118,14 +1073,14 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         foreach ($tasks as $task) {
             $parent = $task->parent();
             if ($parent instanceof Task) {
-                $children[$parent->id()][] = $this->row($task, $labels, $deletable, $scope, 0, starred: $starred);
+                $children[$parent->id()][] = $this->row($task, $tags, $deletable, $scope, 0, starred: $starred);
             }
         }
         $rows = [];
         foreach ($tasks as $task) {
             if (!$task->isSubtask()) {
                 $subtasks = $children[$task->id()] ?? [];
-                $rows[] = $this->row($task, $labels, $deletable, $scope, \count($subtasks), $subtasks, $starred);
+                $rows[] = $this->row($task, $tags, $deletable, $scope, \count($subtasks), $subtasks, $starred);
             }
         }
 
@@ -1150,26 +1105,26 @@ final readonly class DoctrineWorkQueries implements WorkQueries
             ->setParameter('tasks', array_map(static fn (Task $task): string => $task->id(), $tasks))
             ->getArrayResult();
         $subtasks = array_column($counts, 'subtasks', 'parent');
-        $labels = $this->labelsOf($tasks);
+        $tags = $this->tagsOf($tasks);
         $starred = $this->starredOf($tasks);
 
         $deletable = $this->trash->rule();
         $scope = $this->visibility->scope();
 
         if (!$wide) {
-            return array_map(fn (Task $task): TaskRow => $this->row($task, $labels, $deletable, $scope, (int) ($subtasks[$task->id()] ?? 0), starred: $starred), $tasks);
+            return array_map(fn (Task $task): TaskRow => $this->row($task, $tags, $deletable, $scope, (int) ($subtasks[$task->id()] ?? 0), starred: $starred), $tasks);
         }
         // The estimate and the time logged are the organisation's, which a guest never sees.
         $manage = $this->visibility->canManage();
         $logged = $manage && $this->taskTimes instanceof TaskTimes ? $this->taskTimes->minutes(array_map(static fn (Task $task): string => $task->id(), $tasks)) : null;
 
-        return array_map(function (Task $task) use ($labels, $starred, $deletable, $scope, $subtasks, $manage, $logged): TaskRow {
-            $row = $this->row($task, $labels, $deletable, $scope, (int) ($subtasks[$task->id()] ?? 0), starred: $starred);
+        return array_map(function (Task $task) use ($tags, $starred, $deletable, $scope, $subtasks, $manage, $logged): TaskRow {
+            $row = $this->row($task, $tags, $deletable, $scope, (int) ($subtasks[$task->id()] ?? 0), starred: $starred);
             $client = $task->project()->client();
 
             return new TaskRow(
                 $row->id, $row->projectId, $row->projectName, $row->sectionId, $row->parentId, $row->title, $row->statusId, $row->statusName, $row->statusType,
-                $row->responsibleId, $row->responsibleName, $row->dueOn, $row->priority, $row->labels, $row->subtaskCount, $row->done, [], $row->deletable, $row->private, $row->projectSeen,
+                $row->responsibleId, $row->responsibleName, $row->dueOn, $row->priority, $row->tags, $row->subtaskCount, $row->done, [], $row->deletable, $row->private, $row->projectSeen,
                 $client?->id(),
                 $client?->displayName(),
                 $manage ? $task->estimateMinutes() : null,
@@ -1183,12 +1138,12 @@ final readonly class DoctrineWorkQueries implements WorkQueries
     }
 
     /**
-     * @param array<string, list<LabelBadge>> $labels    by task id
-     * @param \Closure(string): bool          $deletable whether the person may delete a task, by who created it
-     * @param list<TaskRow>                   $subtasks
-     * @param array<string, true>             $starred   the tasks the person starred, by id
+     * @param array<string, list<TaskTag>> $tags      by task id
+     * @param \Closure(string): bool       $deletable whether the person may delete a task, by who created it
+     * @param list<TaskRow>                $subtasks
+     * @param array<string, true>          $starred   the tasks the person starred, by id
      */
-    private function row(Task $task, array $labels, \Closure $deletable, WorkScope $scope, int $subtaskCount, array $subtasks = [], array $starred = []): TaskRow
+    private function row(Task $task, array $tags, \Closure $deletable, WorkScope $scope, int $subtaskCount, array $subtasks = [], array $starred = []): TaskRow
     {
         $status = $task->status();
         $responsible = $task->responsible();
@@ -1207,7 +1162,7 @@ final readonly class DoctrineWorkQueries implements WorkQueries
             $responsible?->user()->displayName(),
             $task->dueDate(),
             $task->priority(),
-            $labels[$task->id()] ?? [],
+            $tags[$task->id()] ?? [],
             $subtaskCount,
             $status->type()->isFinished(),
             $subtasks,
@@ -1244,25 +1199,15 @@ final readonly class DoctrineWorkQueries implements WorkQueries
     /**
      * @param list<Task> $tasks
      *
-     * @return array<string, list<LabelBadge>> by task id, each by name
+     * @return array<string, list<TaskTag>> by task id, each by name; none without the Tags module
      */
-    private function labelsOf(array $tasks): array
+    private function tagsOf(array $tasks): array
     {
-        if ([] === $tasks) {
+        if (!$this->tags instanceof TaskTags || [] === $tasks) {
             return [];
         }
-        /** @var list<TaskLabel> $taskLabels */
-        $taskLabels = $this->entityManager
-            ->createQuery('SELECT tl, l FROM '.TaskLabel::class.' tl JOIN tl.label l WHERE tl.task IN (:tasks) AND l.deletedAt IS NULL ORDER BY l.name ASC, l.id ASC')
-            ->setParameter('tasks', array_map(static fn (Task $task): string => $task->id(), $tasks))
-            ->getResult();
-        $labels = [];
-        foreach ($taskLabels as $taskLabel) {
-            $label = $taskLabel->label();
-            $labels[$taskLabel->task()->id()][] = new LabelBadge($label->id(), $label->name(), $label->colour());
-        }
 
-        return $labels;
+        return $this->tags->of(array_map(static fn (Task $task): string => $task->id(), $tasks));
     }
 
     /**

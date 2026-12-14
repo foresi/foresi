@@ -141,23 +141,6 @@ interface WorkQueries
     public function statusesOf(array $projectIds): array;
 
     /**
-     * @return list<LabelBadge> by name
-     */
-    public function labels(): array;
-
-    /**
-     * @return array<string, int> the number of tasks of each label by label id, those in the trash too; a label on no task is left out
-     */
-    public function labelUsage(): array;
-
-    /**
-     * The labels in the trash, the last deleted first; empty for whom does not manage labels.
-     *
-     * @return list<TrashedLabel>
-     */
-    public function labelTrash(): array;
-
-    /**
      * The tasks the person sees, newest first or in the filter's sort, those after
      * the id, at most limit of them: a slice of the API. A task of an archived
      * project is in it only when the filter names its project.

@@ -12,13 +12,12 @@ use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Psr\Clock\ClockInterface;
 
 /**
  * Keeps when each task last changed (Task::updatedAt), which the list of all tasks
- * filters and sorts by: a flush that changes a task, or adds or removes one of its
- * labels, marks the task changed now. Its comments, watchers and time are not the task.
+ * filters and sorts by: a flush that changes a task marks it changed now; a change of
+ * its tags marks it so too (TaskTagTarget). Its comments, watchers and time are not the task.
  */
 #[AsDoctrineListener(event: Events::onFlush, priority: 10)]
 final readonly class TouchChangedTasks
@@ -34,11 +33,6 @@ final readonly class TouchChangedTasks
         foreach ($uow->getScheduledEntityUpdates() as $entity) {
             if ($entity instanceof Task) {
                 $tasks[spl_object_id($entity)] = $entity;
-            }
-        }
-        foreach ([...$uow->getScheduledEntityInsertions(), ...$uow->getScheduledEntityDeletions()] as $entity) {
-            if ($entity instanceof TaskLabel && !$uow->isScheduledForInsert($entity->task())) {
-                $tasks[spl_object_id($entity->task())] = $entity->task();
             }
         }
         if ([] === $tasks) {

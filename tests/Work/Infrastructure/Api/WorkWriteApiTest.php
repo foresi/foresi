@@ -20,10 +20,10 @@ final class WorkWriteApiTest extends WorkApiTestCase
     public function testCreateAnswers201WithTheTaskAndItsLocation(): void
     {
         $project = $this->project();
-        $label = $this->label('Copy');
+        $tag = $this->tag('Copy');
         $me = $this->membershipOf($this->user)->id();
 
-        $this->send('POST', '/api/v1/tasks', ['project_id' => $project->id(), 'title' => 'Write the copy', 'description' => 'For **all** pages.', 'responsible_id' => $me, 'due_on' => '2026-11-30', 'priority' => 'high', 'label_ids' => [$label]]);
+        $this->send('POST', '/api/v1/tasks', ['project_id' => $project->id(), 'title' => 'Write the copy', 'description' => 'For **all** pages.', 'responsible_id' => $me, 'due_on' => '2026-11-30', 'priority' => 'high', 'tag_ids' => [$tag]]);
 
         self::assertResponseStatusCodeSame(201);
         $id = $this->at('data', 'id');
@@ -34,11 +34,37 @@ final class WorkWriteApiTest extends WorkApiTestCase
         self::assertSame($me, $this->at('data', 'responsible', 'id'));
         self::assertSame('2026-11-30', $this->at('data', 'due_on'));
         self::assertSame('high', $this->at('data', 'priority'));
-        self::assertSame([$label], $this->column('id', 'data', 'labels'));
+        self::assertSame([$tag], $this->column('id', 'data', 'tags'));
         self::assertSame('open', $this->at('data', 'status', 'type'));
 
         $this->get('/api/v1/tasks/'.$id, secret: $this->writer);
         self::assertSame($this->json()['data'], $created);
+    }
+
+    public function testTagsAreWrittenByIdByNameOrOneByOne(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $this->send('POST', '/api/v1/tasks', ['project_id' => $this->project()->id(), 'title' => 'Tagged', 'tags' => ['urgent', 'Retainer']]);
+        self::assertResponseStatusCodeSame(201);
+        $id = $this->at('data', 'id');
+        self::assertIsString($id);
+        self::assertSame(['Retainer', 'Urgent'], $this->column('name', 'data', 'tags'), 'a name whatever its case; one of no tag creates it');
+
+        $this->send('PATCH', '/api/v1/tasks/'.$id, ['add_tags' => ['Soon'], 'remove_tags' => [$urgent, 'Nothing']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Retainer', 'Soon'], $this->column('name', 'data', 'tags'));
+
+        $this->send('PATCH', '/api/v1/tasks/'.$id, ['tag_ids' => [$urgent], 'add_tags' => ['Soon']]);
+        $this->assertProblem(400, 'invalid_parameter');
+        self::assertSame(['tags', 'tags_conflict'], [$this->at('parameter'), $this->at('reason')]);
+        $this->send('PATCH', '/api/v1/tasks/'.$id, ['tag_ids' => [\Foresi\Shared\Domain\Id::generate()]]);
+        $this->assertProblem(400, 'invalid_parameter');
+        self::assertSame(['tag_ids', 'tag_not_found'], [$this->at('parameter'), $this->at('reason')]);
+        $this->send('PATCH', '/api/v1/tasks/'.$id, ['label_ids' => [$urgent]]);
+        self::assertResponseStatusCodeSame(400, 'the labels are gone without an alias');
+
+        $this->send('PATCH', '/api/v1/tasks/'.$id, ['tag_ids' => []]);
+        self::assertSame([], $this->at('data', 'tags'));
     }
 
     public function testCreateOverMcpAnswersWhatRestAnswers(): void

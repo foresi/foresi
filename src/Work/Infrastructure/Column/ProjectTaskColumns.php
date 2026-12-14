@@ -12,8 +12,9 @@ use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\View\AttributeType;
 use Foresi\Ui\Contract\Attribute;
 use Foresi\Ui\Contract\DataSource;
-use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\TaskRow;
+use Foresi\Work\Application\TaskTag;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\View\ProjectTaskLists;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Infrastructure\Controller\TaskEdits;
@@ -22,7 +23,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The columns of a project's task list; each cell renders one TaskRow, a task or a
  * subtask: the title with the badge of a private task, the status, the responsible
- * person, the due date, the priority and the labels. The status, the person, the date
+ * person, the due date, the priority and the tags. The status, the person, the date
  * and the priority change in the row: the list's context holds the pickers of its
  * tasks (`edits`, none in an archived project) and the avatar colours (`seeds`).
  */
@@ -32,7 +33,7 @@ final readonly class ProjectTaskColumns implements DataSource
     public const string EDITS = 'edits';
     public const string SEEDS = 'seeds';
 
-    public function __construct(private TranslatorInterface $translator, private InstanceClock $clock)
+    public function __construct(private TranslatorInterface $translator, private InstanceClock $clock, private ?TaskTags $tags = null)
     {
     }
 
@@ -50,7 +51,7 @@ final readonly class ProjectTaskColumns implements DataSource
             new Attribute('responsible', $label('responsible'), AttributeType::Reference, static fn (TaskRow $task): ?string => $task->responsibleName, defaultVisible: true, defaultPosition: 30, cell: $this->responsible(...), phone: false, truncate: true),
             new Attribute('due', $label('due_on'), AttributeType::Date, static fn (TaskRow $task): ?\DateTimeImmutable => $task->dueOn, defaultVisible: true, defaultPosition: 40, cell: $this->dueCell(...), phone: false),
             new Attribute('priority', $label('priority'), AttributeType::Enum, static fn (TaskRow $task): Priority => $task->priority, defaultVisible: true, defaultPosition: 50, options: array_combine(array_map(static fn (Priority $priority): string => $priority->value, Priority::cases()), array_map(static fn (Priority $priority): string => 'work.priority.'.$priority->value, Priority::cases())), cell: $this->priority(...), phone: false, filterable: true, filter: 't.priority'),
-            new Attribute('labels', $label('labels'), AttributeType::Text, static fn (TaskRow $task): string => implode(', ', array_map(static fn (LabelBadge $badge): string => $badge->name, $task->labels)), defaultVisible: true, defaultPosition: 60, cell: static fn (TaskRow $task): ?array => [] === $task->labels ? null : ['badges' => array_map(static fn (LabelBadge $badge): array => ['label' => $badge->name, 'tone' => $badge->colour->value], $task->labels)], phone: false, wide: true),
+            ...$this->tags instanceof TaskTags ? [new Attribute('tags', $label('tags'), AttributeType::Text, static fn (TaskRow $task): string => implode(', ', array_map(static fn (TaskTag $tag): string => $tag->name, $task->tags)), defaultVisible: true, defaultPosition: 60, cell: static fn (TaskRow $task): ?array => [] === $task->tags ? null : ['badges' => array_map(static fn (TaskTag $tag): array => $tag->badge(), $task->tags)], aliases: ['labels'], phone: false, wide: true)] : [],
         ];
     }
 

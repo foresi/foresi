@@ -11,7 +11,6 @@ namespace Foresi\Tests\Work\Infrastructure\Mcp;
 use Foresi\Tests\Work\Infrastructure\Api\WorkApiTestCase;
 use Foresi\Work\Infrastructure\Mcp\GetProjectTool;
 use Foresi\Work\Infrastructure\Mcp\GetTaskTool;
-use Foresi\Work\Infrastructure\Mcp\ListLabelsTool;
 use Foresi\Work\Infrastructure\Mcp\ListProjectPeopleTool;
 use Foresi\Work\Infrastructure\Mcp\ListTaskCommentsTool;
 use Foresi\Work\Infrastructure\Mcp\SearchProjectsTool;
@@ -29,20 +28,15 @@ final class WorkToolsTest extends WorkApiTestCase
             SearchProjectsTool::class => ['foresi_search_projects', 'projects:read', ['query', 'archived', 'client_id', 'view_id', 'filter', 'limit', 'cursor']],
             GetProjectTool::class => ['foresi_get_project', 'projects:read', ['project_id']],
             ListProjectPeopleTool::class => ['foresi_list_project_people', 'tasks:read', ['project_id', 'task_id']],
-            SearchTasksTool::class => ['foresi_search_tasks', 'tasks:read', ['query', 'project_id', 'assignee', 'priority', 'label_id', 'client_id', 'due_from', 'due_to', 'created_from', 'created_to', 'updated_from', 'updated_to', 'sort', 'status_type', 'finished', 'due', 'view_id', 'starred', 'filter', 'limit', 'cursor']],
+            SearchTasksTool::class => ['foresi_search_tasks', 'tasks:read', ['query', 'project_id', 'assignee', 'priority', 'tag', 'client_id', 'due_from', 'due_to', 'created_from', 'created_to', 'updated_from', 'updated_to', 'sort', 'status_type', 'finished', 'due', 'view_id', 'starred', 'filter', 'limit', 'cursor']],
             GetTaskTool::class => ['foresi_get_task', 'tasks:read', ['task_id']],
             ListTaskCommentsTool::class => ['foresi_list_task_comments', 'tasks:read', ['task_id']],
-            ListLabelsTool::class => ['foresi_list_labels', 'tasks:read', []],
         ];
         foreach ($tools as $class => [$name, $scope, $arguments]) {
             $tool = $this->tool($class);
             self::assertSame($name, $tool->name());
             self::assertSame($scope, $tool->scope(), $name);
-            if ([] === $arguments) {
-                self::assertEquals(new \stdClass(), $tool->inputSchema()['properties'], $name);
-            } else {
-                self::assertSame($arguments, self::argumentNames($tool), $name);
-            }
+            self::assertSame($arguments, self::argumentNames($tool), $name);
             self::assertFalse($tool->inputSchema()['additionalProperties'], $name);
             self::assertNotSame('', $tool->description());
         }
@@ -56,7 +50,7 @@ final class WorkToolsTest extends WorkApiTestCase
         $task = $this->task($project, 'Mine', $me);
         $this->task($project, 'Theirs');
         $this->comment($task, 'A note');
-        $this->label('Urgent');
+        $this->tag('Urgent');
 
         self::assertSame($this->rest('/api/v1/tasks', ['assignee' => 'me']), self::wire($this->call(SearchTasksTool::class, ['assignee' => 'me'])->data)['items']);
         self::assertSame($this->rest('/api/v1/tasks', ['assignee' => 'none', 'priority' => 'none,low', 'sort' => '-title']), self::wire($this->call(SearchTasksTool::class, ['assignee' => 'none', 'priority' => ['none', 'low'], 'sort' => '-title'])->data)['items']);
@@ -65,7 +59,7 @@ final class WorkToolsTest extends WorkApiTestCase
         self::assertSame($this->rest('/api/v1/projects'), self::wire($this->call(SearchProjectsTool::class)->data)['items']);
         self::assertSame($this->rest('/api/v1/projects/'.$project->id()), self::wire($this->call(GetProjectTool::class, ['project_id' => $project->id()])->data));
         self::assertSame($this->rest('/api/v1/projects/'.$project->id().'/people', ['task_id' => $task]), $this->call(ListProjectPeopleTool::class, ['project_id' => $project->id(), 'task_id' => $task])->data['items']);
-        self::assertSame($this->rest('/api/v1/labels'), $this->call(ListLabelsTool::class)->data['items']);
+        self::assertSame($this->rest('/api/v1/tasks', ['tag' => 'urgent']), self::wire($this->call(SearchTasksTool::class, ['tag' => ['urgent']])->data)['items']);
 
         // A saved view needs the views:read scope, which only a token carries.
         $this->assertRefused('insufficient_scope', 'The token does not have the "views:read" scope a saved view needs.', SearchTasksTool::class, ['view_id' => 'work.my_tasks.assigned']);

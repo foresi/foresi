@@ -54,7 +54,8 @@
             "optional": [
                 "activities",
                 "inbox",
-                "contacts"
+                "contacts",
+                "tags"
             ],
             "scopes": [
                 {

@@ -25,7 +25,7 @@ page. Modules and plugins fill it through `Ui\Contract\Navigation`; no template 
 | Area     | Sections                                                                                   |
 |----------|--------------------------------------------------------------------------------------------|
 | Sales    | Selling: documents, products. Billing: invoices, advances, tax documents, corrections, recurring invoices, sent e-mails |
-| Settings | Firm: firm, people, labels, documents. Connections: import, API and MCP, webhooks          |
+| Settings | Firm: firm, people, tags, documents. Connections: import, API and MCP, webhooks            |
 | Others   | one section, no heading                                                                    |
 
 ## Adding an item

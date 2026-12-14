@@ -1,7 +1,7 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {#
     New task from any page of Work: its title and the project it goes in, then optionally who is
-    responsible, when it is due, its priority and its labels. A dialog over the page it goes back to;
+    responsible, when it is due, its priority and its tags. A dialog over the page it goes back to;
     the same URL is a page of its own.
 #}
 {% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
@@ -25,12 +25,12 @@
                 <twig:Ui:TextInput type="date" name="due" id="quick-task-due" :label="'work.task.field.due_on'|trans" :value="values.due" :error="errors.due|default(null)" />
                 <twig:Ui:Select name="priority" id="quick-task-priority" :label="'work.task.field.priority'|trans" :options="priorities" :value="values.priority" :error="errors.priority|default(null)" />
             </div>
-            {% if labels is not empty %}
-                <fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0" data-quick-task-labels>
-                    <legend class="mb-1 p-0 text-small text-ink">{{ 'work.task.field.labels'|trans }}</legend>
+            {% if tags is not empty %}
+                <fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0" data-quick-task-tags>
+                    <legend class="mb-1 p-0 text-small text-ink">{{ 'work.task.field.tags'|trans }}</legend>
                     <div class="flex flex-wrap gap-x-4 gap-y-1">
-                        {% for label in labels %}
-                            <twig:Ui:Checkbox name="labels[]" :id="'quick-task-label-' ~ label.id" :value="label.id" :label="label.name" :checked="label.id in values.labels" />
+                        {% for tag in tags %}
+                            <twig:Ui:Checkbox name="tags[]" :id="'quick-task-tag-' ~ tag.id" :value="tag.id" :label="tag.name" :checked="tag.id in values.tags" />
                         {% endfor %}
                     </div>
                 </fieldset>

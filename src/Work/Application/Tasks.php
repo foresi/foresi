@@ -8,16 +8,14 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Application;
 
-use Foresi\Work\Domain\Label;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskWatcher;
 
 /**
- * The tasks with their watchers and labels. A task in the trash is found only
+ * The tasks with their watchers. A task in the trash is found only
  * by what asks for the trash.
  */
 interface Tasks
@@ -78,20 +76,10 @@ interface Tasks
      */
     public function watchers(Task $task): array;
 
-    /**
-     * @return list<TaskLabel>
-     */
-    public function labels(Task $task): array;
-
-    /**
-     * @return list<TaskLabel>
-     */
-    public function labelled(Label $label): array;
-
-    public function add(Task|TaskWatcher|TaskLabel $item): void;
+    public function add(Task|TaskWatcher $item): void;
 
     /**
      * Removes for good; a task goes only once nothing points at it.
      */
-    public function remove(Task|TaskWatcher|TaskLabel $item): void;
+    public function remove(Task|TaskWatcher $item): void;
 }

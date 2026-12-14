@@ -22,6 +22,7 @@ use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
@@ -34,9 +35,7 @@ use Foresi\Work\Application\Comments;
 use Foresi\Work\Application\CommentView;
 use Foresi\Work\Application\DiscussionFilter;
 use Foresi\Work\Application\DiscussionItem;
-use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ManageComments;
-use Foresi\Work\Application\ManageLabels;
 use Foresi\Work\Application\ManageNotifications;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Application\ManageTaskStars;
@@ -44,12 +43,13 @@ use Foresi\Work\Application\MentionCandidate;
 use Foresi\Work\Application\TaskDetail;
 use Foresi\Work\Application\TaskHistoryEntry;
 use Foresi\Work\Application\TaskRow;
+use Foresi\Work\Application\TaskTag;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\View\SubtaskLists;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Application\WorkRefused;
 use Foresi\Work\Contract\Field\TaskExtension;
 use Foresi\Work\Domain\Duration;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Infrastructure\Attachment\TaskAttachmentAccess;
@@ -121,7 +121,6 @@ final class TaskController extends AbstractController
     public function __construct(
         private readonly WorkQueries $queries,
         private readonly ManageTasks $tasks,
-        private readonly ManageLabels $labelStore,
         private readonly ManageComments $comments,
         private readonly Comments $commentStore,
         private readonly People $people,
@@ -141,6 +140,7 @@ final class TaskController extends AbstractController
         /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
+        private readonly ?TaskTags $tags = null,
     ) {
     }
 
@@ -456,31 +456,37 @@ final class TaskController extends AbstractController
     }
 
     /**
-     * The labels of the organisation to tick, saved together: a dialog over the task, or a page of its own.
-     * A name in "create" is a new gray label, ticked with the others; only the staff create labels,
-     * which ManageLabels holds to, as it holds a name to be free whatever its case.
+     * The tags of the firm to tick, saved together: a dialog over the task, or a page of its own
+     * (spec 36.18). A name in "create" is a new tag, ticked with the others; only the staff create
+     * tags, which the Tags module holds to, as it holds a name to be one tag whatever its case.
      */
     #[OpenToGuest]
-    #[Route('/tasks/{id}/labels', name: 'app_task_labels', requirements: ['id' => Requirement::UUID_V7], methods: ['GET', 'POST'])]
-    public function labels(string $id, Request $request): Response
+    #[Route('/tasks/{id}/tags', name: 'app_task_tags', requirements: ['id' => Requirement::UUID_V7], methods: ['GET', 'POST'])]
+    public function tags(string $id, Request $request): Response
     {
+        $tags = $this->tags ?? throw $this->createNotFoundException();
         if ($request->isMethod('POST')) {
-            $labels = array_values(array_filter($request->request->all('labels'), \is_string(...)));
+            $ticked = array_values(array_filter($request->request->all('tags'), \is_string(...)));
             $create = trim($request->request->getString('create'));
 
-            return $this->save($id, $request, function () use ($id, $labels, $create): void {
-                if ('' !== $create) {
-                    $labels[] = $this->labelStore->create($create, LabelColour::Gray)->id();
+            return $this->save($id, $request, function () use ($id, $ticked, $create): void {
+                try {
+                    // An id names its tag, any other value a name: the ticked and the new one in one change.
+                    $this->tasks->changeTags($id, null, '' === $create ? $ticked : [...$ticked, $create]);
+                } catch (Refused $refused) {
+                    if ($refused instanceof WorkRefused) {
+                        throw $refused;
+                    }
+                    $this->addFlash('error', $this->translator->trans('work.task.tags_refused.'.$refused->reason()));
                 }
-                $this->tasks->setLabels($id, $labels);
             });
         }
         $task = $this->detail($id);
 
-        return $this->render('@Work/task/labels.html.twig', [
+        return $this->render('@Work/task/tags.html.twig', [
             'task' => $task,
-            'labels' => $this->queries->labels(),
-            'checked' => array_map(static fn (LabelBadge $label): string => $label->id, $task->task->labels),
+            'tags' => $tags->all(),
+            'checked' => array_map(static fn (TaskTag $tag): string => $tag->id, $task->task->tags),
             'canCreate' => $this->staff->isStaff(),
         ]);
     }
@@ -709,7 +715,7 @@ final class TaskController extends AbstractController
         $people = $this->people->all();
         $seeds = array_column(array_map(static fn (Person $person): array => [$person->membershipId, $person->userId], $people), 1, 0);
         $me = $this->myMembership();
-        $labels = $this->queries->labels();
+        $tags = $this->tags?->all() ?? [];
         $watching = array_map(static fn (Choice $watcher): string => $watcher->id, $task->watchers);
         $row = $task->task;
 
@@ -771,9 +777,11 @@ final class TaskController extends AbstractController
             ], $task->watchers),
             'watching' => null !== $me && \in_array($me, $watching, true),
             'canWatch' => null !== $me,
-            'hasLabels' => [] !== $labels,
-            'labelOptions' => array_map(static fn (LabelBadge $label): array => ['value' => $label->id, 'label' => $label->name, 'tone' => $label->colour->value], $labels),
-            'canCreateLabels' => $this->staff->isStaff(),
+            // The tags, only where the Tags module is installed.
+            'tagsOn' => $this->tags instanceof TaskTags,
+            'hasTags' => [] !== $tags,
+            'tagOptions' => array_map(static fn (TaskTag $tag): array => ['value' => $tag->id, 'label' => $tag->name, 'tone' => $tag->colour], $tags),
+            'canCreateTags' => $this->staff->isStaff(),
             // The custom fields the person sees, each a form of the sidebar (only those open to guests for a guest).
             'customFieldKeys' => array_map(static fn (FieldDefinition $definition): string => $definition->key, $this->visibleFields->definitions(TaskExtension::RECORD)),
             'subtasks' => null === $row->parentId ? $this->subtaskTable($row, $seeds, $slot ?? ListSlot::first([]), [] === $parameters ? ['id' => $row->id] : $parameters) : null,
@@ -951,7 +959,7 @@ final class TaskController extends AbstractController
             if ([] !== $entry->fields) {
                 $parts[] = $this->translator->trans('work.history.fields', ['fields' => implode(', ', array_map(fn (string $key): string => $this->translator->trans($key), $entry->fields))]);
             }
-            foreach (['watchers_added' => $entry->watchersAdded, 'watchers_removed' => $entry->watchersRemoved, 'labels_added' => $entry->labelsAdded, 'labels_removed' => $entry->labelsRemoved] as $key => $names) {
+            foreach (['watchers_added' => $entry->watchersAdded, 'watchers_removed' => $entry->watchersRemoved, 'tags_added' => $entry->tagsAdded, 'tags_removed' => $entry->tagsRemoved] as $key => $names) {
                 if ([] !== $names) {
                     $parts[] = $this->translator->trans('work.history.'.$key, ['count' => \count($names), 'names' => implode(', ', $names)]);
                 }

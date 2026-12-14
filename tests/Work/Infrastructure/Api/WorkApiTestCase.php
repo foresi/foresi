@@ -14,9 +14,10 @@ use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
+use Foresi\Tags\Application\Api\CreateTagInput;
+use Foresi\Tags\Application\TagWrites;
 use Foresi\Tests\Shared\Infrastructure\Mcp\ReadToolTestCase;
 use Foresi\Work\Application\ManageComments;
-use Foresi\Work\Application\ManageLabels;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageSections;
 use Foresi\Work\Application\ManageSharing;
@@ -99,9 +100,9 @@ abstract class WorkApiTestCase extends ReadToolTestCase
         return $this->as(fn (): string => $this->service(ManageComments::class)->add($taskId, $body, $internal)->id());
     }
 
-    protected function label(string $name): string
+    protected function tag(string $name): string
     {
-        return $this->as(fn (): string => $this->service(ManageLabels::class)->create($name, \Foresi\Work\Domain\LabelColour::Green)->id());
+        return $this->as(fn (): string => $this->service(TagWrites::class)->create(new CreateTagInput($name, 'green'))->id());
     }
 
     protected function section(Project $project, string $name): string
