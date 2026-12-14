@@ -7,7 +7,9 @@ framework:
 
         # New passwords are checked against Have I Been Pwned (only a hash prefix leaves the
         # server); an installation without the internet turns it off with APP_PASSWORD_BREACH_CHECK
-        # or points APP_PASSWORD_BREACH_ENDPOINT at its own copy of the range API.
+        # or points APP_PASSWORD_BREACH_ENDPOINT at its own copy of the range API. The call has a
+        # short timeout (Infrastructure/Security/BreachCheckTimeoutPass), so a list that hangs never
+        # holds the sign-in.
         not_compromised_password:
             enabled: '%env(bool:APP_PASSWORD_BREACH_CHECK)%'
             endpoint: '%env(default::APP_PASSWORD_BREACH_ENDPOINT)%'
