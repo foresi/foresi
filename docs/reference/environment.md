@@ -10,48 +10,55 @@ production secret in a committed file. A variable marked "built in" is commented
 after the cache is cleared and PHP-FPM and the worker restart; see
 [operations](../operations.md#deploy).
 
-| Variable | Default | Secret |
-| --- | --- | --- |
-| [`APP_ENV`](#app_env) | `dev` | no |
-| [`APP_SECRET`](#app_secret) | empty | **yes** |
-| [`APP_SHARE_DIR`](#app_share_dir) | `var/share` | no |
-| [`APP_IMPORT_DIR`](#app_import_dir) | empty | no |
-| [`SYMFONY_TRUSTED_PROXIES`](#symfony_trusted_proxies) | empty (built in) | no |
-| [`DEFAULT_URI`](#default_uri) | `http://localhost` | no |
-| [`DATABASE_URL`](#database_url) | `sqlite:///%kernel.project_dir%/var/data.db` | **yes** |
-| [`MESSENGER_TRANSPORT_DSN`](#messenger_transport_dsn) | `doctrine://default?auto_setup=0` | no |
-| [`LOCK_DSN`](#lock_dsn) | empty | no |
-| [`MAIL_SECRET_KEYS`](#mail_secret_keys) | empty | **yes** |
-| [`WEBHOOK_SECRET_KEYS`](#webhook_secret_keys) | empty | **yes** |
-| [`APP_REQUIRE_2FA`](#app_require_2fa) | `true` | no |
-| [`APP_PASSWORD_BREACH_CHECK`](#app_password_breach_check) | `true` | no |
-| [`APP_PASSWORD_BREACH_ENDPOINT`](#app_password_breach_endpoint) | empty | no |
-| [`APP_TIMEZONE`](#app_timezone) | empty | no |
-| [`MAIL_INBOUND_TRUSTED_AUTHSERV`](#mail_inbound_trusted_authserv-mail_inbound_trusted_arc) | empty | no |
-| [`MAIL_INBOUND_TRUSTED_ARC`](#mail_inbound_trusted_authserv-mail_inbound_trusted_arc) | empty | no |
-| [`MAIL_INBOUND_ADDRESS`](#mail_inbound_address) | empty | no |
-| [`MAIL_INBOUND_DAILY_LIMIT`](#mail_inbound_daily_limit) | `500` | no |
-| [`MAIL_INBOUND_HOST`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no |
-| [`MAIL_INBOUND_PORT`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no |
-| [`MAIL_INBOUND_ENCRYPTION`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no |
-| [`MAIL_INBOUND_USER`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no |
-| [`MAIL_INBOUND_PASSWORD`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | **yes** |
-| [`MAIL_INBOUND_FOLDER`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no |
-| [`INBOUND_WEBHOOK_SECRET`](#inbound_webhook_secret) | empty | **yes** |
-| [`INBOUND_WEBHOOK_TRUSTED_AUTHSERV`](#inbound_webhook_trusted_authserv) | empty | no |
-| [`AI_READER_PROVIDER`](#ai_reader_provider-ai_reader_api_key-ai_reader_model-ai_reader_trigger) | empty | no |
-| [`AI_READER_API_KEY`](#ai_reader_provider-ai_reader_api_key-ai_reader_model-ai_reader_trigger) | empty | **yes** |
-| [`AI_READER_MODEL`](#ai_reader_provider-ai_reader_api_key-ai_reader_model-ai_reader_trigger) | empty | no |
-| [`AI_READER_TRIGGER`](#ai_reader_provider-ai_reader_api_key-ai_reader_model-ai_reader_trigger) | empty | no |
-| [`HEALTH_DISK_MIN_FREE_PERCENT`](#health_disk_min_free_percent) | `5` | no |
-| [`OPERATOR_MAILER_DSN`](#operator_mailer_dsn-operator_email) | empty | **yes** |
-| [`OPERATOR_EMAIL`](#operator_mailer_dsn-operator_email) | empty | no |
-| [`SYSTEM_MAILER_DSN`](#system_mailer_dsn) | empty | **yes** |
-| [`SYSTEM_MAIL_FROM`](#system_mail_from) | empty | no |
-| [`MCP_ALLOWED_HOSTS`](#mcp_allowed_hosts) | `localhost,127.0.0.1` | no |
-| [`HSTS_MAX_AGE`](#hsts_max_age-hsts_include_subdomains) | `31536000` (built in) | no |
-| [`HSTS_INCLUDE_SUBDOMAINS`](#hsts_max_age-hsts_include_subdomains) | `1` (built in) | no |
-| [`CSP_REPORT_URI`](#csp_report_uri) | empty (built in) | no |
+An installation must set the variables marked required, even to empty where the description
+allows it: the application has no default for them, and `app:upgrade` stops without them.
+Every other variable has its default built into the application as well, so an installation
+whose environment predates a variable keeps working.
+
+| Variable | Default | Required | Secret |
+| --- | --- | --- | --- |
+| [`APP_ENV`](#app_env) | `dev` | no | no |
+| [`APP_SECRET`](#app_secret) | empty | **yes** | **yes** |
+| [`APP_SHARE_DIR`](#app_share_dir) | `var/share` | no | no |
+| [`APP_IMPORT_DIR`](#app_import_dir) | empty | no | no |
+| [`APP_BACKUP_DIR`](#app_backup_dir) | empty | no | no |
+| [`PG_DUMP`](#pg_dump) | `pg_dump` (built in) | no | no |
+| [`SYMFONY_TRUSTED_PROXIES`](#symfony_trusted_proxies) | empty (built in) | no | no |
+| [`DEFAULT_URI`](#default_uri) | `http://localhost` | **yes** | no |
+| [`DATABASE_URL`](#database_url) | `sqlite:///%kernel.project_dir%/var/data.db` | **yes** | **yes** |
+| [`MESSENGER_TRANSPORT_DSN`](#messenger_transport_dsn) | `doctrine://default?auto_setup=0` | no | no |
+| [`LOCK_DSN`](#lock_dsn) | empty | no | no |
+| [`MAIL_SECRET_KEYS`](#mail_secret_keys) | empty | **yes** | **yes** |
+| [`WEBHOOK_SECRET_KEYS`](#webhook_secret_keys) | empty | **yes** | **yes** |
+| [`APP_REQUIRE_2FA`](#app_require_2fa) | `true` | no | no |
+| [`APP_PASSWORD_BREACH_CHECK`](#app_password_breach_check) | `true` | no | no |
+| [`APP_PASSWORD_BREACH_ENDPOINT`](#app_password_breach_endpoint) | empty | no | no |
+| [`APP_TIMEZONE`](#app_timezone) | empty | no | no |
+| [`MAIL_INBOUND_TRUSTED_AUTHSERV`](#mail_inbound_trusted_authserv-mail_inbound_trusted_arc) | empty | no | no |
+| [`MAIL_INBOUND_TRUSTED_ARC`](#mail_inbound_trusted_authserv-mail_inbound_trusted_arc) | empty | no | no |
+| [`MAIL_INBOUND_ADDRESS`](#mail_inbound_address) | empty | no | no |
+| [`MAIL_INBOUND_DAILY_LIMIT`](#mail_inbound_daily_limit) | `500` | no | no |
+| [`MAIL_INBOUND_HOST`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no | no |
+| [`MAIL_INBOUND_PORT`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no | no |
+| [`MAIL_INBOUND_ENCRYPTION`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no | no |
+| [`MAIL_INBOUND_USER`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no | no |
+| [`MAIL_INBOUND_PASSWORD`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no | **yes** |
+| [`MAIL_INBOUND_FOLDER`](#mail_inbound_host-mail_inbound_port-mail_inbound_encryption-mail_inbound_user-mail_inbound_password-mail_inbound_folder) | empty | no | no |
+| [`INBOUND_WEBHOOK_SECRET`](#inbound_webhook_secret) | empty | no | **yes** |
+| [`INBOUND_WEBHOOK_TRUSTED_AUTHSERV`](#inbound_webhook_trusted_authserv) | empty | no | no |
+| [`AI_READER_PROVIDER`](#ai_reader_provider-ai_reader_api_key-ai_reader_model-ai_reader_trigger) | empty | no | no |
+| [`AI_READER_API_KEY`](#ai_reader_provider-ai_reader_api_key-ai_reader_model-ai_reader_trigger) | empty | no | **yes** |
+| [`AI_READER_MODEL`](#ai_reader_provider-ai_reader_api_key-ai_reader_model-ai_reader_trigger) | empty | no | no |
+| [`AI_READER_TRIGGER`](#ai_reader_provider-ai_reader_api_key-ai_reader_model-ai_reader_trigger) | empty | no | no |
+| [`HEALTH_DISK_MIN_FREE_PERCENT`](#health_disk_min_free_percent) | `5` | no | no |
+| [`OPERATOR_MAILER_DSN`](#operator_mailer_dsn-operator_email) | empty | no | **yes** |
+| [`OPERATOR_EMAIL`](#operator_mailer_dsn-operator_email) | empty | no | no |
+| [`SYSTEM_MAILER_DSN`](#system_mailer_dsn) | empty | no | **yes** |
+| [`SYSTEM_MAIL_FROM`](#system_mail_from) | empty | no | no |
+| [`MCP_ALLOWED_HOSTS`](#mcp_allowed_hosts) | `localhost,127.0.0.1` | no | no |
+| [`HSTS_MAX_AGE`](#hsts_max_age-hsts_include_subdomains) | `31536000` (built in) | no | no |
+| [`HSTS_INCLUDE_SUBDOMAINS`](#hsts_max_age-hsts_include_subdomains) | `1` (built in) | no | no |
+| [`CSP_REPORT_URI`](#csp_report_uri) | empty (built in) | no | no |
 
 ## `APP_ENV`
 
@@ -68,6 +75,14 @@ The data directory, relative to the release. The server layout of docs/operation
 ## `APP_IMPORT_DIR`
 
 The directory of the uploaded import files, relative to the release or absolute, such as a data volume. Empty means var/imports, which the server layout of docs/operations.md links to shared/var/imports. Include it in backups.
+
+## `APP_BACKUP_DIR`
+
+Where app:upgrade dumps the database before it runs pending migrations, relative to the release or absolute, such as a data volume: pre-migrate-*.dump from pg_dump (restore it with pg_restore) or pre-migrate-*.sqlite, the newest three kept. Empty means var/backups, which the server layout of docs/operations.md links to shared/var/backups. See docs/upgrading.md.
+
+## `PG_DUMP`
+
+The pg_dump command app:upgrade runs, such as /usr/lib/postgresql/17/bin/pg_dump; its major version must be the server's. It reads the connection from DATABASE_URL and writes the dump to its output.
 
 ## `SYMFONY_TRUSTED_PROXIES`
 

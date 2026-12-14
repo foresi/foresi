@@ -2,6 +2,10 @@
 # The MCP server (ADR 0027): read and write tools for assistants, signed in with a personal API token.
 # Every tool comes through Foresi\Shared\Infrastructure\Mcp\ReadToolLoader; module code never
 # uses the SDK. The server keeps the key "default", so its route is _mcp_endpoint_default.
+parameters:
+    # As in .env; production adds the host of DEFAULT_URI.
+    env(MCP_ALLOWED_HOSTS): 'localhost,127.0.0.1'
+
 mcp:
     servers:
         default:

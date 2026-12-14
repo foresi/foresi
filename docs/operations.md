@@ -107,7 +107,7 @@ start fresh after a deploy.
 3. Create the layout and the configuration:
 
    ```bash
-   sudo mkdir -p /srv/foresi/shared/var/share /srv/foresi/shared/var/imports /srv/foresi/releases
+   sudo mkdir -p /srv/foresi/shared/var/share /srv/foresi/shared/var/imports /srv/foresi/shared/var/backups /srv/foresi/releases
    sudo install -m 600 -o www-data -g www-data /dev/null /srv/foresi/shared/.env.local
    sudo chown -R www-data:www-data /srv/foresi
    ```
@@ -118,11 +118,11 @@ start fresh after a deploy.
 4. Deploy as the application user. The first deploy runs every migration:
 
    ```bash
-   sudo -u www-data env PRE_MIGRATE_BACKUP=0 /path/to/foresi/ops/deploy.sh v0.5.0
+   sudo -u www-data /path/to/foresi/ops/deploy.sh v0.5.0
    ```
 
-   On the first deploy the database is empty, so the dump before migrating is
-   skipped here; set up [backups](#backups) before going live.
+   On the first deploy the database is empty, so nothing is dumped before
+   migrating; set up [backups](#backups) before going live.
 5. Create the first user, an owner:
 
    ```bash
@@ -422,9 +422,10 @@ It fetches the ref into a mirror, exports it into `releases/<timestamp>`, links
 the shared files, runs `composer install --no-dev --optimize-autoloader`,
 checks that every installed module is written for this release's module API
 (`app:modules:check`, which names each one that is not), `importmap:install`, `tailwind:build --minify`, `asset-map:compile`, clears and
-warms the prod cache, dumps the database with `ops/backup.sh --tag pre-migrate`
-when migrations are pending, migrates (unless the database is still on the
-global migration history, see [the module baselines](upgrading.md#the-module-baselines)),
+warms the prod cache, runs [`app:upgrade`](upgrading.md#the-upgrade-command)
+(the upgrade lock, a dump into `var/backups` when migrations are pending, the
+migrations in one transaction and the default views; a database still on the
+global migration history is left alone, see [the module baselines](upgrading.md#the-module-baselines)),
 switches `current` atomically, reloads
 PHP-FPM, tells the workers to restart and keeps the last five releases. A
 failed build is removed and the live release keeps running. Deploying the
@@ -439,10 +440,10 @@ Settings, from the environment or `/srv/foresi/deploy.env`:
 | `REPO_URL` | `https://github.com/foresi/foresi.git` |
 | `PHP`, `COMPOSER` | `php`, `composer` |
 | `KEEP_RELEASES` | `5` |
-| `SHARED_FILES`, `SHARED_DIRS` | `.env.local`; `var/share var/imports` |
+| `SHARED_FILES`, `SHARED_DIRS` | `.env.local`; `var/share var/imports var/backups` |
 | `RELOAD_FPM_COMMAND` | `sudo systemctl reload php8.4-fpm` (allow it in sudoers for the deploy user) |
-| `PRE_MIGRATE_BACKUP` | `1`; `0` skips the dump (SQLite, first install) |
-| `BACKUP_COMMAND` | empty: the new release's `ops/backup.sh --tag pre-migrate` |
+| `PRE_MIGRATE_BACKUP` | `1`: `app:upgrade` dumps the database before pending migrations; `0` runs it with `--no-backup` |
+| `BACKUP_COMMAND` | empty; a command run before pending migrations as well, such as `ops/backup.sh --tag pre-migrate` |
 | `STOP_WORKERS` | `1` |
 
 Migrations run before the switch, while the previous release still serves
@@ -456,8 +457,8 @@ they started from.
 [`ops/ploi-deploy.sh.example`](../ops/ploi-deploy.sh.example) is the same
 sequence as a Ploi deploy script for a site with zero-downtime deployment. Ploi
 clones each release itself and switches the symlink only after the script, so
-the script links `shared/` from the site's `-deploy` folder, builds, migrates,
-and leaves a background step that reloads PHP-FPM and restarts the daemon's
+the script links `shared/` from the site's `-deploy` folder, builds, runs
+`app:upgrade`, and leaves a background step that reloads PHP-FPM and restarts the daemon's
 workers once the switch happened. Ploi keeps three releases.
 
 ## Rollback
@@ -471,9 +472,25 @@ It switches `current`, reloads PHP-FPM and restarts the workers. **It does not
 revert database migrations.** The older code then runs against the newer schema,
 which is fine when the migrations only added tables or nullable columns. When a
 release notes a migration that is not backward compatible (its release notes say
-so under "Upgrading"), roll back by restoring the `pre-migrate` snapshot taken
-just before it ([restore](#restore)) together with the code, and accept that
-whatever was written since is lost.
+so under "Upgrading"), roll back by restoring the dump taken just before it
+([restore a pre-migrate dump](#restore-a-pre-migrate-dump)) together with the
+code, and accept that whatever was written since is lost.
+
+### Restore a pre-migrate dump
+
+`app:upgrade` dumps the database into `shared/var/backups` before it migrates,
+named after the newest migration before and after:
+`pre-migrate-<from>-<to>.dump`. Stop the workers, switch to the release of
+`<from>` with `ops/rollback.sh`, then load the dump into an empty database:
+
+```bash
+sudo -u postgres dropdb foresi && sudo -u postgres createdb -O foresi foresi
+sudo -u postgres pg_restore --no-owner --role=foresi -d foresi /srv/foresi/shared/var/backups/pre-migrate-<from>-<to>.dump
+```
+
+With SQLite the dump is `pre-migrate-<from>-<to>.sqlite`, a copy of the
+database: put it in the place of the database file. Start the workers and
+check `/health`.
 
 ## Upgrades
 
