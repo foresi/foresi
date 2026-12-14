@@ -10,6 +10,8 @@ namespace Foresi\DocumentTemplates\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -41,6 +43,7 @@ class Document implements Audited
     private ?string $templateVersionId = null;
 
     #[ORM\Column(type: 'string', length: self::MAX_TITLE)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $title;
 
     #[ORM\Column(type: 'string', length: 24, enumType: DocumentStatus::class)]
@@ -52,6 +55,7 @@ class Document implements Audited
      * @var array<string, mixed>|null
      */
     #[ORM\Column(name: 'resolved_values', type: 'json', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?array $resolvedValues = null;
 
     #[ORM\Column(name: 'pdf_attachment_id', type: 'guid', nullable: true)]

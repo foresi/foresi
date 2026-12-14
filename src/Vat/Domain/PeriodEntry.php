@@ -10,6 +10,8 @@ namespace Foresi\Vat\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 
@@ -36,6 +38,7 @@ class PeriodEntry implements Audited
     private ?string $settledBy = null;
 
     #[ORM\Column(name: 'settled_note', length: self::MAX_NOTE, nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $settledNote = null;
 
     public function __construct(

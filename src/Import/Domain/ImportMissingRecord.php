@@ -10,6 +10,8 @@ namespace Foresi\Import\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Import\Contract\RowOutcome;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -36,6 +38,7 @@ class ImportMissingRecord
 
     /** @var array<string, mixed>|null the record before the run archived it */
     #[ORM\Column(type: 'json', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?array $before = null;
 
     #[ORM\Column(name: 'processed_in_run', type: 'boolean')]

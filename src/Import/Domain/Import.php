@@ -10,6 +10,8 @@ namespace Foresi\Import\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Import\Contract\RowOutcome;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -134,8 +136,10 @@ class Import
         private string $targetKey,
         // Null once the purge removed the file.
         #[ORM\Column(name: 'file_key', type: 'string', length: 100, nullable: true)]
+        #[PersonalData(PersonalDataKind::File)]
         private ?string $fileKey,
         #[ORM\Column(name: 'original_name', type: 'string', length: 255)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private string $originalName,
         #[ORM\Column(name: 'source_settings', type: 'json')]
         private array $sourceSettings,

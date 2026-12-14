@@ -12,6 +12,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Identity\Domain\Membership;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -65,9 +67,11 @@ class Task implements Audited
     private string $id;
 
     #[ORM\Column(type: 'string', length: self::MAX_TITLE_LENGTH)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $title;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $description = '';
 
     #[ORM\ManyToOne(targetEntity: Section::class)]

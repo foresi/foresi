@@ -10,6 +10,8 @@ namespace Foresi\Attachment\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -35,6 +37,7 @@ class Attachment implements Audited
     private readonly string $id;
 
     #[ORM\Column(name: 'file_name', type: 'string', length: FileName::MAX_LENGTH)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private readonly string $fileName;
 
     #[ORM\Column(name: 'media_type', type: 'string', length: self::MAX_MEDIA_TYPE_LENGTH)]
@@ -63,6 +66,7 @@ class Attachment implements Audited
         #[ORM\Column(type: 'string', length: 64)]
         private readonly string $sha256,
         #[ORM\Column(name: 'storage_key', type: 'string', length: 255)]
+        #[PersonalData(PersonalDataKind::File)]
         private readonly string $storageKey,
         #[ORM\Column(name: 'uploaded_by', type: 'guid')]
         private readonly string $uploadedBy,

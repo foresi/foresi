@@ -1,0 +1,363 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The columns of text that were there when the declarations of personal data
+# came (ADR 0058), each reviewed on 2026-12-14 as holding no personal data:
+# codes, states, keys, hashes, ids and settings of the firm. A new column
+# declares itself with #[PersonalData] or #[NotPersonalData] instead of coming
+# here (PersonalDataDeclarationsTest), and an entry that is declared or gone
+# fails the test.
+
+'Foresi\Activities\Domain\ActivityLink':
+  - kind
+'Foresi\Activities\Domain\ActivityType':
+  - key
+  - name
+'Foresi\Attachment\Domain\Attachment':
+  - mediaType
+  - ownerKind
+  - sha256
+'Foresi\Audit\Domain\AuditEntry':
+  - entityClass
+  - entityId
+  - rootClass
+  - rootId
+  - correlationId
+'Foresi\Banking\Domain\BankMovement':
+  - corroboratedSourceId
+  - corroboratedReference
+  - variableSymbol
+  - constantSymbol
+  - specificSymbol
+  - bankReference
+  - fingerprint
+  - trustBasis
+  - sourceId
+'Foresi\Banking\Domain\InboundMessage':
+  - trustBasis
+  - parserId
+  - failure
+'Foresi\Banking\Domain\ReceivedStatement':
+  - sourceId
+  - statementRef
+  - sequenceKind
+  - trustBasis
+  - fileSha256
+  - fileName
+'Foresi\Calendar\Domain\CalendarFeed':
+  - name
+  - tokenHash
+'Foresi\CashFlow\Domain\DocumentPairing':
+  - candidates
+  - subjectType
+  - subjectId
+'Foresi\CashFlow\Domain\ExpectedDate':
+  - subjectType
+  - subjectId
+'Foresi\CashFlow\Domain\PlannedItem':
+  - skippedOn
+  - scenarioIds
+  - matchRule.variableSymbol
+'Foresi\CashFlow\Domain\Scenario':
+  - name
+'Foresi\Catalog\Domain\Product':
+  - name
+  - description
+  - unit
+'Foresi\Deals\Domain\DealLine':
+  - name
+  - unit
+'Foresi\Deals\Domain\LostReason':
+  - key
+  - name
+'Foresi\Deals\Domain\Stage':
+  - key
+  - name
+'Foresi\DocumentTemplates\Domain\Document':
+  - pdfSha256
+  - signedSha256
+  - certificateSha256
+  - provider
+  - envelopeId
+'Foresi\DocumentTemplates\Domain\DocumentLink':
+  - kind
+'Foresi\DocumentTemplates\Domain\DocumentTemplate':
+  - name
+'Foresi\DocumentTemplates\Domain\DocumentType':
+  - name
+  - code
+'Foresi\DocumentTemplates\Domain\Signer':
+  - method
+'Foresi\DocumentTemplates\Domain\TemplateVersion':
+  - body
+'Foresi\ExchangeRate\Domain\RateSourceSetting':
+  - source
+'Foresi\ExchangeRate\Domain\StoredRate':
+  - currency
+  - source
+  - base
+'Foresi\Identity\Domain\ApiToken':
+  - name
+  - scopes
+  - tokenHash
+  - lastFour
+'Foresi\Identity\Domain\Invitation':
+  - locale
+  - tokenHash
+'Foresi\Identity\Domain\OAuth\AuthorizationCode':
+  - scopes
+  - codeHash
+  - redirectUri
+  - codeChallenge
+  - resource
+'Foresi\Identity\Domain\OAuth\OAuthClient':
+  - name
+  - redirectUris
+  - signingAlg
+  - jwksUri
+  - jwks
+  - clientId
+'Foresi\Identity\Domain\OAuth\RefreshToken':
+  - tokenHash
+'Foresi\Identity\Domain\OAuth\UsedClientAssertion':
+  - jti
+'Foresi\Identity\Domain\User':
+  - locale
+  - totpSecretSealed
+  - recoveryCodeHashes
+  - photoVersion
+  - pendingEmailTokenHash
+  - textSize
+  - density
+  - passwordHash
+'Foresi\Idoklad\Domain\IdokladConnection':
+  - clientId
+  - sealedSecret
+'Foresi\Idoklad\Domain\IdokladImportRun':
+  - counts
+  - error
+  - options
+'Foresi\Idoklad\Domain\IdokladJob':
+  - error
+  - options
+'Foresi\Idoklad\Domain\IdokladPull':
+  - counts
+  - latestChange
+  - error
+  - changedSince
+'Foresi\Idoklad\Domain\IdokladRecord':
+  - changedAt
+  - pdfSha256
+'Foresi\Import\Domain\Import':
+  - headers
+  - mapping
+  - failureMessageKey
+  - proposals
+  - presetKey
+  - targetKey
+  - sourceSettings
+  - options.matchKey
+'Foresi\Import\Domain\ImportProfile':
+  - mapping
+  - name
+  - targetKey
+  - presetKey
+  - headerSignature
+  - options.matchKey
+'Foresi\Import\Domain\ImportRow':
+  - errors
+'Foresi\Inbox\Domain\InboxItem':
+  - threadKey
+  - duplicateOfPurpose
+'Foresi\Inbox\Domain\ItemOutput':
+  - kind
+'Foresi\Inbox\Domain\Suggestion':
+  - proposedByClient
+'Foresi\Inbox\Domain\SuggestionStep':
+  - recordKind
+  - refusal
+  - operation
+'Foresi\Instance\Domain\Heartbeat':
+  - name
+'Foresi\Instance\Domain\ScheduledJobRun':
+  - job
+  - lastPeriod
+  - lastError
+  - queuedPeriod
+'Foresi\Invoicing\Domain\AbandonedNumber':
+  - numberKey
+  - number
+'Foresi\Invoicing\Domain\FirmInvoicing':
+  - constantSymbol
+'Foresi\Invoicing\Domain\FirmMailServer':
+  - host
+  - sealedSecret
+  - lastTestError
+'Foresi\Invoicing\Domain\Invoice':
+  - numberKey
+  - exchangeRate
+  - variableSymbol
+  - constantSymbol
+  - orderNumber
+  - importSource
+  - importExternalId
+  - originalPdfSha256
+  - number
+  - customer.address.countryCode
+  - issuer.address.countryCode
+'Foresi\Invoicing\Domain\InvoiceLine':
+  - unit
+  - supplyCode
+  - rate
+  - discount
+'Foresi\Invoicing\Domain\InvoiceSend':
+  - lastErrorCode
+  - messageId
+  - copyErrorCode
+  - tokenHash
+  - copyTokenHash
+  - pdfSha256
+  - documentNumber
+  - variableSymbol
+'Foresi\Invoicing\Domain\MailTemplate':
+  - subject
+  - body
+'Foresi\Invoicing\Domain\Payment':
+  - importSource
+  - importExternalId
+'Foresi\Invoicing\Domain\RecurringInvoice':
+  - constantSymbol
+  - orderNumber
+  - lastFailureCode
+  - importedFrom
+'Foresi\Invoicing\Domain\RecurringInvoiceLine':
+  - unit
+  - supplyCode
+  - discount
+'Foresi\Invoicing\Domain\Series':
+  - name
+  - format
+  - starts
+'Foresi\Invoicing\Domain\SeriesCounter':
+  - period
+'Foresi\Mail\Domain\InboundAddress':
+  - purpose
+  - label
+  - tokenHash
+  - tokenSealed
+'Foresi\Mail\Domain\MailMessage':
+  - messageIdHeader
+  - inReplyTo
+  - references
+  - dedupKey
+  - rawSha256
+  - verdict
+  - verdictBasis
+'Foresi\Margin\Domain\CostShare':
+  - lineKey
+  - recipient
+'Foresi\Margin\Domain\DocumentAllocation':
+  - recipient
+  - updatedBy
+'Foresi\Margin\Domain\LineAllocation':
+  - allocation
+  - lineKey
+  - updatedBy
+'Foresi\Margin\Domain\PlannedAllocation':
+  - allocation
+  - createdBy
+'Foresi\Margin\Domain\SupplierDefault':
+  - recipient
+'Foresi\Meetings\Domain\Meeting':
+  - startsAt
+'Foresi\Meetings\Domain\MeetingLink':
+  - kind
+'Foresi\Moneta\Domain\MonetaAccount':
+  - lastError
+  - monetaId
+  - product
+'Foresi\Moneta\Domain\MonetaConnection':
+  - label
+  - sealedToken
+  - lastError
+  - connectedBy
+'Foresi\Party\Domain\FirmBankAccount':
+  - label
+'Foresi\Party\Domain\LegalEntity':
+  - registrationNumber.countryCode
+  - address.countryCode
+'Foresi\Party\Domain\Party':
+  - registrationCountry
+  - roles
+'Foresi\Party\Domain\PartyAddress':
+  - label
+  - address.countryCode
+'Foresi\Party\Domain\PartyBankAccount':
+  - bic
+  - label
+'Foresi\ReceivedDocuments\Domain\DocumentReading':
+  - failure
+'Foresi\ReceivedDocuments\Domain\EvidenceCounter':
+  - period
+'Foresi\ReceivedDocuments\Domain\EvidenceSeries':
+  - format
+'Foresi\ReceivedDocuments\Domain\MailIntake':
+  - filed
+  - verdict
+'Foresi\ReceivedDocuments\Domain\ReceivedDocument':
+  - evidenceNumber
+  - supplierNumber
+  - variableSymbol
+  - exchangeRate
+  - vatRecap
+  - supplyCode
+  - supplier.address.countryCode
+'Foresi\ReceivedDocuments\Domain\ReceivedDocumentLine':
+  - vatRate
+'Foresi\Shared\Domain\View\SavedView':
+  - display
+  - listKey
+  - name
+  - systemKey
+  - filters
+  - sort
+'Foresi\Shared\Domain\View\SavedViewUserState':
+  - display
+'Foresi\Tags\Domain\Tag':
+  - name
+  - liveName
+'Foresi\Tags\Domain\TagLink':
+  - kind
+'Foresi\TaxesAndContributions\Domain\OwnerProfile':
+  - authorities
+'Foresi\TaxesAndContributions\Domain\StatusPeriod':
+  - value
+'Foresi\Timesheet\Domain\ReleasedTime':
+  - fingerprint
+'Foresi\Vat\Domain\PaymentAssignment':
+  - movementId
+  - periodKey
+  - assignedBy
+'Foresi\Vat\Domain\PeriodEntry':
+  - settledBy
+  - periodKey
+'Foresi\Vat\Domain\VatSettings':
+  - officeAccount
+  - variableSymbol
+'Foresi\Webhooks\Domain\WebhookEndpoint':
+  - url
+  - description
+  - eventTypes
+  - previousSecret
+  - secret
+'Foresi\Work\Domain\Label':
+  - name
+  - liveName
+'Foresi\Work\Domain\ProjectStatus':
+  - name
+'Foresi\Work\Domain\RecurringTask':
+  - labelIds
+  - watcherIds
+  - skippedOn
+  - lastFailureCode
+'Foresi\Work\Domain\Section':
+  - name

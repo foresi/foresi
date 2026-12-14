@@ -10,6 +10,8 @@ namespace Foresi\Party\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -31,6 +33,7 @@ class Party implements Audited
     private string $id;
 
     #[ORM\Column(name: 'display_name', type: 'string', length: 255)]
+    #[PersonalData]
     private string $displayName;
 
     // Stored as plain nullable columns: Doctrine cannot hydrate a missing embeddable as null.
@@ -38,13 +41,16 @@ class Party implements Audited
     private ?string $registrationCountry;
 
     #[ORM\Column(name: 'registration_number', type: 'string', length: 64, nullable: true)]
+    #[PersonalData]
     private ?string $registrationNumber;
 
     // The comparison form of the registration number, so duplicates are found in SQL.
     #[ORM\Column(name: 'registration_key', type: 'string', length: 192, nullable: true)]
+    #[PersonalData]
     private ?string $registrationKey;
 
     #[ORM\Column(name: 'vat_id', type: 'vat_id', length: 14, nullable: true)]
+    #[PersonalData]
     private ?VatId $vatId;
 
     /** @var list<string> */
@@ -55,12 +61,15 @@ class Party implements Audited
     private ?\DateTimeImmutable $archivedAt = null;
 
     #[ORM\Column(name: 'private_note', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $privateNote = '';
 
     #[ORM\Column(type: 'string', length: 64, options: ['default' => ''])]
+    #[PersonalData]
     private string $mobile = '';
 
     #[ORM\Column(type: 'string', length: 255, options: ['default' => ''])]
+    #[PersonalData]
     private string $website = '';
 
     // The registry checks are plain nullable columns, like the registration number: the source is
@@ -79,6 +88,7 @@ class Party implements Audited
 
     /** @var list<string>|null the bank accounts published with the last unreliable payer check */
     #[ORM\Column(name: 'unreliable_payer_accounts', type: 'json', nullable: true)]
+    #[PersonalData]
     private ?array $unreliablePayerAccounts = null;
 
     /**
@@ -91,6 +101,7 @@ class Party implements Audited
         ?RegistrationNumber $registrationNumber,
         ?VatId $vatId,
         #[ORM\Column(type: 'string', length: 64)]
+        #[PersonalData]
         private string $phone,
         array $roles = [],
     ) {

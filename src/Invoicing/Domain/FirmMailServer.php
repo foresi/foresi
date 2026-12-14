@@ -11,6 +11,7 @@ namespace Foresi\Invoicing\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -50,6 +51,7 @@ class FirmMailServer implements Audited
     private MailEncryption $encryption;
 
     #[ORM\Column(type: 'string', length: 255)]
+    #[PersonalData]
     private string $username;
 
     #[AuditExcluded]
@@ -57,9 +59,11 @@ class FirmMailServer implements Audited
     private string $sealedSecret;
 
     #[ORM\Column(name: 'from_address', type: 'string', length: 254)]
+    #[PersonalData]
     private string $fromAddress;
 
     #[ORM\Column(name: 'from_name', type: 'string', length: 255)]
+    #[PersonalData]
     private string $fromName;
 
     #[ORM\Column(name: 'verified_at', type: 'datetime_immutable', nullable: true)]
