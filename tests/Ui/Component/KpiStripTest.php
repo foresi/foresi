@@ -83,7 +83,7 @@ final class KpiStripTest extends KernelTestCase
         yield 'no label' => [[['value' => '1']]];
         yield 'no value' => [[['label' => 'a']]];
         yield 'bad badge' => [[['label' => 'a', 'value' => '1', 'badge' => ['tone' => 'red']]]];
-        yield 'bad badge tone' => [[['label' => 'a', 'value' => '1', 'badge' => ['label' => 'x', 'tone' => 'pink']]]];
+        yield 'bad badge tone' => [[['label' => 'a', 'value' => '1', 'badge' => ['label' => 'x', 'tone' => 'violet']]]];
         yield 'unsafe href' => [[['label' => 'a', 'value' => '1', 'href' => 'javascript:alert(1)']]];
         yield 'href not text' => [[['label' => 'a', 'value' => '1', 'href' => 5]]];
     }

@@ -116,7 +116,7 @@ stopwaitsecs=3600
 - **SQLite:** run exactly one worker. SQLite allows a single writer, and a second worker only produces lock errors.
 - Failed messages are retried three times and then kept in the `failed` queue (`bin/console messenger:failed:show`, `messenger:failed:retry`).
 - After a deployment, restart the workers (`bin/console messenger:stop-workers` asks them to exit after the current message), so they run the new code.
-- The files of the uploads are stored in `var/imports`. Every worker must see the same directory as the web process.
+- The files of the uploads are stored in `var/imports`, or in the directory `APP_IMPORT_DIR` names (see [environment](reference/environment.md#app_import_dir)). Every worker must see the same directory as the web process.
 
 ### One import at a time per target
 
@@ -132,20 +132,13 @@ LOCK_DSN=redis://redis.example.com:6379
 
 The supported stores are listed in the Symfony Lock documentation. The import files directory must also be shared between the hosts.
 
-## Scheduled commands
+## Scheduled work
 
-Run two commands regularly, for example from cron:
+The worker that consumes `scheduler_foresi` keeps the imports in order, so no cron is needed. Once a day it deletes the files and staged rows of imports that ended more than 30 days ago (`import-purge`), and every 15 minutes it fails imports that stopped moving and starts the imports queued behind them (`import-health`). A run that fails is logged, and the next one comes at its usual time. The commands `app:import:purge` and `app:import:health` do the same work at once, for example after a long outage of the worker.
 
-```cron
-# Delete the files and staged rows of imports that ended more than 30 days ago.
-15 3 * * * cd /var/www/foresi && php bin/console app:import:purge --env=prod
-# Fail imports that stopped moving and start the imports queued behind them.
-*/15 * * * * cd /var/www/foresi && php bin/console app:import:health --env=prod
-```
+The purge also cancels imports that were left waiting for the user for more than 30 days.
 
-`app:import:purge` also cancels imports that were left waiting for the user for more than 30 days.
-
-`app:import:health` looks for an import in Reading, Checking, Running or Undoing that has changed neither state nor counters for four hours (twice the `redeliver_timeout` of 7200 seconds in `src/Shared/config/packages/messenger.yaml`). Such an import is marked Failed with the message "stalled" and the target is freed. This recovers from a worker that died for good. A slow import is not affected as long as chunks keep finishing, but an import whose chunks wait more than four hours in the shared queue behind other work (for example when no worker runs) is failed as well. The command then also looks at every target that has queued imports and none running, and starts the oldest queued one. So a run repairs a start that failed earlier, and running the command again changes nothing. If one import or target fails (for example the lock store is down), the error is logged, the others are still handled and the command exits with an error. It does not re-send lost chunk messages. A run that failed this way can be undone from the import's page (and then uploaded again), and an undo that failed can be started again, which reverts the remaining records.
+The health check looks for an import in Reading, Checking, Running or Undoing that has changed neither state nor counters for four hours (twice the `redeliver_timeout` of 7200 seconds in `src/Shared/config/packages/messenger.yaml`). Such an import is marked Failed with the message "stalled" and the target is freed. This recovers from a worker that died for good. A slow import is not affected as long as chunks keep finishing, but an import whose chunks wait more than four hours in the shared queue behind other work (for example when no worker runs) is failed as well. It then also looks at every target that has queued imports and none running, and starts the oldest queued one. So a run repairs a start that failed earlier, and running it again changes nothing. If one import or target fails (for example the lock store is down), the error is logged, the others are still handled and the next run tries again; the command exits with an error then. It does not re-send lost chunk messages. A run that failed this way can be undone from the import's page (and then uploaded again), and an undo that failed can be started again, which reverts the remaining records.
 
 ## PHP settings
 

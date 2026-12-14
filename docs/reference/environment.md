@@ -15,6 +15,7 @@ after the cache is cleared and PHP-FPM and the worker restart; see
 | [`APP_ENV`](#app_env) | `dev` | no |
 | [`APP_SECRET`](#app_secret) | empty | **yes** |
 | [`APP_SHARE_DIR`](#app_share_dir) | `var/share` | no |
+| [`APP_IMPORT_DIR`](#app_import_dir) | empty | no |
 | [`SYMFONY_TRUSTED_PROXIES`](#symfony_trusted_proxies) | empty (built in) | no |
 | [`DEFAULT_URI`](#default_uri) | `http://localhost` | no |
 | [`DATABASE_URL`](#database_url) | `sqlite:///%kernel.project_dir%/var/data.db` | **yes** |
@@ -64,6 +65,10 @@ Signs the public links of sent documents and the links that stop notification e-
 
 The data directory, relative to the release. The server layout of docs/operations.md links it to shared/var/share. The application uses <APP_SHARE_DIR>/<APP_ENV>/: firm-images, sent-documents, inbound-mail, idoklad-documents, original-documents, attachments, user-photos, mcp-sessions and lock. Include it in backups.
 
+## `APP_IMPORT_DIR`
+
+The directory of the uploaded import files, relative to the release or absolute, such as a data volume. Empty means var/imports, which the server layout of docs/operations.md links to shared/var/imports. Include it in backups.
+
 ## `SYMFONY_TRUSTED_PROXIES`
 
 The addresses of a reverse proxy or load balancer in front of PHP, comma separated, such as 127.0.0.1,REMOTE_ADDR. Empty trusts none. See the web server section of docs/operations.md.
@@ -98,7 +103,7 @@ Every user must set up two-factor sign-in (an authenticator app) before reaching
 
 ## `APP_PASSWORD_BREACH_CHECK`
 
-New passwords are checked against Have I Been Pwned and refused when they appear in a known breach. Only the first five characters of the password's SHA-1 hash leave the server (k-anonymity). Set it to false on an installation that cannot reach api.pwnedpasswords.com. When the service does not answer, the password is accepted. The check applies wherever a password is set: changing it, accepting an invitation, and app:user:create.
+New passwords are checked against Have I Been Pwned and refused when they appear in a known breach. Only the first five characters of the password's SHA-1 hash leave the server (k-anonymity). Set it to false on an installation that cannot reach api.pwnedpasswords.com. When the service does not answer, the password is accepted. The check applies wherever a password is set: changing it, accepting an invitation, and app:user:create. It also runs after a sign-in with a password, once every 30 days, and a breached password must then be changed before going on.
 
 ## `APP_PASSWORD_BREACH_ENDPOINT`
 

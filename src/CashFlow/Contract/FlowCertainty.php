@@ -10,7 +10,7 @@ namespace Foresi\CashFlow\Contract;
 
 /**
  * How sure an expected flow is: a document that exists, work done and not
- * invoiced yet (since module API 3.18), an occurrence of a schedule such as a
+ * invoiced yet (since module API 3.19), an occurrence of a schedule such as a
  * recurring invoice, a won deal that is not invoiced yet (since module API
  * 1.8), a plan someone entered, or an estimate a source computed.
  */

@@ -67,7 +67,7 @@ Timesheet is a source of the forecast, `timesheet.unbilled_time`, when Cash flow
 * **No double counting with deals.** A deal's hourly line is never in its billing plan, so the time of a project linked to it is counted once, here. A planned item a person made for the same money ("a client not invoiced yet") is not recognised; the Source filter shows either.
 * **Who sees it.** The amounts tell the rates, so only an owner reads the items. Members and tokens without `hourly_rates:read` see the total under No date as a restricted source.
 
-The certainty `work` is a new case of `FlowCertainty`, the module API 3.18.
+The certainty `work` is a new case of `FlowCertainty`, the module API 3.19.
 
 ### Consequences
 

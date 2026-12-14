@@ -232,10 +232,10 @@ Fail imports that stopped moving and start the imports queued behind them.
 Fails imports that stopped moving and starts the imports queued behind them. An import in
 Reading, Checking, Running or Undoing that changed neither state nor counters for four hours is
 marked Failed, and every target with queued imports and none running then starts its oldest queued
-import. Run it from cron every 15 minutes. It changes imports of the whole instance, it does not
-re-send lost messages, and a failed import can be uploaded again. It is safe to repeat; a release
-that failed is repaired by the next run. It exits with 1 when an import could not be failed or a
-queue not released.
+import. The worker runs it every 15 minutes on the schedule, so no cron is needed; run it by hand
+to check at once. It changes imports of the whole instance, it does not re-send lost messages, and
+a failed import can be uploaded again. It is safe to repeat; a release that failed is repaired by
+the next run. It exits with 1 when an import could not be failed or a queue not released.
 
 ```
 bin/console app:import:health
@@ -248,7 +248,8 @@ Delete the files and staged rows of imports that ended more than 30 days ago.
 Deletes the source file, the staged rows and the staged missing records of imports that ended
 more than 30 days ago. Imports that never ended and are older than 30 days (waiting for the user)
 are cancelled first. The import record and its counters stay, and an import can no longer be undone
-once purged. Run it from cron once a day. It works on the whole instance and is safe to repeat.
+once purged. The worker runs it once a day on the schedule, so no cron is needed; run it by hand to
+purge at once. It works on the whole instance and is safe to repeat.
 
 ```
 bin/console app:import:purge
@@ -401,7 +402,7 @@ bin/console app:modules:check [options]
 
 | Option | Value | Default | Description |
 | --- | --- | --- | --- |
-| `--api` | required | `'3.18.0'` | The module API version to check against, such as 4.0; the one this Foresi provides when left out. |
+| `--api` | required | `'3.19.0'` | The module API version to check against, such as 4.0; the one this Foresi provides when left out. |
 
 ### app:modules:deptrac
 

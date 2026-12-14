@@ -59,7 +59,7 @@ A scope says what a token may reach. A token has one or more:
 | `<resource>:read` | Reading one kind of record. |
 | `<resource>:write` | Changing one kind of record, and reading it. |
 
-The resources are `activities`, `bank_movements` (the bank movements), `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `firm_bank_accounts` (the firm's bank accounts, where customers pay; owners only), `hourly_rates` (the hourly rates of projects; owners only), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `invoice_sends` (e-mailing sales documents to customers and reading those e-mails; staff only), `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
+The resources are `activities`, `bank_movements` (the bank movements), `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `firm_bank_accounts` (the firm's bank accounts, where customers pay; owners only), `hourly_rates` (the hourly rates of projects; owners only), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `invoice_sends` (e-mailing sales documents to customers and reading those e-mails; staff only), `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tags`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
 
 ## Using the API
 
@@ -152,6 +152,8 @@ The endpoints below are `GET`. The writes of invoices are under [Invoice writes]
 | `/api/v1/meetings/series/{seriesId}` | `meetings:read` | One series with its members. |
 | `/api/v1/meetings` | `meetings:read` | The meetings you see, newest first, without their minutes; `q` finds a text in the title or the minutes, and `series_id`, `attendee_id`, `from`, `to`, `link_kind` with `link_id`, and `trashed=true` narrow them. |
 | `/api/v1/meetings/{meetingId}` | `meetings:read` | One meeting with its minutes in Markdown and their `version`. |
+| `/api/v1/tags` | `tags:read` | The tags of the firm by name, each with its records counted by kind; `trashed=true` lists those in the trash instead. See [Tags](#tags). |
+| `/api/v1/tags/{tagId}` | `tags:read` | One tag, also one in the trash. |
 | `/api/v1/deals` | `deals:read` | The deals not in the trash, newest first; see [Deals](#deals). |
 | `/api/v1/deals/{dealId}` | `deals:read` | One deal with its lines, value, links and contact persons. |
 | `/api/v1/deal-stages` | `deals:read` | The stages of a deal, in order. |
@@ -961,6 +963,18 @@ curl -X PUT -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: appli
   -d '{"minutes": "## Numbers\n\nRevenue is on plan.", "version": 3}' \
   "https://app.example.com/api/v1/meetings/0192f000-0000-7000-8000-000000000000/minutes"
 ```
+
+## Tags
+
+The firm's tags. What each field means is in [tags.md](tags.md). The writes need `tags:write`, the reads `tags:read`; only the owners and members of the organisation may use them, never a guest. A tag answers with its `id`, `name`, `colour`, `records` (`[{"kind": "acme_fleet_vehicle", "count": 1}]`), `record_count`, `trashed`, `deleted_at` and `created_at`. Which records carry a tag is changed by the module of each record.
+
+| Method and path | Answer |
+| --- | --- |
+| `POST /api/v1/tags` | `201` with the new tag: `name` and an optional `colour` (`blue`, `green`, `purple`, `amber`, `teal`, `pink`, `red`, `gray`); without one it takes the next free colour. A name another tag has, whatever its case, is `409 name_taken` with the `existing_id` of that tag. |
+| `PATCH /api/v1/tags/{tagId}` | The tag with its `name` or `colour` changed, whichever are given. A tag in the trash is `409 trashed`. |
+| `POST /api/v1/tags/{tagId}/merge` | The tag, now on every record of the tags in `merged_tag_ids`, which are deleted for good. It cannot be undone. A tag merged into itself is refused with `merge_into_itself`, a tag that does not exist or is in the trash with `tag_not_found`. |
+| `POST /api/v1/tags/{tagId}/trash` | The tag in the trash, off its records until it is restored; it is removed for good after 30 days. Trashing it again changes nothing. |
+| `POST /api/v1/tags/{tagId}/restore` | The tag back on its records. While another tag has its name, `409 name_taken` with that tag's `existing_id`. |
 
 ## Deals
 

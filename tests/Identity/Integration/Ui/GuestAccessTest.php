@@ -35,7 +35,7 @@ final class GuestAccessTest extends WebTestCase
         'app_account_profile', 'app_account_profile_edit', 'app_account_profile_appearance', 'app_account_profile_photo', 'app_account_profile_photo_remove', 'app_user_photo', 'api_v1_operation_identity.profile.update',
         'app_account_language', 'app_two_factor_setup', 'app_two_factor_recovery_codes',
         // Their password, and the prompt that confirms it is them before a sensitive page.
-        'app_account_password', 'app_account_password_change', 'app_reauthenticate',
+        'app_account_password', 'app_account_password_change', 'app_account_password_breached', 'app_reauthenticate',
         // Their sign-in e-mail, and the link that confirms a new one.
         'app_account_email', 'app_account_email_change', 'app_account_email_cancel', 'app_account_email_confirm',
         // Machines: the uptime monitor, the bank mail relay and calendar apps fetching a feed, on firewalls without a session.
@@ -69,6 +69,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_operation_meetings.series.create', 'api_v1_operation_meetings.series.update', 'api_v1_operation_meetings.series.archive',
         'api_v1_operation_meetings.meetings.create', 'api_v1_operation_meetings.meetings.update', 'api_v1_operation_meetings.meetings.set_minutes',
         'api_v1_operation_meetings.meetings.trash', 'api_v1_operation_meetings.meetings.restore', 'api_v1_operation_meetings.action_items.create',
+        'api_v1_tags', 'api_v1_tag', 'api_v1_operation_tags.create', 'api_v1_operation_tags.update', 'api_v1_operation_tags.merge', 'api_v1_operation_tags.trash', 'api_v1_operation_tags.restore',
         'api_v1_deals', 'api_v1_deal', 'api_v1_deal_stages', 'api_v1_lost_reasons', 'api_v1_operation_deals.lines.add', 'api_v1_operation_deals.links.add', 'api_v1_operation_deals.stages.archive', 'api_v1_operation_deals.lost_reasons.archive', 'api_v1_operation_deals.change_stage', 'api_v1_operation_deals.create', 'api_v1_operation_deals.stages.create', 'api_v1_operation_deals.create_follow_up', 'api_v1_operation_deals.lost_reasons.create', 'api_v1_operation_deals.lose', 'api_v1_operation_deals.lines.remove', 'api_v1_operation_deals.links.remove', 'api_v1_operation_deals.reopen', 'api_v1_operation_deals.lines.reorder', 'api_v1_operation_deals.stages.reorder', 'api_v1_operation_deals.restore', 'api_v1_operation_deals.trash', 'api_v1_operation_deals.update', 'api_v1_operation_deals.lines.update', 'api_v1_operation_deals.stages.update', 'api_v1_operation_deals.lost_reasons.update', 'api_v1_operation_deals.win', 'api_v1_operation_deals.billing_entries.create', 'api_v1_operation_deals.billing_entries.update', 'api_v1_operation_deals.billing_entries.delete', 'api_v1_operation_deals.billing_entries.link', 'api_v1_operation_deals.billing_entries.unlink',
         'api_v1_received_documents', 'api_v1_received_document', 'api_v1_received_document_payments',
         'api_v1_operation_received_documents.record', 'api_v1_operation_received_documents.trash',

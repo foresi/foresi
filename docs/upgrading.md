@@ -125,6 +125,10 @@ at the top of its minor version, with the same text (see
 
 ### 0.13
 
+#### [0.13.58](https://github.com/foresi/foresi/releases/tag/v0.13.58): imports are cleaned and checked by the schedule, without cron (#449)
+
+- Remove the cron lines (or timers) that run `app:import:purge` and `app:import:health`: the worker that consumes `scheduler_foresi` runs both now. Left in place they do no harm.
+
 #### [0.13.28](https://github.com/foresi/foresi/releases/tag/v0.13.28): the languages come from the modules, and the default is English (#403)
 
 - The default language of an instance is now English. It is the language of the sign-in page and the other pages before signing in, of the "page X of Y" footer of the PDFs the document templates make, of a user created with `app:user:create`, and of the language proposed for an invitation when the inviter's own language is unknown. Before, it was Czech. Stored data does not change: every user and every invitation keeps its own language.

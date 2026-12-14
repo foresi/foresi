@@ -31,6 +31,9 @@ another vendor fails there. It is not installed in the repository otherwise.
   fleet's card terminal, after the country's and the regional codes.
 - A language pack (`Infrastructure/Language/FleetLanguages`, module API 3.9): German,
   with `translations/messages.de.yaml`; it is in the account menu's languages.
+- Tags on its vehicles (`Integration/Tags/VehicleTags`, module API 3.18), when
+  foresi/tags is installed: an integration with an optional module, kind
+  `acme_fleet_vehicle`, each change of a vehicle's tags in its history.
 
 Install it into a checkout of Foresi:
 

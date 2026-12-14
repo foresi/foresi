@@ -18,6 +18,7 @@ use Foresi\Import\Application\Message\RunImportChunk;
 use Foresi\Import\Domain\Import;
 use Foresi\Import\Domain\ImportState;
 use Foresi\Import\Infrastructure\Console\ImportHealthCommand;
+use Foresi\Import\Infrastructure\Maintenance\ImportHealthCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -36,6 +37,7 @@ final class ImportHealthCommandTest extends KernelTestCase
     private EntityManagerInterface $em;
     private Imports $imports;
     private CommandTester $tester;
+    private ImportHealthCheck $check;
 
     /** @var ImportJobs&object{sent: list<object>} */
     private object $jobs;
@@ -66,7 +68,8 @@ final class ImportHealthCommandTest extends KernelTestCase
         $clock = new MockClock(self::NOW);
         $gate = new ImportGate($this->imports, $this->lock, $this->jobs, $clock);
         $application = new Application();
-        $application->addCommand(new ImportHealthCommand($this->em->getConnection(), $this->imports, $gate, $clock, new NullLogger()));
+        $this->check = new ImportHealthCheck($this->em->getConnection(), $this->imports, $gate, $clock, new NullLogger());
+        $application->addCommand(new ImportHealthCommand($this->check));
         $this->tester = new CommandTester($application->find('app:import:health'));
     }
 
@@ -86,6 +89,17 @@ final class ImportHealthCommandTest extends KernelTestCase
         self::assertEquals(new \DateTimeImmutable(self::NOW), $failed->finishedAt());
         self::assertSame(ImportState::Running, $this->imports->find($waiting)?->state());
         self::assertEquals([new RunImportChunk($waiting, 0), new RunImportChunk($waiting, 1), new RunImportChunk($waiting, 2)], $this->jobs->sent);
+    }
+
+    public function testTheScheduleRunsTheCheckEveryFifteenMinutes(): void
+    {
+        $stalled = $this->importIn(ImportState::Running, self::STALLED);
+
+        $this->check->run();
+
+        self::assertSame('import-health', $this->check->name());
+        self::assertSame('15 minutes', $this->check->every());
+        self::assertSame(ImportState::Failed, $this->imports->find($stalled)?->state());
     }
 
     public function testAnImportThatKeepsProgressingIsLeftAlone(): void

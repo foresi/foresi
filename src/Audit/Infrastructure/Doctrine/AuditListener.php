@@ -22,6 +22,7 @@ use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Audit\Domain\AuditRootRef;
 use Foresi\Shared\Application\Field\FieldRecords;
 use Foresi\Shared\Contract\Field\RecordExtension;
 use Foresi\Shared\Domain\View\SavedView;
@@ -128,7 +129,7 @@ final class AuditListener
     {
         $id = $this->identifier($em, $entity);
         [$rootClass, $rootId] = match (true) {
-            $entity instanceof AuditRooted => [$em->getClassMetadata($entity->auditRoot()::class)->getName(), $this->identifier($em, $entity->auditRoot())],
+            $entity instanceof AuditRooted => $this->root($em, $entity->auditRoot()),
             // An extension has the id of its record, so its changes show in the record's history.
             $entity instanceof RecordExtension => [$this->fieldRecords->ofExtension($entity)?->entity() ?? $em->getClassMetadata($entity::class)->getName(), $id],
             default => [$em->getClassMetadata($entity::class)->getName(), $id],
@@ -147,6 +148,21 @@ final class AuditListener
             $rootId,
             $this->actor instanceof TokenAuditActor ? $this->actor->apiTokenId() : null,
         );
+    }
+
+    /**
+     * The class and id of a root: the entity itself, or a reference to a record
+     * of another module the entity holds no reference to.
+     *
+     * @return array{string, string}
+     */
+    private function root(EntityManagerInterface $em, object $root): array
+    {
+        if ($root instanceof AuditRootRef) {
+            return [$root->class, $root->id];
+        }
+
+        return [$em->getClassMetadata($root::class)->getName(), $this->identifier($em, $root)];
     }
 
     private function identifier(EntityManagerInterface $em, object $entity): string

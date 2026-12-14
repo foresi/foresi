@@ -8,8 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Identity\Integration\Ui;
 
+use Foresi\Identity\Application\BreachCheck;
+use Foresi\Identity\Application\CompromisedPasswords;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\User;
+use Foresi\Identity\Infrastructure\Security\BreachedPasswords;
 use Foresi\Identity\Infrastructure\Security\RecoveryCodes;
 use Foresi\Shared\Application\Sealer;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
@@ -201,6 +204,47 @@ final class TwoFactorTest extends WebTestCase
         $this->signOut();
         $this->signIn();
         $this->assertCodeAsked();
+    }
+
+    public function testABreachedPasswordIsChangedAfterTheCode(): void
+    {
+        self::getContainer()->set(BreachedPasswords::class, new class implements CompromisedPasswords {
+            public function check(string $password): BreachCheck
+            {
+                return IdentityFixtures::PASSWORD === $password ? BreachCheck::Breached : BreachCheck::Clear;
+            }
+        });
+        $this->enrol();
+
+        $this->signIn();
+        $this->assertCodeAsked();
+        $this->submitCode($this->currentCode($this->secret));
+        $this->client->followRedirect();
+
+        self::assertResponseRedirects('/account/password/breached');
+    }
+
+    public function testABreachedPasswordIsChangedBeforeTheEnrolment(): void
+    {
+        self::getContainer()->set(BreachedPasswords::class, new class implements CompromisedPasswords {
+            public function check(string $password): BreachCheck
+            {
+                return IdentityFixtures::PASSWORD === $password ? BreachCheck::Breached : BreachCheck::Clear;
+            }
+        });
+
+        $this->signIn();
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/account/password/breached');
+        $this->client->request('GET', '/account/password/breached');
+        self::assertResponseIsSuccessful();
+        // Required two-factor sign-in allows 12 characters.
+        self::assertSelectorTextContains('#password-breached-form', 'At least 12 characters');
+
+        $crawler = $this->client->request('GET', '/account/password/breached');
+        $this->client->submit($crawler->filter('#password-breached-form')->form(['newPassword' => 'a new passphrase']));
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/account/two-factor');
     }
 
     private function enrol(): void

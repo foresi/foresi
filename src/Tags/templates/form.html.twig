@@ -1,0 +1,53 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    A new tag, or a change of one: its name and its colour, one of the badge tones. A new tag may
+    leave the colour to the first one no tag has. A dialog over the tags; the same URL is a page.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set heading = tag ? 'tags.edit_title'|trans({name: tag.name}) : 'tags.new'|trans %}
+{% set crumbs = [{label: 'nav.group.settings'|trans}, {label: 'tags.title'|trans, href: path('tags_settings')}, {label: heading}] %}
+{% set form_invalid = errors is not empty %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="tag-form" action="{{ action }}" class="grid gap-4" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Tags\\Infrastructure\\Controller\\TagController::TOKEN')) }}">
+        {% if errors is not empty %}
+            <twig:Ui:Alert tone="error" tabindex="-1" data-error-summary :autofocus="errors.form is defined">
+                <p class="m-0 mb-1 font-semibold">{{ 'tags.errors_title'|trans }}</p>
+                <ul class="m-0 grid list-none gap-0.5 p-0">
+                    {% for field, message in errors %}
+                        <li>
+                            {%- if field == 'form' %}{{ message }}
+                            {%- else %}<a href="#{{ field }}" class="text-current underline underline-offset-2 {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }}">{{ ('tags.field.' ~ field)|trans }}</a>: {{ message }}
+                            {%- endif -%}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </twig:Ui:Alert>
+        {% endif %}
+        <twig:Ui:TextInput name="name" id="name" :label="'tags.field.name'|trans" :value="values.name" :error="errors.name|default(null)" :maxlength="max" required autocomplete="off" />
+        <twig:Ui:Select name="colour" id="colour" :label="'tags.field.colour'|trans" :options="colours" :value="values.colour" :error="errors.colour|default(null)" />
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'tags.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="tag-form" variant="primary">{{ 'tags.save'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set form %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="heading" icon="tag" class="max-w-2xl">
+        {{ form }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('tags_settings')">{{ 'tags.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="tag-form" variant="primary">{{ 'tags.save'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}
