@@ -58,6 +58,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->set('env(HSTS_MAX_AGE)', 'dev' === $container->env() ? '0' : '31536000')
         ->set('env(HSTS_INCLUDE_SUBDOMAINS)', '1')
         ->set('env(CSP_REPORT_URI)', '')
+        // New passwords are checked against known breaches (packages/validator.yaml); an
+        // installation whose environment predates the setting keeps the check on.
+        ->set('env(APP_PASSWORD_BREACH_CHECK)', 'true')
         ->set('foresi.hsts.max_age', '%env(int:HSTS_MAX_AGE)%')
         ->set('foresi.hsts.include_subdomains', '%env(bool:HSTS_INCLUDE_SUBDOMAINS)%');
 
