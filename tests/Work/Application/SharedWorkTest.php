@@ -168,7 +168,6 @@ final class SharedWorkTest extends WorkTestCase
         $this->assertRefused('unknown', fn (): \Foresi\Work\Domain\TaskComment => $this->comments->delete($internal->id()));
         self::assertNull($this->queries->projectSettings($this->website->id()));
         self::assertNull($this->queries->trash($this->website->id()));
-        self::assertSame([], $this->queries->labels());
 
         // A guest comments in the open, whatever they ask for, and creates tasks.
         $comment = $this->comments->add($this->brief->id(), 'Looks good');

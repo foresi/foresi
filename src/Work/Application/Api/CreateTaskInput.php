@@ -29,6 +29,7 @@ use Foresi\Work\Domain\Task;
     description: 'Adds a task at the end of a project the person sees; with parent_id it is a subtask of a task of the same project that is not a subtask itself. '
         .'Without status_id it starts in the first open status of the project; foresi_get_project lists the statuses and sections. '
         .'The responsible must see the task: find them with foresi_list_project_people. Whoever creates the task and its responsible follow it, and the responsible is told. '
+        .'Give its tags by id (tag_ids, as foresi_list_tags lists them) or by name (tags), a name of no tag creating it; a guest only names tags that exist. '
         .'An archived project takes no tasks (archived).',
     status: 201,
     response: 'TaskDetail',
@@ -36,7 +37,8 @@ use Foresi\Work\Domain\Task;
 final readonly class CreateTaskInput
 {
     /**
-     * @param list<string>                 $labelIds
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
      * @param array<string, mixed>|Omitted $customFields
      */
     public function __construct(
@@ -58,8 +60,10 @@ final readonly class CreateTaskInput
         public ?string $dueOn = null,
         #[Field('How urgent it is.', enum: ['none', 'low', 'medium', 'high', 'urgent'])]
         public string $priority = Priority::None->value,
-        #[Field('The labels of the task, by id as foresi_list_labels gives them.', items: 'string')]
-        public array $labelIds = [],
+        #[Field('The tags of the task, by id as foresi_list_tags gives them; not with tags.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of the task, by name whatever its case; a name of no tag creates it. Not with tag_ids.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
         #[Field('The custom fields by key, as foresi_list_fields lists them for tasks; required ones need a value.', items: Field::ONE_OBJECT)]
         #[CustomFieldsOf(TaskExtension::RECORD)]
         public array|Omitted $customFields = new Omitted(),

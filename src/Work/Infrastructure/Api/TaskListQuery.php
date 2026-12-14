@@ -12,6 +12,7 @@ use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Work\Application\DueBucket;
 use Foresi\Work\Application\TaskSliceFilter;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\View\TaskLists;
 use Foresi\Work\Domain\StatusType;
 use Symfony\Component\Serializer\Attribute\SerializedName;
@@ -19,13 +20,15 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * The query string of GET /api/v1/tasks. Every parameter narrows the list; those the list
- * of all tasks has as fields (priority, labels, client, nobody responsible, created and
+ * of all tasks has as fields (priority, tags, client, nobody responsible, created and
  * updated) are its conditions, so they mean what its filter means.
  */
 final readonly class TaskListQuery
 {
     private const string ID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
     private const string DATE = '/^\d{4}-\d{2}-\d{2}$/';
+    /** No tag has this id: what a filter by tags names when it names none that exists. */
+    private const string NO_TAG = '00000000-0000-0000-0000-000000000000';
 
     public function __construct(
         public string $q = '',
@@ -50,10 +53,8 @@ final readonly class TaskListQuery
         // Priorities, comma separated, such as "high,urgent".
         #[Assert\Regex(pattern: '/^(none|low|medium|high|urgent)(,(none|low|medium|high|urgent))*$/', message: 'Use priorities of none, low, medium, high and urgent, comma separated.')]
         public ?string $priority = null,
-        // Label ids, comma separated: a task with any of them.
-        #[SerializedName('label_id')]
-        #[Assert\Regex(pattern: '/^'.self::ID.'(,'.self::ID.')*$/', message: 'Use label ids, comma separated.')]
-        public ?string $labelId = null,
+        // Tags, comma separated, each an id or a name whatever its case: a task with any of them.
+        public ?string $tag = null,
         #[SerializedName('client_id')]
         #[Assert\Regex(pattern: '/^'.self::ID.'$/', message: 'Use the id of a contact.')]
         public ?string $clientId = null,
@@ -86,7 +87,7 @@ final readonly class TaskListQuery
     /**
      * The conditions of the list of all tasks the parameters name, beside the view's.
      */
-    public function conditions(): ViewFilter
+    public function conditions(?TaskTags $tags = null): ViewFilter
     {
         $conditions = [];
         if ('none' === $this->assignee) {
@@ -95,8 +96,8 @@ final readonly class TaskListQuery
         if (null !== $this->priority) {
             $conditions[] = new Condition(TaskLists::PRIORITY, 'is_any_of', array_values(array_unique(explode(',', $this->priority))));
         }
-        if (null !== $this->labelId) {
-            $conditions[] = new Condition(TaskLists::LABELS, 'is_any_of', array_values(array_unique(explode(',', $this->labelId))));
+        if (null !== $this->tag) {
+            $conditions[] = new Condition(TaskLists::TAGS, 'is_any_of', $this->tagIds(explode(',', $this->tag), $tags));
         }
         if (null !== $this->clientId) {
             $conditions[] = new Condition(TaskLists::CLIENT, 'is', $this->clientId);
@@ -120,10 +121,10 @@ final readonly class TaskListQuery
      * @param ViewFilter|null $view the conditions of the view and the filter applied
      * @param bool            $open whether a view of the list of all tasks is applied, which leaves out a finished task unless it asks about the status type
      */
-    public function filter(?ViewFilter $view = null, bool $open = false): TaskSliceFilter
+    public function filter(?ViewFilter $view = null, bool $open = false, ?TaskTags $tags = null): TaskSliceFilter
     {
         $conditions = $view ?? new ViewFilter();
-        foreach ($this->conditions()->conditions as $condition) {
+        foreach ($this->conditions($tags)->conditions as $condition) {
             $conditions = $conditions->with($condition);
         }
 
@@ -138,5 +139,31 @@ final readonly class TaskListQuery
             $open,
             $this->sort ?? '',
         );
+    }
+
+    /**
+     * The ids of the tags the values name, each an id or a name whatever its case; a value
+     * that names no tag is left out, and when none is left, an id of no tag matches no task.
+     *
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private function tagIds(array $values, ?TaskTags $tags): array
+    {
+        $byName = [];
+        foreach ($tags?->all() ?? [] as $known) {
+            $byName[mb_convert_case($known->name, \MB_CASE_FOLD_SIMPLE)] = $known->id;
+        }
+        $ids = [];
+        foreach ($values as $value) {
+            $value = trim((string) preg_replace('/\s+/u', ' ', $value));
+            $id = 1 === preg_match('/^'.self::ID.'$/', $value) ? strtolower($value) : ($byName[mb_convert_case($value, \MB_CASE_FOLD_SIMPLE)] ?? null);
+            if (null !== $id) {
+                $ids[] = $id;
+            }
+        }
+
+        return [] === $ids ? [self::NO_TAG] : array_values(array_unique($ids));
     }
 }

@@ -13,7 +13,8 @@ use Foresi\Shared\Domain\View\AttributeType;
 use Foresi\Ui\Contract\Attribute;
 use Foresi\Ui\Contract\DataSource;
 use Foresi\Ui\Format\DurationText;
-use Foresi\Work\Application\LabelBadge;
+use Foresi\Work\Application\TaskTag;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\View\TaskLists;
 use Foresi\Work\Contract\TaskTimes;
 use Foresi\Work\Domain\Priority;
@@ -25,7 +26,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The columns of the list of all tasks; each cell renders one MyTaskLine, a task and the
  * changes its row offers. The title, the project and its client, the status, the person
- * responsible, the due date, the priority and the labels, as a project's list has them, and
+ * responsible, the due date, the priority and the tags, as a project's list has them, and
  * for whom manages work the estimate and, where a module keeps time (TaskTimes), the time
  * logged (the list's context says so, as "manage"). The status, the person, the date and the priority change in the row.
  * The client's column is Work's Contacts integration's (ProjectClientColumns).
@@ -44,6 +45,7 @@ final readonly class TaskColumns implements DataSource
         private InstanceClock $clock,
         private DurationText $time,
         private ?TaskTimes $taskTimes = null,
+        private ?TaskTags $tags = null,
     ) {
     }
 
@@ -65,7 +67,7 @@ final readonly class TaskColumns implements DataSource
             new Attribute('responsible', $label('responsible'), AttributeType::Reference, static fn (MyTaskLine $line): ?string => $line->task->responsibleName, defaultVisible: true, defaultPosition: 40, cell: $this->responsible(...), phone: false, truncate: true),
             new Attribute('due', $label('due_on'), AttributeType::Date, static fn (MyTaskLine $line): ?\DateTimeImmutable => $line->task->dueOn, sort: 't.dueOn', defaultVisible: true, defaultPosition: 50, cell: $this->due(...), phone: false),
             new Attribute('priority', $label('priority'), AttributeType::Enum, static fn (MyTaskLine $line): Priority => $line->task->priority, sort: 't.priority', defaultVisible: true, defaultPosition: 60, options: $priorities, cell: fn (MyTaskLine $line): mixed => TaskEdits::cell(Priority::None === $line->task->priority ? null : $this->translator->trans('work.priority.'.$line->task->priority->value), $line->edits->priority($line->task)), phone: false),
-            new Attribute('labels', $label('labels'), AttributeType::Text, static fn (MyTaskLine $line): string => implode(', ', array_map(static fn (LabelBadge $badge): string => $badge->name, $line->task->labels)), defaultVisible: true, defaultPosition: 70, cell: static fn (MyTaskLine $line): ?array => [] === $line->task->labels ? null : ['badges' => array_map(static fn (LabelBadge $badge): array => ['label' => $badge->name, 'tone' => $badge->colour->value], $line->task->labels)], phone: false, wide: true),
+            ...$this->tags instanceof TaskTags ? [new Attribute('tags', $label('tags'), AttributeType::Text, static fn (MyTaskLine $line): string => implode(', ', array_map(static fn (TaskTag $tag): string => $tag->name, $line->task->tags)), defaultVisible: true, defaultPosition: 70, cell: static fn (MyTaskLine $line): ?array => [] === $line->task->tags ? null : ['badges' => array_map(static fn (TaskTag $tag): array => $tag->badge(), $line->task->tags)], aliases: ['labels'], phone: false, wide: true)] : [],
             new Attribute('estimate', $label('estimate'), AttributeType::Number, static fn (MyTaskLine $line): ?int => $line->task->estimateMinutes, defaultPosition: 80, cell: fn (MyTaskLine $line): ?string => null === $line->task->estimateMinutes ? null : $this->time->shown($line->task->estimateMinutes), phone: false, available: $manage),
             new Attribute('logged', 'work.tasks.field.logged', AttributeType::Number, static fn (MyTaskLine $line): ?int => $line->task->loggedMinutes, defaultPosition: 90, cell: fn (MyTaskLine $line): ?string => null === $line->task->loggedMinutes || 0 === $line->task->loggedMinutes ? null : $this->time->shown($line->task->loggedMinutes), phone: false, available: $logged),
             new Attribute('created', 'work.tasks.field.created', AttributeType::Date, static fn (MyTaskLine $line): ?\DateTimeImmutable => $line->task->createdAt, sort: 't.createdAt', defaultPosition: 100, cell: $this->date(...), phone: false),

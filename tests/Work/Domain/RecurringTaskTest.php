@@ -333,13 +333,13 @@ final class RecurringTaskTest extends TestCase
         $recurring->recordFailure(new \DateTimeImmutable('2026-11-30 02:00'), $code.'a');
     }
 
-    public function testTheSameLabelOrWatcherIsKeptOnce(): void
+    public function testTheSameTagOrWatcherIsKeptOnce(): void
     {
         $template = new RecurringTaskTemplate('Slot', '', null, null, Priority::None, false, null, ['a', 'a', 'b'], ['x', 'y', 'x', 'z'], [], [], $this->weekly('2026-11-30'));
 
         $recurring = new RecurringTask($this->project, $template, Id::generate(), new \DateTimeImmutable('2026-11-27 10:00'));
 
-        self::assertSame(['a', 'b'], $recurring->template()->labelIds);
+        self::assertSame(['a', 'b'], $recurring->template()->tagIds);
         self::assertSame(['x', 'y', 'z'], $recurring->template()->watcherIds);
     }
 

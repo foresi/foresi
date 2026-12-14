@@ -75,7 +75,6 @@ final class TaskListsTest extends TestCase
                 'involvement' => 'work.my_tasks.involvement',
                 'status_type' => 'work.tasks.field.status_type',
                 'priority' => 'work.task.field.priority',
-                'labels' => 'work.task.field.labels',
                 'due' => 'work.filter.due',
                 'due_on' => 'work.tasks.field.due_on',
                 'created_by' => 'work.tasks.field.created_by',
@@ -94,7 +93,6 @@ final class TaskListsTest extends TestCase
                 'involvement' => [FieldType::Enum, null],
                 'status_type' => [FieldType::Enum, null],
                 'priority' => [FieldType::Enum, null],
-                'labels' => [FieldType::Reference, 'label'],
                 'due' => [FieldType::Enum, null],
                 'due_on' => [FieldType::Date, null],
                 'created_by' => [FieldType::Reference, 'person'],
@@ -152,6 +150,15 @@ final class TaskListsTest extends TestCase
         self::assertSame(['project', 'responsible', 'priority', 'due'], $lists->list()->pinned);
         self::assertSame(['due', 'none', 'project', 'responsible', 'priority', 'status_type'], TaskLists::groupsOf('mine', false));
         self::assertSame(['none', 'project', 'responsible', 'priority', 'status_type', 'due'], TaskLists::groupsOf(null, false));
+    }
+
+    public function testWithTheTagsModuleTheTasksAreFilteredByTheirTagsAndTheOldLabelsConditionsHold(): void
+    {
+        $tags = self::createStub(\Foresi\Work\Application\TaskTags::class);
+        $tags->method('filter')->willReturn(['tags_link tl JOIN tl.tag g', 'g.id']);
+        $field = new TaskLists(new ListFields([]), $this->clients(), $tags)->list()->fields['tags'];
+
+        self::assertSame([FieldType::Reference, 'tag', 'work.task.field.tags', ['labels']], [$field->type, $field->source, $field->label, $field->aliases]);
     }
 
     private function lists(): TaskLists

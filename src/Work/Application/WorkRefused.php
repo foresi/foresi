@@ -12,7 +12,7 @@ use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Contract\Refused;
 
 /**
- * Why a change to projects, tasks, labels or comments is not made; the
+ * Why a change to projects, tasks or comments is not made; the
  * reason is the last part of a translation key under work.refused, and the
  * code the API answers (ADR 0032), unknown as not_found and not_allowed as
  * forbidden. Something the person may not see is
@@ -20,23 +20,23 @@ use Foresi\Shared\Contract\Refused;
  */
 final class WorkRefused extends \DomainException implements Refused
 {
-    public const array REASONS = ['unknown', 'not_allowed', 'name', 'client', 'client_unavailable', 'archived', 'parent', 'responsible', 'watcher', 'last_open', 'last_done', 'target_status', 'label_taken', 'label_restore_taken', 'comment_empty', 'comment_too_long', 'comment_not_yours', 'comment_deleted', 'comment_purged', 'task_not_yours', 'parent_in_trash', 'share_person', 'estimate', 'date', 'star_finished', 'star_order', 'schedule', 'create_days_before', 'due_days_after', 'subtasks', 'recurring_ended', 'not_an_occurrence', 'occurrence_created', 'no_date', 'custom_fields'];
+    public const array REASONS = ['unknown', 'not_allowed', 'name', 'client', 'client_unavailable', 'archived', 'parent', 'responsible', 'watcher', 'last_open', 'last_done', 'target_status', 'tags_unavailable', 'comment_empty', 'comment_too_long', 'comment_not_yours', 'comment_deleted', 'comment_purged', 'task_not_yours', 'parent_in_trash', 'share_person', 'estimate', 'date', 'star_finished', 'star_order', 'schedule', 'create_days_before', 'due_days_after', 'subtasks', 'recurring_ended', 'not_an_occurrence', 'occurrence_created', 'no_date', 'custom_fields'];
 
     /** What the person may not do, whatever they send: 403. */
     private const array FORBIDDEN = ['not_allowed', 'comment_not_yours', 'task_not_yours'];
 
     /** What the data does not allow now: 409. */
-    private const array CONFLICTS = ['archived', 'last_open', 'last_done', 'label_taken', 'label_restore_taken', 'comment_deleted', 'comment_purged', 'parent_in_trash', 'star_finished', 'recurring_ended', 'occurrence_created'];
+    private const array CONFLICTS = ['archived', 'last_open', 'last_done', 'comment_deleted', 'comment_purged', 'parent_in_trash', 'star_finished', 'recurring_ended', 'occurrence_created'];
 
     /** The input field a reason is about, where it is always the same one. */
     private const array FIELDS = [
-        'client' => 'clientId', 'client_unavailable' => 'clientId', 'parent' => 'parentId', 'responsible' => 'responsibleId', 'comment_empty' => 'body', 'comment_too_long' => 'body', 'estimate' => 'estimateMinutes',
+        'client' => 'clientId', 'client_unavailable' => 'clientId', 'tags_unavailable' => 'tags', 'parent' => 'parentId', 'responsible' => 'responsibleId', 'comment_empty' => 'body', 'comment_too_long' => 'body', 'estimate' => 'estimateMinutes',
         'star_order' => 'taskIds', 'create_days_before' => 'createDaysBefore', 'due_days_after' => 'dueDaysAfter', 'subtasks' => 'subtasks', 'not_an_occurrence' => 'on', 'occurrence_created' => 'on', 'custom_fields' => 'customFields',
     ];
 
     /** For people and agents; never quoting what someone wrote. */
     private const array MESSAGES = [
-        'unknown' => 'No such project, section, status, task, label or comment, or not one the person sees.',
+        'unknown' => 'No such project, section, status, task or comment, or not one the person sees.',
         'not_allowed' => 'Only the owners and team members of the organisation may do this.',
         'name' => 'The name or title is empty or too long.',
         'client' => 'The client must be a contact of the address book.',
@@ -48,8 +48,7 @@ final class WorkRefused extends \DomainException implements Refused
         'last_open' => 'The project must keep at least one status of type open.',
         'last_done' => 'The project must keep at least one status of type done.',
         'target_status' => 'Choose another status of the same project for its tasks.',
-        'label_taken' => 'A label of this name exists already.',
-        'label_restore_taken' => 'A label of this name exists already; rename it first.',
+        'tags_unavailable' => 'This Foresi has no tags; leave tag_ids, tags, add_tags and remove_tags out.',
         'comment_empty' => 'The comment is empty.',
         'comment_too_long' => 'A comment has at most 20,000 characters.',
         'comment_not_yours' => 'Only the author of the comment may change it; its author or an owner may delete it.',

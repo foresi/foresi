@@ -10,12 +10,13 @@ namespace Foresi\Timesheet\Integration\Invoicing;
 
 use Foresi\Identity\Application\People;
 use Foresi\Identity\Domain\Membership;
+use Foresi\Invoicing\Contract\InvoicingDefaults;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
-use Foresi\Party\Domain\Party;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
 use Foresi\Timesheet\Application\ProjectTimeSettingStore;
 use Foresi\Timesheet\Contract\ProjectRateSource;
+use Foresi\Timesheet\Domain\ProjectTimeSetting;
 use Foresi\Work\Application\Projects;
 use Foresi\Work\Domain\Project;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -60,21 +61,72 @@ final readonly class RateResolver
         if (!$membership instanceof Membership) {
             throw new UnknownRateTarget('Unknown membership.');
         }
+        $client = $project->client()?->id();
+
+        return $this->projectRate($project, $this->settings->setting($project), null === $client ? null : $this->partyDefaults->of($client))
+            ?? $this->personRate($membership);
+    }
+
+    /**
+     * The rates of the time of many people on many projects, with a few reads
+     * whatever their number, as the value of unbilled time needs them.
+     *
+     * @param array<string, list<string>> $people the membership ids by project id
+     *
+     * @return array<string, array<string, ResolvedRate>> by project id and membership id; a pair without a rate, or with a project or membership the organisation does not have, is missing
+     */
+    public function resolveMany(array $people): array
+    {
+        $projects = $this->projects->many(array_map(strval(...), array_keys($people)));
+        $memberships = $this->people->memberships(array_values(array_unique(array_merge(...array_values($people)))));
+        $settings = $this->settings->settingsOf(array_values($projects));
+        $clients = [];
+        foreach ($projects as $project) {
+            $client = $project->client()?->id();
+            if (null !== $client) {
+                $clients[$client] = $client;
+            }
+        }
+        $clients = array_values($clients);
+        $defaults = [] === $clients ? [] : $this->partyDefaults->ofParties($clients);
+        $rates = [];
+        foreach ($projects as $projectId => $project) {
+            $client = $project->client()?->id();
+            $projectRate = $this->projectRate($project, $settings[$projectId] ?? null, null === $client ? null : $defaults[$client] ?? null);
+            foreach ($people[$projectId] as $membershipId) {
+                $membership = $memberships[$membershipId] ?? null;
+                $rate = $membership instanceof Membership ? $projectRate ?? $this->personRate($membership) : null;
+                if ($rate instanceof ResolvedRate) {
+                    $rates[$projectId][$membershipId] = $rate;
+                }
+            }
+        }
+
+        return $rates;
+    }
+
+    /**
+     * The rate of the project, whoever worked: its deal line's, else its own, else its client's.
+     */
+    private function projectRate(Project $project, ?ProjectTimeSetting $setting, ?InvoicingDefaults $clientDefaults): ?ResolvedRate
+    {
         foreach ($this->sources as $source) {
             $rate = $source->rateFor($project->id());
             if ($rate instanceof Money) {
                 return new ResolvedRate($rate, RateSource::DealLine);
             }
         }
-        $rate = $this->settings->setting($project)?->hourlyRate();
+        $rate = $setting?->hourlyRate();
         if ($rate instanceof Money) {
             return new ResolvedRate($rate, RateSource::Project);
         }
-        $client = $project->client();
-        $rate = $client instanceof Party ? $this->partyDefaults->of($client->id())->hourlyRate() : null;
-        if ($rate instanceof Money) {
-            return new ResolvedRate($rate, RateSource::Client);
-        }
+        $rate = $clientDefaults?->hourlyRate();
+
+        return $rate instanceof Money ? new ResolvedRate($rate, RateSource::Client) : null;
+    }
+
+    private function personRate(Membership $membership): ?ResolvedRate
+    {
         $rate = $membership->hourlyRate();
 
         return $rate instanceof Money ? new ResolvedRate($rate, RateSource::Person) : null;

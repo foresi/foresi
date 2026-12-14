@@ -12,19 +12,19 @@ use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Infrastructure\Api\JsonValues;
 use Foresi\Work\Application\Choice;
 use Foresi\Work\Application\CommentView;
-use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ProjectDetail;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\StatusChoice;
 use Foresi\Work\Application\TaskDetail;
 use Foresi\Work\Application\TaskRow;
+use Foresi\Work\Application\TaskTag;
 use Foresi\Work\Contract\Field\ProjectExtension;
 use Foresi\Work\Contract\Field\TaskExtension;
 use Foresi\Work\Infrastructure\Controller\TaskController;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Projects, tasks, comments and labels as the REST API and the MCP tools
+ * Projects, tasks and comments as the REST API and the MCP tools
  * write them. A person is their membership id and name, as responsible_id takes
  * it. Sharing and the history stay on the screens. The url of a
  * task is its page, for a person to open. A project and a task carry their
@@ -118,7 +118,7 @@ final readonly class WorkJson
             'responsible' => null === $task->responsibleId ? null : ['id' => $task->responsibleId, 'name' => $task->responsibleName],
             'due_on' => JsonValues::date($task->dueOn),
             'priority' => $task->priority->value,
-            'labels' => array_map(self::label(...), $task->labels),
+            'tags' => array_map(static fn (TaskTag $tag): array => $tag->toArray(), $task->tags),
             'subtask_count' => $task->subtaskCount,
             'done' => $task->done,
             'private' => $task->private,
@@ -160,14 +160,6 @@ final readonly class WorkJson
             'created_at' => JsonValues::timestamp($comment->createdAt),
             'edited_at' => JsonValues::timestamp($comment->editedAt),
         ];
-    }
-
-    /**
-     * @return array{id: string, name: string, colour: string}
-     */
-    public static function label(LabelBadge $label): array
-    {
-        return ['id' => $label->id, 'name' => $label->name, 'colour' => $label->colour->value];
     }
 
     /**

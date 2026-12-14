@@ -18,25 +18,23 @@ use Foresi\Shared\Application\Field\FieldProperties;
 use Foresi\Shared\Application\Field\VisibleFields;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Work\Domain\CommentMention;
-use Foresi\Work\Domain\Label;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\TaskComment;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskWatcher;
 use Foresi\Work\Domain\WorkShare;
 
 /**
  * The audit log of a task as steps a person recognises: one action is one
  * step, as the commands save it under one correlation. The status, the person
- * responsible, watchers and labels are told by name; the other fields by the
+ * responsible, watchers and tags are told by name; the other fields by the
  * translation key of their label, a custom field of a module's extension of the
  * task (ADR 0045) by the label of its definition, unless the actor does not see
  * the field. A step that only moved the task among its neighbours, or changed only
  * fields the actor does not see, shows nothing and is left out. The due date and the
- * priority are told from what they were to what they became. A status or label removed since
+ * priority are told from what they were to what they became. A status or tag removed since
  * keeps the last name the log knew. Making the task private or open again,
  * and sharing it with people or taking it back, are told with their names.
  *
@@ -46,6 +44,13 @@ use Foresi\Work\Domain\WorkShare;
  */
 final readonly class TaskHistory
 {
+    /** A tag on a task, as the Tags module logs it (spec 36.18), and the tag itself. */
+    private const string TAG_LINK = 'Foresi\\Tags\\Domain\\TagLink';
+    /** @var class-string */
+    private const string TAG = 'Foresi\\Tags\\Domain\\Tag';
+    /** A label on a task, as Work logged it before it became a tag with the same ids. */
+    private const string LABEL_LINK = 'Foresi\\Work\\Domain\\TaskLabel';
+
     /** The plain fields of a task, by the last part of their translation key. */
     private const array FIELDS = ['title' => 'title', 'description' => 'description', 'section' => 'section', 'estimateMinutes' => 'estimate'];
 
@@ -55,9 +60,9 @@ final readonly class TaskHistory
         private UserRepository $users,
         private People $people,
         private Projects $projects,
-        private Labels $labels,
         private FieldProperties $fieldProperties,
         private VisibleFields $visibleFields,
+        private ?TaskTags $tags = null,
     ) {
     }
 
@@ -76,14 +81,14 @@ final readonly class TaskHistory
             $people[$person->membershipId] = $person->name;
         }
         $statuses = $this->statusNames($task->project());
-        $labels = [];
-        foreach ($this->labels->all() as $label) {
-            $labels[$label->id()] = $label->name();
+        $tags = [];
+        foreach ($this->tags?->all() ?? [] as $tag) {
+            $tags[$tag->id] = $tag->name;
         }
 
         $steps = [];
         foreach (AuditSteps::of($entries) as $group) {
-            $step = $this->step($group, $users, $people, $statuses, $labels);
+            $step = $this->step($group, $users, $people, $statuses, $tags);
             if ($step instanceof TaskHistoryEntry) {
                 $steps[] = $step;
             }
@@ -97,9 +102,9 @@ final readonly class TaskHistory
      * @param array<string, string>      $users    names by user id
      * @param array<string, string>      $people   names by membership id
      * @param array<string, string>      $statuses names by status id
-     * @param array<string, string>      $labels   names by label id
+     * @param array<string, string>      $tags     names by tag id
      */
-    private function step(array $group, array $users, array $people, array $statuses, array &$labels): ?TaskHistoryEntry
+    private function step(array $group, array $users, array $people, array $statuses, array &$tags): ?TaskHistoryEntry
     {
         foreach ($group as $entry) {
             if (\in_array($entry->entityClass(), [TaskComment::class, CommentMention::class], true)) {
@@ -144,10 +149,11 @@ final readonly class TaskHistory
                 if (null !== $id) {
                     $watchers[$removed ? 1 : 0][] = $people[$id] ?? '';
                 }
-            } elseif (TaskLabel::class === $entry->entityClass()) {
-                $id = $this->id($changes['label'][$removed ? 0 : 1] ?? null);
+            } elseif (\in_array($entry->entityClass(), [self::TAG_LINK, self::LABEL_LINK], true)) {
+                // A label logged before it became a tag has the id the tag has now.
+                $id = $this->id($changes[self::TAG_LINK === $entry->entityClass() ? 'tag' : 'label'][$removed ? 0 : 1] ?? null);
                 if (null !== $id) {
-                    $tagged[$removed ? 1 : 0][] = $labels[$id] ??= $this->labelName($id);
+                    $tagged[$removed ? 1 : 0][] = $tags[$id] ??= $this->tagName($id);
                 }
             } else {
                 foreach (array_keys($changes) as $property) {
@@ -212,12 +218,13 @@ final readonly class TaskHistory
     }
 
     /**
-     * The last name of a label removed since, from its own log.
+     * The last name of a tag deleted since, from its log, which holds the log of the label it was
+     * before (spec 36.18).
      */
-    private function labelName(string $labelId): string
+    private function tagName(string $tagId): string
     {
         $name = '';
-        foreach ($this->trail->rootHistory(Label::class, $labelId) as $entry) {
+        foreach ($this->trail->rootHistory(self::TAG, $tagId) as $entry) {
             $value = $entry->changes()['name'][AuditAction::Deleted === $entry->action() ? 0 : 1] ?? null;
             $name = \is_string($value) ? $value : $name;
         }

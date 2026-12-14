@@ -15,7 +15,7 @@ namespace Foresi\Work\Application;
 final readonly class RecurringTaskFields
 {
     /**
-     * @param list<string>         $labelIds
+     * @param list<string>         $tagIds
      * @param list<string>         $watcherIds
      * @param list<string>         $subtasks
      * @param array<string, mixed> $customFields as JSON keeps them
@@ -28,7 +28,7 @@ final readonly class RecurringTaskFields
         public string $priority,
         public bool $private,
         public ?int $estimateMinutes,
-        public array $labelIds,
+        public array $tagIds,
         public array $watcherIds,
         public array $subtasks,
         public string $firstOn,

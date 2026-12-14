@@ -10,15 +10,11 @@ namespace Foresi\Tests\Work\Domain;
 
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Party\Domain\PartyFactory;
-use Foresi\Work\Domain\Label;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\StatusType;
-use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\WorkflowTemplate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -94,14 +90,11 @@ final class ProjectTest extends TestCase
         yield 'long status' => [static fn (): ProjectStatus => new ProjectStatus(self::project(), str_repeat('a', ProjectStatus::MAX_NAME_LENGTH + 1), StatusType::Open, 0)];
         yield 'empty section' => [static fn (): Section => new Section(self::project(), '', 0)];
         yield 'long section' => [static fn (): Section => new Section(self::project(), str_repeat('a', Section::MAX_NAME_LENGTH + 1), 0)];
-        yield 'empty label' => [static fn (): Label => new Label(' ', LabelColour::Gray)];
-        yield 'long label' => [static fn (): Label => new Label(str_repeat('a', Label::MAX_NAME_LENGTH + 1), LabelColour::Gray)];
     }
 
     public function testNamesOfTheMaximumLengthAreAccepted(): void
     {
         self::assertSame(Project::MAX_NAME_LENGTH, mb_strlen(self::project(str_repeat('č', Project::MAX_NAME_LENGTH))->name()));
-        self::assertSame(Label::MAX_NAME_LENGTH, mb_strlen(new Label(str_repeat('č', Label::MAX_NAME_LENGTH), LabelColour::Red)->name()));
     }
 
     public function testAStatusIsRenamedRetypedAndMovedUnderItsProject(): void
@@ -130,20 +123,6 @@ final class ProjectTest extends TestCase
         self::assertSame($project, $section->auditRoot());
         $section->moveTo(3);
         self::assertSame(3, $section->position());
-    }
-
-    public function testALabelOnATaskIsRecordedUnderTheTask(): void
-    {
-        $project = self::project();
-        $task = new Task($project, 'Task', new ProjectStatus($project, 'To do', StatusType::Open, 0), 0, Id::generate(), new \DateTimeImmutable());
-        $label = new Label(' Bug ', LabelColour::Red);
-        $label->recolour(LabelColour::Amber);
-        $taskLabel = new TaskLabel($task, $label);
-
-        self::assertSame('Bug', $label->name());
-        self::assertSame(LabelColour::Amber, $label->colour());
-        self::assertSame($task, $taskLabel->auditRoot());
-        self::assertSame($label, $taskLabel->label());
     }
 
     public function testOnlyDoneAndClosedAreFinished(): void

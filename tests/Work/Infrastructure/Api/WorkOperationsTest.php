@@ -72,7 +72,8 @@ final class WorkOperationsTest extends KernelTestCase
         self::assertNull($input->responsibleId);
         self::assertInstanceOf(Omitted::class, $input->title);
         self::assertInstanceOf(Omitted::class, $input->dueOn);
-        self::assertInstanceOf(Omitted::class, $input->labelIds);
+        self::assertInstanceOf(Omitted::class, $input->tagIds);
+        self::assertInstanceOf(Omitted::class, $input->addTags);
     }
 
     /**

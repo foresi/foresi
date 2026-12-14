@@ -50,16 +50,17 @@ components:
                 data: { type: array, items: { $ref: '#/components/schemas/Project' } }
                 next_cursor: { type: string, nullable: true }
                 applied_view: { allOf: [{ $ref: '#/components/schemas/SavedView' }], nullable: true, description: 'The saved view the view parameter named; null without one.' }
-        Label:
+        TaskTag:
             type: object
+            description: A tag of the firm on a task (docs/tags.md); none without the Tags module.
             required: [id, name, colour]
             properties:
                 id: { type: string, format: uuid }
                 name: { type: string }
-                colour: { type: string, enum: [gray, green, amber, red] }
+                colour: { type: string, enum: [blue, green, purple, amber, teal, pink, red, gray] }
         Task:
             type: object
-            required: [id, title, project, section_id, parent_id, status, responsible, due_on, priority, labels, subtask_count, done, private, starred, url, custom_fields]
+            required: [id, title, project, section_id, parent_id, status, responsible, due_on, priority, tags, subtask_count, done, private, starred, url, custom_fields]
             properties:
                 custom_fields: { $ref: '#/components/schemas/TaskCustomFields' }
                 id: { type: string, format: uuid }
@@ -76,7 +77,7 @@ components:
                 responsible: { allOf: [{ $ref: '#/components/schemas/Reference' }], nullable: true, description: 'The id is a membership, as responsible_id takes it.' }
                 due_on: { type: string, format: date, nullable: true }
                 priority: { type: string, enum: [none, low, medium, high, urgent] }
-                labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
+                tags: { type: array, items: { $ref: '#/components/schemas/TaskTag' } }
                 subtask_count: { type: integer }
                 done: { type: boolean, description: 'Its status is of type done or closed.' }
                 private: { type: boolean, description: 'Only the people it is shared with see it.' }
@@ -157,7 +158,7 @@ components:
                       priority: { type: string, enum: [none, low, medium, high, urgent] }
                       private: { type: boolean }
                       estimate_minutes: { type: integer, nullable: true }
-                      label_ids: { type: array, items: { type: string, format: uuid } }
+                      tags: { type: array, items: { $ref: '#/components/schemas/TaskTag' }, description: 'The tags each task gets.' }
                       watcher_ids: { type: array, items: { type: string, format: uuid } }
                       subtasks: { type: array, items: { type: string } }
                       custom_fields: { type: object, additionalProperties: true, description: 'The custom fields each task gets, by key.' }

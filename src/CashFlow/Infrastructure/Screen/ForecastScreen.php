@@ -84,9 +84,11 @@ final readonly class ForecastScreen
         'tax_payment' => 'app_taxes',
     ];
 
-    /** Where an item is read on the page of the record it belongs to, by its own id, which closes the sheet: a planned invoice on its deal. */
+    /** Where an item is read on the page of the record it belongs to, by its own id, which closes the sheet: a planned invoice on its deal, a project's unbilled time in the time report. */
     private const array OWNER_PAGES = [
         'deal_billing_entry' => 'app_deal_billing_entry',
+        // The unbilled time of a project, in the time report, where it is invoiced.
+        'project_unbilled_time' => 'app_time_unbilled',
     ];
 
     public function __construct(
