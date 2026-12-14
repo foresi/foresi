@@ -60,7 +60,7 @@ curl -sS "http://127.0.0.1:$port/health"
 echo
 
 log "foresi-console"
-foresi-console app:health || fail "foresi-console app:health failed."
+foresi-console app:worker:receivers | grep -q scheduler_foresi || fail "foresi-console app:worker:receivers failed."
 stat -c '%U %a %n' /var/lib/foresi /var/lib/foresi/app /var/lib/foresi/foresi.db
 [[ "$(stat -c %U /var/lib/foresi/foresi.db)" == foresi ]] || fail "The database is not owned by foresi."
 
