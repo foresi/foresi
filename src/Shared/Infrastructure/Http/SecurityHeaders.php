@@ -27,7 +27,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *   (ASVS 3.4.5); requests to the application keep their Origin, which the CSRF check of
  *   Symfony reads (Fetch, "Origin header").
  * - Permissions-Policy: no camera, microphone, location, payment or other device APIs, which
- *   no screen uses.
+ *   no screen uses. Passkeys (Web Authentication, ADR 0057) are allowed for the application's
+ *   own pages only, never for a frame of another site.
  * - Cross-Origin-Opener-Policy: same-origin, so a page opened from another site cannot reach
  *   the application's window (ASVS 3.4.8).
  * - Strict-Transport-Security over HTTPS only (RFC 6797 7.2), one year with the subdomains by
@@ -38,7 +39,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 final readonly class SecurityHeaders
 {
-    private const string PERMISSIONS = 'accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()';
+    private const string PERMISSIONS = 'accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-create=(self), publickey-credentials-get=(self), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()';
 
     public function __construct(
         private ContentSecurityPolicy $policy,

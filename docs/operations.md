@@ -212,6 +212,12 @@ inbox is the only channel and the notification settings say so; nothing fails.
   in e-mails already sent. Links are built on `DEFAULT_URI`, which must be the
   public address of the installation.
 
+Passkeys ([ADR 0057](adr/0057-sign-in-with-a-passkey.md)) belong to the host of
+`DEFAULT_URI`, and a passkey is accepted only from that address, never from the
+`Host` header of a request. Set it to the https address people open; when it
+changes, the passkeys made for the old address stop working and people add new
+ones under **Profile > Passkeys**.
+
 ## Scheduled jobs
 
 The worker that consumes `scheduler_foresi` runs the timed work of the
@@ -367,7 +373,7 @@ stricter of the two would win.
 | `X-Frame-Options` | `SAMEORIGIN`, for browsers that do not read `frame-ancestors` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `same-origin`: no referrer to other sites, while the application's own requests keep the `Origin` its CSRF check reads |
-| `Permissions-Policy` | camera, microphone, location, payment, USB and the other device APIs off |
+| `Permissions-Policy` | camera, microphone, location, payment, USB and the other device APIs off; passkeys (Web Authentication) on for the application's own pages only |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains`, over HTTPS only (`HSTS_MAX_AGE`, `HSTS_INCLUDE_SUBDOMAINS`) |
 

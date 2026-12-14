@@ -1,4 +1,10 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Sign in with the e-mail and password, or with a passkey (ADR 0057): the browser offers the person's
+    passkeys in the e-mail field's autofill, and Sign in with a passkey asks in a dialog of the browser
+    (passkey-sign-in controller). The passkey button waits hidden until the browser shows it can.
+    Variables: lastUsername, error.
+#}
 {% extends '@Ui/layout/auth.html.twig' %}
 
 {% set form_invalid = error is not null %}
@@ -8,14 +14,29 @@
 {% block title %}{{ 'login.title'|trans }}{% endblock %}
 
 {% block content %}
-    {% if error %}
-        <twig:Ui:Alert tone="error" id="login-error" class="mb-4">{{ error.messageKey|trans(error.messageData, 'security') }}</twig:Ui:Alert>
-    {% endif %}
+    <div class="grid gap-3" data-controller="passkey-sign-in"
+        data-passkey-sign-in-options-url-value="{{ path('app_login_passkey_options') }}"
+        data-passkey-sign-in-cancelled-value="{{ 'passkeys.error.sign_in_cancelled'|trans }}">
+        {% if error %}
+            {# A passkey's refusals are Foresi's own words; the password's are Symfony's. #}
+            <twig:Ui:Alert tone="error" id="login-error">{{ error.messageKey starts with 'passkeys.' ? error.messageKey|trans(error.messageData) : error.messageKey|trans(error.messageData, 'security') }}</twig:Ui:Alert>
+        {% endif %}
+        <twig:Ui:Alert tone="error" id="passkey-error" hidden data-passkey-sign-in-target="error"></twig:Ui:Alert>
 
-    <form method="post" action="{{ path('app_login') }}" class="grid gap-3" novalidate>
-        <twig:Ui:TextInput name="_username" id="username" type="email" :label="'login.email'|trans" :value="lastUsername" :errorRef="errorRef" required autocomplete="username" autofocus />
-        <twig:Ui:TextInput name="_password" id="password" type="password" :label="'login.password'|trans" :errorRef="errorRef" required autocomplete="current-password" />
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-        <twig:Ui:Button type="submit" variant="primary" class="w-full">{{ 'login.submit'|trans }}</twig:Ui:Button>
-    </form>
+        <form method="post" action="{{ path('app_login') }}" class="grid gap-3" novalidate>
+            <twig:Ui:TextInput name="_username" id="username" type="email" :label="'login.email'|trans" :value="lastUsername" :errorRef="errorRef" required autocomplete="username webauthn" autofocus />
+            <twig:Ui:TextInput name="_password" id="password" type="password" :label="'login.password'|trans" :errorRef="errorRef" required autocomplete="current-password" />
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <twig:Ui:Button type="submit" variant="primary" class="w-full">{{ 'login.submit'|trans }}</twig:Ui:Button>
+        </form>
+
+        <div hidden data-passkey-sign-in-target="button" class="grid gap-3">
+            <p class="m-0 text-center text-small text-muted">{{ 'login.or'|trans }}</p>
+            <twig:Ui:Button type="button" icon="fingerprint" class="w-full" id="passkey-sign-in" data-action="passkey-sign-in#start">{{ 'login.passkey'|trans }}</twig:Ui:Button>
+        </div>
+        <form method="post" action="{{ path('app_login_passkey') }}" hidden data-passkey-sign-in-target="form" data-turbo="false">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <input type="hidden" name="credential" value="" data-passkey-sign-in-target="credential">
+        </form>
+    </div>
 {% endblock %}

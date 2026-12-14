@@ -75,7 +75,7 @@ The addresses of a reverse proxy or load balancer in front of PHP, comma separat
 
 ## `DEFAULT_URI`
 
-The public https address, such as https://foresi.example.com. Links in mail, and every link built outside a web request (commands, the worker), lead there.
+The public https address, such as https://foresi.example.com. Links in mail, and every link built outside a web request (commands, the worker), lead there. Passkeys belong to its host and are accepted only from this address, so a change of the address makes people add their passkeys again.
 
 ## `DATABASE_URL`
 

@@ -1,0 +1,38 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Remove a passkey, asked after the person confirmed it is them. It no longer signs them in; it stays on
+    their device until they delete it there. A dialog over the passkeys; the same URL is a page of its own.
+    Variables: passkey.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = 'passkeys.remove_title'|trans({name: passkey.name}) %}
+{% set crumbs = [{label: 'passkeys.title'|trans, href: path('app_account_passkeys')}, {label: title}] %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="passkey-remove-form" action="{{ path('app_account_passkeys_remove', {id: passkey.id}) }}" class="grid gap-4">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\PasskeyController::TOKEN')) }}">
+        <p class="m-0 text-text">{{ 'passkeys.remove_text'|trans }}</p>
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'passkeys.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="passkey-remove-form" variant="danger" id="passkey-remove">{{ 'passkeys.action.remove'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="fingerprint" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_account_passkeys')">{{ 'passkeys.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="passkey-remove-form" variant="danger" id="passkey-remove">{{ 'passkeys.action.remove'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

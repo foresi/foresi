@@ -324,7 +324,8 @@ final class AppShellTest extends WebTestCase
         self::assertSelectorNotExists('#sidebar');
         self::assertSelectorExists('label[for="username"]');
         self::assertSelectorExists('label[for="password"]');
-        self::assertSame('username', $crawler->filter('#username')->attr('autocomplete'));
+        // The browser offers passkeys in the e-mail field's autofill (ADR 0057).
+        self::assertSame('username webauthn', $crawler->filter('#username')->attr('autocomplete'));
         self::assertSame('current-password', $crawler->filter('#password')->attr('autocomplete'));
         self::assertSelectorCount(1, 'h1');
     }

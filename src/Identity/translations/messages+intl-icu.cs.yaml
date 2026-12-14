@@ -4,6 +4,8 @@ login:
   email: E-mail
   password: Heslo
   submit: Přihlásit se
+  or: nebo
+  passkey: Přihlásit se přístupovým klíčem
 auth:
   logout: Odhlásit se
 two_factor:
@@ -450,6 +452,72 @@ password:
     changed: 'Heslo k vašemu účtu {email} v {product} se změnilo {time}.'
     signed_out: Všechna ostatní zařízení, kde jste byli přihlášení, jsme odhlásili a prohlížeče, které jste označili jako důvěryhodné, se znovu zeptají na kód.
     not_you: Pokud jste heslo neměnili vy, hned se obraťte na správce své firmy.
+passkeys:
+  title: Přístupové klíče
+  intro: Přístupový klíč vás přihlásí otiskem prstu, obličejem nebo PINem zařízení místo hesla a kódu. Funguje jen na tomto webu, takže ho falešná přihlašovací stránka neukradne. Heslo vám zůstává jako druhá cesta dovnitř.
+  note: Klíč, který tu odeberete, zůstane ve vašem zařízení, dokud ho tam nesmažete, ale už vás nepřihlásí.
+  views: Pohledy na přístupové klíče
+  search: Hledat přístupové klíče
+  new: Přidat klíč
+  new_title: Přidat přístupový klíč
+  new_intro: Pojmenujte klíč a pokračujte. Prohlížeč vás vyzve, abyste ho vytvořili otiskem prstu, obličejem, PINem zařízení nebo bezpečnostním klíčem.
+  new_submit: Pokračovat
+  rename_title: Přejmenovat klíč
+  rename_submit: Uložit
+  remove_title: 'Odebrat přístupový klíč {name}?'
+  remove_text: Už vás nepřihlásí. O změně vám přijde e-mail.
+  cancel: Zrušit
+  close: Zavřít
+  full: 'Máte {max} přístupových klíčů, nejvíc, kolik účet může mít. Chcete-li přidat další, jeden odeberte.'
+  never: Nikdy
+  tab:
+    all: Vše
+  column:
+    name: Název
+    kind: Druh
+    added: Přidán
+    last_used: Naposledy použit
+  field:
+    name: Název
+    name_help: 'Třeba zařízení: „Pracovní notebook“ nebo „Telefon“.'
+    synced: Synchronizovaný
+  kind:
+    synced: Synchronizovaný mezi zařízeními
+    device: V jednom zařízení
+  state:
+    regressed: Zkontrolujte tento klíč
+  action:
+    rename: Přejmenovat
+    remove: Odebrat
+  empty:
+    title: Zatím žádné přístupové klíče
+    text: Přidejte klíč a přihlašujte se otiskem prstu, obličejem nebo PINem zařízení.
+    filtered_title: Žádný klíč neodpovídá
+    reset: Zobrazit všechny klíče
+  flash:
+    added: 'Přístupový klíč {name} je přidaný. Už se jím můžete přihlásit.'
+    renamed: Klíč je přejmenovaný.
+    removed: 'Přístupový klíč {name} je odebraný. Už vás nepřihlásí.'
+  error:
+    name_blank: Pojmenujte klíč.
+    name_too_long: 'Název má nejvýš {length} znaků.'
+    too_many: 'Účet má nejvýš {max} přístupových klíčů.'
+    not_verified: Klíč se nepodařilo ověřit. Zkuste to znovu.
+    expired: Klíč nebyl vytvořen včas. Zkuste to znovu.
+    already_added: Tento klíč už je přidaný.
+    unsupported: Tento prohlížeč neumí vytvářet přístupové klíče.
+    cancelled: Žádný klíč nevznikl. Zkuste to znovu, až budete připraveni.
+    sign_in_failed: Klíč vás nepřihlásil. Použijte jiný, nebo e-mail a heslo.
+    sign_in_expired: Klíč nebyl použit včas. Zkuste to znovu.
+    sign_in_cancelled: Žádný klíč nebyl použit. Zkuste to znovu, nebo se přihlaste e-mailem a heslem.
+  mail:
+    not_you: Pokud jste změnu neprovedli vy, hned se obraťte na správce své firmy.
+    added:
+      subject: 'K vašemu účtu v {product} přibyl přístupový klíč'
+      body: 'K vašemu účtu {email} v {product} byl {time} přidán přístupový klíč „{name}“. Může vás přihlásit.'
+    removed:
+      subject: 'Z vašeho účtu v {product} byl odebrán přístupový klíč'
+      body: 'Z vašeho účtu {email} v {product} byl {time} odebrán přístupový klíč „{name}“. Už nepřihlásí.'
 email:
   title: Přihlašovací e-mail
   intro: Touto adresou se přihlašujete a Foresi na ni posílá, co se týká vašeho účtu. Nová adresa začne platit, až otevřete odkaz, který na ni pošleme.
@@ -510,6 +578,7 @@ reauth:
     two_factor: Chystáte se nastavit dvoufázové přihlášení, které rozhoduje o tom, kdo se k vašemu účtu přihlásí.
     api_token: Chystáte se vytvořit API token, který může jednat vaším jménem.
     email: Chystáte se změnit e-mail, kterým se přihlašujete.
+    passkey: Chystáte se změnit přístupové klíče, kterými se přihlašujete.
     default: Chystáte se změnit něco, co chrání váš účet.
   window: '{minutes, plural, one {Další # minutu se už ptát nebudeme.} few {Další # minuty se už ptát nebudeme.} other {Dalších # minut se už ptát nebudeme.}}'
   password: Heslo
@@ -528,6 +597,7 @@ nav:
     profile: Profil
     password: Heslo
     email: Přihlašovací e-mail
+    passkeys: Přístupové klíče
     two_factor: Dvoufázové přihlášení
     api: API a MCP
     connected_apps: Připojené aplikace

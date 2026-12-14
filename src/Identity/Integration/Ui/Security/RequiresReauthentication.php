@@ -19,7 +19,8 @@ final readonly class RequiresReauthentication
     public const string TWO_FACTOR = 'two_factor';
     public const string API_TOKEN = 'api_token';
     public const string EMAIL = 'email';
-    public const array REASONS = [self::TWO_FACTOR, self::API_TOKEN, self::EMAIL];
+    public const string PASSKEY = 'passkey';
+    public const array REASONS = [self::TWO_FACTOR, self::API_TOKEN, self::EMAIL, self::PASSKEY];
 
     public function __construct(public string $reason)
     {
