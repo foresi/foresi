@@ -33,6 +33,10 @@ foresi php-server --domain foresi.example.com   # serve it, with automatic HTTPS
 foresi php-cli bin/console messenger:consume …  # the worker
 ```
 
+`php-cli` runs a relative script such as `bin/console` from the working directory
+when it exists there, and from the embedded application otherwise, so do not run it
+from a Foresi checkout. The units and `foresi-console` run in `/var/lib/foresi`.
+
 ## Get the binary
 
 Until the binary joins the releases, take it from the newest successful run of the

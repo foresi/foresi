@@ -24,7 +24,7 @@ io=--pipe
 
 # shellcheck disable=SC2086 # each --setenv is its own argument
 exec systemd-run --quiet --wait --collect "$io" \
-    --uid="$user" --gid="$user" \
+    --uid="$user" --gid="$user" --working-directory=/var/lib/foresi \
     --property=EnvironmentFile=/etc/foresi/foresi.env \
     $setenv \
     "$binary" php-cli bin/console "$@"

@@ -15,6 +15,8 @@ Wants=network-online.target
 Type=simple
 User=foresi
 Group=foresi
+# php-cli prefers a bin/console of the working directory to the embedded one.
+WorkingDirectory=/var/lib/foresi
 Environment=APP_ENV=prod
 Environment=APP_SHARE_DIR=/var/lib/foresi/share
 Environment=APP_IMPORT_DIR=/var/lib/foresi/imports

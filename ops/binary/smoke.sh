@@ -39,6 +39,10 @@ export APP_PASSWORD_BREACH_CHECK=false
 PHP_INI_SCAN_DIR="$(cd "$(dirname "$0")" && pwd)"
 export PHP_INI_SCAN_DIR
 
+# php-cli runs a relative script from the working directory when it is there, and from
+# the embedded application only otherwise: never run it next to a bin/console.
+cd "$data"
+
 log() { printf '\n==> %s\n' "$*"; }
 server=
 cleanup() {
@@ -53,7 +57,7 @@ log "version"
 cat > "$data/php.php" <<'PHP'
 <?php
 echo 'PHP ', PHP_VERSION, ', memory_limit ', ini_get('memory_limit'), PHP_EOL;
-echo implode(',', get_loaded_extensions()), PHP_EOL;
+echo implode(',', get_loaded_extensions()), ',', implode(',', get_loaded_extensions(true)), PHP_EOL;
 exit(str_starts_with(PHP_VERSION, '8.4.') && '512M' === ini_get('memory_limit') ? 0 : 1);
 PHP
 "$binary" php-cli "$data/php.php"
