@@ -163,6 +163,21 @@ A pull request whose Release notes have `### Upgrading` adds its section here,
 at the top of its minor version, with the same text (see
 [CONTRIBUTING](../CONTRIBUTING.md#releases)).
 
+### 0.14
+
+#### [0.14.0](https://github.com/foresi/foresi/releases/tag/v0.14.0): the tasks carry the firm's tags instead of labels (#458)
+
+- Run `bin/console app:upgrade`. The labels of Work become tags of the Tags module with the same ids, names, colours and trash, and the labels on tasks become their tags; a label whose name a tag already has, whatever its case, joins that tag. The old `label` and `task_label` tables stay unused until a later release removes them. An instance without the Tags module (`foresi/tags`) shows no tags on its tasks, and its labels wait in the old tables until it installs the module and upgrades again.
+- REST API and MCP: the labels of a task are its tags, with no aliases for the old names. Reconnect MCP clients so they reload their tool lists.
+  - The answer `labels` of a task → `tags`, each `{id, name, colour}`.
+  - The write `label_ids` of a task → `tag_ids` (ids) or `tags` (names, a name of no tag creating it; a guest names only tags that exist); on `PATCH` also `add_tags` and `remove_tags`, which change only those tags and go with neither `tag_ids` nor `tags`.
+  - The filter `label_id` of `GET /api/v1/tasks` and `foresi_search_tasks` → `tag`, ids or names separated by commas, whatever their case.
+  - `GET /api/v1/labels` → `GET /api/v1/tags` (scope `tags:read`).
+  - `foresi_list_labels` → `foresi_list_tags`.
+  - The field `labels` in `changed_fields` of the event `work.task.updated` → `tags`.
+  - The `label_ids` of a recurring task → `tag_ids` or `tags`, and on `PATCH` `add_tags` and `remove_tags`; it answers `tags`.
+- Saved views and their columns that used the labels keep working, now on the tags. Bookmarks of `/settings/labels` lead to `/settings/tags`.
+
 ### 0.13
 
 #### [0.13.62](https://github.com/foresi/foresi/releases/tag/v0.13.62): app:upgrade runs every step of an upgrade (#457)

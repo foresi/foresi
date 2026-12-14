@@ -364,7 +364,6 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/recurring-tasks/{recurringTaskId}/resume' => ['post' => '200'],
                 '/api/v1/recurring-tasks/{recurringTaskId}/end' => ['post' => '200'],
                 '/api/v1/recurring-tasks/{recurringTaskId}/skip' => ['post' => '200'],
-                '/api/v1/labels' => ['get' => '200'],
                 '/api/v1/time-entries' => ['get' => '200', 'post' => '201'],
                 '/api/v1/time-entries/timer' => ['post' => '201'],
                 '/api/v1/time-entries/{entryId}' => ['patch' => '200'],

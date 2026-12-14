@@ -3,7 +3,8 @@
 How to run Foresi on a server of your own: requirements, configuration, the
 layout of releases, the worker and scheduled jobs, deploys and rollbacks,
 monitoring, backups and restores, and a checklist for going live. Upgrades
-are in [docs/upgrading.md](upgrading.md). The scripts
+are in [docs/upgrading.md](upgrading.md). To run the container image instead of
+building releases on the server, read [docs/docker.md](docker.md). The scripts
 named here are in [`ops/`](../ops). Logging is described in
 [docs/logging.md](logging.md).
 

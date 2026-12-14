@@ -25,8 +25,8 @@ final readonly class TaskHistoryEntry
      * @param bool          $reassigned      whether the responsible person changed, from $assignedFrom to $assignedTo; null is nobody
      * @param list<string>  $watchersAdded   names
      * @param list<string>  $watchersRemoved names
-     * @param list<string>  $labelsAdded     names
-     * @param list<string>  $labelsRemoved   names
+     * @param list<string>  $tagsAdded       names
+     * @param list<string>  $tagsRemoved     names
      * @param bool          $dueChanged      whether the due date changed, from $dueFrom to $dueTo; null is none
      * @param Priority|null $priorityFrom    with $priorityTo, the priority before and after; both null when it did not change
      * @param bool|null     $madePrivate     true when the task was made private, false when it was opened again, null when neither
@@ -46,8 +46,8 @@ final readonly class TaskHistoryEntry
         public ?string $assignedTo = null,
         public array $watchersAdded = [],
         public array $watchersRemoved = [],
-        public array $labelsAdded = [],
-        public array $labelsRemoved = [],
+        public array $tagsAdded = [],
+        public array $tagsRemoved = [],
         public bool $dueChanged = false,
         public ?\DateTimeImmutable $dueFrom = null,
         public ?\DateTimeImmutable $dueTo = null,

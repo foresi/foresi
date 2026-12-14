@@ -44,3 +44,9 @@
 /phpunit.subset.xml
 /phpunit.check.xml
 ###< project (test shards) ###
+
+###> docker ###
+# The secrets of compose.yaml (docs/docker.md).
+/secrets/
+/ci.env
+###< docker ###

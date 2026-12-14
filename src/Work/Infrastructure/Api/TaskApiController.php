@@ -22,8 +22,8 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The tasks the token's person sees, their comments and the labels of the
- * organisation, read with the tasks:read scope. What the person may not see,
+ * The tasks the token's person sees and their comments, read with the
+ * tasks:read scope. What the person may not see,
  * a private task not shared with them included, is not found.
  */
 #[AsController]
@@ -80,19 +80,6 @@ final readonly class TaskApiController
         $this->scope->require(self::READ_SCOPE);
 
         return new JsonResponse(['data' => array_map(WorkJson::comment(...), self::commentsOf($this->queries, $taskId))]);
-    }
-
-    #[Route('/api/v1/labels', name: 'api_v1_labels', methods: ['GET'])]
-    #[OA\Tag(name: 'Tasks')]
-    #[OA\Response(response: 200, description: 'The labels of the organisation, by name; their ids are the label_ids of a task.', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/Label'))], type: 'object'))]
-    #[OA\Response(response: 401, description: 'No valid token.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
-    #[OA\Response(response: 403, description: 'The token lacks the tasks:read scope.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
-    #[OA\Response(response: 429, description: 'The token made too many requests.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
-    public function labels(): JsonResponse
-    {
-        $this->scope->require(self::READ_SCOPE);
-
-        return new JsonResponse(['data' => array_map(WorkJson::label(...), $this->queries->labels())]);
     }
 
     /**

@@ -30,6 +30,7 @@ use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\TaskRow;
 use Foresi\Work\Application\TaskSearch;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\View\CalendarPeriod;
 use Foresi\Work\Application\View\TaskLists;
 use Foresi\Work\Application\WorkQueries;
@@ -84,6 +85,7 @@ final class TaskListController extends AbstractController
         private readonly People $people,
         private readonly CsrfTokenManagerInterface $tokens,
         private readonly ?ProjectClients $projectClients = null,
+        private readonly ?TaskTags $tags = null,
     ) {
     }
 
@@ -178,16 +180,16 @@ final class TaskListController extends AbstractController
     }
 
     /**
-     * The labels a label condition picks from, by their name.
+     * The tags a tags condition picks from, by their name; none without the Tags module.
      */
-    #[Route('/tasks/labels', name: 'app_task_list_labels', methods: ['GET'])]
-    public function labels(Request $request): JsonResponse
+    #[Route('/tasks/tags', name: 'app_task_list_tags', methods: ['GET'])]
+    public function tags(Request $request): JsonResponse
     {
         $text = mb_strtolower(trim(mb_substr($request->query->getString('q'), 0, self::MAX_SEARCH)));
         $results = [];
-        foreach ($this->queries->labels() as $label) {
-            if ('' === $text || str_contains(mb_strtolower($label->name), $text)) {
-                $results[] = ['id' => $label->id, 'label' => $label->name, 'hint' => ''];
+        foreach ($this->tags?->all() ?? [] as $tag) {
+            if ('' === $text || str_contains(mb_strtolower($tag->name), $text)) {
+                $results[] = ['id' => $tag->id, 'label' => $tag->name, 'hint' => ''];
             }
         }
 
@@ -434,9 +436,9 @@ final class TaskListController extends AbstractController
                 $clients[$project->clientId] = $project->clientName ?? '';
             }
         }
-        $labels = [];
-        foreach ($this->queries->labels() as $label) {
-            $labels[$label->id] = $label->name;
+        $tags = [];
+        foreach ($this->tags?->all() ?? [] as $tag) {
+            $tags[$tag->id] = $tag->name;
         }
         $people = [];
         foreach ($this->people->all() as $person) {
@@ -449,7 +451,8 @@ final class TaskListController extends AbstractController
             // The clients, only where the address book is installed.
             ...$this->projectClients instanceof ProjectClients ? [TaskLists::SOURCE_CONTACT => ['url' => $this->projectClients->pickerUrl(), 'name' => static fn (string $id): ?string => $clients[$id] ?? null]] : [],
             TaskLists::SOURCE_PERSON => ['url' => $this->generateUrl(ProjectController::PEOPLE_ROUTE), 'name' => static fn (string $id): ?string => $people[$id] ?? null],
-            TaskLists::SOURCE_LABEL => ['url' => $this->generateUrl('app_task_list_labels'), 'name' => static fn (string $id): ?string => $labels[$id] ?? null],
+            // The tags, only where the Tags module is installed.
+            ...$this->tags instanceof TaskTags ? [TaskLists::SOURCE_TAG => ['url' => $this->generateUrl('app_task_list_tags'), 'name' => static fn (string $id): ?string => $tags[$id] ?? null]] : [],
         ];
     }
 

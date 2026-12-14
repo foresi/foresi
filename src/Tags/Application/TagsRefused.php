@@ -49,6 +49,16 @@ final class TagsRefused extends \DomainException implements Refused
         return new self('tag_not_found', RefusalKind::Invalid, $field, \sprintf('There is no tag %s out of the trash. Find the tags with foresi_list_tags.', $id), ['tag_id' => $id]);
     }
 
+    public static function tagNamed(string $field, string $name): self
+    {
+        return new self('tag_not_found', RefusalKind::Invalid, $field, \sprintf('There is no tag named "%s", and only the owners and members of the firm create tags. Find the tags with foresi_list_tags.', $name), ['name' => $name]);
+    }
+
+    public static function changeConflict(): self
+    {
+        return new self('tags_conflict', RefusalKind::Invalid, 'tags', 'Give the tags by ids (tag_ids) or by names (tags), or add and remove some (add_tags, remove_tags): one of these ways in one write.');
+    }
+
     public static function nameTaken(string $existingId): self
     {
         return new self('name_taken', RefusalKind::Conflict, 'name', 'Another tag has this name, whatever its case. Use that tag, or merge the two.', ['existing_id' => $existingId]);

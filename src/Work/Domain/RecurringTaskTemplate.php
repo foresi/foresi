@@ -21,7 +21,7 @@ use Foresi\Shared\Domain\Schedule\Recurrence;
 final readonly class RecurringTaskTemplate
 {
     /**
-     * @param list<string>         $labelIds     the labels, by id
+     * @param list<string>         $tagIds       the tags, by id
      * @param list<string>         $watcherIds   the people who follow each task, by membership id
      * @param array<string, mixed> $customFields the custom fields by key, as Fields::write() takes them
      * @param list<string>         $subtasks     the titles of the subtasks each task starts with, in order
@@ -34,7 +34,7 @@ final readonly class RecurringTaskTemplate
         public Priority $priority,
         public bool $private,
         public ?int $estimateMinutes,
-        public array $labelIds,
+        public array $tagIds,
         public array $watcherIds,
         public array $customFields,
         public array $subtasks,

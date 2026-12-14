@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Identity\Domain\Membership;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
@@ -89,8 +90,9 @@ class RecurringTask implements Audited
     private ?int $estimateMinutes;
 
     /** @var list<string> */
-    #[ORM\Column(name: 'label_ids', type: 'json')]
-    private array $labelIds;
+    #[ORM\Column(name: 'tag_ids', type: 'json')]
+    #[NotPersonalData]
+    private array $tagIds;
 
     /** @var list<string> membership ids */
     #[ORM\Column(name: 'watcher_ids', type: 'json')]
@@ -198,7 +200,7 @@ class RecurringTask implements Audited
         $this->apply($template);
         $next = $this->following($this->resumeFrom($today));
         if (!$next instanceof \DateTimeImmutable) {
-            $this->apply(new RecurringTaskTemplate($template->title, $template->description, $template->section, $template->responsible, $template->priority, $template->private, $template->estimateMinutes, $template->labelIds, $template->watcherIds, $template->customFields, $template->subtasks, $previous, $template->createDaysBefore, $template->dueDaysAfter));
+            $this->apply(new RecurringTaskTemplate($template->title, $template->description, $template->section, $template->responsible, $template->priority, $template->private, $template->estimateMinutes, $template->tagIds, $template->watcherIds, $template->customFields, $template->subtasks, $previous, $template->createDaysBefore, $template->dueDaysAfter));
 
             throw new \DomainException('The schedule leaves no date to create a task on.');
         }
@@ -412,7 +414,7 @@ class RecurringTask implements Audited
 
     public function template(): RecurringTaskTemplate
     {
-        return new RecurringTaskTemplate($this->title, $this->description, $this->section, $this->responsible, $this->priority, $this->private, $this->estimateMinutes, $this->labelIds, $this->watcherIds, $this->customFields, $this->subtasks, $this->recurrence(), $this->createDaysBefore, $this->dueDaysAfter);
+        return new RecurringTaskTemplate($this->title, $this->description, $this->section, $this->responsible, $this->priority, $this->private, $this->estimateMinutes, $this->tagIds, $this->watcherIds, $this->customFields, $this->subtasks, $this->recurrence(), $this->createDaysBefore, $this->dueDaysAfter);
     }
 
     public function id(): string
@@ -468,9 +470,9 @@ class RecurringTask implements Audited
     /**
      * @return list<string>
      */
-    public function labelIds(): array
+    public function tagIds(): array
     {
-        return $this->labelIds;
+        return $this->tagIds;
     }
 
     /**
@@ -597,7 +599,7 @@ class RecurringTask implements Audited
         $this->priority = $template->priority;
         $this->private = $template->private;
         $this->estimateMinutes = $template->estimateMinutes;
-        $this->labelIds = array_values(array_unique($template->labelIds));
+        $this->tagIds = array_values(array_unique($template->tagIds));
         $this->watcherIds = array_values(array_unique($template->watcherIds));
         $this->customFields = $template->customFields;
         $this->subtasks = $subtasks;

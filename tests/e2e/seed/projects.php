@@ -23,15 +23,15 @@ use Foresi\Party\Domain\VatId;
 use Foresi\Party\Domain\VatStatus;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
+use Foresi\Tags\Application\Api\CreateTagInput;
+use Foresi\Tags\Application\TagWrites;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
 use Foresi\Work\Application\ManageComments;
-use Foresi\Work\Application\ManageLabels;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageSections;
 use Foresi\Work\Application\ManageSharing;
 use Foresi\Work\Application\ManageTasks;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\ProjectVisibility;
@@ -46,7 +46,7 @@ $today = $instanceClock->today();
 $manageProjects = $container->get('e2e.manage_projects');
 $manageSections = $container->get('e2e.manage_sections');
 $manageTasks = $container->get('e2e.manage_tasks');
-$manageLabels = $container->get('e2e.manage_labels');
+$tagWrites = $container->get('e2e.tag_writes');
 $manageComments = $container->get('e2e.manage_comments');
 $manageSharing = $container->get('e2e.manage_sharing');
 $manageTime = $container->get('e2e.timesheet.manage_time');
@@ -60,7 +60,7 @@ $uploadAttachment = $container->get('e2e.upload_attachment');
 \assert($manageProjects instanceof ManageProjects);
 \assert($manageSections instanceof ManageSections);
 \assert($manageTasks instanceof ManageTasks);
-\assert($manageLabels instanceof ManageLabels);
+\assert($tagWrites instanceof TagWrites);
 
 $teamUser = new User('member@example.com', $hash, 'Jana Example', 'cs');
 $entityManager->persist($teamUser);
@@ -77,8 +77,8 @@ $entityManager->flush();
 $projectOwner = $entityManager->getRepository(User::class)->findOneBy(['email' => 'projects@example.com']) ?? throw new LogicException('The owner of the projects world is missing.');
 $tokenStorage->setToken(new UsernamePasswordToken(new SecurityUser($projectOwner->id(), $projectOwner->email(), 'hash'), 'main', ['ROLE_USER']));
 
-$design = $manageLabels->create('Design', LabelColour::Green);
-$bug = $manageLabels->create('Bug', LabelColour::Red);
+$design = $tagWrites->create(new CreateTagInput('Design', 'green'));
+$bug = $tagWrites->create(new CreateTagInput('Bug', 'red'));
 // The client's time is billable by default, Timesheet's custom field of the project.
 $website = $manageProjects->create('Website', $projectClient->id(), WorkflowTemplate::Development, 'The new website of the client.', ['timesheet_billable_by_default' => true]);
 $backlog = $manageSections->add($website->id(), 'Backlog');
@@ -89,7 +89,7 @@ $ownerMembership = $entityManager->getRepository(Membership::class)->findOneBy([
 $day = static fn (string $modifier): DateTimeImmutable => $today->modify($modifier);
 
 $homepage = $manageTasks->create($website->id(), 'Design the homepage', $shared->id(), null, $statuses[1]->id(), $ownerMembership->id(), $day('-2 days'), Priority::High);
-$manageTasks->setLabels($homepage->id(), [$design->id()]);
+$manageTasks->changeTags($homepage->id(), [$design->id()]);
 // Estimated before the comments: a history step in the same second as a comment comes first, so the
 // discussion reads the same in every run.
 $manageTasks->setEstimate($homepage->id(), 300);
@@ -116,7 +116,7 @@ file_put_contents($pdf, "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2
 $uploadAttachment->upload('task', $homepage->id(), new AttachmentUpload($pdf, 'brief.pdf', (int) filesize($pdf)));
 $palette = $manageTasks->create($website->id(), 'Pick the colour palette', $shared->id(), $homepage->id(), $statuses[0]->id(), $teamMember->id());
 $contact = $manageTasks->create($website->id(), 'Fix the contact form', $backlog->id(), null, $statuses[0]->id(), $ownerMembership->id(), $day('+0 days'), Priority::Urgent);
-$manageTasks->setLabels($contact->id(), [$bug->id()]);
+$manageTasks->changeTags($contact->id(), [$bug->id()]);
 $copy = $manageTasks->create($website->id(), 'Write the copy for the about page', $backlog->id(), null, $statuses[0]->id(), $teamMember->id(), $day('+7 days'), Priority::Medium);
 $manageTasks->create($website->id(), 'Review the cookie banner', $shared->id(), null, $statuses[2]->id(), $teamMember->id(), null, Priority::Low);
 $domain = $manageTasks->create($website->id(), 'Set up the domain', $backlog->id(), null, $statuses[5]->id(), $ownerMembership->id());

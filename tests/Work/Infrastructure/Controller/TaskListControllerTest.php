@@ -17,16 +17,16 @@ use Foresi\Shared\Application\View\CreateViewInput;
 use Foresi\Shared\Application\View\SavedViews;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\WorkingFilter;
+use Foresi\Tags\Domain\Tag;
+use Foresi\Tags\Domain\TagColour;
+use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Work\Application\View\TaskLists;
-use Foresi\Work\Domain\Label;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\StatusType;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\WorkflowTemplate;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -109,7 +109,7 @@ final class TaskListControllerTest extends WebTestCase
         $hidden = static fn (Crawler $crawler): bool => 0 === $crawler->filter('col[data-column="responsible"]')->count() && $crawler->filter('col[data-column="project"]')->count() > 0;
 
         // Hidden in the Settings sheet, which sends every column shown.
-        self::assertTrue($hidden($this->client->request('GET', '/tasks?view=mine&cols=title,project,client,status,due,priority,labels')));
+        self::assertTrue($hidden($this->client->request('GET', '/tasks?view=mine&cols=title,project,client,status,due,priority,tags')));
         $sync->execute([]);
         // Opened again, then a column dragged wider, which writes widths= alone to the address.
         self::assertTrue($hidden($this->client->request('GET', '/tasks?view=mine')));
@@ -118,7 +118,7 @@ final class TaskListControllerTest extends WebTestCase
         self::assertSame('320px', $this->width($this->client->getCrawler(), 'title'), 'And the width dragged.');
 
         // Saved with the view, the same through a deploy, a drag and a reload.
-        $crawler = $this->client->request('GET', '/tasks?view=mine&cols=title,project,client,status,due,priority,labels');
+        $crawler = $this->client->request('GET', '/tasks?view=mine&cols=title,project,client,status,due,priority,tags');
         $this->client->submit($crawler->filter('form[action="/views/save"]')->form());
         self::assertResponseRedirects();
         $sync->execute([]);
@@ -143,13 +143,13 @@ final class TaskListControllerTest extends WebTestCase
         self::assertSame('responsible', $crawler->filter('select[name="group"] option[selected]')->attr('value'));
     }
 
-    public function testTheFilterNarrowsByLabelStatusTypeAndProject(): void
+    public function testTheFilterNarrowsByTagStatusTypeAndProject(): void
     {
         $this->seed();
-        $label = $this->em->getRepository(Label::class)->findOneBy(['name' => 'Design']) ?? throw new \LogicException('Label.');
+        $label = $this->em->getRepository(Tag::class)->findOneBy(['name' => 'Design']) ?? throw new \LogicException('Tag.');
         $website = $this->em->getRepository(Project::class)->findOneBy(['name' => 'Website']) ?? throw new \LogicException('Project.');
 
-        self::assertSame(['Call the client'], $this->titles($this->filtered(new Condition(TaskLists::LABELS, 'is_any_of', [$label->id()]))));
+        self::assertSame(['Call the client'], $this->titles($this->filtered(new Condition(TaskLists::TAGS, 'is_any_of', [$label->id()]))));
         // Asking about the status type shows the finished tasks too.
         self::assertSame(['Old bug'], $this->titles($this->filtered(new Condition(TaskLists::STATUS_TYPE, 'is', StatusType::Done->value))));
         $crawler = $this->filtered(new Condition(TaskLists::PROJECT, 'is', $website->id()));
@@ -162,7 +162,7 @@ final class TaskListControllerTest extends WebTestCase
     {
         $this->seed();
         $other = $this->em->getRepository(Project::class)->findOneBy(['name' => 'Other']) ?? throw new \LogicException('Project.');
-        $label = $this->em->getRepository(Label::class)->findOneBy(['name' => 'Design']) ?? throw new \LogicException('Label.');
+        $label = $this->em->getRepository(Tag::class)->findOneBy(['name' => 'Design']) ?? throw new \LogicException('Tag.');
 
         $crawler = $this->client->request('GET', '/tasks/new?project='.$other->id().'&return=/tasks?view=all');
         self::assertResponseIsSuccessful();
@@ -172,13 +172,13 @@ final class TaskListControllerTest extends WebTestCase
         $this->client->request('POST', '/tasks/new', ['_token' => $token, 'return' => '/tasks?view=all', 'title' => 'Renew the domain', 'project' => '', 'priority' => 'none']);
         self::assertResponseStatusCodeSame(422);
 
-        $this->client->request('POST', '/tasks/new', ['_token' => $token, 'return' => '/tasks?view=all', 'title' => 'Renew the domain', 'project' => $other->id(), 'due' => '2026-11-30', 'priority' => 'high', 'labels' => [$label->id()]]);
+        $this->client->request('POST', '/tasks/new', ['_token' => $token, 'return' => '/tasks?view=all', 'title' => 'Renew the domain', 'project' => $other->id(), 'due' => '2026-11-30', 'priority' => 'high', 'tags' => [$label->id()]]);
         self::assertResponseRedirects('/tasks?view=all', 303);
         $task = $this->em->getRepository(Task::class)->findOneBy(['title' => 'Renew the domain']) ?? throw new \LogicException('Task.');
         self::assertSame($other->id(), $task->project()->id());
         self::assertSame(Priority::High, $task->priority());
         self::assertSame('2026-11-30', $task->dueDate()?->format('Y-m-d'));
-        self::assertEquals(1, $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM task_label WHERE task_id = ?', [$task->id()]));
+        self::assertEquals(1, $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM tags_link WHERE kind = 'task' AND record_id = ?", [$task->id()]));
 
         // The project last added to comes first, and is the one a new task starts in.
         $crawler = $this->client->request('GET', '/tasks/new');
@@ -334,7 +334,7 @@ final class TaskListControllerTest extends WebTestCase
         $userId = $me->user()->id();
         $now = new \DateTimeImmutable('2026-11-01');
         $client = new Party(PartyKind::Person, 'Example Client', null, null, '');
-        $label = new Label('Design', LabelColour::Green);
+        $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
         $this->em->persist($client);
         $this->em->persist($label);
         $position = 0;
@@ -357,7 +357,7 @@ final class TaskListControllerTest extends WebTestCase
                 $task->prioritise($priority);
                 $this->em->persist($task);
                 if ('Call the client' === $title) {
-                    $this->em->persist(new TaskLabel($task, $label));
+                    $this->em->persist(new TagLink($label, 'task', $task->id(), new \DateTimeImmutable(), null));
                 }
             }
             if ('Old' === $name) {

@@ -349,13 +349,9 @@
   - eventTypes
   - previousSecret
   - secret
-'Foresi\Work\Domain\Label':
-  - name
-  - liveName
 'Foresi\Work\Domain\ProjectStatus':
   - name
 'Foresi\Work\Domain\RecurringTask':
-  - labelIds
   - watcherIds
   - skippedOn
   - lastFailureCode

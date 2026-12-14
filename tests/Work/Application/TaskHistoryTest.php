@@ -9,10 +9,9 @@ declare(strict_types=1);
 namespace Foresi\Tests\Work\Application;
 
 use Foresi\Audit\Application\AuditCorrelation;
-use Foresi\Work\Application\PurgeTrashedLabels;
+use Foresi\Tags\Application\PurgeTrashedTags;
 use Foresi\Work\Application\TaskHistory;
 use Foresi\Work\Application\TaskHistoryEntry;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\WorkflowTemplate;
@@ -24,7 +23,7 @@ final class TaskHistoryTest extends WorkTestCase
     {
         $project = $this->project();
         [, $inProgress] = $this->statuses($project);
-        $urgent = $this->labels->create('Urgent', LabelColour::Red);
+        $urgent = $this->tag('Urgent', 'red');
         $task = $this->tasks->create($project->id(), 'Write the brief');
         $other = $this->tasks->create($project->id(), 'Other');
         $this->clock->sleep(60);
@@ -35,11 +34,11 @@ final class TaskHistoryTest extends WorkTestCase
         $this->tasks->move($task->id(), $inProgress->id());
         $this->tasks->move($other->id(), $inProgress->id(), $task->id());
         $this->tasks->assign($task->id(), $this->member->id());
-        $this->tasks->setLabels($task->id(), [$urgent->id()]);
+        $this->tasks->changeTags($task->id(), [$urgent]);
         $this->tasks->unwatch($task->id(), $this->owner->id());
-        // A label in the trash stays on the task; it leaves when the trash is purged.
-        $this->labels->delete($urgent->id());
-        self::getContainer()->get(PurgeTrashedLabels::class)->run($this->clock->now()->modify('+31 days'));
+        // A tag in the trash stays on the task; it leaves when the trash is purged.
+        $this->trashTag($urgent);
+        self::getContainer()->get(PurgeTrashedTags::class)->run($this->clock->now()->modify('+31 days'));
 
         $history = self::getContainer()->get(TaskHistory::class)->of($task->id());
 
@@ -55,9 +54,9 @@ final class TaskHistoryTest extends WorkTestCase
         self::assertSame([true, '2026-11-20', null], [$history[4]->dueChanged, $history[4]->dueFrom?->format('Y-m-d'), $history[4]->dueTo]);
         self::assertSame([true, 'K udělání', 'Probíhá'], [$history[5]->statusChanged, $history[5]->statusFrom, $history[5]->statusTo]);
         self::assertSame([true, null, 'Marek Member', ['Marek Member']], [$history[6]->reassigned, $history[6]->assignedFrom, $history[6]->assignedTo, $history[6]->watchersAdded]);
-        self::assertSame(['Urgent'], $history[7]->labelsAdded);
+        self::assertSame(['Urgent'], $history[7]->tagsAdded);
         self::assertSame(['Olga Owner'], $history[8]->watchersRemoved);
-        self::assertSame(['Urgent'], $history[9]->labelsRemoved);
+        self::assertSame(['Urgent'], $history[9]->tagsRemoved);
         self::assertSame('2026-11-10 09:01', $history[1]->occurredAt->format('Y-m-d H:i'));
     }
 

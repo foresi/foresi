@@ -4165,7 +4165,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Work",
-                "reference": "aed38bf9db96ece00cedc0a0bcf46f6a5677dc0b"
+                "reference": "f9c9b758a5051be727b267a3526ba4cba5b48f70"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4206,7 +4206,8 @@
                     "optional": [
                         "activities",
                         "inbox",
-                        "contacts"
+                        "contacts",
+                        "tags"
                     ],
                     "scopes": [
                         {

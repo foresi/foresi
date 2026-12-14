@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# What the image build leaves out: the build installs vendor/, the assets and var/ itself,
+# and nothing for development or CI runs in the image.
+
+# Local state and secrets
+secrets/
+ci.env
+**/.env.local
+**/.env.local.php
+**/.env.*.local
+.env.test
+var/
+vendor/
+public/bundles/
+public/assets/
+assets/vendor/
+**/node_modules/
+
+# Repository and tools
+.git/
+.github/
+.claude/
+.idea/
+.vscode/
+.editorconfig
+.php-cs-fixer.dist.php
+.php-cs-fixer.cache
+.phpunit.cache/
+.deptrac.cache
+deptrac.yaml
+deptrac.modules.yaml
+infection.json5
+phpstan.dist.neon
+phpunit.dist.xml
+phpunit.*.xml
+rector.php
+
+# Tests and documentation
+tests/
+docs/
+
+# The image's own files, so a change to them does not invalidate the build of the app
+Dockerfile
+.dockerignore
+compose.yaml
