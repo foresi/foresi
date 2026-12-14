@@ -13,7 +13,7 @@ Composer. With SQLite it needs nothing else at all.
 
 ## What you get
 
-- `foresi-VERSION-linux-x86_64` and `foresi-VERSION-linux-aarch64`, about 200 MB,
+- `foresi-VERSION-linux-x86_64` and `foresi-VERSION-linux-aarch64`, about 300 MB,
   with a `.sha256` file next to each.
 - Linux with glibc 2.28 or newer: Debian 10, Ubuntu 20.04, RHEL 8 or later. There
   is no musl (Alpine) or macOS build; to try Foresi on a Mac, follow
