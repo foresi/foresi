@@ -76,6 +76,11 @@ timesheet:
       total: Total time
       billable_total: Billable time
       unbillable_total: Not billable
+      to_invoice: To invoice
+      to_invoice_time: '{time} to invoice'
+      unrated: '{time} without a rate'
+      no_rate: No rate
+      nothing_to_invoice: Nothing
       entries: Entries
       column:
         work: Work

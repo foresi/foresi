@@ -147,6 +147,31 @@ final class DealLineProjectTest extends SalesTestCase
         $this->assertRate('1300', RateSource::DealLine);
     }
 
+    public function testTheRatesOfAllLinkedProjectsAreReadAtOnce(): void
+    {
+        $won = $this->projects->create('Won', $this->client->id());
+        $lost = $this->projects->create('Lost', $this->client->id());
+        $trashed = $this->projects->create('Trashed', $this->client->id());
+        $this->hourly($this->deal('DUD'), $this->dud->id());
+        $this->hourly($this->deal('Won'), $won->id());
+        $lostDeal = $this->deal('Lost');
+        $this->hourly($lostDeal, $lost->id());
+        $this->deals()->lose(new LoseDealInput($lostDeal->id(), $this->reasons['price']->id()));
+        $trashedDeal = $this->deal('Trashed');
+        $this->hourly($trashedDeal, $trashed->id());
+        $this->deals()->trash(new TrashDealInput($trashedDeal->id()));
+        $rates = self::getContainer()->get(DealLineRates::class);
+        $rates->reset();
+
+        $read = array_map(
+            static fn (?Money $rate): ?int => $rate?->minor(),
+            ['DUD' => $rates->rateFor($this->dud->id()), 'Won' => $rates->rateFor($won->id()), 'Lost' => $rates->rateFor($lost->id()), 'Trashed' => $rates->rateFor($trashed->id())],
+        );
+
+        self::assertSame(['DUD' => 120_000, 'Won' => 120_000, 'Lost' => null, 'Trashed' => null], $read);
+        self::assertNull($rates->rateFor('01900000-0000-7000-8000-000000000000'));
+    }
+
     public function testOnlyAnHourlyLineOfAKnownActiveProjectLinks(): void
     {
         $deal = $this->deal();

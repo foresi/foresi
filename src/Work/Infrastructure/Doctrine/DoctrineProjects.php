@@ -26,6 +26,20 @@ final readonly class DoctrineProjects implements Projects
         return Id::isValid($id) ? $this->entityManager->getRepository(Project::class)->findOneBy(['id' => $id]) : null;
     }
 
+    public function many(array $ids): array
+    {
+        $projects = [];
+        foreach (array_chunk(array_values(array_unique(array_filter($ids, Id::isValid(...)))), 1000) as $chunk) {
+            /** @var list<Project> $found */
+            $found = $this->entityManager->createQuery('SELECT p FROM '.Project::class.' p WHERE p.id IN (:ids)')->setParameter('ids', $chunk)->getResult();
+            foreach ($found as $project) {
+                $projects[$project->id()] = $project;
+            }
+        }
+
+        return $projects;
+    }
+
     public function status(string $id): ?ProjectStatus
     {
         return Id::isValid($id) ? $this->entityManager->getRepository(ProjectStatus::class)->findOneBy(['id' => $id]) : null;

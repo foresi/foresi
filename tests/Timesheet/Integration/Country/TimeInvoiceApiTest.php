@@ -46,6 +46,7 @@ final class TimeInvoiceApiTest extends WorkApiTestCase
 {
     private const string PREVIEW = '/api/v1/time-entries/invoice-preview';
     private const string INVOICE = '/api/v1/time-entries/invoice';
+    private const string UNBILLED = '/api/v1/time-entries/unbilled';
 
     private Project $website;
     private string $ownerToken;
@@ -286,6 +287,65 @@ final class TimeInvoiceApiTest extends WorkApiTestCase
         $this->send('POST', self::INVOICE, $this->body(), $this->token(['invoices:write']));
         $this->assertProblem(403, 'insufficient_scope');
         self::assertCount(0, $this->em()->getRepository(Invoice::class)->findAll());
+    }
+
+    public function testTheUnbilledTimeIsListedByProjectAsMoney(): void
+    {
+        // 25 h 50 min at 950 CZK: 25.83 h, as an invoice bills them, worth 24,538.50 CZK.
+        $this->rate($this->website, '950');
+        $this->logged($this->website, 1_000, 1);
+        $this->logged($this->website, 550, 3);
+        // A project of no rate: its time counts, worth nothing until one is set.
+        $internal = $this->clientProject('Internal');
+        $this->logged($internal, 45, 2);
+        $day = fn (int $day): string => $this->from->modify('+'.($day - 1).' days')->format('Y-m-d');
+
+        $this->send('GET', self::UNBILLED, null, $this->ownerToken);
+        self::assertResponseIsSuccessful();
+        $czk = [['amount_minor' => 2_453_850, 'currency' => 'CZK', 'minor_units' => 2]];
+        self::assertSame([
+            'projects' => [
+                ['project_id' => $internal->id(), 'project_name' => 'Internal', 'client_id' => $this->customerId, 'client_name' => 'Example Customer a.s.', 'first_worked_on' => $day(2), 'last_worked_on' => $day(2), 'minutes' => 45, 'hours' => '0.75', 'unrated_minutes' => 45, 'amounts' => []],
+                ['project_id' => $this->website->id(), 'project_name' => 'Website', 'client_id' => $this->customerId, 'client_name' => 'Example Customer a.s.', 'first_worked_on' => $day(1), 'last_worked_on' => $day(3), 'minutes' => 1_550, 'hours' => '25.83', 'unrated_minutes' => 0, 'amounts' => $czk],
+            ],
+            'total' => ['minutes' => 1_595, 'hours' => '26.58', 'unrated_minutes' => 45, 'amounts' => $czk],
+        ], $this->json()['data']);
+
+        // Of one project, and of the time worked until a day.
+        $this->send('GET', self::UNBILLED.'?project_id='.$this->website->id().'&until='.$day(2), null, $this->ownerToken);
+        self::assertSame([1_000], $this->column('minutes', 'data', 'projects'));
+        $this->send('GET', self::UNBILLED.'?client_id='.$this->customerId, null, $this->ownerToken);
+        self::assertSame(['Internal', 'Website'], $this->column('project_name', 'data', 'projects'));
+        foreach (['client_id=nope', 'project_id=nope', 'until=2026-13-01'] as $query) {
+            $this->send('GET', self::UNBILLED.'?'.$query, null, $this->ownerToken);
+            $this->assertProblem(400, 'invalid_parameter', ['parameter' => explode('=', $query)[0]]);
+        }
+
+        // MCP answers as REST.
+        $this->send('GET', self::UNBILLED, null, $this->ownerToken);
+        $rest = $this->json()['data'];
+        $listed = $this->mcpTool('foresi_list_unbilled_time', []);
+        self::assertFalse($listed['isError'] ?? false, json_encode($listed, \JSON_THROW_ON_ERROR));
+        self::assertSame($rest, self::in($listed, 'structuredContent', 'data'));
+
+        // Invoiced time is no longer waiting.
+        $this->send('POST', self::INVOICE, $this->body(['project_ids' => [$this->website->id()], 'until' => $day(28)]), $this->ownerToken);
+        self::assertResponseIsSuccessful();
+        $this->send('GET', self::UNBILLED, null, $this->ownerToken);
+        self::assertSame(['Internal'], $this->column('project_name', 'data', 'projects'));
+    }
+
+    public function testOnlyAnOwnerWithRatesReadsTheUnbilledTime(): void
+    {
+        $this->logged($this->website, 60, 1);
+
+        $member = $this->issued([ApiScope::from('time_entries:read'), ApiScope::from('hourly_rates:read')]);
+        $this->send('GET', self::UNBILLED, null, $member);
+        $this->assertProblem(403, 'owner_only');
+        $this->send('GET', self::UNBILLED, null, $this->token(['time_entries:read']));
+        $this->assertProblem(403, 'insufficient_scope');
+        $this->send('GET', self::UNBILLED, null, $this->token(['time_entries:read', 'hourly_rates:read']));
+        self::assertResponseIsSuccessful();
     }
 
     public function testThePreviewNamesWhatItCovers(): void

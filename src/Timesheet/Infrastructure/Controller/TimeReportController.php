@@ -25,12 +25,17 @@ use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\WorkingFilter;
+use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Timesheet\Application\BillableHours;
 use Foresi\Timesheet\Application\TimeEntryRow;
 use Foresi\Timesheet\Application\TimeGrouping;
 use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeReportFilter;
 use Foresi\Timesheet\Application\TimeTotal;
+use Foresi\Timesheet\Application\UnbilledTime;
+use Foresi\Timesheet\Application\UnbilledValue;
+use Foresi\Timesheet\Application\ValuedTime;
 use Foresi\Timesheet\Application\View\TimeReportLists;
 use Foresi\Timesheet\Application\View\TimeTotalLists;
 use Foresi\Timesheet\Infrastructure\Column\TimeReportColumns;
@@ -42,6 +47,7 @@ use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
 use Foresi\Ui\Format\DurationText;
+use Foresi\Ui\Format\MoneyText;
 use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Contract\ProjectClients;
@@ -56,6 +62,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -77,6 +84,7 @@ final class TimeReportController extends AbstractController
 {
     public const string ROUTE = 'app_time_report';
     public const string TOKEN = 'work_time_report';
+    public const string UNBILLED_ROUTE = 'app_time_unbilled';
     /** What the totals add up by, the default first. */
     private const array GROUPS = ['project', 'person', 'task'];
     /** The fields of the report's address before saved views. */
@@ -105,6 +113,8 @@ final class TimeReportController extends AbstractController
         private readonly TimeTotalColumns $totalColumns,
         /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
+        private readonly UnbilledTime $unbilled,
+        private readonly MoneyText $money,
         private readonly ?ProjectClients $clients = null,
     ) {
     }
@@ -131,14 +141,30 @@ final class TimeReportController extends AbstractController
         $filterParam = WorkingFilter::param($shown, $view->filter);
         $text = trim(mb_substr($input->getString('q'), 0, self::MAX_SEARCH));
         // The columns and the grouping, kept in the address next to the view and for the person (spec D10, D-display-3).
-        $working = $this->rememberedDisplay->read(TimeReportColumns::LIST, [], $list->key, $view, $input->all(), self::GROUPS, filters: $list);
+        // Only an owner sees rates, so only an owner sees what the time left to invoice is worth (ADR 0057).
+        $owner = $this->owner->isOwner();
+        $working = $this->rememberedDisplay->read(TimeReportColumns::LIST, [TimeReportColumns::MONEY => $owner], $list->key, $view, $input->all(), self::GROUPS, filters: $list);
         $grouping = TimeGrouping::tryFrom($working->display->groupBy ?? '') ?? TimeGrouping::Project;
         $query = array_filter(['view' => $view->key, 'q' => '' === $text ? null : $text, WorkingFilter::PARAM => $filterParam], static fn (?string $value): bool => null !== $value) + $working->query;
         $bar = $this->viewBar->of($list, $views, $view, $shown, '', '', $working, self::ROUTE, '' === $text ? [] : ['q' => $text], $slot);
         $report = $this->time->report(TimeReportFilter::ofView($shown, $text), $grouping, max(1, $input->getInt('page', 1)));
+        $unbilled = $owner ? $this->unbilled->entries(TimeReportFilter::ofView($shown, $text)) : null;
+        $toInvoice = null === $unbilled ? null : $this->toInvoiceByTotal($grouping, $unbilled);
         $options = $this->options();
         $url = fn (array $own): string => $this->generateUrl(self::ROUTE, $slot->with($own));
-        $totals = 0 === $report->entryCount ? null : $this->totals($totalSlot, $grouping, $report->totals);
+        $totals = 0 === $report->entryCount ? null : $this->totals($totalSlot, $grouping, $report->totals, $toInvoice);
+        // A strip holds four figures: an owner sees what is left to invoice in place of the time not billable,
+        // which the total and the billable time tell. It is the sum of the projects' values, each valued as an
+        // invoice line by project bills it.
+        $kpis = [
+            ['label' => $this->translator->trans('timesheet.time.report.total'), 'value' => $this->format->shown($report->totalMinutes)],
+            ['label' => $this->translator->trans('timesheet.time.report.billable_total'), 'value' => $this->format->shown($report->billableMinutes)],
+            null === $unbilled
+                ? ['label' => $this->translator->trans('timesheet.time.report.unbillable_total'), 'value' => $this->format->shown($report->totalMinutes - $report->billableMinutes)]
+                : $this->toInvoiceKpi($this->sum($this->toInvoiceByTotal(TimeGrouping::Project, $unbilled))),
+            ['label' => $this->translator->trans('timesheet.time.report.entries'), 'value' => (string) $report->entryCount],
+        ];
+        $entriesToInvoice = $this->toInvoiceOfEntries($unbilled);
 
         return $this->render('@Timesheet/time/report.html.twig', [
             'query' => $query,
@@ -150,15 +176,10 @@ final class TimeReportController extends AbstractController
             ...$bar,
             ...$this->viewTabs($views, $view->key, $query, $bar['viewBar']['modified'], $url),
             'range' => $this->range($shown, $view),
-            'kpis' => [
-                ['label' => $this->translator->trans('timesheet.time.report.total'), 'value' => $this->format->shown($report->totalMinutes)],
-                ['label' => $this->translator->trans('timesheet.time.report.billable_total'), 'value' => $this->format->shown($report->billableMinutes)],
-                ['label' => $this->translator->trans('timesheet.time.report.unbillable_total'), 'value' => $this->format->shown($report->totalMinutes - $report->billableMinutes)],
-                ['label' => $this->translator->trans('timesheet.time.report.entries'), 'value' => (string) $report->entryCount],
-            ],
+            'kpis' => $kpis,
             'empty' => 0 === $report->entryCount,
             'totals' => $totals,
-            'totalSums' => null === $totals ? [] : $this->totalSums($report->totals, $totals['rows']),
+            'totalSums' => null === $totals ? [] : $this->totalSums($report->totals, $totals['rows'], $toInvoice),
             'grouping' => $grouping->value,
             'groupings' => array_map(fn (TimeGrouping $group): array => [
                 'label' => $this->translator->trans('timesheet.time.report.by.'.$group->value),
@@ -166,7 +187,7 @@ final class TimeReportController extends AbstractController
                 'checked' => $group === $grouping,
             ], TimeGrouping::cases()),
             'entryColumns' => $working->display->table(),
-            'entryRows' => array_map(fn (TimeEntryRow $entry): array => $this->entryRow($entry, $working), $report->entries),
+            'entryRows' => array_map(fn (TimeEntryRow $entry): array => $this->entryRow($entry, $working, $entriesToInvoice), $report->entries),
             'picker' => $this->picker($working, $query, $slot),
             'workingQuery' => $working->query,
             'entryCount' => $report->entryCount,
@@ -176,6 +197,22 @@ final class TimeReportController extends AbstractController
             // Only an owner sees rates, so only an owner sees the actions that bill time; the client of the filter comes along.
             'billing' => $this->owner->isOwner() ? ['clientId' => $this->client($shown)] : null,
         ]);
+    }
+
+    /**
+     * The time of a project waiting to be invoiced, where a cash-flow item of unbilled
+     * time leads (ADR 0057): the report of all time, billable, not invoiced, of the project.
+     */
+    #[Route('/time/unbilled/{id}', name: self::UNBILLED_ROUTE, requirements: ['id' => Requirement::UUID], methods: ['GET'])]
+    public function unbilled(string $id): \Symfony\Component\HttpFoundation\RedirectResponse
+    {
+        $filter = new ViewFilter([
+            new Condition(TimeReportLists::PROJECT, 'is', $id),
+            new Condition(TimeReportLists::BILLABLE, 'is', true),
+            new Condition(TimeReportLists::INVOICED, 'is', false),
+        ]);
+
+        return $this->redirectToRoute(self::ROUTE, array_filter(['view' => ListDefinition::ALL, WorkingFilter::PARAM => WorkingFilter::param($filter, new ViewFilter())], static fn (?string $value): bool => null !== $value));
     }
 
     /**
@@ -470,15 +507,16 @@ final class TimeReportController extends AbstractController
     /**
      * The totals as a list with views, whatever they add up by (TimeTotalLists).
      *
-     * @param list<TimeTotal> $records
+     * @param list<TimeTotal>                   $records
+     * @param array<string, UnbilledValue>|null $toInvoice what is left to invoice by total, for an owner
      *
      * @return array{rows: list<array<string, mixed>>, ...}
      */
-    private function totals(ListSlot $slot, TimeGrouping $grouping, array $records): array
+    private function totals(ListSlot $slot, TimeGrouping $grouping, array $records, ?array $toInvoice): array
     {
         $list = $this->totalLists->list();
         $valueOf = fn (TimeTotal $total, string $field): string|int => TimeTotalLists::NAME === $field ? $this->totalColumns->name($total) : $total->entries;
-        $page = $this->listTable->of($slot, $list, TimeTotalColumns::LIST, self::ROUTE, 'report-totals', $records, $this->totalRow(...), $valueOf, fn (TimeTotal $total): string => $this->totalColumns->name($total).' '.$total->detail, $this->translator->trans('timesheet.time.report.search_totals'), context: static fn (): array => [TimeTotalColumns::GROUP => $grouping->value]);
+        $page = $this->listTable->of($slot, $list, TimeTotalColumns::LIST, self::ROUTE, 'report-totals', $records, $this->totalRow(...), $valueOf, fn (TimeTotal $total): string => $this->totalColumns->name($total).' '.$total->detail, $this->translator->trans('timesheet.time.report.search_totals'), context: fn (): array => [TimeTotalColumns::GROUP => $grouping->value] + (null === $toInvoice ? [] : [TimeTotalColumns::TO_INVOICE => array_filter(array_map($this->toInvoiceText(...), $toInvoice), \is_string(...))]));
         /** @var list<array<string, mixed>> $rows */
         $rows = $page->table['rows'];
 
@@ -501,12 +539,13 @@ final class TimeReportController extends AbstractController
     /**
      * What the totals shown add up to, under their columns.
      *
-     * @param list<TimeTotal>            $records
-     * @param list<array<string, mixed>> $rows    those the list shows
+     * @param list<TimeTotal>                   $records
+     * @param list<array<string, mixed>>        $rows      those the list shows
+     * @param array<string, UnbilledValue>|null $toInvoice what is left to invoice by total, for an owner
      *
      * @return array<string, string>
      */
-    private function totalSums(array $records, array $rows): array
+    private function totalSums(array $records, array $rows, ?array $toInvoice): array
     {
         $shown = array_column($rows, 'id', 'id');
         $sums = ['minutes' => 0, 'billable' => 0, 'entries' => 0];
@@ -518,13 +557,126 @@ final class TimeReportController extends AbstractController
             }
         }
 
-        return ['minutes' => $this->format->shown($sums['minutes']), 'billable' => $this->format->shown($sums['billable']), 'entries' => (string) $sums['entries']];
+        $texts = ['minutes' => $this->format->shown($sums['minutes']), 'billable' => $this->format->shown($sums['billable']), 'entries' => (string) $sums['entries']];
+        if (null !== $toInvoice) {
+            // The sum of the rows' amounts, each as its row shows it.
+            $texts['to_invoice'] = $this->toInvoiceText($this->sum(array_intersect_key($toInvoice, $shown))) ?? '';
+        }
+
+        return $texts;
     }
 
     /**
+     * The value of the time left to invoice of each total, by its key: a project, a
+     * person, or a task (a project's time without a task under the project's key and "/").
+     *
+     * @param list<ValuedTime> $unbilled
+     *
+     * @return array<string, UnbilledValue>
+     */
+    private function toInvoiceByTotal(TimeGrouping $grouping, array $unbilled): array
+    {
+        $groups = [];
+        foreach ($unbilled as $time) {
+            $key = match ($grouping) {
+                TimeGrouping::Project => $time->entry->projectId,
+                TimeGrouping::Person => $time->entry->membershipId,
+                TimeGrouping::Task => $time->entry->projectId.'/'.($time->entry->taskId ?? ''),
+            };
+            $groups[$key][] = $time;
+        }
+
+        return array_map(UnbilledValue::of(...), $groups);
+    }
+
+    /**
+     * What is left to invoice of each entry of the page, in words, by its id: its value,
+     * or "No rate".
+     *
+     * @param list<ValuedTime>|null $unbilled
+     *
+     * @return array<string, string>
+     */
+    private function toInvoiceOfEntries(?array $unbilled): array
+    {
+        $texts = [];
+        foreach ($unbilled ?? [] as $time) {
+            $texts[$time->entry->id] = $time->rate instanceof Money
+                ? $this->money->shown($time->rate->multipliedBy(BillableHours::decimal($time->minutes())))
+                : $this->translator->trans('timesheet.time.report.no_rate');
+        }
+
+        return $texts;
+    }
+
+    /**
+     * The KPI of the time left to invoice: its amounts, with its time and the time without a rate under them.
+     *
      * @return array<string, mixed>
      */
-    private function entryRow(TimeEntryRow $entry, WorkingState $working): array
+    private function toInvoiceKpi(UnbilledValue $value): array
+    {
+        $notes = [];
+        if (!$value->isEmpty()) {
+            $notes[] = $this->translator->trans('timesheet.time.report.to_invoice_time', ['time' => $this->format->shown($value->minutes)]);
+        }
+        if ($value->unratedMinutes > 0) {
+            $notes[] = $this->translator->trans('timesheet.time.report.unrated', ['time' => $this->format->shown($value->unratedMinutes)]);
+        }
+
+        return [
+            'label' => $this->translator->trans('timesheet.time.report.to_invoice'),
+            'value' => $this->toInvoiceText($value) ?? $this->translator->trans('timesheet.time.report.nothing_to_invoice'),
+            'note' => [] === $notes ? null : implode(' · ', $notes),
+        ];
+    }
+
+    /**
+     * A value left to invoice in words: its amounts, or "No rate" for time that has none; null for no time.
+     */
+    private function toInvoiceText(UnbilledValue $value): ?string
+    {
+        return $this->amounts($value) ?? ($value->unratedMinutes > 0 ? $this->translator->trans('timesheet.time.report.no_rate') : null);
+    }
+
+    /**
+     * The amounts, one per currency, joined with a plus; never converted.
+     */
+    private function amounts(UnbilledValue $value): ?string
+    {
+        $texts = array_map($this->money->shown(...), array_values($value->amounts));
+
+        return [] === $texts ? null : implode(' + ', $texts);
+    }
+
+    /**
+     * Values added up, their amounts per currency.
+     *
+     * @param array<string, UnbilledValue> $values
+     */
+    private function sum(array $values): UnbilledValue
+    {
+        $amounts = [];
+        foreach ($values as $value) {
+            foreach ($value->amounts as $code => $amount) {
+                $amounts[$code] = isset($amounts[$code]) ? $amounts[$code]->plus($amount) : $amount;
+            }
+        }
+        ksort($amounts);
+
+        return new UnbilledValue(
+            array_sum(array_map(static fn (UnbilledValue $value): int => $value->minutes, $values)),
+            array_sum(array_map(static fn (UnbilledValue $value): int => $value->unratedMinutes, $values)),
+            $amounts,
+        );
+    }
+
+    /**
+     * @param array<string, string> $toInvoice what is left to invoice of the entries, by id
+     *
+     * @return array<string, mixed>
+     */
+    private function entryRow(TimeEntryRow $entry, WorkingState $working, array $toInvoice): array
     {
         $title = $entry->taskTitle ?? $entry->projectName;
         $day = $entry->workedOn->format($this->translator->trans('format.date'));
@@ -545,6 +697,7 @@ final class TimeReportController extends AbstractController
                 $entry->note,
                 $entry->billable ? ['text' => $this->translator->trans('timesheet.time.billable'), 'tone' => 'green'] : null,
                 $this->format->shown((int) $entry->minutes),
+                $toInvoice[$entry->id] ?? null,
             )),
         ];
     }

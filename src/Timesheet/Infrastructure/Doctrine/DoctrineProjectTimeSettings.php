@@ -25,6 +25,20 @@ final readonly class DoctrineProjectTimeSettings implements ProjectTimeSettingSt
         return $this->entityManager->getRepository(ProjectTimeSetting::class)->findOneBy(['project' => $project]);
     }
 
+    public function settingsOf(array $projects): array
+    {
+        $settings = [];
+        foreach (array_chunk($projects, 1000) as $chunk) {
+            /** @var list<ProjectTimeSetting> $found */
+            $found = $this->entityManager->createQuery('SELECT s FROM '.ProjectTimeSetting::class.' s WHERE s.project IN (:projects)')->setParameter('projects', $chunk)->getResult();
+            foreach ($found as $setting) {
+                $settings[$setting->project()->id()] = $setting;
+            }
+        }
+
+        return $settings;
+    }
+
     public function add(ProjectTimeSetting $setting): void
     {
         $this->entityManager->persist($setting);

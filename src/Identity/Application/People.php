@@ -23,6 +23,15 @@ interface People
     public function membership(string $id): ?Membership;
 
     /**
+     * Several memberships in one read, active or not.
+     *
+     * @param list<string> $ids
+     *
+     * @return array<string, Membership> by id; an unknown id is missing
+     */
+    public function memberships(array $ids): array;
+
+    /**
      * The membership of a user, active or not.
      */
     public function membershipOf(string $userId): ?Membership;

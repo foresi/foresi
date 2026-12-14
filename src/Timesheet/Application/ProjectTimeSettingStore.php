@@ -21,6 +21,15 @@ interface ProjectTimeSettingStore
      */
     public function setting(Project $project): ?ProjectTimeSetting;
 
+    /**
+     * The settings of several projects in one read.
+     *
+     * @param list<Project> $projects
+     *
+     * @return array<string, ProjectTimeSetting> by project id; a project whose settings were never changed is missing
+     */
+    public function settingsOf(array $projects): array;
+
     public function add(ProjectTimeSetting $setting): void;
 
     /**
