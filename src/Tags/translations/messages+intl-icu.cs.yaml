@@ -1,0 +1,83 @@
+nav:
+  item:
+    tags: Štítky
+api_tokens:
+  resource:
+    tags: Štítky
+tags:
+  title: Štítky
+  new: Nový štítek
+  edit: Upravit
+  edit_title: 'Upravit štítek {name}'
+  saved: 'Štítek {name} je uložen.'
+  views: Pohledy na štítky
+  search: Hledat podle názvu
+  cancel: Zrušit
+  save: Uložit
+  errors_title: Opravte tato pole
+  tab:
+    all: Vše
+    trash: Koš
+  column:
+    name: Název
+    preview: Náhled
+    records: Záznamy
+    created_at: Vytvořeno
+    deleted_by: Do koše dal
+    deleted_at: V koši od
+  field:
+    name: Název
+    colour: Barva
+    trashed: V koši
+  colour:
+    next: Další volná barva
+    blue: Modrá
+    green: Zelená
+    purple: Fialová
+    amber: Jantarová
+    teal: Tyrkysová
+    pink: Růžová
+    red: Červená
+    gray: Šedá
+  empty:
+    title: Zatím žádné štítky
+    text: Jeden seznam štítků třídí záznamy celé firmy.
+    filtered_title: Filtru nic neodpovídá
+    reset: Zrušit filtr
+  trash:
+    action: Přesunout do koše
+    done: 'Štítek {name} je v koši.'
+    undo: Vrátit
+    restore: Obnovit
+    restored: 'Štítek {name} je zpět na svých záznamech.'
+    purge: '{days, plural, one {Štítky v koši se po # dni smažou natrvalo.} few {Štítky v koši se po # dnech smažou natrvalo.} other {Štítky v koši se po # dnech smažou natrvalo.}}'
+    empty_title: Koš je prázdný
+    empty: Štítky z koše tu čekají, než zmizí natrvalo. Obnovený štítek se vrátí na své záznamy.
+  merge:
+    action: Sloučit do…
+    title: 'Sloučit štítek {name}'
+    target: Štítek, který zůstane
+    choose: Vyberte štítek
+    consequence: '{records, plural, =0 {Štítek {name} nemá žádný záznam.} one {Štítek {name} má # záznam; dostane místo něj vybraný štítek.} few {Štítek {name} má # záznamy; každý dostane místo něj vybraný štítek.} other {Štítek {name} má # záznamů; každý dostane místo něj vybraný štítek.}} Štítek {name} se pak smaže natrvalo. Nejde to vrátit.'
+    submit: Sloučit natrvalo
+    none: Není jiný štítek, do kterého by šel tento sloučit.
+    done: 'Štítek {name} je sloučen do {target}; {records, plural, one {změnil se # záznam.} few {změnily se # záznamy.} other {změnilo se # záznamů.}}'
+    error:
+      target: Vyberte štítek, který zůstane.
+  error:
+    name_required: Zadejte název štítku.
+    colour: Vyberte barvu.
+  refused:
+    forbidden: Štítky firmy spravují jen její vlastníci a členové.
+    not_found: Takový štítek neexistuje.
+    tag_not_found: Některý ze štítků už neexistuje nebo je v koši.
+    name_taken: Tento název už má jiný štítek, bez ohledu na velikost písmen.
+    trashed: Štítek je v koši. Nejdřív ho obnovte.
+    merge_into_itself: Štítek nejde sloučit sám se sebou.
+    merged_tags_required: Vyberte štítek ke sloučení.
+    name_required: Zadejte název štítku.
+    name_too_long: Název má nejvýš 60 znaků.
+    colour_unknown: Vyberte barvu.
+  relation:
+    tags: Štítky
+    name: Štítek

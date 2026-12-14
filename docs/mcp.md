@@ -91,6 +91,12 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_create_meeting_action_item` | **Write.** Makes a task in a project (`project_id`, `title`, optional `responsible_id`, `due_on`, `private`) as an action item of a meeting (`meeting_id`), with Work's own checks, and puts its token in the minutes: in place of the first exact occurrence of `quote`, on one line and outside another token (refused `quote_not_found` when there is none), or as a new list item at the end without it. Answers the meeting. |
 | `foresi_trash_meeting` | **Write, destructive.** Moves a meeting (`meeting_id`) to the trash; it is removed for good after 30 days. Its creator and the owners only. |
 | `foresi_restore_meeting` | **Write.** Brings a meeting (`meeting_id`) back from the trash. |
+| `foresi_list_tags` | The tags of the firm by name, each with its records counted by kind; with `trashed: true` those in the trash instead. |
+| `foresi_create_tag` | **Write.** Adds a tag: `name` and an optional `colour`, else the next free one. |
+| `foresi_update_tag` | **Write.** Changes the `name` or `colour` of a tag (`tag_id`), whichever are given. |
+| `foresi_merge_tags` | **Write, destructive.** Puts the tag (`tag_id`) on every record of the tags in `merged_tag_ids` and deletes them for good. |
+| `foresi_trash_tag` | **Write, destructive.** Moves a tag (`tag_id`) to the trash, off its records until it is restored; it is removed for good after 30 days. |
+| `foresi_restore_tag` | **Write.** Brings a tag (`tag_id`) back from the trash, onto its records. |
 | `foresi_search_deals` | The deals not in the trash whose title holds `query`, all of them without it, the newest first; narrow them with `status`, `stage_id`, `owner_user_id` and `client_party_id` (the deals of a client). Staff only. |
 | `foresi_get_deal` | One deal (`id`) with its client, owner, stage, status, contacts, lines, value (one-off and monthly per currency, never converted, `approximate` for weekly or daily lines, and `hourly`: the rate of each `time_based` line with its expected hours and amount, never added into the others) and links. Staff only. |
 | `foresi_list_deal_stages` | The stages and the lost reasons, each in its order; archived ones with `include_archived`. Staff only. |
@@ -294,6 +300,8 @@ The cash-flow tools take the fields and parameters of the [REST cash flow](api.m
 The catalog tools take the fields of the [REST catalog](api.md#catalog), with the id of a product as `product_id`, and answer what the REST API answers. They are hidden from a guest. They refuse with `invalid_argument` (it names the argument and the `reason`), `forbidden` and `not_found`. See [catalog.md](catalog.md).
 
 The meeting tools take the fields of the [REST meetings](api.md#meetings), with the ids as `series_id` and `meeting_id`, and answer what the REST API answers; the reads need `meetings:read`, the writes `meetings:write`. They are hidden from a guest. They refuse with `invalid_argument` (it names the argument and the `reason`), `forbidden`, `not_found` and the codes of the rules, such as `stale_minutes`, `series_archived`, `name_taken`, `not_series_member` and `not_trasher`. See [meetings.md](meetings.md).
+
+The tag tools take the fields of the [REST tags](api.md#tags), with the id of a tag as `tag_id`, and answer what the REST API answers; the reads need `tags:read`, the writes `tags:write`. They are hidden from a guest. They refuse with `invalid_argument` (it names the argument and the `reason`), `forbidden`, `not_found` and the codes of the rules, such as `name_taken` (with `existing_id`), `trashed`, `merge_into_itself` and `tag_not_found`. See [tags.md](tags.md).
 
 The deal tools take the fields of the [REST deals](api.md#deals), with the ids as `deal_id`, `line_id`, `link_id`, `stage_id` and `reason_id`, and answer what the REST API answers; the reads need `deals:read`, the writes `deals:write`. They are hidden from a guest. They refuse with `invalid_argument` (it names the argument and the `reason`), `forbidden`, `not_found` and the codes of the rules, such as `deal_not_open`, `link_other_client` and `stage_has_open_deals`. See [sales.md](sales.md).
 

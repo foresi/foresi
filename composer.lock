@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "32c521b5879dcabbe7cb2d04b3bd73f3",
+    "content-hash": "2cb1571faa85d99cc2f83312cccc04fd",
     "packages": [
         {
             "name": "brick/math",
@@ -1847,7 +1847,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Activities",
-                "reference": "62d7f7653779b769f9c4a61e1105ce51f9f3f805"
+                "reference": "7c7fe9fea27864c7feae531640f1b5626d462d84"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -1914,7 +1914,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/AiReader",
-                "reference": "5faf8efab23d637a5704a4aff7c7c6ae8bcb70ff"
+                "reference": "3a25dd8fb6bb038aa3e0a3482edb3625b61d2754"
             },
             "require": {
                 "foresi/module-api": "^3.0",
@@ -1964,7 +1964,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Attachment",
-                "reference": "2480aa9ad5713f10dd2387897768a1fe25e9d3c5"
+                "reference": "4036c291960ed773c1c857ec8066c0fd07dfa555"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2022,7 +2022,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Audit",
-                "reference": "407f71516a0fb4988975e4b8879bda8feed856a1"
+                "reference": "784236f82350740fae96cfe76439cd7a8cf2286e"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2072,7 +2072,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Banking",
-                "reference": "c2210f9cd7cccbae0b72ed3a4ad6b90c1211b4ba"
+                "reference": "784b9f88876b2d07b6961cdcc5d78554d51ab237"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2144,7 +2144,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Calendar",
-                "reference": "69aefebbcc6f9f53b46835b9d4cbad418ecaf8c2"
+                "reference": "edf6ce1d17bf321576054974b4c7b8d1472aeb7d"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2207,7 +2207,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/CashFlow",
-                "reference": "f5a572d2efe9b0d755e31f2cae37ba5e4fc66987"
+                "reference": "6eb2cbc48641c50ae3a0a8a1dbbc8f9eaab27c83"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2276,7 +2276,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Catalog",
-                "reference": "95b87da5f174bf83f11909d7884a011b2a6ea7be"
+                "reference": "36f67a957650ac1ada574e596e985d9bee4196e7"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2337,7 +2337,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Contacts",
-                "reference": "8b9809fa1750a6bc17c9cbdae7ad7f64db1bb0ea"
+                "reference": "4a1fc99a82284ce3afd3d1c53c9917328794b065"
             },
             "require": {
                 "doctrine/orm": "^3.7.5",
@@ -2435,7 +2435,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Country",
-                "reference": "f47cd9464dacb3d77bd58ce2a2b0f3f480a92834"
+                "reference": "7a63aef4715f41e98f6bf98d80e187d756bbe2fa"
             },
             "require": {
                 "chillerlan/php-qrcode": "^6.0.1",
@@ -2493,7 +2493,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Deals",
-                "reference": "6378a6c6110403cbdd4a7d186576e9b7c7d87a71"
+                "reference": "d2d7d7726b243fe99ed61b00053ad17bec02508b"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2570,7 +2570,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/DocumentTemplates",
-                "reference": "ee3d88deb8e0867a625fe49fb119b20f0b83e533"
+                "reference": "584eff5d7c289be04ae96a83dcdbb71337cc332d"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2636,7 +2636,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Events",
-                "reference": "477d35683abb6bebfd230695ada14cbb082e1f0e"
+                "reference": "56fd4bfcb902a0b2a0164bdfb486d25ed73e5dda"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2702,7 +2702,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/ExchangeRate",
-                "reference": "96f166eb2d9d49924e69e13d116eed021545ac85"
+                "reference": "21617a0d53aacc5e9eeb517696b9bee48a4195f8"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2767,7 +2767,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Identity",
-                "reference": "fe9f774a38a9f3023d22d9e66e57e6981c782011"
+                "reference": "00d626a0c598e0e11337f9ba5803683952ac10d4"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2855,7 +2855,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Idoklad",
-                "reference": "715aa9ed83b078d151830c0e086b17a5066a1443"
+                "reference": "f29c5a1f201134e6ab9c0e268662cbcee6869714"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2922,7 +2922,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Import",
-                "reference": "d879cb6e4c07cd7601adae5894a49147cb80f012"
+                "reference": "660f84969a2bb8ce2d207dfc800371bba1c77069"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2987,7 +2987,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Inbox",
-                "reference": "19e2ae250d40a93b658ece9b44a62d5ca01778ab"
+                "reference": "efde27992cd8a1853d9b9a45694b89d67e6f3e14"
             },
             "require": {
                 "doctrine/collections": "^3.1",
@@ -3059,7 +3059,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Instance",
-                "reference": "a3e117fe0a3244c97eef8af42967be2be7ed8df9"
+                "reference": "dcb2d321efc8ab8c4adaa438d015fc8247ff407a"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3120,7 +3120,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Invoicing",
-                "reference": "3ceaf06bb73c6bc462a16a2091fd2d80b58329cb"
+                "reference": "13059ab4ecd0a411008fb25700e94eecb6064e8d"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3177,7 +3177,8 @@
                     ],
                     "scopes": [
                         "invoices",
-                        "payments"
+                        "payments",
+                        "invoice_sends"
                     ]
                 }
             },
@@ -3209,7 +3210,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Mail",
-                "reference": "e8c8a10ef9c9f3ef540055710eaa7329e3889de2"
+                "reference": "fc7f3e47488e82014de3bd7dbe93862cf0be5762"
             },
             "require": {
                 "directorytree/imapengine": "~1.25.7",
@@ -3275,7 +3276,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Margin",
-                "reference": "6c05601f4ad59ef5af7f5b7a19bd8b55dcf9caad"
+                "reference": "b237cd2c1ba5af4eaf99d4e434d033f634828fba"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3347,7 +3348,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Meetings",
-                "reference": "3811d37ef98a9cbb53221244f78fcd33e5d5a874"
+                "reference": "74443bd9ce4e10c7e267eb7d428a041ff874352a"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3417,7 +3418,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Moneta",
-                "reference": "ede1f358c406aabc79dd9a09ff8c30fa291ad7be"
+                "reference": "b91eb1e60d88f2ebf089c5b5d8cb915fed241fd3"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3482,7 +3483,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Party",
-                "reference": "73fd13862f815570b400cec19f65f13569c25334"
+                "reference": "e5637b85a634b4d8680ee794244f5f9c5fd0ed78"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3552,7 +3553,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/ReceivedDocuments",
-                "reference": "d941833b66deb3aff912821b21ad4f41862403c3"
+                "reference": "d4ff03c4e91b0c3fd3db9e168419cba0fd70bdd4"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3633,7 +3634,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "6ecce336c6495d92f3cc4cbe76caf8fb7f48cb74"
+                "reference": "19cc7a2434935bac736725fd191f9efad9943ef6"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3689,7 +3690,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.17.0"
+                "foresi/module-api": "3.18.0"
             },
             "type": "foresi-module",
             "extra": {
@@ -3744,12 +3745,74 @@
             }
         },
         {
+            "name": "foresi/tags",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "src/Tags",
+                "reference": "e98c9275dc59df516a123252e75cd0881a37b2a2"
+            },
+            "require": {
+                "doctrine/dbal": "^4.5",
+                "doctrine/migrations": "^3.9",
+                "doctrine/orm": "^3.7.5",
+                "foresi/audit": "self.version",
+                "foresi/identity": "self.version",
+                "foresi/instance": "self.version",
+                "foresi/module-api": "^3.0",
+                "foresi/shared": "self.version",
+                "foresi/ui": "self.version",
+                "psr/clock": "^1.0",
+                "symfony/dependency-injection": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "7.4.*",
+                "symfony/http-foundation": "^7.4 || ^8.0",
+                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/routing": "^7.4",
+                "symfony/translation-contracts": "^3.8",
+                "zircote/swagger-php": "^7.5"
+            },
+            "type": "foresi-module",
+            "extra": {
+                "foresi": {
+                    "module": "tags",
+                    "kind": "module",
+                    "namespace": "Foresi\\Tags\\",
+                    "bundle": "Foresi\\Tags\\TagsBundle",
+                    "optional": [],
+                    "scopes": [
+                        "tags"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Foresi\\Tags\\": ""
+                },
+                "exclude-from-classmap": [
+                    "migrations/"
+                ]
+            },
+            "license": [
+                "AGPL-3.0-only"
+            ],
+            "description": "One list of tags of the firm, with colours, rename, merge and a trash, that any record can carry.",
+            "homepage": "https://foresi.app",
+            "support": {
+                "issues": "https://github.com/foresi/foresi/issues",
+                "source": "https://github.com/foresi/foresi"
+            },
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "foresi/taxes-and-contributions",
             "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "src/TaxesAndContributions",
-                "reference": "0b29d1dda09e4d67fcc53abbdd20ce6f7619952b"
+                "reference": "3ab4e2f9d63675ea37712b1e70c9c5cb948c819d"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3819,7 +3882,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Timesheet",
-                "reference": "cd6ed1770472851d69ac4b00aad838c3280a88fe"
+                "reference": "26bed3581cad577f688c4e89bb0c66e414364599"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3893,7 +3956,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Ui",
-                "reference": "e07e14713864c0022beaebd9e03366ecc6b0c997"
+                "reference": "40bca8d50e024055b06b3aa5827e5548b406f2a1"
             },
             "require": {
                 "foresi/module-api": "^3.0",
@@ -3958,7 +4021,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Vat",
-                "reference": "fd6c4a18db485ae901c01ff5eb5f2c91f2682d28"
+                "reference": "924271855f2281a03d83cee2665e1f4c193996f2"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4028,7 +4091,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Webhooks",
-                "reference": "a30b40cca9e22ae85b5deb7c1618799ffbfac627"
+                "reference": "e22458919579db3bcc00f55e8f3b4787330504e9"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4101,7 +4164,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Work",
-                "reference": "8c8472e415b0e51a6a804761e0878bbab5316f57"
+                "reference": "aed38bf9db96ece00cedc0a0bcf46f6a5677dc0b"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -20889,6 +20952,7 @@
         "foresi/party": 20,
         "foresi/received-documents": 20,
         "foresi/shared": 20,
+        "foresi/tags": 20,
         "foresi/taxes-and-contributions": 20,
         "foresi/timesheet": 20,
         "foresi/ui": 20,

@@ -116,6 +116,13 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/catalog/products/{productId}/archive' => ['post' => '200'],
                 '/api/v1/catalog/products/{productId}/restore' => ['post' => '200'],
             ],
+            'tags' => [
+                '/api/v1/tags' => ['get' => '200', 'post' => '201'],
+                '/api/v1/tags/{tagId}' => ['get' => '200', 'patch' => '200'],
+                '/api/v1/tags/{tagId}/merge' => ['post' => '200'],
+                '/api/v1/tags/{tagId}/trash' => ['post' => '200'],
+                '/api/v1/tags/{tagId}/restore' => ['post' => '200'],
+            ],
             'meetings' => [
                 '/api/v1/meetings/series' => ['get' => '200', 'post' => '201'],
                 '/api/v1/meetings/series/{seriesId}' => ['get' => '200', 'patch' => '200'],

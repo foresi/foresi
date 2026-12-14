@@ -93,7 +93,7 @@ final class PageHeaderTest extends KernelTestCase
     public function testInvalidBadgeThrows(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->mountTwigComponent('Ui:PageHeader', ['title' => 'T', 'badge' => ['label' => 'x', 'tone' => 'pink']]);
+        $this->mountTwigComponent('Ui:PageHeader', ['title' => 'T', 'badge' => ['label' => 'x', 'tone' => 'violet']]);
     }
 
     public function testMoreBadgesFollowTheFirstEachWithItsOptionalIcon(): void

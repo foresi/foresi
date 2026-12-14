@@ -395,6 +395,14 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Shared\\Contract\\.*
+    - name: tags
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Tags\\(?!Contract\\|Integration\\).*
+    - name: tags_contract
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Tags\\Contract\\.*
     - name: taxes_and_contributions
       collectors:
         - type: classLike
@@ -1818,6 +1826,28 @@ deptrac:
       - shared_contract
     shared_contract:
       - shared
+    tags:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - tags_contract
+      - ui
+      - ui_contract
+    tags_contract:
+      - audit
+      - audit_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - ui_contract
     taxes_and_contributions:
       - audit
       - audit_contract

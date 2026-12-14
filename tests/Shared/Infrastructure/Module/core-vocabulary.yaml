@@ -8,6 +8,9 @@
 - words: [label, labels]
   in: ['*']
   reason: The label of a field, a column or a button.
+- words: [tag, tags]
+  in: ['*']
+  reason: The tags of the services in the container, of the OpenAPI operations and of HTML.
 - words: [import]
   in: ['*']
   reason: The keyword of JavaScript, Twig and the service configuration, and importing as such.

@@ -13,6 +13,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
  */
 return static function (ContainerConfigurator $container): void {
     $services = $container->services()->defaults()->autowire()->autoconfigure();
+    // Integration code is registered by the kernel, only when its module is installed (ADR 0033).
     $services->load('Acme\\Fleet\\', '../')
-        ->exclude(['../config/', '../migrations/', '../templates/', '../tests/', '../translations/', '../AcmeFleetBundle.php']);
+        ->exclude(['../config/', '../Integration/', '../migrations/', '../templates/', '../tests/', '../translations/', '../AcmeFleetBundle.php']);
 };
