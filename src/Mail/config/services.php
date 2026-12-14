@@ -84,6 +84,10 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     // working for one more release, with a deprecation warning (LegacyMailSettings).
     // Whose authentication results are believed, per channel; empty lists verify no message.
     // The webhook has its own list and never falls back to the mailbox's.
+    // Empty, as in .env: the inbound mail webhook refuses every request and trusts no relay.
+    $container->parameters()
+        ->set('env(INBOUND_WEBHOOK_SECRET)', '')
+        ->set('env(INBOUND_WEBHOOK_TRUSTED_AUTHSERV)', '');
     $services->set(TrustSettings::class)
         ->arg('$authservIds', '%env(csv:mail_inbound:TRUSTED_AUTHSERV)%')
         ->arg('$arcSealers', '%env(csv:mail_inbound:TRUSTED_ARC)%')
