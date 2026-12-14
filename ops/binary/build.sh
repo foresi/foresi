@@ -8,12 +8,10 @@
 #   ops/binary/build.sh OUTPUT_DIR
 #
 # 1. Prepares the application as ops/deploy.sh does: git archive of HEAD,
-#    # The modules are path repositories, which Composer links into vendor/; the binary
-    # unpacks no symlinks, so they are copied.
-    COMPOSER_MIRROR_PATH_REPOS=1 composer install --no-dev, the assets compiled. No cache is warmed: the
+#    composer install --no-dev, the assets compiled. No cache is warmed: the
 #    compiled container holds absolute paths, so the binary warms its cache where
 #    it unpacks the application, on its first start.
-# 2. Runs FrankenPHP's static-builder-gnu image (pinned by digest below), which
+# 2. Runs FrankenPHP's static-builder-gnu image (pinned by digest in builder.env), which
 #    compiles PHP, its libraries and FrankenPHP from source and embeds the
 #    application.
 # 3. Writes OUTPUT_DIR/foresi-VERSION-linux-ARCH, its .sha256, and
@@ -25,12 +23,9 @@
 # GITHUB_TOKEN, which the builder uses for its downloads from GitHub.
 set -euo pipefail
 
-# FrankenPHP 1.14.1, the builder of glibc binaries (amd64 and arm64).
-BUILDER=${BUILDER:-dunglas/frankenphp:static-builder-gnu-1.14.1@sha256:957813a3511cd5277a42e2227d0c5f7398ca7b6b813c3e40bbd31fc90c7cb22d}
-PHP_VERSION=8.4
-# Every ext-* of the composer.json files and of composer.lock that production
-# loads, the database drivers, opcache, and pcntl and posix for the worker.
-PHP_EXTENSIONS=bcmath,ctype,curl,dom,fileinfo,filter,gd,iconv,intl,mbstring,opcache,openssl,pcntl,pdo,pdo_pgsql,pdo_sqlite,phar,posix,session,simplexml,sodium,tokenizer,xml,xmlreader,xmlwriter,zip,zlib
+# The builder, the PHP version and the extensions; CI keys the builder's cache on them.
+# shellcheck source=ops/binary/builder.env
+source "$(dirname "$0")/builder.env"
 
 [[ $# -eq 1 ]] || { sed -n '4,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -59,9 +54,14 @@ git -C "$root" rev-parse HEAD > "$app/REVISION"
 printf 'APP_ENV=prod\nAPP_DEBUG=0\n' > "$app/.env.local"
 (
     cd "$app"
-    # The modules are path repositories, which Composer links into vendor/; the binary
-    # unpacks no symlinks, so they are copied.
-    COMPOSER_MIRROR_PATH_REPOS=1 composer install --no-dev --optimize-autoloader --classmap-authoritative --no-progress --no-interaction
+    composer install --no-dev --optimize-autoloader --classmap-authoritative --no-progress --no-interaction
+    # The modules are path repositories that composer.json links into vendor/, and the
+    # binary unpacks no symlinks: put a copy in the place of each link.
+    find vendor -type l | while read -r link; do
+        target=$(readlink -f "$link")
+        rm "$link"
+        cp -R "$target" "$link"
+    done
     console() { php bin/console --env=prod --no-interaction "$@"; }
     console app:modules:check
     console importmap:install

@@ -83,14 +83,14 @@ jobs:
           restore-keys: composer-binary-${{ runner.os }}-${{ matrix.arch }}-
 
       # The builder's downloads and compiled libraries: with them a build only compiles
-      # what changed. The key changes with build.sh, which pins the builder, the PHP version
-      # and the extensions; one copy per architecture is kept, as it is large.
+      # what changed. The key changes with builder.env, which pins the builder, the PHP
+      # version and the extensions; one copy per architecture is kept, as it is large.
       - name: Restore the builder's cache
         id: builder-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binary/dist
-          key: binary-builder-${{ matrix.arch }}-${{ hashFiles('ops/binary/build.sh') }}
+          key: binary-builder-${{ matrix.arch }}-${{ hashFiles('ops/binary/builder.env') }}
 
       - name: Build the binary
         env:
@@ -107,7 +107,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binary/dist
-          key: binary-builder-${{ matrix.arch }}-${{ hashFiles('ops/binary/build.sh') }}
+          key: binary-builder-${{ matrix.arch }}-${{ hashFiles('ops/binary/builder.env') }}
 
       - name: Check it with SQLite
         env:
