@@ -91,6 +91,7 @@ final class SignInProviderTest extends TestCase
         }
     }
 
+    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testAProviderKeepsUsableAddressesOnly(): void
     {
         foreach ([['http://id.example.com', 'https://id.example.com'], ['https://id.example.com', 'http://id.example.com']] as [$discoveryUrl, $issuer]) {
@@ -98,7 +99,6 @@ final class SignInProviderTest extends TestCase
                 new SignInProvider('Okta', SignInProviderKind::Oidc, $discoveryUrl, $issuer, 'client', 'sealed:secret', new \DateTimeImmutable());
                 self::fail('The provider was made.');
             } catch (\InvalidArgumentException) {
-                $this->addToAssertionCount(1);
             }
         }
     }

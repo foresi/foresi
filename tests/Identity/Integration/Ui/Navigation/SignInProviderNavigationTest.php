@@ -94,6 +94,8 @@ final class SignInProviderNavigationTest extends TestCase
 
     /**
      * @return list<NavigationItem>
+     *
+     * @phpstan-impure
      */
     private function items(Role $role, bool $staff, bool $signedIn = true): array
     {
@@ -133,7 +135,7 @@ final class SignInProviderNavigationTest extends TestCase
         };
         $manage = new ManageSignInProviders($this->providers, $this->identities, new FakeOpenIdProvider(), new PlainSealer(), ProviderTestKit::ownerCheck($role), new MockClock());
 
-        return [...new SignInProviderNavigation(ProviderTestKit::ownerCheck($role), $staffCheck, $manage, $this->identities, new Security($container))->items()];
+        return iterator_to_array(new SignInProviderNavigation(ProviderTestKit::ownerCheck($role), $staffCheck, $manage, $this->identities, new Security($container))->items(), false);
     }
 
     /**

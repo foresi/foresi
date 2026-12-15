@@ -9,9 +9,9 @@ declare(strict_types=1);
 namespace Foresi\Tests\Identity\Application\View;
 
 use Foresi\Identity\Application\View\SignInProviderLists;
-use Foresi\Shared\Application\View\ListFields;
-use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\FieldType;
+use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Shared\Application\View\ListFields;
 use PHPUnit\Framework\TestCase;
 
 /**
