@@ -65,3 +65,4 @@ The Tags module serves the tags of any record, so a module needs no screen of it
 acme/fleet, the example module of another vendor in `tests/Fixtures/modules/acme-fleet`, tags its vehicles this way (`Integration/Tags/VehicleTags`). Work tags its tasks (kind `task`, `Integration/Tags/TaskTagTarget`): the picker on a task, the Tags column and filter of the task lists, `tags` and the writes above in the task API and MCP, the tags each task of a recurring task gets, and a task purged from the trash forgotten.
 
 Contacts (kind `contact`), deals (`deal`), projects (`project`) and products (`product`) carry tags the same way, each through its own `Integration/Tags/`: the tags on the page of the record, a Tags column and filter in its lists, `tags` and the writes above in its API and MCP with the `tag` filter of its search, and each change in its history and told by its `…Updated` event, whose `changed` holds `tags`.
+
