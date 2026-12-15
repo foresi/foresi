@@ -44,7 +44,7 @@ final readonly class ContactTagsImport implements ContactImportColumns
 
     public function check(array $values): array
     {
-        foreach (self::names($values[self::FIELD] ?? null) as $name) {
+        foreach ($this->names($values[self::FIELD] ?? null) as $name) {
             if (mb_strlen($name) > self::MAX_NAME) {
                 return [self::FIELD => ['import.error.too_long', ['value' => $name, 'max' => self::MAX_NAME]]];
             }
@@ -58,10 +58,10 @@ final readonly class ContactTagsImport implements ContactImportColumns
         if (!\array_key_exists(self::FIELD, $values) || (null === $values[self::FIELD] && !$clear)) {
             return;
         }
-        $names = self::names($values[self::FIELD]);
+        $names = $this->names($values[self::FIELD]);
         $current = $this->current($contactId);
         $ids = [] === $names ? [] : $this->tags->changed($current, null, $names, [], []);
-        if (self::same($ids, $current)) {
+        if ($this->same($ids, $current)) {
             return;
         }
         $this->tags->set($contactId, $ids);
@@ -74,10 +74,10 @@ final readonly class ContactTagsImport implements ContactImportColumns
 
     public function restore(string $contactId, array $snapshot): void
     {
-        $ids = array_values(array_filter(\is_array($snapshot['ids'] ?? null) ? $snapshot['ids'] : [], 'is_string'));
+        $ids = array_values(array_filter(\is_array($snapshot['ids'] ?? null) ? $snapshot['ids'] : [], is_string(...)));
         // A tag moved to the trash since stays off the contact.
         $live = [] === $ids ? [] : $this->tags->matching($ids);
-        if (!self::same($live, $this->current($contactId))) {
+        if (!$this->same($live, $this->current($contactId))) {
             $this->tags->set($contactId, $live);
         }
     }
@@ -100,7 +100,7 @@ final readonly class ContactTagsImport implements ContactImportColumns
      *
      * @return list<string>
      */
-    private static function names(mixed $cell): array
+    private function names(mixed $cell): array
     {
         if (!\is_string($cell)) {
             return [];
@@ -113,7 +113,7 @@ final readonly class ContactTagsImport implements ContactImportColumns
      * @param list<string> $a
      * @param list<string> $b
      */
-    private static function same(array $a, array $b): bool
+    private function same(array $a, array $b): bool
     {
         sort($a);
         sort($b);

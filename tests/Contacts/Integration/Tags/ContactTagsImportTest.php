@@ -103,7 +103,7 @@ final class ContactTagsImportTest extends ContactTagsTestCase
 
         $this->update($id, ['tags' => 'vip']);
 
-        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM audit_entry WHERE correlation_id = ?', [self::CORRELATION]));
+        self::assertEquals(0, $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM audit_entry WHERE correlation_id = ?', [self::CORRELATION]));
     }
 
     public function testANameLongerThanATagTakesIsAnError(): void
@@ -127,7 +127,7 @@ final class ContactTagsImportTest extends ContactTagsTestCase
         self::assertSame('Key account, VIP', $row['tags']);
 
         $this->update($id, ['tags' => $row['tags']], BlankCells::Clear);
-        self::assertSame(0, (int) $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM audit_entry WHERE correlation_id = ? AND entity_class LIKE '%TagLink'", [self::CORRELATION]));
+        self::assertEquals(0, $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM audit_entry WHERE correlation_id = ? AND entity_class LIKE '%TagLink'", [self::CORRELATION]));
     }
 
     /**

@@ -79,7 +79,7 @@ final class DropLabelTablesMigrationTest extends KernelTestCase
         $this->db()->insert('label', ['id' => self::LABEL, 'name' => 'Urgent', 'colour' => 'red', 'live_name' => 'urgent']);
 
         $this->expectException(AbortMigration::class);
-        $this->expectExceptionMessage('install the Tags module');
+        $this->expectExceptionMessageIsOrContains('install the Tags module');
         $migration->preUp($this->schema());
     }
 
@@ -114,8 +114,8 @@ final class DropLabelTablesMigrationTest extends KernelTestCase
 
         $this->down();
 
-        self::assertSame(0, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM label'));
-        self::assertSame(0, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM task_label'));
+        self::assertEquals(0, $this->db()->fetchOne('SELECT COUNT(*) FROM label'));
+        self::assertEquals(0, $this->db()->fetchOne('SELECT COUNT(*) FROM task_label'));
     }
 
     private function up(): void

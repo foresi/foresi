@@ -45,7 +45,7 @@ final readonly class ClientVariables implements DocumentVariableSource
             $this->definition('registration_number', '87654321'),
             $this->definition('vat_id', 'CZ87654321'),
             $this->definition('persons', [['name' => 'Jana Example', 'position' => 'Director', 'email' => 'jana@example.com', 'phone' => '+420 000 000 000']]),
-            ...(null === $this->tags ? [] : [$this->definition('tags', [['name' => 'Key account'], ['name' => 'VIP']])]),
+            ...($this->tags instanceof ContactTags ? [$this->definition('tags', [['name' => 'Key account'], ['name' => 'VIP']])] : []),
             ...array_map(static fn (array $field): VariableDefinition => new VariableDefinition($field['name'], $field['label'], $field['example']), $this->custom->definitions(ContactExtension::RECORD)),
         ];
     }
@@ -74,7 +74,7 @@ final readonly class ClientVariables implements DocumentVariableSource
                 'email' => $person->email ?? '',
                 'phone' => $person->phone ?? '',
             ], $this->directory->personsOf($contact->id)),
-        ] + (null === $this->tags ? [] : ['tags' => array_map(static fn (array $tag): array => ['name' => $tag['name']], $this->tags->on($contact->id))])
+        ] + ($this->tags instanceof ContactTags ? ['tags' => array_map(static fn (array $tag): array => ['name' => $tag['name']], $this->tags->on($contact->id))] : [])
             + $this->custom->values(ContactExtension::RECORD, $contact->id);
     }
 

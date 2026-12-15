@@ -60,7 +60,7 @@ final readonly class DealVariables implements DocumentVariableSource
             $this->definition('one_off_totals', [['currency' => 'CZK', 'amount' => '12 000,00 Kč']]),
             $this->definition('monthly_totals', [['currency' => 'CZK', 'amount' => '1 500,00 Kč']]),
             $this->definition('hourly_lines', [['name' => 'Consulting', 'rate' => '1 200,00 Kč', 'expected_hours' => '40', 'expected_amount' => '48 000,00 Kč']]),
-            ...(null === $this->tags ? [] : [$this->definition('tags', [['name' => 'Renewal'], ['name' => 'Q1']])]),
+            ...($this->tags instanceof DealTags ? [$this->definition('tags', [['name' => 'Renewal'], ['name' => 'Q1']])] : []),
             ...array_map(static fn (array $field): VariableDefinition => new VariableDefinition($field['name'], $field['label'], $field['example']), $this->custom->definitions(DealExtension::RECORD)),
         ];
     }
@@ -94,7 +94,7 @@ final readonly class DealVariables implements DocumentVariableSource
             'one_off_totals' => $this->totals($detail->value->oneOff, ''),
             'monthly_totals' => $this->totals($detail->value->monthly, $detail->value->approximate ? '≈ ' : ''),
             'hourly_lines' => $this->hourlyLines($detail),
-        ] + (null === $this->tags ? [] : ['tags' => array_map(static fn (array $tag): array => ['name' => $tag['name']], $this->tags->on($deal->id()))])
+        ] + ($this->tags instanceof DealTags ? ['tags' => array_map(static fn (array $tag): array => ['name' => $tag['name']], $this->tags->on($deal->id()))] : [])
             + $this->custom->values(DealExtension::RECORD, $deal->id());
     }
 
