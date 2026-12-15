@@ -14,6 +14,8 @@ use Foresi\Identity\Infrastructure\Security\ApiTokenHandler;
 use Foresi\Identity\Infrastructure\Security\RecoveryCodeManager;
 use Foresi\Identity\Infrastructure\Security\UserProvider;
 use Foresi\Shared\Infrastructure\Module\ModuleBundle;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -32,6 +34,22 @@ use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 final class IdentityBundle extends ModuleBundle
 {
     public const string SESSION_FIREWALL = 'main';
+
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+
+        // Doctrine's schema listener for remember-me tokens kept in a table builds every
+        // remember-me handler to look for one. Ours signs its cookie and keeps no table, and
+        // building its handler needs APP_SECRET, which schema commands (doctrine:schema:validate,
+        // migrations) must not need: CI and a fresh checkout run them without one.
+        $container->addCompilerPass(new class implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                $container->removeDefinition('doctrine.orm.listeners.doctrine_token_provider_schema_listener');
+            }
+        }, PassConfig::TYPE_BEFORE_OPTIMIZATION, 100);
+    }
 
     protected function prepend(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
