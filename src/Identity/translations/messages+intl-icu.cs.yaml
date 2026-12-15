@@ -4,6 +4,7 @@ login:
   email: E-mail
   password: Heslo
   submit: Přihlásit se
+  provider: 'Pokračovat přes {name}'
   or: nebo
   passkey: Přihlásit se přístupovým klíčem
 auth:
@@ -579,6 +580,7 @@ reauth:
     api_token: Chystáte se vytvořit API token, který může jednat vaším jménem.
     email: Chystáte se změnit e-mail, kterým se přihlašujete.
     passkey: Chystáte se změnit přístupové klíče, kterými se přihlašujete.
+    linked_account: Chystáte se změnit účty u jiných poskytovatelů, kterými se přihlašujete.
     default: Chystáte se změnit něco, co chrání váš účet.
   window: '{minutes, plural, one {Další # minutu se už ptát nebudeme.} few {Další # minuty se už ptát nebudeme.} other {Dalších # minut se už ptát nebudeme.}}'
   password: Heslo
@@ -593,6 +595,8 @@ reauth:
     throttled: '{minutes, plural, one {Příliš mnoho pokusů. Zkuste to znovu za # minutu.} few {Příliš mnoho pokusů. Zkuste to znovu za # minuty.} other {Příliš mnoho pokusů. Zkuste to znovu za # minut.}}'
 nav:
   item:
+    sign_in_providers: Poskytovatelé přihlášení
+    linked_accounts: Propojené účty
     people: Lidé
     profile: Profil
     password: Heslo
@@ -602,3 +606,127 @@ nav:
     api: API a MCP
     connected_apps: Připojené aplikace
     dashboard: Přehled
+providers:
+  title: Poskytovatelé přihlášení
+  intro: Lidé se mohou přihlašovat účtem u Googlu, Microsoftu nebo jiného poskytovatele OpenID Connect, kterého vaše firma používá. Každý si nejdřív propojí svůj účet v Profil > Propojené účty; účet se nikdy nepáruje podle e-mailu.
+  note: Kdo má aplikaci pro ověřování, zadá po poskytovateli ještě její kód. Odebráním poskytovatele se zruší propojení všech účtů, které přes něj vznikla.
+  views: Pohledy na poskytovatele přihlášení
+  search: Hledat poskytovatele
+  new: Přidat poskytovatele
+  new_title: Přidat poskytovatele přihlášení
+  new_kind_title: 'Přidat {kind}'
+  edit_title: 'Upravit {name}'
+  choose_intro: Přes kterého poskytovatele se lidé z vaší firmy přihlašují?
+  callback: Adresa pro přesměrování (redirect URI), kterou zaregistrujete u poskytovatele
+  add: Přidat poskytovatele
+  save: Uložit
+  cancel: Zrušit
+  remove_title: 'Odebrat poskytovatele {name}?'
+  remove_text: Jeho tlačítko zmizí z přihlašovací stránky a všechny účty propojené přes něj se odpojí. Lidé se dál přihlásí heslem nebo přístupovým klíčem.
+  full: 'Instance má {max} poskytovatelů přihlášení, nejvíc, kolik může mít. Chcete-li přidat dalšího, jednoho odeberte.'
+  kind:
+    oidc: Jiný poskytovatel OpenID Connect
+    google: Google
+    microsoft: Microsoft
+  kind_help:
+    oidc: Okta, Keycloak, Auth0 nebo jakýkoli poskytovatel určený adresou vydavatele.
+    google: Google Workspace a účty Google.
+    microsoft: Microsoft Entra ID, pracovní účty jednoho adresáře.
+  form_intro:
+    oidc: Zaregistrujte Foresi u poskytovatele jako webovou aplikaci s adresou pro přesměrování níže, pak zadejte vydavatele (issuer) a ID klienta a tajný klíč, které vám poskytovatel dá.
+    google: V Google Cloud Console vytvořte OAuth client ID typu Webová aplikace s adresou pro přesměrování níže, pak zadejte jeho ID klienta a tajný klíč.
+    microsoft: V Microsoft Entra ID zaregistrujte aplikaci jen pro svůj adresář s adresou pro přesměrování níže jako platformou Web, pak zadejte ID adresáře (tenanta) a tajný klíč klienta aplikace.
+  tab:
+    all: Vše
+  column:
+    name: Název
+    kind: Poskytovatel
+    issuer: Vydavatel
+    enabled: Na přihlašovací stránce
+  state:
+    on: Zapnuto
+    off: Vypnuto
+  field:
+    name: Název
+    name_help: 'Na tlačítku bude „Pokračovat přes“ a tento název.'
+    issuer: Vydavatel (issuer)
+    issuer_help: Adresa poskytovatele, třeba https://example.okta.com. Foresi z ní načte jeho nastavení.
+    issuer_fixed: Propojení vznikají pod tímto vydavatelem, proto se nemění. Jiný vydavatel je jiný poskytovatel.
+    directory: ID adresáře (tenanta)
+    directory_help: ID adresáře vaší firmy nebo jedna z jeho domén, třeba example.onmicrosoft.com.
+    client_id: ID klienta
+    client_secret: Tajný klíč klienta
+    client_secret_help: Uloží se zapečetěný a už se nikdy nezobrazí.
+    client_secret_keep: Nechte prázdné, chcete-li ponechat uložený klíč.
+    enabled: Zobrazit na přihlašovací stránce
+    enabled_help: Vypnutý poskytovatel nikoho nepřihlásí a propojené účty zůstanou propojené.
+  action:
+    edit: Upravit
+    remove: Odebrat
+  empty:
+    title: Zatím žádní poskytovatelé přihlášení
+    text: Přidejte Google, Microsoft nebo jiného poskytovatele, aby se lidé přihlašovali účtem, který už pro práci používají.
+    filtered_title: Žádný poskytovatel neodpovídá
+    reset: Zobrazit všechny poskytovatele
+  flash:
+    added: '{name} je přidaný. Lidé si teď mohou propojit své účty.'
+    changed: Poskytovatel je uložený.
+    removed: '{name} je odebraný a účty propojené přes něj jsou odpojené.'
+  error:
+    name: Pojmenujte poskytovatele, nejvýš 80 znaků.
+    issuer: Zadejte adresu https bez parametrů, nebo u Microsoftu ID či doménu adresáře vaší firmy.
+    client_id: Zadejte ID klienta, nejvýš 255 znaků.
+    client_secret: Zadejte tajný klíč klienta.
+    unreachable: 'Nastavení poskytovatele se nepodařilo načíst. Zkontrolujte adresu a zkuste to znovu. ({why})'
+    issuer_taken: Poskytovatel s tímto vydavatelem už je nastavený.
+    too_many: 'Instance má nejvýš {max} poskytovatelů přihlášení.'
+    sealing_unavailable: 'Server nemá klíč k zapečetění tajného klíče klienta. Požádejte provozovatele, ať nastaví MAIL_SECRET_KEYS.'
+    not_owner: Poskytovatele přihlášení nastavuje jen vlastník.
+    not_found: Tento poskytovatel není k dispozici. Přihlaste se jinak.
+    expired: Přihlášení u poskytovatele trvalo moc dlouho nebo už bylo použito. Zkuste to znovu.
+    cancelled: Přihlášení u poskytovatele bylo zrušeno.
+    failed: Poskytovatel nepotvrdil, kdo jste. Zkuste to znovu, nebo se přihlaste jinak.
+    not_linked: Tento účet tu není propojený s nikým. Přihlaste se jinak a pak ho propojte v Profil > Propojené účty.
+    linked_elsewhere: Tento účet už je propojený s někým jiným.
+    already_linked: Účet u tohoto poskytovatele už máte propojený. Chcete-li propojit jiný, nejdřív ho odpojte.
+linked_accounts:
+  title: Propojené účty
+  intro: Přihlašujte se účtem u poskytovatele, kterého vaše firma nastavila, třeba Googlu nebo Microsoftu. Nejdřív ho tu propojte; heslo a přístupové klíče fungují dál.
+  note: Kdo má aplikaci pro ověřování, zadá po poskytovateli ještě její kód. O každém propojení i odpojení účtu vám přijde e-mail.
+  views: Pohledy na propojené účty
+  search: Hledat propojené účty
+  new: Propojit účet
+  new_title: Propojit účet
+  new_intro: Vyberte poskytovatele. Přihlásíte se u něj a vrátíte se sem s propojeným účtem.
+  none_left: Účet máte propojený u všech poskytovatelů instance.
+  unlink_title: 'Odpojit váš účet {provider}?'
+  unlink_text: 'Účet {account} vás už nepřihlásí. Přijde vám o tom e-mail.'
+  cancel: Zrušit
+  never: Nikdy
+  no_email: (bez e-mailu)
+  tab:
+    all: Vše
+  column:
+    provider: Poskytovatel
+    account: Účet
+    linked: Propojen
+    last_used: Naposledy použit
+  action:
+    unlink: Odpojit
+  empty:
+    title: Žádné propojené účty
+    text: Propojte účet a přihlašujte se jím.
+    no_providers: Vaše firma zatím nenastavila žádného poskytovatele přihlášení.
+    filtered_title: Žádný propojený účet neodpovídá
+    reset: Zobrazit všechny propojené účty
+  flash:
+    linked: Účet je propojený. Už se jím můžete přihlásit.
+    unlinked: 'Váš účet {provider} je odpojený. Už vás nepřihlásí.'
+  mail:
+    not_you: Pokud jste změnu neprovedli vy, hned se obraťte na správce své firmy.
+    linked:
+      subject: 'K vašemu účtu v {product} byl propojen další účet'
+      body: 'K vašemu účtu {email} v {product} byl {time} propojen účet {provider} {account}. Může vás přihlásit.'
+    unlinked:
+      subject: 'Od vašeho účtu v {product} byl odpojen účet'
+      body: 'Od vašeho účtu {email} v {product} byl {time} odpojen účet {provider} {account}. Už vás nepřihlásí.'

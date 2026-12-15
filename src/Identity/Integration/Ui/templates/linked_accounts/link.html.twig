@@ -1,0 +1,37 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Link an account, after the person confirmed it is them: the providers on where they have no account
+    linked yet. Each is a link to the provider, which sends them back to their linked accounts (ADR 0060).
+    A dialog over the linked accounts; the same URL is a page of its own. Variables: providers.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = 'linked_accounts.new_title'|trans %}
+{% set crumbs = [{label: 'linked_accounts.title'|trans, href: path('app_account_linked_accounts')}, {label: title}] %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <div class="grid gap-3" data-linkable-providers>
+        {% if providers is empty %}
+            <p class="m-0 text-text">{{ 'linked_accounts.none_left'|trans }}</p>
+        {% else %}
+            <p class="m-0 text-text">{{ 'linked_accounts.new_intro'|trans }}</p>
+            {% for provider in providers %}
+                <twig:Ui:Button icon="log-in" class="w-full" :href="path('app_account_linked_accounts_start', {id: provider.id})" data-turbo="false" id="link-provider-{{ loop.index }}">{{ 'login.provider'|trans({name: provider.name}) }}</twig:Ui:Button>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'linked_accounts.cancel'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="link-2" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+{% endblock %}

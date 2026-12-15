@@ -4,6 +4,7 @@ login:
   email: E-mail
   password: Password
   submit: Sign in
+  provider: 'Continue with {name}'
   or: or
   passkey: Sign in with a passkey
 auth:
@@ -579,6 +580,7 @@ reauth:
     api_token: You are about to create an API token, which can act as you.
     email: You are about to change the e-mail you sign in with.
     passkey: You are about to change the passkeys that sign you in.
+    linked_account: You are about to change the accounts at other providers that sign you in.
     default: You are about to change something that protects your account.
   window: '{minutes, plural, one {You will not be asked again for # minute.} other {You will not be asked again for # minutes.}}'
   password: Password
@@ -593,6 +595,8 @@ reauth:
     throttled: '{minutes, plural, one {Too many attempts. Try again in # minute.} other {Too many attempts. Try again in # minutes.}}'
 nav:
   item:
+    sign_in_providers: Sign-in providers
+    linked_accounts: Linked accounts
     people: People
     profile: Profile
     password: Password
@@ -602,3 +606,127 @@ nav:
     api: API and MCP
     connected_apps: Connected apps
     dashboard: Dashboard
+providers:
+  title: Sign-in providers
+  intro: People can sign in with an account at Google, Microsoft or another OpenID Connect provider your firm uses. Each person links their account under Profile > Linked accounts first; an account is never matched by its e-mail.
+  note: People with an authenticator app still enter its code after the provider. Removing a provider unlinks every account linked through it.
+  views: Views of sign-in providers
+  search: Search sign-in providers
+  new: Add provider
+  new_title: Add a sign-in provider
+  new_kind_title: 'Add {kind}'
+  edit_title: 'Edit {name}'
+  choose_intro: Which provider do people of your firm sign in with?
+  callback: Redirect URI to register at the provider
+  add: Add provider
+  save: Save
+  cancel: Cancel
+  remove_title: 'Remove the provider {name}?'
+  remove_text: Its button leaves the sign-in page, and every account linked through it is unlinked. People still sign in with their password or a passkey.
+  full: 'The instance has {max} sign-in providers, the most it can have. Remove one to add another.'
+  kind:
+    oidc: Other OpenID Connect provider
+    google: Google
+    microsoft: Microsoft
+  kind_help:
+    oidc: Okta, Keycloak, Auth0 or any provider named by its issuer address.
+    google: Google Workspace and Google accounts.
+    microsoft: Microsoft Entra ID, the work accounts of one directory.
+  form_intro:
+    oidc: Register Foresi as a web application at the provider, with the redirect URI below, then enter the provider's issuer and the client ID and secret it gives you.
+    google: In Google Cloud Console, create an OAuth client ID of the type Web application with the redirect URI below, then enter its client ID and secret.
+    microsoft: In Microsoft Entra ID, register an application for your directory only, with the redirect URI below as a Web platform, then enter the directory (tenant) ID and a client secret of the application.
+  tab:
+    all: All
+  column:
+    name: Name
+    kind: Provider
+    issuer: Issuer
+    enabled: On the sign-in page
+  state:
+    on: On
+    off: Off
+  field:
+    name: Name
+    name_help: 'The button reads "Continue with" and this name.'
+    issuer: Issuer
+    issuer_help: The provider's address, such as https://example.okta.com. Foresi reads its configuration from there.
+    issuer_fixed: Links are made under this issuer, so it stays. Another issuer is another provider.
+    directory: Directory (tenant) ID
+    directory_help: The ID of your firm's directory, or one of its domains, such as example.onmicrosoft.com.
+    client_id: Client ID
+    client_secret: Client secret
+    client_secret_help: Kept sealed and never shown again.
+    client_secret_keep: Leave empty to keep the saved secret.
+    enabled: Show on the sign-in page
+    enabled_help: When off, the provider signs no one in, and linked accounts stay linked.
+  action:
+    edit: Edit
+    remove: Remove
+  empty:
+    title: No sign-in providers yet
+    text: Add Google, Microsoft or another provider so people can sign in with the account they already use for work.
+    filtered_title: No provider matches
+    reset: Show all providers
+  flash:
+    added: '{name} is added. People can link their accounts now.'
+    changed: The provider is saved.
+    removed: '{name} is removed, and the accounts linked through it are unlinked.'
+  error:
+    name: Give the provider a name of at most 80 characters.
+    issuer: Enter an https address without a query, or for Microsoft the ID or a domain of your firm's directory.
+    client_id: Enter the client ID, at most 255 characters.
+    client_secret: Enter the client secret.
+    unreachable: 'The provider''s configuration could not be read. Check the address and try again. ({why})'
+    issuer_taken: A provider with this issuer is set up already.
+    too_many: 'The instance has at most {max} sign-in providers.'
+    sealing_unavailable: 'The server has no key to seal the client secret. Ask the operator to set MAIL_SECRET_KEYS.'
+    not_owner: Only an owner sets up sign-in providers.
+    not_found: This provider is not available. Sign in another way.
+    expired: The sign-in at the provider took too long or was used already. Try again.
+    cancelled: The sign-in at the provider was cancelled.
+    failed: The provider did not confirm who you are. Try again, or sign in another way.
+    not_linked: This account is not linked to anyone here. Sign in another way, then link it under Profile > Linked accounts.
+    linked_elsewhere: This account is linked to someone else already.
+    already_linked: An account at this provider is linked already. Unlink it first to link another.
+linked_accounts:
+  title: Linked accounts
+  intro: Sign in with your account at a provider your firm set up, such as Google or Microsoft. Link it here first; your password and passkeys keep working.
+  note: People with an authenticator app still enter its code after the provider. You are told by e-mail whenever an account is linked or unlinked.
+  views: Views of linked accounts
+  search: Search linked accounts
+  new: Link an account
+  new_title: Link an account
+  new_intro: Choose the provider. You sign in there, and come back here with the account linked.
+  none_left: You have an account linked at every provider of the instance.
+  unlink_title: 'Unlink your {provider} account?'
+  unlink_text: 'The account {account} will no longer sign you in. You are told by e-mail.'
+  cancel: Cancel
+  never: Never
+  no_email: (no e-mail)
+  tab:
+    all: All
+  column:
+    provider: Provider
+    account: Account
+    linked: Linked
+    last_used: Last used
+  action:
+    unlink: Unlink
+  empty:
+    title: No linked accounts
+    text: Link an account to sign in with it.
+    no_providers: Your firm has not set up a sign-in provider.
+    filtered_title: No linked account matches
+    reset: Show all linked accounts
+  flash:
+    linked: The account is linked. You can sign in with it now.
+    unlinked: 'Your {provider} account is unlinked. It no longer signs you in.'
+  mail:
+    not_you: If you did not make this change, contact your firm's administrator at once.
+    linked:
+      subject: 'An account was linked to yours in {product}'
+      body: 'Your {provider} account {account} was linked to your account {email} in {product} at {time}. It can sign you in.'
+    unlinked:
+      subject: 'An account was unlinked from yours in {product}'
+      body: 'Your {provider} account {account} was unlinked from your account {email} in {product} at {time}. It no longer signs you in.'
