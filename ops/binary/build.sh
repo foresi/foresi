@@ -79,6 +79,9 @@ prepared=$(date +%s)
 
 log "building the binary with $BUILDER"
 mkdir -p "$work/dist"
+# The builder skips linking FrankenPHP when the binary of a previous build is in its
+# cache, and that binary holds the previous build's application: remove it.
+rm -f "$work/dist/buildroot/bin/frankenphp"
 docker run --rm \
     -v "$app:/app:ro" \
     -v "$work/dist:/go/src/app/dist" \
