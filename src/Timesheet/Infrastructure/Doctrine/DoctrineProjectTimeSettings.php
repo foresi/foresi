@@ -12,7 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Timesheet\Application\ProjectTimeSettingStore;
 use Foresi\Timesheet\Domain\ProjectTimeFields;
 use Foresi\Timesheet\Domain\ProjectTimeSetting;
-use Foresi\Work\Domain\Project;
+use Foresi\Work\Contract\ProjectRef;
 
 final readonly class DoctrineProjectTimeSettings implements ProjectTimeSettingStore
 {
@@ -20,7 +20,7 @@ final readonly class DoctrineProjectTimeSettings implements ProjectTimeSettingSt
     {
     }
 
-    public function setting(Project $project): ?ProjectTimeSetting
+    public function setting(ProjectRef $project): ?ProjectTimeSetting
     {
         return $this->entityManager->getRepository(ProjectTimeSetting::class)->findOneBy(['project' => $project]);
     }
@@ -44,7 +44,7 @@ final readonly class DoctrineProjectTimeSettings implements ProjectTimeSettingSt
         $this->entityManager->persist($setting);
     }
 
-    public function billsByDefault(Project $project): bool
+    public function billsByDefault(ProjectRef $project): bool
     {
         return true === $this->entityManager->find(ProjectTimeFields::class, $project->id())?->billsByDefault();
     }

@@ -49,10 +49,9 @@ use Foresi\Ui\Contract\RememberedDisplays;
 use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Contract\ProjectClients;
-use Foresi\Work\Integration\Ui\Controller\ProjectController;
-use Foresi\Work\Integration\Ui\Controller\TaskController;
+use Foresi\Work\Contract\ProjectDirectory;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -96,7 +95,7 @@ final class TimeReportController extends AbstractController
 
     public function __construct(
         private readonly TimeQueries $time,
-        private readonly WorkQueries $work,
+        private readonly ProjectDirectory $work,
         private readonly People $people,
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
@@ -489,7 +488,7 @@ final class TimeReportController extends AbstractController
     {
         $projects = $people = [];
         foreach ([false, true] as $archived) {
-            foreach ($this->work->projects($archived) as $project) {
+            foreach ($this->work->all($archived) as $project) {
                 $projects[$project->id] = $archived ? $this->translator->trans('timesheet.time.report.archived', ['name' => $project->name]) : $project->name;
             }
         }
@@ -682,7 +681,7 @@ final class TimeReportController extends AbstractController
 
         return [
             'id' => $entry->id,
-            'href' => null === $entry->taskId ? $this->generateUrl(ProjectController::PROJECT_ROUTE, ['id' => $entry->projectId]) : $this->generateUrl(TaskController::ROUTE, ['id' => $entry->taskId]),
+            'href' => null === $entry->taskId ? $this->generateUrl(WorkScreens::PROJECT, ['id' => $entry->projectId]) : $this->generateUrl(WorkScreens::TASK, ['id' => $entry->taskId]),
             // A task opens in the sheet; a project is a place of its own, its page.
             'opens' => null === $entry->taskId ? Opens::PAGE : Opens::SHEET,
             'label' => $title,

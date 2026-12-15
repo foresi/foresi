@@ -12,7 +12,7 @@ use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Timesheet\Application\View\TrashedTimeLists;
 use Foresi\Timesheet\Integration\Ui\Trash\TimeTrash;
 use Foresi\Ui\Contract\ListTables;
-use Foresi\Work\Integration\Ui\Controller\ProjectController;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,6 +41,6 @@ final class TimeTrashController extends AbstractController
         $page = $request->query->all();
         $query = $this->listTable->built(ListSlot::named(TimeTrash::KEY, $page), $this->lists->list()) ?? $page;
 
-        return $this->redirectToRoute(ProjectController::TRASH_ROUTE, ['id' => $id] + $query, Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute(WorkScreens::PROJECT_TRASH, ['id' => $id] + $query, Response::HTTP_SEE_OTHER);
     }
 }

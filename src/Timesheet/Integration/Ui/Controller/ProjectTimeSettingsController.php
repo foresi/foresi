@@ -9,12 +9,12 @@ declare(strict_types=1);
 namespace Foresi\Timesheet\Integration\Ui\Controller;
 
 use Foresi\Identity\Application\OwnerCheck;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Infrastructure\Http\TypedAmount;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
 use Foresi\Timesheet\Application\TimeRefused;
-use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Integration\Ui\Controller\ProjectSettingsController;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -61,8 +61,8 @@ final class ProjectTimeSettingsController extends AbstractController
         try {
             $this->settings->setHourlyRate($id, $rate);
             $this->addFlash('success', $this->translator->trans('timesheet.project.settings.saved'));
-        } catch (TimeRefused|WorkRefused $refused) {
-            if ('unknown' === $refused->reason) {
+        } catch (Refused $refused) {
+            if ('unknown' === $refused->reason()) {
                 throw new NotFoundHttpException($refused->getMessage(), $refused);
             }
             $this->addFlash('error', $this->translator->trans(TimeRefused::translationKey($refused)));
@@ -75,6 +75,6 @@ final class ProjectTimeSettingsController extends AbstractController
 
     private function back(string $id): RedirectResponse
     {
-        return $this->redirectToRoute(ProjectSettingsController::ROUTE, ['id' => $id], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute(WorkScreens::PROJECT_SETTINGS, ['id' => $id], Response::HTTP_SEE_OTHER);
     }
 }

@@ -15,7 +15,6 @@ use Foresi\Inbox\Contract\PreFill;
 use Foresi\Inbox\Contract\SuggestedRecord;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Timesheet\Domain\ProjectBudgetChange;
-use Foresi\Work\Application\ClientProjects;
 use Foresi\Work\Contract\ProjectDirectory;
 
 /**

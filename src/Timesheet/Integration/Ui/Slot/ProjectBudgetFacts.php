@@ -20,11 +20,11 @@ use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Slot\SlotItem;
 use Foresi\Ui\Contract\Slot\SlotProvider;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Work\Application\ProjectRow;
-use Foresi\Work\Application\WorkQueries;
-use Foresi\Work\Application\WorkVisibility;
+use Foresi\Work\Contract\ProjectDirectory;
 use Foresi\Work\Contract\ProjectSlots;
-use Foresi\Work\Integration\Ui\Controller\ProjectController;
+use Foresi\Work\Contract\ProjectSummary;
+use Foresi\Work\Contract\RecordedWork;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -53,8 +53,8 @@ final readonly class ProjectBudgetFacts implements SlotProvider
 
     public function __construct(
         private ProjectBudgetReads $budgets,
-        private WorkQueries $queries,
-        private WorkVisibility $visibility,
+        private ProjectDirectory $queries,
+        private RecordedWork $visibility,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
         private BudgetChangeLists $lists,
@@ -91,8 +91,8 @@ final readonly class ProjectBudgetFacts implements SlotProvider
             return [];
         }
         $budget = $this->budgets->find($projectId);
-        $project = $this->queries->project($projectId)?->row;
-        if (!$budget instanceof ProjectBudget || !$project instanceof ProjectRow) {
+        $project = $this->queries->find($projectId);
+        if (!$budget instanceof ProjectBudget || !$project instanceof ProjectSummary) {
             return [];
         }
         $editable = $this->visibility->canManage() && !$project->archived;
@@ -127,7 +127,7 @@ final readonly class ProjectBudgetFacts implements SlotProvider
             BudgetChangeLists::AUTHOR => $change->authorName ?? '',
             default => null,
         };
-        $page = $this->listTable->of($slot, $list, BudgetChangeColumns::LIST, ProjectController::PROJECT_ROUTE, 'budget-changes', $changes, fn (BudgetChangeRow $change, WorkingState $working): array => $this->row($projectId, $change, $editable, $working), $valueOf, static fn (BudgetChangeRow $change): string => $change->note.' '.($change->authorName ?? ''), $this->translator->trans('timesheet.budget.search'), parameters: ['id' => $projectId, 'tab' => self::KEY]);
+        $page = $this->listTable->of($slot, $list, BudgetChangeColumns::LIST, WorkScreens::PROJECT, 'budget-changes', $changes, fn (BudgetChangeRow $change, WorkingState $working): array => $this->row($projectId, $change, $editable, $working), $valueOf, static fn (BudgetChangeRow $change): string => $change->note.' '.($change->authorName ?? ''), $this->translator->trans('timesheet.budget.search'), parameters: ['id' => $projectId, 'tab' => self::KEY]);
 
         // The project's page knows nothing of this list: its forms, the builder's Apply among them, go
         // to the change log's own address, which leads back to the page (ProjectBudgetController::list()).

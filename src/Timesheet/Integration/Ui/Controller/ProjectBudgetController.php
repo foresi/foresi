@@ -10,6 +10,7 @@ namespace Foresi\Timesheet\Integration\Ui\Controller;
 
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Timesheet\Application\BudgetHours;
 use Foresi\Timesheet\Application\ProjectBudgetReads;
 use Foresi\Timesheet\Application\ProjectBudgets;
@@ -18,11 +19,10 @@ use Foresi\Timesheet\Application\View\BudgetChangeLists;
 use Foresi\Timesheet\Domain\BudgetCounting;
 use Foresi\Timesheet\Integration\Ui\Slot\ProjectBudgetFacts;
 use Foresi\Ui\Contract\ListTables;
-use Foresi\Work\Application\ProjectRow;
-use Foresi\Work\Application\WorkQueries;
-use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Application\WorkVisibility;
-use Foresi\Work\Integration\Ui\Controller\ProjectController;
+use Foresi\Work\Contract\ProjectDirectory;
+use Foresi\Work\Contract\ProjectSummary;
+use Foresi\Work\Contract\RecordedWork;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,8 +48,8 @@ final class ProjectBudgetController extends AbstractController
     public function __construct(
         private readonly ProjectBudgets $budgets,
         private readonly ProjectBudgetReads $reads,
-        private readonly WorkQueries $queries,
-        private readonly WorkVisibility $visibility,
+        private readonly ProjectDirectory $queries,
+        private readonly RecordedWork $visibility,
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
         private readonly BudgetChangeLists $lists,
@@ -71,7 +71,7 @@ final class ProjectBudgetController extends AbstractController
         $page = $request->query->all();
         $query = $this->listTable->built(ListSlot::named(ProjectBudgetFacts::SLOT, $page), $this->lists->list()) ?? $page;
 
-        return $this->redirectToRoute(ProjectController::PROJECT_ROUTE, ['id' => $id, 'tab' => ProjectBudgetFacts::KEY] + $query, Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute(WorkScreens::PROJECT, ['id' => $id, 'tab' => ProjectBudgetFacts::KEY] + $query, Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/projects/{id}/budget/changes/new', name: self::NEW_ROUTE, requirements: ['id' => Requirement::UUID_V7], methods: ['GET', 'POST'])]
@@ -101,9 +101,9 @@ final class ProjectBudgetController extends AbstractController
                     $this->addFlash('success', $this->translator->trans('timesheet.budget.added'));
 
                     return $this->back($id);
-                } catch (TimeRefused|WorkRefused $refused) {
+                } catch (Refused $refused) {
                     $this->notFoundIfUnknown($refused);
-                    $errors[match ($refused->reason) {
+                    $errors[match ($refused->reason()) {
                         'hours_invalid', 'hours_zero' => 'hours',
                         'budget_note' => 'note',
                         default => 'form',
@@ -136,7 +136,7 @@ final class ProjectBudgetController extends AbstractController
                     $this->addFlash('success', $this->translator->trans('timesheet.budget.counting.saved'));
 
                     return $this->back($id);
-                } catch (TimeRefused|WorkRefused $refused) {
+                } catch (Refused $refused) {
                     $this->notFoundIfUnknown($refused);
                     $errors['form'] = $this->translator->trans(TimeRefused::translationKey($refused));
                 }
@@ -161,7 +161,7 @@ final class ProjectBudgetController extends AbstractController
         try {
             $this->budgets->remove($id, $changeId);
             $this->addFlash('success', $this->translator->trans('timesheet.budget.removed'));
-        } catch (TimeRefused|WorkRefused $refused) {
+        } catch (Refused $refused) {
             $this->notFoundIfUnknown($refused);
             $this->addFlash('error', $this->translator->trans(TimeRefused::translationKey($refused)));
         }
@@ -172,9 +172,9 @@ final class ProjectBudgetController extends AbstractController
     /**
      * A project the person may change the budget of: of the organisation's people, not archived.
      */
-    private function editable(string $id): ProjectRow
+    private function editable(string $id): ProjectSummary
     {
-        $project = $this->queries->project($id)->row ?? throw new NotFoundHttpException();
+        $project = $this->queries->find($id) ?? throw new NotFoundHttpException();
         if (!$this->visibility->canManage()) {
             throw new NotFoundHttpException();
         }
@@ -187,12 +187,12 @@ final class ProjectBudgetController extends AbstractController
 
     private function back(string $id): RedirectResponse
     {
-        return $this->redirectToRoute(ProjectController::PROJECT_ROUTE, ['id' => $id, 'tab' => ProjectBudgetFacts::KEY], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute(WorkScreens::PROJECT, ['id' => $id, 'tab' => ProjectBudgetFacts::KEY], Response::HTTP_SEE_OTHER);
     }
 
-    private function notFoundIfUnknown(TimeRefused|WorkRefused $refused): void
+    private function notFoundIfUnknown(Refused $refused): void
     {
-        if ('unknown' === $refused->reason) {
+        if ('unknown' === $refused->reason()) {
             throw new NotFoundHttpException($refused->getMessage(), $refused);
         }
     }

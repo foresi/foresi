@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Work\Domain;
+namespace Foresi\Shared\Domain;
 
 /**
  * A length of work in whole minutes, as a person types it (Kimai): "1:30" is

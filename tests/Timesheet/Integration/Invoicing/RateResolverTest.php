@@ -26,7 +26,7 @@ use Foresi\Timesheet\Domain\ProjectTimeSetting;
 use Foresi\Timesheet\Integration\Invoicing\RateResolver;
 use Foresi\Timesheet\Integration\Invoicing\RateSource;
 use Foresi\Timesheet\Integration\Invoicing\UnknownRateTarget;
-use Foresi\Work\Application\Projects;
+use Foresi\Work\Contract\RecordedWork;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\WorkflowTemplate;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -177,8 +177,8 @@ final class RateResolverTest extends TestCase
         foreach ($memberships as $membership) {
             $membershipsById[$membership->id()] = $membership;
         }
-        $projectStore = self::createStub(Projects::class);
-        $projectStore->method('many')->willReturnCallback(static fn (array $ids): array => array_filter($projectsById, static fn (string $id): bool => \in_array($id, $ids, true), \ARRAY_FILTER_USE_KEY));
+        $projectStore = self::createStub(RecordedWork::class);
+        $projectStore->method('findMany')->willReturnCallback(static fn (array $ids): array => array_filter($projectsById, static fn (string $id): bool => \in_array($id, $ids, true), \ARRAY_FILTER_USE_KEY));
         $people = self::createStub(People::class);
         $people->method('memberships')->willReturnCallback(static fn (array $ids): array => array_filter($membershipsById, static fn (string $id): bool => \in_array($id, $ids, true), \ARRAY_FILTER_USE_KEY));
         $settings = self::createStub(ProjectTimeSettingStore::class);
@@ -269,9 +269,9 @@ final class RateResolverTest extends TestCase
      */
     private function resolver(Project $project, Membership $membership, array $sources = []): RateResolver
     {
-        $projects = self::createStub(Projects::class);
-        $projects->method('project')->willReturnCallback(static fn (string $id): ?Project => $id === $project->id() ? $project : null);
-        $projects->method('many')->willReturnCallback(static fn (array $ids): array => \in_array($project->id(), $ids, true) ? [$project->id() => $project] : []);
+        $projects = self::createStub(RecordedWork::class);
+        $projects->method('find')->willReturnCallback(static fn (string $id): ?Project => $id === $project->id() ? $project : null);
+        $projects->method('findMany')->willReturnCallback(static fn (array $ids): array => \in_array($project->id(), $ids, true) ? [$project->id() => $project] : []);
         $people = self::createStub(People::class);
         $people->method('membership')->willReturnCallback(static fn (string $id): ?Membership => $id === $membership->id() ? $membership : null);
         $people->method('memberships')->willReturnCallback(static fn (array $ids): array => \in_array($membership->id(), $ids, true) ? [$membership->id() => $membership] : []);

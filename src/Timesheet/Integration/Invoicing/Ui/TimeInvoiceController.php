@@ -23,7 +23,7 @@ use Foresi\Timesheet\Integration\Invoicing\TimeLine;
 use Foresi\Timesheet\Integration\Invoicing\TimeLines;
 use Foresi\Timesheet\Integration\Invoicing\TimeRounding;
 use Foresi\Timesheet\Integration\Invoicing\TimeScope;
-use Foresi\Work\Application\ProjectRow;
+use Foresi\Work\Contract\ProjectSummary;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
@@ -84,11 +84,11 @@ final class TimeInvoiceController extends AbstractController
         }
         natcasesort($clients);
         $project = $request->query->getString('project');
-        $projectClient = array_find($all, static fn (ProjectRow $row): bool => $row->id === $project)?->clientId;
+        $projectClient = array_find($all, static fn (ProjectSummary $row): bool => $row->id === $project)?->clientId;
         $clientId = $input->getString('client');
         $clientId = isset($clients[$clientId]) ? $clientId : ($projectClient ?? '');
-        $projects = array_values(array_filter($all, static fn (ProjectRow $row): bool => '' !== $clientId && $row->clientId === $clientId));
-        $projectIds = array_map(static fn (ProjectRow $row): string => $row->id, $projects);
+        $projects = array_values(array_filter($all, static fn (ProjectSummary $row): bool => '' !== $clientId && $row->clientId === $clientId));
+        $projectIds = array_map(static fn (ProjectSummary $row): string => $row->id, $projects);
         // The projects ticked stay while the client does; another client starts with all of its own.
         $sameClient = $posted && $clientId === $request->request->getString('shown_client');
         $ticked = $sameClient ? array_values(array_intersect($projectIds, $this->strings($input, 'projects'))) : (\in_array($project, $projectIds, true) ? [$project] : $projectIds);
@@ -120,7 +120,7 @@ final class TimeInvoiceController extends AbstractController
 
                 return $this->redirectToRoute('app_invoice_new', ['billedWork' => $reference], Response::HTTP_SEE_OTHER);
             } catch (TimeInvoicingRefused $refused) {
-                $error = $this->translator->trans('timesheet.invoice.refused.'.$refused->reason);
+                $error = $this->translator->trans('timesheet.invoice.refused.'.$refused->reason());
             }
         }
 
@@ -131,7 +131,7 @@ final class TimeInvoiceController extends AbstractController
             'back' => null === $projectClient ? $this->generateUrl('app_time_report') : $this->generateUrl('app_project', ['id' => $project]),
             'clients' => ['' => $this->translator->trans('timesheet.invoice.choose_client')] + $clients,
             'client' => $clientId,
-            'projects' => array_combine($projectIds, array_map(static fn (ProjectRow $row): string => $row->name, $projects)),
+            'projects' => array_combine($projectIds, array_map(static fn (ProjectSummary $row): string => $row->name, $projects)),
             'ticked' => $ticked,
             'from' => $from->format('Y-m-d'),
             'until' => $until->format('Y-m-d'),

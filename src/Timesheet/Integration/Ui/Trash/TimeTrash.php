@@ -21,7 +21,7 @@ use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
 use Foresi\Work\Contract\ProjectTrashSection;
 use Foresi\Work\Contract\ProjectTrashSources;
-use Foresi\Work\Integration\Ui\Controller\ProjectController;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -71,7 +71,7 @@ final readonly class TimeTrash implements ProjectTrashSources
             TrashedTimeLists::DELETED_AT => $time->deletedAt,
             default => null,
         };
-        $page = $this->listTable->of($slot, $list, TrashedTimeColumns::LIST, ProjectController::TRASH_ROUTE, 'trashed-time', $trash, fn (TrashedTime $time, WorkingState $working): array => $this->row($projectId, $time, $working), $valueOf, static fn (TrashedTime $time): string => $time->personName.' '.$time->taskTitle.' '.$time->deletedByName, $this->translator->trans('timesheet.time.trash.search'), parameters: ['id' => $projectId]);
+        $page = $this->listTable->of($slot, $list, TrashedTimeColumns::LIST, WorkScreens::PROJECT_TRASH, 'trashed-time', $trash, fn (TrashedTime $time, WorkingState $working): array => $this->row($projectId, $time, $working), $valueOf, static fn (TrashedTime $time): string => $time->personName.' '.$time->taskTitle.' '.$time->deletedByName, $this->translator->trans('timesheet.time.trash.search'), parameters: ['id' => $projectId]);
         // The trash of a project knows nothing of this list: its forms, the builder's Apply among them, go
         // to the list's own address, which leads back to the trash (TimeTrashController).
         $table = ['action' => $this->urls->generate(TimeTrashController::ROUTE, ['id' => $projectId])] + $page->with($this->filterSheet->of($list, $page->shown, $page->href, pinned: $page->pinned, slot: $slot));
@@ -94,7 +94,7 @@ final readonly class TimeTrash implements ProjectTrashSources
                 'href' => $this->urls->generate('app_time_restore', ['id' => $time->id]),
                 'method' => 'POST',
                 'icon' => 'archive-restore',
-                'fields' => ['return' => $this->urls->generate(ProjectController::TRASH_ROUTE, ['id' => $projectId])],
+                'fields' => ['return' => $this->urls->generate(WorkScreens::PROJECT_TRASH, ['id' => $projectId])],
             ]] : [],
         ];
     }

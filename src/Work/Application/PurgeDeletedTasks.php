@@ -26,7 +26,7 @@ use Foresi\Work\Domain\TaskComment;
  */
 final readonly class PurgeDeletedTasks
 {
-    public const int DAYS = 30;
+    public const int DAYS = TaskPurge::DAYS;
 
     public function __construct(
         private Tasks $tasks,

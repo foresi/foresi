@@ -8,8 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Timesheet\Application;
 
-use Foresi\Work\Application\PurgeDeletedTasks;
-use Foresi\Work\Application\WorkUnit;
+use Foresi\Work\Contract\TaskPurge;
 
 /**
  * Removes for good the time that has been in the trash for more than 30 days,
@@ -17,9 +16,9 @@ use Foresi\Work\Application\WorkUnit;
  */
 final readonly class PurgeTrashedTime
 {
-    public const int DAYS = PurgeDeletedTasks::DAYS;
+    public const int DAYS = TaskPurge::DAYS;
 
-    public function __construct(private TimeEntries $entries, private WorkUnit $unit)
+    public function __construct(private TimeEntries $entries, private TimeUnit $unit)
     {
     }
 

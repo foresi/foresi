@@ -6,9 +6,9 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Work\Domain;
+namespace Foresi\Tests\Shared\Domain;
 
-use Foresi\Work\Domain\Duration;
+use Foresi\Shared\Domain\Duration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

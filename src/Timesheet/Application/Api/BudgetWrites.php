@@ -8,11 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Timesheet\Application\Api;
 
+use Foresi\Shared\Contract\Refused;
 use Foresi\Timesheet\Application\BudgetHours;
 use Foresi\Timesheet\Application\ProjectBudgets;
 use Foresi\Timesheet\Application\TimeRefused;
 use Foresi\Timesheet\Domain\BudgetCounting;
-use Foresi\Work\Application\WorkRefused;
 
 /**
  * The writes of a project's time budget over the API and MCP (ADR 0032),
@@ -27,7 +27,7 @@ final readonly class BudgetWrites
     /**
      * @return string the id of the change
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function add(AddProjectBudgetChangeInput $input): string
     {
@@ -41,7 +41,7 @@ final readonly class BudgetWrites
     }
 
     /**
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function remove(RemoveProjectBudgetChangeInput $input): void
     {
@@ -49,7 +49,7 @@ final readonly class BudgetWrites
     }
 
     /**
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function count(SetProjectBudgetCountingInput $input): void
     {

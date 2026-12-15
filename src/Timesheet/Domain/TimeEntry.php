@@ -16,12 +16,11 @@ use Foresi\Identity\Domain\Membership;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
+use Foresi\Shared\Domain\Duration;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
 use Foresi\Work\Contract\ProjectRef;
 use Foresi\Work\Contract\TaskRef;
-use Foresi\Work\Domain\Duration;
-use Foresi\Work\Domain\Task;
 
 /**
  * Time a person worked on a project, on one of its tasks or on none (spec P11:
@@ -446,7 +445,7 @@ class TimeEntry implements Audited, AuditRooted
      */
     private function moveToTask(?TaskRef $task): void
     {
-        if ($task instanceof Task && $task->project()->id() !== $this->project->id()) {
+        if ($task instanceof TaskRef && $task->project()->id() !== $this->project->id()) {
             throw new \DomainException('The task belongs to another project.');
         }
         $this->task = $task;

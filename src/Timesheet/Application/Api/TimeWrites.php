@@ -9,11 +9,11 @@ declare(strict_types=1);
 namespace Foresi\Timesheet\Application\Api;
 
 use Foresi\Shared\Contract\Operation\Omitted;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\TimeEntryRow;
 use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeRefused;
-use Foresi\Work\Application\WorkRefused;
 
 /**
  * The writes of time over the API and MCP (ADR 0032). Each runs the use case
@@ -27,7 +27,7 @@ final readonly class TimeWrites
     }
 
     /**
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function logTime(LogTimeInput $input): string
     {
@@ -44,7 +44,7 @@ final readonly class TimeWrites
     }
 
     /**
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function startTimer(StartTimerInput $input): string
     {
@@ -70,7 +70,7 @@ final readonly class TimeWrites
      * Changes what is given and keeps the rest as stored: the time stays its
      * start and end when it was timed, its minutes otherwise.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function updateEntry(UpdateTimeEntryInput $input): string
     {
@@ -93,7 +93,7 @@ final readonly class TimeWrites
     }
 
     /**
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function trashEntry(TrashTimeEntryInput $input): string
     {
@@ -101,7 +101,7 @@ final readonly class TimeWrites
     }
 
     /**
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function restoreEntry(RestoreTimeEntryInput $input): string
     {

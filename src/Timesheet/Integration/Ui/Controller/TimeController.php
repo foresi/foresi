@@ -10,17 +10,16 @@ namespace Foresi\Timesheet\Integration\Ui\Controller;
 
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\Format\DurationText;
+use Foresi\Shared\Contract\Refused;
+use Foresi\Shared\Domain\Duration;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\TimeEntryRow;
 use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeRefused;
 use Foresi\Timesheet\Application\TimeTarget;
 use Foresi\Timesheet\Domain\TimeEntry;
-use Foresi\Work\Application\WorkQueries;
-use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Domain\Duration;
-use Foresi\Work\Integration\Ui\Controller\ProjectController;
-use Foresi\Work\Integration\Ui\Controller\TaskController;
+use Foresi\Work\Contract\ProjectDirectory;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -61,7 +60,7 @@ final class TimeController extends AbstractController
         private readonly InstanceClock $clock,
         private readonly TranslatorInterface $translator,
         private readonly DurationText $format,
-        private readonly WorkQueries $work,
+        private readonly ProjectDirectory $work,
     ) {
     }
 
@@ -73,7 +72,7 @@ final class TimeController extends AbstractController
     {
         $return = $this->returnPath($request) ?? $this->generateUrl(TimeWeekController::ROUTE);
         $projects = [];
-        foreach ($this->work->projects() as $row) {
+        foreach ($this->work->all() as $row) {
             $projects[$row->id] = $row->name;
         }
         $posted = $request->isMethod('POST');
@@ -130,7 +129,7 @@ final class TimeController extends AbstractController
                     }
 
                     return $this->redirect($return, Response::HTTP_SEE_OTHER);
-                } catch (TimeRefused|WorkRefused $refused) {
+                } catch (Refused $refused) {
                     $this->notFoundIfUnknown($refused);
                     $errors = $this->refusal($refused);
                 }
@@ -200,7 +199,7 @@ final class TimeController extends AbstractController
                     $return = $this->returnPath($request);
 
                     return null === $return ? $this->back($entry->projectId, $entry->taskId) : $this->redirect($return, Response::HTTP_SEE_OTHER);
-                } catch (TimeRefused|WorkRefused $refused) {
+                } catch (Refused $refused) {
                     $this->notFoundIfUnknown($refused);
                     $errors = $this->refusal($refused);
                 }
@@ -222,13 +221,13 @@ final class TimeController extends AbstractController
         $return = $this->returnPath($request);
         try {
             $this->time->delete($id);
-            $this->addFlash(TaskController::UNDO_FLASH, [
+            $this->addFlash(WorkScreens::UNDO_FLASH, [
                 'message' => $this->translator->trans('timesheet.time.trash.deleted'),
                 'label' => $this->translator->trans('work.trash.undo'),
                 'href' => $this->generateUrl('app_time_restore', ['id' => $id] + (null === $return ? [] : ['return' => $return])),
                 'token' => self::TOKEN,
             ]);
-        } catch (TimeRefused|WorkRefused $refused) {
+        } catch (Refused $refused) {
             $this->notFoundIfUnknown($refused);
             $this->addFlash('error', $this->translator->trans(TimeRefused::translationKey($refused)));
         }
@@ -247,11 +246,11 @@ final class TimeController extends AbstractController
         $return = $this->returnPath($request);
         try {
             $entry = $this->time->restore($id);
-        } catch (TimeRefused|WorkRefused $refused) {
+        } catch (Refused $refused) {
             $this->notFoundIfUnknown($refused);
             $this->addFlash('error', $this->translator->trans(TimeRefused::translationKey($refused)));
 
-            return null === $return ? $this->redirectToRoute(ProjectController::ROUTE, status: Response::HTTP_SEE_OTHER) : $this->redirect($return, Response::HTTP_SEE_OTHER);
+            return null === $return ? $this->redirectToRoute(WorkScreens::PROJECTS, status: Response::HTTP_SEE_OTHER) : $this->redirect($return, Response::HTTP_SEE_OTHER);
         }
         $this->addFlash('success', $this->translator->trans('timesheet.time.trash.restored'));
 
@@ -268,7 +267,7 @@ final class TimeController extends AbstractController
         $target = $this->queries->taskTarget($id) ?? throw new NotFoundHttpException();
         try {
             $this->time->startTimer($target->projectId, $id);
-        } catch (TimeRefused|WorkRefused $refused) {
+        } catch (Refused $refused) {
             $this->notFoundIfUnknown($refused);
             $this->addFlash('error', $this->translator->trans(TimeRefused::translationKey($refused)));
         }
@@ -286,14 +285,14 @@ final class TimeController extends AbstractController
         $this->checkToken($request);
         try {
             $stopped = $this->time->stopTimer();
-        } catch (TimeRefused|WorkRefused $refused) {
+        } catch (Refused $refused) {
             $this->notFoundIfUnknown($refused);
             $this->addFlash('error', $this->translator->trans(TimeRefused::translationKey($refused)));
 
-            return $this->redirectToRoute(ProjectController::ROUTE, status: Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute(WorkScreens::PROJECTS, status: Response::HTTP_SEE_OTHER);
         }
         if (!$stopped instanceof TimeEntry) {
-            return $this->redirectToRoute(ProjectController::ROUTE, status: Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute(WorkScreens::PROJECTS, status: Response::HTTP_SEE_OTHER);
         }
         $this->addFlash('success', $this->translator->trans('timesheet.time.stopped', [
             'duration' => $this->format->shown($stopped->minutes() ?? 0),
@@ -325,7 +324,7 @@ final class TimeController extends AbstractController
                     $this->addFlash('success', $this->translator->trans('timesheet.time.logged', ['duration' => $this->format->shown($minutes)]));
 
                     return $this->back($target->projectId, $target->taskId);
-                } catch (TimeRefused|WorkRefused $refused) {
+                } catch (Refused $refused) {
                     $this->notFoundIfUnknown($refused);
                     $errors = $this->refusal($refused);
                 }
@@ -399,9 +398,9 @@ final class TimeController extends AbstractController
     /**
      * @return array<string, string>
      */
-    private function refusal(TimeRefused|WorkRefused $refused): array
+    private function refusal(Refused $refused): array
     {
-        return [self::FIELDS[$refused->reason] ?? 'form' => $this->translator->trans(TimeRefused::translationKey($refused))];
+        return [self::FIELDS[$refused->reason()] ?? 'form' => $this->translator->trans(TimeRefused::translationKey($refused))];
     }
 
     private function back(string $projectId, ?string $taskId, bool $fragment = true): RedirectResponse
@@ -415,8 +414,8 @@ final class TimeController extends AbstractController
     private function backUrl(string $projectId, ?string $taskId, bool $fragment = true): string
     {
         return null === $taskId
-            ? $this->generateUrl(ProjectController::PROJECT_ROUTE, ['id' => $projectId])
-            : $this->generateUrl(TaskController::ROUTE, ['id' => $taskId] + ($fragment ? ['_fragment' => 'task-time-title'] : []));
+            ? $this->generateUrl(WorkScreens::PROJECT, ['id' => $projectId])
+            : $this->generateUrl(WorkScreens::TASK, ['id' => $taskId] + ($fragment ? ['_fragment' => 'task-time-title'] : []));
     }
 
     /**
@@ -463,9 +462,9 @@ final class TimeController extends AbstractController
         return str_starts_with($path, '/') && !str_starts_with($path, '//') && !str_contains($path, '\\') && 1 !== preg_match('/[\x00-\x1F]/', $path);
     }
 
-    private function notFoundIfUnknown(TimeRefused|WorkRefused $refused): void
+    private function notFoundIfUnknown(Refused $refused): void
     {
-        if ('unknown' === $refused->reason) {
+        if ('unknown' === $refused->reason()) {
             throw new NotFoundHttpException($refused->getMessage(), $refused);
         }
     }

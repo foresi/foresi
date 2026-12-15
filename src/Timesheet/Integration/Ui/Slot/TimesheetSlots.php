@@ -10,6 +10,7 @@ namespace Foresi\Timesheet\Integration\Ui\Slot;
 
 use Foresi\Identity\Application\OwnerCheck;
 use Foresi\Shared\Application\Format\DurationText;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Currencies;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Infrastructure\Http\TypedAmount;
@@ -23,9 +24,8 @@ use Foresi\Timesheet\Infrastructure\InvoiceNumbers;
 use Foresi\Ui\Contract\Slot\SlotItem;
 use Foresi\Ui\Contract\Slot\SlotProvider;
 use Foresi\Ui\Contract\Slot\Slots;
-use Foresi\Work\Application\VisibleWork;
-use Foresi\Work\Application\WorkRefused;
 use Foresi\Work\Contract\ProjectSlots;
+use Foresi\Work\Contract\RecordedWork;
 use Foresi\Work\Contract\TaskSlots;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -53,7 +53,7 @@ final readonly class TimesheetSlots implements SlotProvider
         private DurationText $duration,
         private TranslatorInterface $translator,
         private OwnerCheck $owner,
-        private VisibleWork $work,
+        private RecordedWork $work,
         private ProjectTimeSettings $settings,
         private RequestStack $requests,
     ) {
@@ -150,7 +150,7 @@ final readonly class TimesheetSlots implements SlotProvider
         }
         try {
             $project = $this->work->managedProject($projectId);
-        } catch (WorkRefused) {
+        } catch (Refused) {
             return [];
         }
         $rate = $this->settings->hourlyRate($project);

@@ -73,4 +73,10 @@ interface TimeEntries
      * Removes for good; the audit log keeps what it was.
      */
     public function remove(TimeEntry $entry): void;
+
+    /**
+     * Saves what changed so far, within the unit of work, before a change that
+     * depends on it, such as a timer stopped before the next one starts.
+     */
+    public function flush(): void;
 }

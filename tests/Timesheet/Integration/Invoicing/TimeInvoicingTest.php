@@ -27,7 +27,7 @@ use Foresi\Timesheet\Application\ProjectTimeSettings;
 use Foresi\Timesheet\Integration\Invoicing\TimeCandidate;
 use Foresi\Timesheet\Integration\Invoicing\TimeInvoicing;
 use Foresi\Timesheet\Integration\Invoicing\TimeScope;
-use Foresi\Work\Application\ProjectRow;
+use Foresi\Work\Contract\ProjectSummary;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\WorkflowTemplate;
 use Symfony\Component\HttpFoundation\Request;
@@ -77,7 +77,7 @@ final class TimeInvoicingTest extends WorkTestCase
         $this->projects->create('Zoo', $this->customer->id(), WorkflowTemplate::Simple);
         $this->projects->archive($apps->id());
 
-        self::assertSame(['Apps', 'Website', 'Zoo'], array_map(static fn (ProjectRow $row): string => $row->name, $this->invoicing->projects()));
+        self::assertSame(['Apps', 'Website', 'Zoo'], array_map(static fn (ProjectSummary $row): string => $row->name, $this->invoicing->projects()));
     }
 
     public function testOnlyFinishedTimeOfTheProjectsChosenIsOffered(): void

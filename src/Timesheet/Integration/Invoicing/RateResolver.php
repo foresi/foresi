@@ -17,8 +17,8 @@ use Foresi\Shared\Domain\Money;
 use Foresi\Timesheet\Application\ProjectTimeSettingStore;
 use Foresi\Timesheet\Contract\ProjectRateSource;
 use Foresi\Timesheet\Domain\ProjectTimeSetting;
-use Foresi\Work\Application\Projects;
-use Foresi\Work\Domain\Project;
+use Foresi\Work\Contract\ProjectRef;
+use Foresi\Work\Contract\RecordedWork;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
@@ -39,7 +39,7 @@ final readonly class RateResolver
      * @param iterable<ProjectRateSource> $sources asked in turn
      */
     public function __construct(
-        private Projects $projects,
+        private RecordedWork $projects,
         private People $people,
         private ProjectTimeSettingStore $settings,
         private PartyInvoicingDefaults $partyDefaults,
@@ -53,8 +53,8 @@ final readonly class RateResolver
      */
     public function resolve(string $projectId, string $membershipId): ?ResolvedRate
     {
-        $project = $this->projects->project($projectId);
-        if (!$project instanceof Project) {
+        $project = $this->projects->find($projectId);
+        if (!$project instanceof ProjectRef) {
             throw new UnknownRateTarget('Unknown project.');
         }
         $membership = Id::isValid($membershipId) ? $this->people->membership($membershipId) : null;
@@ -77,7 +77,7 @@ final readonly class RateResolver
      */
     public function resolveMany(array $people): array
     {
-        $projects = $this->projects->many(array_map(strval(...), array_keys($people)));
+        $projects = $this->projects->findMany(array_map(strval(...), array_keys($people)));
         $memberships = $this->people->memberships(array_values(array_unique(array_merge(...array_values($people)))));
         $settings = $this->settings->settingsOf(array_values($projects));
         $clients = [];
@@ -108,7 +108,7 @@ final readonly class RateResolver
     /**
      * The rate of the project, whoever worked: its deal line's, else its own, else its client's.
      */
-    private function projectRate(Project $project, ?ProjectTimeSetting $setting, ?InvoicingDefaults $clientDefaults): ?ResolvedRate
+    private function projectRate(ProjectRef $project, ?ProjectTimeSetting $setting, ?InvoicingDefaults $clientDefaults): ?ResolvedRate
     {
         foreach ($this->sources as $source) {
             $rate = $source->rateFor($project->id());

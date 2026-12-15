@@ -21,8 +21,7 @@ use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeWeek;
 use Foresi\Timesheet\Infrastructure\InvoiceNumbers;
 use Foresi\Ui\Contract\QuickPins;
-use Foresi\Work\Integration\Ui\Controller\ProjectController;
-use Foresi\Work\Integration\Ui\Controller\TaskController;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -159,7 +158,7 @@ final class TimeWeekController extends AbstractController
             'entries' => array_map(fn (TimeEntryRow $entry): array => [
                 'id' => $entry->id,
                 'title' => $entry->taskTitle ?? $entry->projectName,
-                'href' => null === $entry->taskId ? $this->generateUrl(ProjectController::PROJECT_ROUTE, ['id' => $entry->projectId]) : $this->generateUrl(TaskController::ROUTE, ['id' => $entry->taskId]),
+                'href' => null === $entry->taskId ? $this->generateUrl(WorkScreens::PROJECT, ['id' => $entry->projectId]) : $this->generateUrl(WorkScreens::TASK, ['id' => $entry->taskId]),
                 'project' => null === $entry->taskId ? null : $entry->projectName,
                 // A task opens in the sheet; a project is a place of its own, its page.
                 'sheet' => null !== $entry->taskId,

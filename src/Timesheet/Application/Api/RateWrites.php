@@ -8,11 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Timesheet\Application\Api;
 
+use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
 use Foresi\Timesheet\Application\TimeRefused;
-use Foresi\Work\Application\WorkRefused;
 
 /**
  * The project's own hourly rate over the API and MCP (ADR 0032), set by the
@@ -25,7 +25,7 @@ final readonly class RateWrites
     }
 
     /**
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function set(SetProjectHourlyRateInput $input): void
     {
