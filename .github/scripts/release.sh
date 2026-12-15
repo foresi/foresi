@@ -14,7 +14,7 @@
 #   release.sh plan DIR
 #       Works out the missing releases and writes, for each one, DIR/VERSION/
 #       with the notes, the source archive foresi-VERSION.tar.gz (git archive of
-#       the commit) and the SBOM foresi-VERSION.cdx.json (bin/release-sbom), and
+#       the commit, with the file VERSION that /health reports) and the SBOM foresi-VERSION.cdx.json (bin/release-sbom), and
 #       one line "VERSION SHA" in DIR/plan. The title is in DIR/VERSION/title.
 #   release.sh publish DIR
 #       Creates the planned releases with every file of DIR/VERSION/ named
@@ -42,7 +42,9 @@ changelog_cut() {
 # The source archive and the SBOM of a release.
 build_files() {
 	local version=$1 sha=$2 out=$3 source
-	git archive --format=tar.gz --prefix="foresi-$version/" -o "$out/foresi-$version.tar.gz" "$sha"
+	# The version is cut after the commit, so the archive gets it as a file of its own.
+	git archive --format=tar.gz --prefix="foresi-$version/" --add-virtual-file="foresi-$version/VERSION:$version" \
+		-o "$out/foresi-$version.tar.gz" "$sha"
 	source=$(mktemp -d)
 	tar -xzf "$out/foresi-$version.tar.gz" -C "$source"
 	bin/release-sbom "$source/foresi-$version" "$version" "$out/foresi-$version.cdx.json"

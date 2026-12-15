@@ -29,8 +29,10 @@ FROM php AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
-# The commit the image is built from, written to REVISION as ops/deploy.sh does.
+# The commit the image is built from, written to REVISION as ops/deploy.sh does, and the
+# release, written to VERSION for /health; a build without it reports dev and the commit.
 ARG FORESI_REVISION=""
+ARG FORESI_VERSION=""
 
 WORKDIR /app
 
@@ -56,6 +58,9 @@ RUN --mount=type=cache,target=/tmp/composer-cache <<-'EOF'
 	mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 	composer check-platform-reqs --no-dev
 	composer install --no-dev --prefer-dist --no-progress --no-scripts --optimize-autoloader --classmap-authoritative
+	# Before the cache is warmed: it holds the version.
+	[ -z "$FORESI_REVISION" ] || printf '%s\n' "$FORESI_REVISION" > REVISION
+	[ -z "$FORESI_VERSION" ] || printf '%s\n' "${FORESI_VERSION#v}" > VERSION
 	export APP_SECRET=image-build-only
 	console() { php bin/console --no-interaction "$@"; }
 	console app:modules:check
@@ -67,7 +72,6 @@ RUN --mount=type=cache,target=/tmp/composer-cache <<-'EOF'
 	console cache:warmup
 	# The Tailwind binary is a download for the build; the built CSS stays.
 	rm -rf var/tailwind/v* var/log var/share var/imports var/backups var/data.db
-	[ -z "$FORESI_REVISION" ] || printf '%s\n' "$FORESI_REVISION" > REVISION
 EOF
 
 # The libraries FrankenPHP, PHP, pg_dump and the extensions load, for the slim stage.

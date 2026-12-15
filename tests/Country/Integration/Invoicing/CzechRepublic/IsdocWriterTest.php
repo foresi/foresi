@@ -91,7 +91,8 @@ final class IsdocWriterTest extends InvoiceTestCase
         self::assertSame('invoice.isdoc', $file->name);
         self::assertSame('text/xml', $file->mime);
         IsdocSchema::assertValid($file->content);
-        self::assertMatchesRegularExpression('/^Foresi \d+\.\d+\.\d+$/', $this->text($this->path($file->content), '/i:Invoice/i:IssuingSystem'));
+        $version = self::getContainer()->getParameter('app.version');
+        self::assertSame('Foresi '.$version, $this->text($this->path($file->content), '/i:Invoice/i:IssuingSystem'));
     }
 
     public function testAmountsAreTheStoredOnes(): void
