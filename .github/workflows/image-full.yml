@@ -69,7 +69,9 @@ jobs:
           load: true
           push: false
           tags: ${{ env.IMAGE }}
-          build-args: FORESI_REVISION=${{ github.sha }}
+          build-args: |
+            FORESI_REVISION=${{ github.sha }}
+            FORESI_VERSION=ci-${{ github.sha }}
           cache-from: type=gha,scope=image-${{ matrix.arch }}
           cache-to: type=gha,scope=image-${{ matrix.arch }},mode=max
 
@@ -118,10 +120,17 @@ jobs:
             source=built
           fi
           git worktree add --detach "${RUNNER_TEMP}/previous" "${tag}"
+          # A published image reports its release. One built here does too, when the Dockerfile
+          # of that release takes the version; an older one reports what its code had.
+          version=''
+          if [ "${source}" = published ] || grep -q '^ARG FORESI_VERSION' "${RUNNER_TEMP}/previous/Dockerfile"; then
+            version=${tag#v}
+          fi
           {
             echo "tag=${tag}"
             echo "image=${image}"
             echo "source=${source}"
+            echo "version=${version}"
           } >> "$GITHUB_OUTPUT"
           echo "Previous release: ${tag}, image ${image} (${source})."
 
@@ -134,6 +143,7 @@ jobs:
           load: true
           push: false
           tags: ${{ steps.previous.outputs.image }}
+          build-args: FORESI_VERSION=${{ steps.previous.outputs.tag }}
           cache-from: type=gha,scope=image-previous-${{ matrix.arch }}
           cache-to: type=gha,scope=image-previous-${{ matrix.arch }},mode=max
 
@@ -166,6 +176,8 @@ jobs:
         env:
           OLD_IMAGE: ${{ steps.previous.outputs.image }}
           OLD_SOURCE: ${{ runner.temp }}/previous
+          OLD_VERSION: ${{ steps.previous.outputs.version }}
+          NEW_VERSION: ci-${{ github.sha }}
         run: .github/scripts/image-upgrade-test.sh "${OLD_IMAGE}" "${IMAGE}" "${OLD_SOURCE}"
 
       - name: Summary

@@ -22,11 +22,14 @@
 #      database as it was. When the new image brought no migration of its own, a migration
 #      of a newer Foresi is recorded by hand, so that the refusal is still tested.
 #
+# With OLD_VERSION or NEW_VERSION set, /health of that image must report that version
+# (the VERSION its build was given); without, the version it reports is only shown.
+#
 # Run it from the root of the repository; it writes secrets/ and ci-upgrade.env there, as
 # compose.yaml reads its secrets next to itself. Docker Compose v2 is required.
 set -euo pipefail
 
-[[ $# -eq 3 ]] || { sed -n '4,25p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[[ $# -eq 3 ]] || { sed -n '4,28p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 old_image=$1
 new_image=$2
 old_source=$(cd "$3" && pwd)
@@ -35,7 +38,7 @@ old_source=$(cd "$3" && pwd)
 
 work=$(mktemp -d)
 project=foresi-upgrade
-base=http://127.0.0.1
+base=http://127.0.0.1:8080
 
 log() { printf '\n==> %s\n' "$*"; }
 fail() {
@@ -54,9 +57,13 @@ openssl rand -hex 32 >secrets/app_secret
 echo "k1:$(openssl rand -base64 32)" >secrets/mail_secret_keys
 echo "k1:$(openssl rand -base64 32)" >secrets/webhook_secret_keys
 printf 'FORESI_HOST=localhost\nSERVER_NAME=:80\n' >ci-upgrade.env
-# PostgreSQL on the runner's loopback, for the seeder.
+# PostgreSQL on the runner's loopback, for the seeder. The web service publishes only a
+# loopback port instead of 80 and 443, which a runner may already use.
 cat >"$work/compose.ci.yaml" <<'YAML'
 services:
+  web:
+    ports: !override
+      - "127.0.0.1:8080:80"
   postgres:
     ports:
       - "127.0.0.1:5432:5432"
@@ -93,6 +100,14 @@ wait_for_login() {
 	fail "GET /login answered $code, not 200"
 }
 
+# /health answers its JSON with 503 too, as long as the worker has not beaten yet.
+check_version() {
+	local which=$1 want=$2 have
+	have=$(curl -s "$base/health" | jq -r '.version // empty')
+	echo "The $which image reports version ${have:-(none)}."
+	[[ -z "$want" || "$have" == "$want" ]] || fail "The $which image reports version '$have', not '$want'."
+}
+
 api() { curl -fsS -H "Authorization: Bearer $token" -H 'Accept: application/json' "$@"; }
 
 # What must read the same before and after the upgrade: the first hundred invoices and
@@ -119,6 +134,7 @@ wait_for_login
 # Into a file first: grep -q would close the pipe early, and pipefail would fail the logs.
 with_old logs web >"$work/old-web.log"
 grep -q 'The database is up to date with this release' "$work/old-web.log" || fail 'The old image did not report an up-to-date database.'
+check_version old "${OLD_VERSION:-}"
 
 log 'Seed the small data set of the performance baseline (from the old release)'
 (
@@ -167,6 +183,7 @@ wait_for_login
 with_new logs web >"$work/web.log"
 grep -q 'The database is up to date with this release' "$work/web.log" || fail 'app:upgrade did not finish in the new image.'
 with_new exec -T web foresi bin/console doctrine:migrations:up-to-date
+check_version new "${NEW_VERSION:-}"
 history_after=$(history_count)
 history_upgraded=$history_after
 echo "Executed migrations: $history_before before, $history_after after."
