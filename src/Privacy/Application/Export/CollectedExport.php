@@ -83,7 +83,7 @@ final class CollectedExport implements PersonalDataExport
         foreach ($this->records as $kinds) {
             foreach ($kinds as $byId) {
                 foreach (array_keys($byId) as $id) {
-                    $ids[] = (string) $id;
+                    $ids[] = $id;
                 }
             }
         }

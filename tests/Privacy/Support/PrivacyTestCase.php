@@ -108,10 +108,7 @@ abstract class PrivacyTestCase extends KernelTestCase
 
     protected function exportsDir(): string
     {
-        $dir = self::getContainer()->getParameter('app.privacy_exports_dir');
-        self::assertIsString($dir);
-
-        return $dir;
+        return self::getContainer()->getParameter('app.privacy_exports_dir');
     }
 
     protected function request(string $kind = 'access', bool $contact = true, ?string $userId = null, ?string $receivedOn = null): PrivacyRequest

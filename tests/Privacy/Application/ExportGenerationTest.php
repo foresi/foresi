@@ -54,33 +54,32 @@ final class ExportGenerationTest extends PrivacyTestCase
         self::assertSame('2026-12-22 10:01', $request->exportExpiresAt()?->format('Y-m-d H:i'));
         $zip = $this->zip($request);
         $data = json_decode((string) $zip->getFromName('data.json'), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertIsArray($data);
-        self::assertSame(ExportGeneration::FORMAT, $data['format']);
-        self::assertSame(1, $data['format_version']);
-        self::assertSame('2026-12-15T10:01:00+00:00', $data['generated_at']);
-        self::assertSame(['id' => $request->id(), 'kind' => 'access', 'received_on' => '2026-12-15', 'due_on' => '2027-01-15'], $data['request']);
-        self::assertSame(['party_ids' => [$this->jana->id()], 'user_ids' => []], $data['subject']);
-        self::assertSame(['tests'], array_keys($data['modules']));
-        $letters = $data['modules']['tests']['letter'];
+        self::assertSame(ExportGeneration::FORMAT, $this->in($data, 'format'));
+        self::assertSame(1, $this->in($data, 'format_version'));
+        self::assertSame('2026-12-15T10:01:00+00:00', $this->in($data, 'generated_at'));
+        self::assertSame(['id' => $request->id(), 'kind' => 'access', 'received_on' => '2026-12-15', 'due_on' => '2027-01-15'], $this->in($data, 'request'));
+        self::assertSame(['party_ids' => [$this->jana->id()], 'user_ids' => []], $this->in($data, 'subject'));
+        self::assertSame(['tests'], array_keys($this->list($this->in($data, 'modules'))));
+        $letters = $this->list($this->in($data, 'modules', 'tests', 'letter'));
         $ids = [$byContact->id, $byMention->id, $missing->id];
         sort($ids);
         self::assertSame($ids, array_column($letters, 'id'), 'The records are sorted by id.');
-        $letter = $letters[array_search($byContact->id, array_column($letters, 'id'), true)];
-        self::assertSame('contact', $letter['found_by']);
-        self::assertSame('Dear Jana, the corrected offer is attached.', $letter['values']['body']);
-        self::assertSame(['display_name' => 'Jana Example', 'address' => ['street' => '1 Example Street', 'country_code' => 'CZ']], $letter['values']['sender']);
-        self::assertArrayNotHasKey('secret_hash', $letter['values'], 'What the audit log leaves out is no export either.');
-        self::assertSame($this->files.'/copy.txt', $letter['values']['copy_path'], 'Unless it is personal data.');
-        self::assertSame(['created', 'updated'], array_column($letter['history'], 'action'));
-        self::assertSame(['kind' => 'user', 'user_id' => $this->owner->user()->id()], $letter['history'][1]['actor']);
-        self::assertSame(['Dear Jana, the offer is attached.', 'Dear Jana, the corrected offer is attached.'], $letter['history'][1]['changes']['body']);
-        self::assertSame('mention', $letters[array_search($byMention->id, array_column($letters, 'id'), true)]['found_by']);
+        $letter = $this->recordOf($letters, $byContact->id);
+        self::assertSame('contact', $this->in($letter, 'found_by'));
+        self::assertSame('Dear Jana, the corrected offer is attached.', $this->in($letter, 'values', 'body'));
+        self::assertSame(['display_name' => 'Jana Example', 'address' => ['street' => '1 Example Street', 'country_code' => 'CZ']], $this->in($letter, 'values', 'sender'));
+        self::assertArrayNotHasKey('secret_hash', $this->list($this->in($letter, 'values')), 'What the audit log leaves out is no export either.');
+        self::assertSame($this->files.'/copy.txt', $this->in($letter, 'values', 'copy_path'), 'Unless it is personal data.');
+        self::assertSame(['created', 'updated'], array_column($this->list($this->in($letter, 'history')), 'action'));
+        self::assertSame(['kind' => 'user', 'user_id' => $this->owner->user()->id()], $this->in($letter, 'history', 1, 'actor'));
+        self::assertSame(['Dear Jana, the offer is attached.', 'Dear Jana, the corrected offer is attached.'], $this->in($letter, 'history', 1, 'changes', 'body'));
+        self::assertSame('mention', $this->in($this->recordOf($letters, $byMention->id), 'found_by'));
 
         $entry = 'files/tests/letter/'.$byContact->id.'/copy.txt';
         self::assertSame([
             ['module' => 'tests', 'record' => 'letter', 'id' => $byContact->id, 'name' => 'copy.txt', 'path' => $entry, 'missing' => false],
             ['module' => 'tests', 'record' => 'letter', 'id' => $missing->id, 'name' => 'copy.txt', 'path' => null, 'missing' => true],
-        ], $this->sortedFiles($data['files']));
+        ], $this->sortedFiles($this->list($this->in($data, 'files'))));
         self::assertSame('A copy of the letter.', $zip->getFromName($entry));
         self::assertSame(3, $zip->numFiles, 'data.json, README.html and the one file there is.');
 
@@ -124,7 +123,7 @@ final class ExportGenerationTest extends PrivacyTestCase
         self::assertNotSame($first, $request->exportFileKey());
         self::assertNull($this->store()->path($first), 'The export it replaced is removed.');
         self::assertSame('2026-12-23', $request->exportExpiresAt()?->format('Y-m-d'));
-        self::assertCount(1, glob($this->exportsDir().'/'.$request->id().'/*') ?: []);
+        self::assertCount(1, $this->filesOf($request->id()));
     }
 
     public function testAFailedExportLeavesNoFileAndKeepsTheOneThatWasReady(): void
@@ -138,7 +137,7 @@ final class ExportGenerationTest extends PrivacyTestCase
 
         self::assertSame(ExportState::Ready, $request->exportState(), 'The export that was ready stays.');
         self::assertSame($ready, $request->exportFileKey());
-        self::assertSame([$this->exportsDir().'/'.$request->id().'/'.basename($ready)], glob($this->exportsDir().'/'.$request->id().'/*'), 'No other file, not even a part of one.');
+        self::assertSame([$this->exportsDir().'/'.$request->id().'/'.basename($ready)], $this->filesOf($request->id()), 'No other file, not even a part of one.');
 
         $other = $this->request('erasure');
         $this->writes()->startExport(new StartExportInput($other->id()));
@@ -147,7 +146,7 @@ final class ExportGenerationTest extends PrivacyTestCase
         $failed = $this->em->find(PrivacyRequest::class, $other->id());
         self::assertSame(ExportState::Failed, $failed?->exportState());
         self::assertNull($failed->exportFileKey());
-        self::assertSame([], glob($this->exportsDir().'/'.$other->id().'/*') ?: []);
+        self::assertSame([], $this->filesOf($other->id()));
     }
 
     public function testOnlyARequestThatIsGeneratingIsExported(): void
@@ -180,19 +179,66 @@ final class ExportGenerationTest extends PrivacyTestCase
         return $zip;
     }
 
+    /**
+     * @return list<string>
+     */
+    private function filesOf(string $requestId): array
+    {
+        $files = glob($this->exportsDir().'/'.$requestId.'/*');
+
+        return false === $files ? [] : $files;
+    }
+
     private function generation(): ExportGeneration
     {
         return self::getContainer()->get(ExportGeneration::class);
     }
 
+    private function in(mixed $value, string|int ...$path): mixed
+    {
+        foreach ($path as $key) {
+            self::assertIsArray($value);
+            self::assertArrayHasKey($key, $value);
+            $value = $value[$key];
+        }
+
+        return $value;
+    }
+
     /**
-     * @param list<array<string, mixed>> $files
+     * @return array<mixed>
+     */
+    private function list(mixed $value): array
+    {
+        self::assertIsArray($value);
+
+        return $value;
+    }
+
+    /**
+     * @param array<mixed> $records
+     */
+    private function recordOf(array $records, string $id): mixed
+    {
+        foreach ($records as $record) {
+            if ($id === $this->in($record, 'id')) {
+                return $record;
+            }
+        }
+        self::fail('No record '.$id.'.');
+    }
+
+    /**
+     * The files, those that are there first, each by id.
      *
-     * @return list<array<string, mixed>>
+     * @param array<mixed> $files
+     *
+     * @return list<mixed>
      */
     private function sortedFiles(array $files): array
     {
-        usort($files, static fn (array $a, array $b): int => [$a['missing'], $a['id']] <=> [$b['missing'], $b['id']]);
+        $files = array_values($files);
+        usort($files, fn (mixed $a, mixed $b): int => [$this->in($a, 'missing'), $this->in($a, 'id')] <=> [$this->in($b, 'missing'), $this->in($b, 'id')]);
 
         return $files;
     }

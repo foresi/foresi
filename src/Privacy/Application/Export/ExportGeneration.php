@@ -125,12 +125,12 @@ final readonly class ExportGeneration
         foreach ($export->records() as $module => $kinds) {
             foreach ($kinds as $kind => $byId) {
                 foreach ($byId as $id => $values) {
-                    $by = $found[$module][$kind][(string) $id] ?? null;
+                    $by = $found[$module][$kind][$id] ?? null;
                     $modules[$module][$kind][] = [
-                        'id' => (string) $id,
+                        'id' => $id,
                         'found_by' => $by instanceof FoundRecord ? $by->by->value : null,
                         'values' => $values,
-                        'history' => $histories[(string) $id] ?? [],
+                        'history' => $histories[$id] ?? [],
                     ];
                 }
                 $counts[$module][$kind] = \count($byId);

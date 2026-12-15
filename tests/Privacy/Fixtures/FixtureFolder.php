@@ -16,7 +16,7 @@ use Foresi\Shared\Domain\Id;
  * A folder a letter of the tests is filed in: a reference RecordValues gives by its id.
  */
 #[ORM\Entity]
-#[ORM\Table(name: 'privacy_fixture_folder')]
+#[ORM\Table(name: 'test_privacy_fixture_folder')]
 class FixtureFolder
 {
     #[ORM\Id]

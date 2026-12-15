@@ -235,9 +235,6 @@ final class PrivacyControllerTest extends WebTestCase
 
     private function exportsDir(): string
     {
-        $dir = self::getContainer()->getParameter('app.privacy_exports_dir');
-        self::assertIsString($dir);
-
-        return $dir;
+        return self::getContainer()->getParameter('app.privacy_exports_dir');
     }
 }

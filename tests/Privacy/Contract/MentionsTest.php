@@ -37,7 +37,6 @@ final class MentionsTest extends TestCase
         $subject = new DataSubject([self::PARTY], [], ['jana_100%@example.com'], ['Jana Nováková', 'JANA NOVÁKOVÁ', 'Jana!']);
 
         self::assertSame(['%jana nováková%', '%jana!!%', '%jana!_100!%@example.com%'], Mentions::patterns($subject));
-        self::assertSame('!', Mentions::ESCAPE);
     }
 
     public function testASubjectWithoutANameOrAnAddressIsMentionedNowhere(): void

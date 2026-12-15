@@ -22,7 +22,7 @@ use Foresi\Shared\Domain\Id;
  * audit log leaves out and a copy it leaves out but that is personal data.
  */
 #[ORM\Entity]
-#[ORM\Table(name: 'privacy_fixture_letter')]
+#[ORM\Table(name: 'test_privacy_fixture_letter')]
 class FixtureLetter implements Audited
 {
     #[ORM\Id]

@@ -52,7 +52,8 @@ final readonly class Mentions
             return false;
         }
         $text = mb_strtolower($text);
-        return array_any(self::terms($subject), fn(string $term): bool => str_contains($text, $term));
+
+        return array_any(self::terms($subject), fn (string $term): bool => str_contains($text, $term));
     }
 
     /**

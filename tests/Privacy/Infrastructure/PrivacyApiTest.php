@@ -151,8 +151,9 @@ final class PrivacyApiTest extends ApiTestCase
         $id = $this->at('data', 'id');
         self::assertIsString($id);
 
-        $tools = array_column($this->in($this->mcp('tools/list'), 'result', 'tools'), 'name');
-        $privacy = array_values(array_filter($tools, static fn (string $name): bool => str_contains($name, 'privacy')));
+        $listed = $this->in($this->mcp('tools/list'), 'result', 'tools');
+        self::assertIsArray($listed);
+        $privacy = array_values(array_filter(array_column($listed, 'name'), static fn (mixed $name): bool => \is_string($name) && str_contains($name, 'privacy')));
         sort($privacy);
         self::assertSame(['foresi_export_privacy_request', 'foresi_get_privacy_request', 'foresi_list_privacy_requests'], $privacy);
 
@@ -181,10 +182,7 @@ final class PrivacyApiTest extends ApiTestCase
 
     private function exportsDir(): string
     {
-        $dir = self::getContainer()->getParameter('app.privacy_exports_dir');
-        self::assertIsString($dir);
-
-        return $dir;
+        return self::getContainer()->getParameter('app.privacy_exports_dir');
     }
 
     /**

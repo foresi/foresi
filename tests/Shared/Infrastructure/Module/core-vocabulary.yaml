@@ -117,3 +117,20 @@
 - words: [bank_movements]
   in: ['Party/Application/BankAccountRefused.php']
   reason: A firm bank account with movements keeps its currency, and the refusal says why.
+
+# Privacy answers a person about the data of every module (ADR 0058).
+- words: [contact, contacts]
+  in: ['Privacy/*']
+  reason: A request is about a person, the contact of Party that they are, picked with the person-contact picker.
+- words: [ai-reader, webhooks]
+  in: ['Privacy/Application/Export/ExportGeneration.php', 'Privacy/translations/*']
+  reason: The README of an export names the recipients of the data, which depend on whether these modules are installed (GDPR Art. 15(1)(c)).
+- words: [deals, documents, invoices, invoice, payments, meetings, vat, tasks]
+  in: ['Privacy/translations/*']
+  reason: The README of an export tells the person which data the firm keeps about them (GDPR Art. 15(1)(b)).
+- words: [mail_addresses]
+  in: ['Privacy/translations/*', 'Privacy/Integration/Ui/translations/*']
+  reason: The e-mail addresses of the person, by which their records are found.
+- words: [project]
+  in: ['Privacy/PrivacyBundle.php']
+  reason: The directory of the application, kernel.project_dir.

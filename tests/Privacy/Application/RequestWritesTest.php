@@ -64,15 +64,15 @@ final class RequestWritesTest extends PrivacyTestCase
         $this->em->persist($company);
         $this->em->flush();
 
-        $this->assertRefused('kind_unknown', 'kind', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('rectification', $this->jana->id())));
-        $this->assertRefused('subject_required', 'partyId', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', ' ', '')));
-        $this->assertRefused('party_unknown', 'partyId', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', '0193a000-0000-7000-8000-000000000999')));
-        $this->assertRefused('party_unknown', 'partyId', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', 'not-an-id')));
-        $this->assertRefused('party_not_a_person', 'partyId', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', $company->id())));
-        $this->assertRefused('user_unknown', 'userId', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', null, '0193a000-0000-7000-8000-000000000999')));
-        $this->assertRefused('received_on_invalid', 'receivedOn', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', $this->jana->id(), null, '15. 12. 2026')));
-        $this->assertRefused('received_on_invalid', 'receivedOn', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', $this->jana->id(), null, '2026-02-30')));
-        $this->assertRefused('received_in_future', 'receivedOn', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', $this->jana->id(), null, '2026-12-16')));
+        $this->assertRefused('kind_unknown', 'kind', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('rectification', $this->jana->id())));
+        $this->assertRefused('subject_required', 'partyId', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', ' ', '')));
+        $this->assertRefused('party_unknown', 'partyId', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', '0193a000-0000-7000-8000-000000000999')));
+        $this->assertRefused('party_unknown', 'partyId', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', 'not-an-id')));
+        $this->assertRefused('party_not_a_person', 'partyId', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', $company->id())));
+        $this->assertRefused('user_unknown', 'userId', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', null, '0193a000-0000-7000-8000-000000000999')));
+        $this->assertRefused('received_on_invalid', 'receivedOn', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', $this->jana->id(), null, '15. 12. 2026')));
+        $this->assertRefused('received_on_invalid', 'receivedOn', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', $this->jana->id(), null, '2026-02-30')));
+        $this->assertRefused('received_in_future', 'receivedOn', fn (): PrivacyRequest => $this->writes()->record(new RecordRequestInput('access', $this->jana->id(), null, '2026-12-16')));
         self::assertSame([], $this->em->getRepository(PrivacyRequest::class)->findAll());
     }
 
@@ -81,11 +81,11 @@ final class RequestWritesTest extends PrivacyTestCase
         $request = $this->request();
         foreach ([$this->member, $this->guest] as $membership) {
             $this->signIn($membership);
-            $this->assertRefused('forbidden', null, fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->request(), RefusalKind::Forbidden);
+            $this->assertRefused('forbidden', null, fn (): PrivacyRequest => $this->request(), RefusalKind::Forbidden);
             $this->assertRefused('forbidden', null, fn (): array => $this->reads()->list(), RefusalKind::Forbidden);
             $this->assertRefused('forbidden', null, fn (): \Foresi\Privacy\Application\RequestView => $this->reads()->one($request->id()), RefusalKind::Forbidden);
-            $this->assertRefused('forbidden', null, fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->close(new CloseRequestInput($request->id())), RefusalKind::Forbidden);
-            $this->assertRefused('forbidden', null, fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->startExport(new StartExportInput($request->id())), RefusalKind::Forbidden);
+            $this->assertRefused('forbidden', null, fn (): PrivacyRequest => $this->writes()->close(new CloseRequestInput($request->id())), RefusalKind::Forbidden);
+            $this->assertRefused('forbidden', null, fn (): PrivacyRequest => $this->writes()->startExport(new StartExportInput($request->id())), RefusalKind::Forbidden);
         }
     }
 
@@ -93,8 +93,8 @@ final class RequestWritesTest extends PrivacyTestCase
     {
         $request = $this->request('erasure', true, null, '2026-11-30');
 
-        $this->assertRefused('extension_reason_required', 'reason', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->extend(new ExtendRequestInput($request->id(), 1, '')));
-        $this->assertRefused('extension_too_long', 'months', fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->extend(new ExtendRequestInput($request->id(), 3, 'Many records.')));
+        $this->assertRefused('extension_reason_required', 'reason', fn (): PrivacyRequest => $this->writes()->extend(new ExtendRequestInput($request->id(), 1, '')));
+        $this->assertRefused('extension_too_long', 'months', fn (): PrivacyRequest => $this->writes()->extend(new ExtendRequestInput($request->id(), 3, 'Many records.')));
         $this->writes()->extend(new ExtendRequestInput($request->id(), 2, 'Many records.'));
         $this->clock->modify('+1 day');
         $this->writes()->close(new CloseRequestInput($request->id(), 'Erased on 16 December.'));
@@ -105,9 +105,9 @@ final class RequestWritesTest extends PrivacyTestCase
         self::assertSame(RequestState::Closed, $view->request->state());
         self::assertSame('2026-12-16', $view->request->closedAt()?->format('Y-m-d'));
         self::assertSame('Olivia Owner', $view->handlerName);
-        $this->assertRefused('closed', null, fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->extend(new ExtendRequestInput($request->id(), 1, 'Late.')), RefusalKind::Conflict);
-        $this->assertRefused('closed', null, fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->startExport(new StartExportInput($request->id())), RefusalKind::Conflict);
-        $this->assertRefused('not_found', null, fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->close(new CloseRequestInput('0193a000-0000-7000-8000-000000000999')), RefusalKind::NotFound);
+        $this->assertRefused('closed', null, fn (): PrivacyRequest => $this->writes()->extend(new ExtendRequestInput($request->id(), 1, 'Late.')), RefusalKind::Conflict);
+        $this->assertRefused('closed', null, fn (): PrivacyRequest => $this->writes()->startExport(new StartExportInput($request->id())), RefusalKind::Conflict);
+        $this->assertRefused('not_found', null, fn (): PrivacyRequest => $this->writes()->close(new CloseRequestInput('0193a000-0000-7000-8000-000000000999')), RefusalKind::NotFound);
         $this->assertRefused('not_found', null, fn (): \Foresi\Privacy\Application\RequestView => $this->reads()->one('nope'), RefusalKind::NotFound);
         self::assertSame([], $this->reads()->list(RequestState::Open));
         self::assertCount(1, $this->reads()->list(RequestState::Closed));
@@ -126,7 +126,7 @@ final class RequestWritesTest extends PrivacyTestCase
         self::assertCount(1, $queued);
         self::assertSame($request->id(), $queued[0]->requestId);
         self::assertSame('cs', $queued[0]->locale);
-        $this->assertRefused('export_generating', null, fn (): \Foresi\Privacy\Domain\PrivacyRequest => $this->writes()->startExport(new StartExportInput($request->id())), RefusalKind::Conflict);
+        $this->assertRefused('export_generating', null, fn (): PrivacyRequest => $this->writes()->startExport(new StartExportInput($request->id())), RefusalKind::Conflict);
         self::assertCount(1, $this->queued());
     }
 

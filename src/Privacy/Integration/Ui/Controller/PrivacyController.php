@@ -267,7 +267,7 @@ final class PrivacyController extends AbstractController
             $cells['due'] = $view->overdue ? ['text' => $request->dueOn()->format($format), 'tone' => 'red', 'hint' => $this->translator->trans('privacy.overdue')] : $request->dueOn()->format($format);
         }
 
-        return ['id' => $request->id(), 'label' => (string) $cells['subject'], 'href' => $this->generateUrl('privacy_request', ['id' => $request->id()]), 'opens' => 'page', 'cells' => $cells];
+        return ['id' => $request->id(), 'label' => $cells['subject'], 'href' => $this->generateUrl('privacy_request', ['id' => $request->id()]), 'opens' => 'page', 'cells' => $cells];
     }
 
     /**

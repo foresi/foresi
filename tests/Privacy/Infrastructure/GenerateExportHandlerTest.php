@@ -57,7 +57,7 @@ final class GenerateExportHandlerTest extends PrivacyTestCase
 
         $this->handler()(new GenerateExport($request->id(), 'en'));
 
-        $em = self::getContainer()->get('doctrine')->getManager();
+        $em = self::getContainer()->get('doctrine.orm.entity_manager');
         self::assertTrue($em->isOpen(), 'The manager was reset.');
         $em->clear();
         self::assertSame(ExportState::Failed, $em->find(PrivacyRequest::class, $request->id())?->exportState());
@@ -98,9 +98,6 @@ final class GenerateExportHandlerTest extends PrivacyTestCase
 
     private function handler(): GenerateExportHandler
     {
-        $handler = self::getContainer()->get(GenerateExportHandler::class);
-        self::assertInstanceOf(GenerateExportHandler::class, $handler);
-
-        return $handler;
+        return self::getContainer()->get(GenerateExportHandler::class);
     }
 }

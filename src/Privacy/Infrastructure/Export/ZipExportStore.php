@@ -85,7 +85,7 @@ final readonly class ZipExportStore implements ExportStore
         }
         unlink($path);
         $folder = \dirname($path);
-        if ([] === array_diff(scandir($folder) ?: [], ['.', '..'])) {
+        if ([] === array_diff(false === ($entries = scandir($folder)) ? [] : $entries, ['.', '..'])) {
             rmdir($folder);
         }
     }

@@ -45,7 +45,7 @@ final class ModulesCommandTest extends TestCase
         self::assertSame('foresi/identity', $identity['package']);
         self::assertIsArray($identity['requires']);
         self::assertContains('party', $identity['requires']);
-        self::assertSame(['ui'], $identity['optional']);
+        self::assertSame(['privacy', 'ui'], $identity['optional']);
         self::assertSame([], $json['problems']);
     }
 
