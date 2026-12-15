@@ -97,6 +97,10 @@ status=$(curl -sS -o "$data/body" -w '%{http_code}' "http://127.0.0.1:$port/heal
 echo "GET /health: $status"; cat "$data/body"; echo
 jq -e '.checks.database.status == "ok" and .checks.worker.status == "ok"' "$data/body" > /dev/null \
     || { echo "/health: the database or the worker is not ok" >&2; cat "$data/server.log" >&2; exit 1; }
+# The version build.sh named the binary after (foresi-VERSION-linux-ARCH).
+version=$(basename "$binary" | sed -E 's/^foresi-(.*)-linux-[a-z0-9_]+$/\1/')
+jq -e --arg version "$version" '.version == $version' "$data/body" > /dev/null \
+    || { echo "/health: the version is not $version" >&2; exit 1; }
 expect /login
 
 log "the binary works with $(echo "$DATABASE_URL" | cut -d: -f1)"

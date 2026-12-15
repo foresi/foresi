@@ -9,11 +9,12 @@ comes from. The other way to run Foresi, building releases on the server, is in
 
 > **Not published yet.** The release workflow does not push the image yet, so
 > `ghcr.io/foresi/foresi` does not exist. Until it does, build the image from a checkout of
-> the release you want and set `FORESI_IMAGE` to it:
+> the release you want and set `FORESI_IMAGE` to it. `FORESI_VERSION` is the version `/health`
+> reports; without it the image reports `dev`:
 >
 > ```bash
 > git clone --branch v0.13.57 https://github.com/foresi/foresi.git && cd foresi
-> docker build -t foresi:0.13.57 .
+> docker build --build-arg FORESI_VERSION=0.13.57 -t foresi:0.13.57 .
 > ```
 
 The examples use `/srv/foresi` as the directory of the compose file and
