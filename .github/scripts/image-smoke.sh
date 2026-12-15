@@ -109,7 +109,9 @@ echo "GET /login: ${code}"
 grep -q 'The database is up to date with this release' < <(compose logs web)
 compose exec -T web foresi bin/console doctrine:migrations:up-to-date
 [ "$(compose exec -T web id -u)" = 33 ]
-curl -sf "http://127.0.0.1:${port}/login" | grep -q 'name="_password"'
+login_page="$(curl -sf "http://127.0.0.1:${port}/login")"
+# Read whole first: grep -q stops at the match, and curl, still writing, would fail with 23.
+grep -q 'name="_password"' <<<"${login_page}"
 
 log "a user is created from the console"
 password="ci-$(openssl rand -hex 12)"
