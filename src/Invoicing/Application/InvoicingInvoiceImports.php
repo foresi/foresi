@@ -84,17 +84,17 @@ final readonly class InvoicingInvoiceImports implements InvoiceImports
 
     public function series(?DocumentKind $kind = null): array
     {
-        return array_map(self::summary(...), $this->catalog->all($kind));
+        return array_map($this->summary(...), $this->catalog->all($kind));
     }
 
     public function everySeries(): array
     {
-        return array_map(self::summary(...), $this->catalog->every());
+        return array_map($this->summary(...), $this->catalog->every());
     }
 
     public function oneSeries(string $id): SeriesSummary
     {
-        return self::summary($this->catalog->get($id));
+        return $this->summary($this->catalog->get($id));
     }
 
     public function addSeries(string $name, SeriesFormat $format, DocumentKind $kind): string
@@ -152,7 +152,7 @@ final readonly class InvoicingInvoiceImports implements InvoiceImports
         return true;
     }
 
-    private static function summary(Series $series): SeriesSummary
+    private function summary(Series $series): SeriesSummary
     {
         return new SeriesSummary($series->id(), $series->name(), $series->format(), $series->kind(), $series->isDefault());
     }

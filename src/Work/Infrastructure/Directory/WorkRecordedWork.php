@@ -67,12 +67,12 @@ final readonly class WorkRecordedWork implements RecordedWork
 
     public function canSeeTask(TaskRef $task): bool
     {
-        return $this->visibility->canSeeTask(self::taskOf($task));
+        return $this->visibility->canSeeTask($this->taskOf($task));
     }
 
     public function canRecordWork(ProjectRef $project, ?TaskRef $task): bool
     {
-        return $this->visibility->canRecordWork(self::projectOf($project), null === $task ? null : self::taskOf($task));
+        return $this->visibility->canRecordWork($this->projectOf($project), $task instanceof TaskRef ? $this->taskOf($task) : null);
     }
 
     public function seesWorkOn(ProjectRef $project, ?TaskRef $task): bool
@@ -82,15 +82,15 @@ final readonly class WorkRecordedWork implements RecordedWork
 
     public function seenRecorded(string $project, string $task): SeenDql
     {
-        return self::seen(ScopedDql::recorded($this->visibility->scope(), $project, $task));
+        return $this->seen(ScopedDql::recorded($this->visibility->scope(), $project, $task));
     }
 
     public function seenTasks(string $task): SeenDql
     {
-        return self::seen(ScopedDql::tasks($this->visibility->scope(), $task));
+        return $this->seen(ScopedDql::tasks($this->visibility->scope(), $task));
     }
 
-    private static function seen(ScopedDql $scoped): SeenDql
+    private function seen(ScopedDql $scoped): SeenDql
     {
         $parameters = [];
         foreach ($scoped->parameters() as $name => [$value]) {
@@ -106,12 +106,12 @@ final readonly class WorkRecordedWork implements RecordedWork
         return new SeenDql($scoped->joins, $scoped->where, $parameters);
     }
 
-    private static function projectOf(ProjectRef $project): Project
+    private function projectOf(ProjectRef $project): Project
     {
         return $project instanceof Project ? $project : throw new \LogicException(\sprintf('A project is a %s, not a %s.', Project::class, $project::class));
     }
 
-    private static function taskOf(TaskRef $task): Task
+    private function taskOf(TaskRef $task): Task
     {
         return $task instanceof Task ? $task : throw new \LogicException(\sprintf('A task is a %s, not a %s.', Task::class, $task::class));
     }

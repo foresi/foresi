@@ -309,8 +309,6 @@ final readonly class ManageTime
                 null === $minutes && $startedAt instanceof \DateTimeImmutable && $endedAt instanceof \DateTimeImmutable => Duration::between($startedAt, $endedAt)->minutes,
                 default => throw new TimeRefused('duration'),
             };
-        } catch (Refused $refused) {
-            throw $refused;
         } catch (\DomainException) {
             throw new TimeRefused('duration');
         }

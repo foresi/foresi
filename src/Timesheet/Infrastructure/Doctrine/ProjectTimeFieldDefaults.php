@@ -28,7 +28,7 @@ final readonly class ProjectTimeFieldDefaults
     public function prePersist(PrePersistEventArgs $event): void
     {
         $project = $event->getObject();
-        if (!$project instanceof ProjectRef || null === $project->client()) {
+        if (!$project instanceof ProjectRef || !$project->client() instanceof \Foresi\Party\Contract\PartyRef) {
             return;
         }
         $em = $event->getObjectManager();
