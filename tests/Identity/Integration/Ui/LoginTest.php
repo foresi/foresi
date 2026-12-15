@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Identity\Integration\Ui;
 
+use Foresi\Identity\Application\UserRepository;
+use Foresi\Identity\Domain\User;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -138,10 +140,96 @@ final class LoginTest extends WebTestCase
         self::assertNotSame($wrongPassword, $this->client->getCrawler()->filter('[role="alert"]')->text());
     }
 
-    private function submit(string $email, string $password): void
+    public function testKeepMeSignedInOutlastsTheSession(): void
     {
         $crawler = $this->client->request('GET', '/login');
-        $form = $crawler->filter('form button[type="submit"]')->form(['_username' => $email, '_password' => $password]);
-        $this->client->submit($form);
+        self::assertSame('_remember_me', $crawler->filter('#remember-me')->attr('name'));
+        self::assertNull($crawler->filter('#remember-me')->attr('checked'));
+
+        $this->submit(IdentityFixtures::EMAIL, IdentityFixtures::PASSWORD, keepSignedIn: true);
+        self::assertResponseRedirects('/');
+        $cookie = $this->client->getCookieJar()->get('remember_me');
+        self::assertNotNull($cookie);
+        self::assertTrue($cookie->isHttpOnly());
+        // 30 days, give or take the test's own seconds.
+        self::assertEqualsWithDelta(time() + 2592000, (int) $cookie->getExpiresTime(), 60);
+
+        // The browser was closed, or the session expired on the server: the cookie signs in again.
+        $this->endSession();
+        $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testWithoutKeepMeSignedInTheSignInEndsWithTheSession(): void
+    {
+        $this->submit(IdentityFixtures::EMAIL, IdentityFixtures::PASSWORD);
+        self::assertNull($this->client->getCookieJar()->get('remember_me'));
+
+        $this->endSession();
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public function testANewPasswordEndsAKeptSignIn(): void
+    {
+        $this->submit(IdentityFixtures::EMAIL, IdentityFixtures::PASSWORD, keepSignedIn: true);
+        $user = $this->user();
+        $user->changePassword(password_hash('another-long-password', \PASSWORD_BCRYPT, ['cost' => 4]));
+        $this->users()->save($user);
+
+        $this->endSession();
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public function testEndingEverySessionEndsAKeptSignIn(): void
+    {
+        $this->submit(IdentityFixtures::EMAIL, IdentityFixtures::PASSWORD, keepSignedIn: true);
+        $user = $this->user();
+        $user->endSessions();
+        $this->users()->save($user);
+
+        $this->endSession();
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public function testSigningOutForgetsAKeptSignIn(): void
+    {
+        $this->submit(IdentityFixtures::EMAIL, IdentityFixtures::PASSWORD, keepSignedIn: true);
+        $crawler = $this->client->request('GET', '/');
+        $this->client->submit($crawler->filter('form[action="/logout"]')->form());
+
+        self::assertNull($this->client->getCookieJar()->get('remember_me'));
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    private function submit(string $email, string $password, bool $keepSignedIn = false): void
+    {
+        $crawler = $this->client->request('GET', '/login');
+        $values = ['_username' => $email, '_password' => $password];
+        if ($keepSignedIn) {
+            $values['_remember_me'] = '1';
+        }
+        $this->client->submit($crawler->filter('form button[type="submit"]')->form($values));
+    }
+
+    private function endSession(): void
+    {
+        $this->client->getCookieJar()->expire('MOCKSESSID');
+        $this->client->getCookieJar()->expire('PHPSESSID');
+    }
+
+    private function user(): User
+    {
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+
+        return $this->users()->findByEmail(IdentityFixtures::EMAIL) ?? throw new \LogicException('The fixture user is missing.');
+    }
+
+    private function users(): UserRepository
+    {
+        return self::getContainer()->get(UserRepository::class);
     }
 }

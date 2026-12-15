@@ -66,6 +66,19 @@ final class IdentityBundle extends ModuleBundle
                 'custom_authenticators' => ['foresi.passkey_authenticator'],
                 'entry_point' => 'form_login',
                 'logout' => ['path' => 'app_logout', 'target' => 'app_login', 'enable_csrf' => true],
+                // "Keep me signed in": a signed cookie (APP_SECRET), 30 days, when the person ticks it
+                // on the sign-in page, so a closed browser or a long pause no longer signs them out.
+                // The signature holds the password hash and both versions, so a new password, every
+                // session ended (a new sign-in address) or the trusted browsers forgotten (a reset of
+                // the second factor) end the cookie too. With a second factor the cookie is set only
+                // after the code (SchebTwoFactorBundle's SuppressRememberMeListener).
+                'remember_me' => [
+                    'lifetime' => 2592000,
+                    'name' => 'remember_me',
+                    'secure' => 'auto',
+                    'samesite' => 'lax',
+                    'signature_properties' => ['password', 'sessionVersion', 'trustedTokenVersion'],
+                ],
                 'login_throttling' => [
                     'max_attempts' => 5,
                     'interval' => '1 minute',
