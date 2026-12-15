@@ -56,7 +56,7 @@ An invitation accepted by signing in at a provider comes in a later change, as d
 * The code is exchanged at the token endpoint with the PKCE verifier and `client_secret_basic`. The ID token's signature is checked against the provider's published keys, then its issuer, audience, expiry and issue time. The nonce must be the attempt's and present: the library checks it only when the token carries one. When the token names several audiences, `azp` must be this client. An unsigned token (`alg: none`) is refused.
 * The issuer of the token must be the provider's. The link is then found by issuer and subject, through that provider, and for Microsoft in the same tenant.
 
-The sign-in is an authenticator of the session firewall `main` beside the password and passkeys, under its login throttle. Its token is the default one, which the two-factor bundle lists, so a person with an authenticator app enters its code after the provider, and `APP_REQUIRE_2FA` applies as after a password. A provider's sign-in does not count as confirming it is them.
+The sign-in is an authenticator of the session firewall `main` beside the password and passkeys, under its login throttle. Its token is the default one, which the two-factor bundle lists, so a person with an authenticator app enters its code after the provider, and `APP_REQUIRE_2FA` applies as after a password. Once complete, it counts as confirming it is them for the next 15 minutes, as a sign-in with the password does.
 
 ### Network
 

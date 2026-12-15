@@ -85,10 +85,10 @@ final class ManageSignInProvidersTest extends TestCase
     {
         $this->role = Role::Member;
 
-        $refused = $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->add($this->google()));
+        $refused = $this->refused(fn (): SignInProvider => $this->service()->add($this->google()));
         self::assertSame(RefusalKind::Forbidden, $refused->kind());
         self::assertSame(ProviderRefused::NOT_OWNER, $this->refused(fn (): array => $this->service()->all())->reason());
-        self::assertSame(ProviderRefused::NOT_OWNER, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->get('provider-1'))->reason());
+        self::assertSame(ProviderRefused::NOT_OWNER, $this->refused(fn (): SignInProvider => $this->service()->get('provider-1'))->reason());
         self::assertSame([], $this->providers->all());
     }
 
@@ -104,11 +104,11 @@ final class ManageSignInProvidersTest extends TestCase
             [ProviderRefused::UNREACHABLE, new SignInProviderInput(SignInProviderKind::Oidc, 'Okta', 'https://nowhere.example.com', 'client-1', 'secret-1')],
         ];
         foreach ($cases as [$reason, $input]) {
-            $refused = $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->add($input));
+            $refused = $this->refused(fn (): SignInProvider => $this->service()->add($input));
             self::assertSame($reason, $refused->reason());
             self::assertSame(RefusalKind::Invalid, $refused->kind());
         }
-        self::assertSame(ProviderRefused::ISSUER_FIELD, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->add($cases[1][1]))->field());
+        self::assertSame(ProviderRefused::ISSUER_FIELD, $this->refused(fn (): SignInProvider => $this->service()->add($cases[1][1]))->field());
         self::assertSame([], $this->providers->all());
         self::assertSame(str_repeat('a', 255), $this->service()->add(new SignInProviderInput(SignInProviderKind::Google, 'Google', '', str_repeat('a', 255), 'secret-1'))->clientId());
     }
@@ -119,10 +119,10 @@ final class ManageSignInProvidersTest extends TestCase
             $this->openId->issuers['https://id.example.com'] = $issuer;
             $this->openId->issuers['https://login.microsoftonline.com/example.onmicrosoft.com/v2.0'] = $issuer;
 
-            self::assertSame(ProviderRefused::UNREACHABLE, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->add(new SignInProviderInput(SignInProviderKind::Oidc, 'Okta', 'https://id.example.com', 'client-1', 'secret-1')))->reason());
+            self::assertSame(ProviderRefused::UNREACHABLE, $this->refused(fn (): SignInProvider => $this->service()->add(new SignInProviderInput(SignInProviderKind::Oidc, 'Okta', 'https://id.example.com', 'client-1', 'secret-1')))->reason());
         }
         $this->openId->issuers['https://login.microsoftonline.com/example.onmicrosoft.com/v2.0'] = 'https://login.microsoftonline.com/{tenantid}/v2.0';
-        self::assertSame(ProviderRefused::UNREACHABLE, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->add(new SignInProviderInput(SignInProviderKind::Microsoft, 'Microsoft', 'example.onmicrosoft.com', 'client-1', 'secret-1')))->reason());
+        self::assertSame(ProviderRefused::UNREACHABLE, $this->refused(fn (): SignInProvider => $this->service()->add(new SignInProviderInput(SignInProviderKind::Microsoft, 'Microsoft', 'example.onmicrosoft.com', 'client-1', 'secret-1')))->reason());
         $this->openId->issuers['https://id.example.com'] = 'https://ID.example.com/realm';
         self::assertSame('https://ID.example.com/realm', $this->service()->add(new SignInProviderInput(SignInProviderKind::Oidc, 'Okta', 'https://id.example.com', 'client-1', 'secret-1'))->issuer());
     }
@@ -131,7 +131,7 @@ final class ManageSignInProvidersTest extends TestCase
     {
         $this->service()->add($this->google());
 
-        self::assertSame(ProviderRefused::ISSUER_TAKEN, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->add($this->google()))->reason());
+        self::assertSame(ProviderRefused::ISSUER_TAKEN, $this->refused(fn (): SignInProvider => $this->service()->add($this->google()))->reason());
     }
 
     public function testAnInstanceHasAtMostTenProviders(): void
@@ -141,14 +141,14 @@ final class ManageSignInProvidersTest extends TestCase
             $this->service()->add(new SignInProviderInput(SignInProviderKind::Oidc, 'Provider '.$i, 'https://id'.$i.'.example.com', 'client-1', 'secret-1'));
         }
 
-        self::assertSame(ProviderRefused::TOO_MANY, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->add($this->google()))->reason());
+        self::assertSame(ProviderRefused::TOO_MANY, $this->refused(fn (): SignInProvider => $this->service()->add($this->google()))->reason());
     }
 
     public function testWithoutAKeyNoSecretIsKept(): void
     {
         $this->sealer->configured = false;
 
-        self::assertSame(ProviderRefused::SEALING_UNAVAILABLE, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->add($this->google()))->reason());
+        self::assertSame(ProviderRefused::SEALING_UNAVAILABLE, $this->refused(fn (): SignInProvider => $this->service()->add($this->google()))->reason());
     }
 
     public function testAChangeKeepsTheSecretUnlessANewOneIsGiven(): void
@@ -166,10 +166,10 @@ final class ManageSignInProvidersTest extends TestCase
         self::assertSame('sealed:secret-2', $provider->clientSecretSealed());
         self::assertTrue($provider->isEnabled());
 
-        self::assertSame(ProviderRefused::NAME, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->change($provider->id(), new SignInProviderInput(SignInProviderKind::Google, '', '', 'client-2', '')))->reason());
-        self::assertSame(ProviderRefused::CLIENT_ID, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->change($provider->id(), new SignInProviderInput(SignInProviderKind::Google, 'Google', '', '', '')))->reason());
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->change('nothing', $this->google()))->reason());
-        self::assertSame(RefusalKind::NotFound, $this->refused(fn (): \Foresi\Identity\Domain\SignInProvider => $this->service()->get('nothing'))->kind());
+        self::assertSame(ProviderRefused::NAME, $this->refused(fn (): SignInProvider => $this->service()->change($provider->id(), new SignInProviderInput(SignInProviderKind::Google, '', '', 'client-2', '')))->reason());
+        self::assertSame(ProviderRefused::CLIENT_ID, $this->refused(fn (): SignInProvider => $this->service()->change($provider->id(), new SignInProviderInput(SignInProviderKind::Google, 'Google', '', '', '')))->reason());
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): SignInProvider => $this->service()->change('nothing', $this->google()))->reason());
+        self::assertSame(RefusalKind::NotFound, $this->refused(fn (): SignInProvider => $this->service()->get('nothing'))->kind());
     }
 
     public function testRemovingAProviderUnlinksTheAccountsLinkedThroughIt(): void

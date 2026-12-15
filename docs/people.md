@@ -74,7 +74,7 @@ Passkeys follow the instance's address, `DEFAULT_URI` (see [operations](operatio
 
 Where the firm's owner set up a sign-in provider, such as Google or Microsoft, a person can sign in with their account there ([ADR 0060](adr/0060-sign-in-with-an-identity-provider.md)). They link it first under **Profile > Linked accounts**: **Link an account** asks them to confirm it is them, lists the providers, and sends them to sign in at the one they pick; they come back with the account linked. Each provider links one account of a person, and an account links to one person. The account's e-mail address does not matter: an account signs in only the person who linked it, never someone whose e-mail matches. Linking and unlinking send the person an e-mail. Accounts are linked and unlinked only here, never through the API or MCP.
 
-On the sign-in page each provider has its own button, **Continue with** and its name. A person with an authenticator app still enters its code after the provider, and where two-factor sign-in is required (`APP_REQUIRE_2FA`) they set up the app as after a password. The password and passkeys keep working beside a linked account.
+On the sign-in page each provider has its own button, **Continue with** and its name. A person with an authenticator app still enters its code after the provider, and where two-factor sign-in is required (`APP_REQUIRE_2FA`) they set up the app as after a password. Like a sign-in with the password, it counts as confirming it is them for the next 15 minutes. The password and passkeys keep working beside a linked account.
 
 #### Sign-in providers
 

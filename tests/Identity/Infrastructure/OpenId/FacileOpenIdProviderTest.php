@@ -237,7 +237,8 @@ final class FacileOpenIdProviderTest extends TestCase
     private function client(bool $allowPrivateHosts = true): FacileOpenIdProvider
     {
         $http = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
-            $this->requests[] = ['method' => $method, 'url' => $url, 'body' => \is_string($options['body'] ?? null) ? $options['body'] : '', 'headers' => array_values(array_filter($options['headers'] ?? [], is_string(...)))];
+            $headers = \is_array($options['headers'] ?? null) ? $options['headers'] : [];
+            $this->requests[] = ['method' => $method, 'url' => $url, 'body' => \is_string($options['body'] ?? null) ? $options['body'] : '', 'headers' => array_values(array_filter($headers, \is_string(...)))];
             if ($this->down) {
                 return new MockResponse('', ['http_code' => 503]);
             }
