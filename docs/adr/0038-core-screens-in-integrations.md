@@ -1,6 +1,6 @@
 # 38. Core screens in Ui integrations
 
-* Status: accepted
+* Status: accepted, amended by [ADR 0060](0060-headless-modules-and-contracts-between-business-modules.md) (the screens of every module in `Integration/Ui/`)
 * Date: 2026-11-18
 * Amends: [ADR 0033](0033-module-contracts-and-integrations.md) (what an integration may hold), [ADR 0034](0034-module-packages.md) (the core and Ui)
 

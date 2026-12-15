@@ -38,7 +38,7 @@ A module is a Composer package of type `foresi-module`, and its `composer.json` 
     "license": "AGPL-3.0-only",
     "require": {
         "php": ">=8.4",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/contacts": "*",
         "foresi/identity": "*",
         "foresi/party": "*",
@@ -73,7 +73,7 @@ The real file also requires the Doctrine and Symfony packages that the code impo
 
 What matters here:
 
-- `"foresi/module-api": "^3.0"` says which versions of the module API the module is written for: 3.0, which made a currency any ISO 4217 code, up to but not including 4.0. Foresi provides the module API as a virtual package, so Composer refuses to install the module into a Foresi that does not provide a version in the range. A module without the range does not boot.
+- `"foresi/module-api": "^4.0"` says which versions of the module API the module is written for: 4.0, which made the business modules meet only through their contracts, up to but not including 5.0. Foresi provides the module API as a virtual package, so Composer refuses to install the module into a Foresi that does not provide a version in the range. A module without the range does not boot.
 - The namespace `Acme\Fleet\` gives everything else its name. The module id is `acme-fleet`, and the bundle is `Acme\Fleet\AcmeFleetBundle`. `extra.foresi.module` and `extra.foresi.bundle` must say exactly that, and `autoload.psr-4` must declare the same namespace. See [Names](#names).
 - The modules you need are ordinary Composer requirements: the module uses Identity, Party, Shared and Ui, so it requires them. A module you can work without goes in `extra.foresi.optional` instead (see [Integrate with an optional module](#integrate-with-an-optional-module)).
 - `scopes` declares the resources an API token can be given: `acme_fleet_vehicles` gives the scopes `acme_fleet_vehicles:read` and `acme_fleet_vehicles:write`. Name each resource for people in the module's translations, as `api_tokens.resource.<resource>`, and the module itself as `api_tokens.module.<id>` when it declares more than one.
@@ -484,7 +484,7 @@ components:
 2. Start each name with your module's id in StudlyCase, such as `AcmeFleetVehicle`. Two modules naming one schema stop the container build.
 3. Refer only to your own schemas, to Shared's (`Money`, `Address`, `Reference`, `Problem`, `FieldDefinition`, `SavedView`, `ViewList`) and to those of the modules you require, with `$ref: '#/components/schemas/Money'`.
 4. Name the schema in the `response` of your operation, or in the `ref` of an `#[OA\Response]` of a read controller.
-5. Require `"foresi/module-api": "^3.4"`.
+5. Require `"foresi/module-api": "^4.0"`.
 
 The file holds `components.schemas` only. Paths come from your operations and controllers, and info and security from Foresi.
 
@@ -505,7 +505,7 @@ final readonly class FleetMcpInstructions implements ServerInstructions
 1. Implement `Foresi\Shared\Contract\Mcp\ServerInstructions` in one class; the interface tags it.
 2. Write plain English, one paragraph on one line, at most 400 characters, with no markup. The instructions are part of the prompt of every client, so keep to what changes how it acts.
 3. Name your module's subject first. The paragraphs follow each other: Shared's, then those of the modules in dependency order.
-4. Require `"foresi/module-api": "^3.6"`.
+4. Require `"foresi/module-api": "^4.0"`.
 
 See [`Infrastructure/Mcp/FleetMcpInstructions.php`](../tests/Fixtures/modules/acme-fleet/Infrastructure/Mcp/FleetMcpInstructions.php).
 
@@ -527,7 +527,7 @@ final readonly class GermanLanguage implements LanguageSource
 2. Return a `Language` with an ISO 639-1 code of two lower-case letters, such as `de`, and the language's own name, such as `Deutsch`. Regional variants such as `de-AT` are not supported.
 3. Ship the texts in `translations/messages.de.yaml`. A text that the language lacks is shown in English, key by key.
 4. A code has one source. Two sources for one code stop the container build.
-5. Require `"foresi/module-api": "^3.9"`.
+5. Require `"foresi/module-api": "^4.0"`.
 
 `bin/console app:modules:check` warns about each installed module that has translations but none in a language this instance offers (no `messages*.<code>.yaml`); it does not fail.
 
@@ -605,7 +605,7 @@ Foresi has no settings screen for modules. A setting that the people of a firm c
 
 A module adds custom fields to a record of another module: a contact, a deal, a task, a project or a product ([ADR 0045](adr/0045-custom-fields.md)). A field is a property of an entity of your module, in a table of your module; the record's own table never changes. Foresi shows the field in the card "Additional details" of the record's dialogs and detail, as a column of the record's list that a person adds, filters by it in the filter sheet, the quick filters, saved views and the `filter` of the record's `foresi_search_*` tool, sorts and searches by it when it says so, tells its changes in the record's history under the field's label, names it in the record's update event when its value changes, and offers it in the record's import and export and in the document templates.
 
-1. Require the record's module and module API 3.0 in `composer.json`, such as `"foresi/contacts": "*"` and `"foresi/module-api": "^3.0"` for a contact (its extension interface, `ContactExtension`, is Party's, but the record and its screens are the address book's).
+1. Require the record's module and module API 4.0 in `composer.json`, such as `"foresi/contacts": "*"` and `"foresi/module-api": "^4.0"` for a contact (its extension interface, `ContactExtension`, is Party's, but the record and its screens are the address book's).
 2. Write an entity in `Domain/` that implements the record's extension interface:
 
    | Record | Extension interface | Its id accessor | The list that shows the fields |
@@ -750,7 +750,7 @@ The manifest is the module's `composer.json`.
 | --- | --- |
 | `name` | Any `vendor/name`. A package of the `foresi` vendor is named `foresi/<id>`. |
 | `type` | `foresi-module`. |
-| `require` | The modules the module cannot work without, and the range of the module API, such as `"foresi/module-api": "^3.0"`. Required; a module without it does not boot. |
+| `require` | The modules the module cannot work without, and the range of the module API, such as `"foresi/module-api": "^4.0"`. Required; a module without it does not boot. |
 | `autoload.psr-4` | The module's namespace, pointing to the package root. It must be the namespace in `extra.foresi.namespace`. |
 | `autoload.exclude-from-classmap` | `migrations/`, and `tests/` if the package has tests. |
 | `extra.foresi.module` | The module id. It must be the id that the namespace gives. |
@@ -797,9 +797,9 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.22.0), and `"provide": {"foresi/module-api": "3.22.0"}` of `foresi/shared` |
-| The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
-| What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.0.0), and `"provide": {"foresi/module-api": "4.0.0"}` of `foresi/shared` |
+| The range a module works with | `"require": {"foresi/module-api": "^4.0"}` of the module |
+| What blocks an upgrade | `composer why-not foresi/module-api 5.0` |
 
 What each version brought:
 
@@ -839,19 +839,20 @@ What each version brought:
 | 3.20 | `Tags::all()`, the firm's tags for a picker; `Tags::changed()`, the ids a record carries after a write of its tags by ids, by names or by adding and removing (`TagChange`, refused with `tags_conflict` or `tag_not_found`); `Tags::forget()`, the tags of a record deleted for good let go. Work's tasks carry tags. A module that uses them requires `^3.20`. |
 | 3.21 | Personal data ([ADR 0058](adr/0058-personal-data-and-requests.md), [Declare personal data](#declare-personal-data)): `Foresi\Shared\Contract\Privacy`, the attributes `PersonalData` (with `PersonalDataKind`) and `NotPersonalData` on the columns of an entity, and `PersonalDataSource` (tag `foresi.privacy.source`) with `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure` and `ErasureResult`; `FieldKind::personalData()`, the default of a custom field. A module that declares its personal data or provides a source requires `^3.21`. |
 | 3.22 | Tags on any record's page: `Tags::matching()`, the tags a filter names, by id or name; `Tags::historyChange()`, an audit entry of a tag link told by its tag's name; `Tags::RECORD_ROUTE`, `Tags::TOKEN`, `Tags::PICK_ROUTE` and the partial `@Tags/record_tags.html.twig`. `RecordHistory::of()` takes a `$linked` closure, and a `HistoryStep` holds what was `added` and `removed`. `ContactUpdated`, `DealUpdated`, `ProductUpdated` and `ProjectUpdated` carry `changed` (`tags`). A module that uses them requires `^3.22`. |
+| 4.0 | The business modules meet only through their contracts, and every module runs without screens (a major version, [ADR 0060](adr/0060-headless-modules-and-contracts-between-business-modules.md)). A module keeps its screens in `Integration/Ui/` and lists `ui` in `extra.foresi.optional`, or requires `foresi/ui`; it no longer gets Ui through another module. Deptrac allows another business module only through its `Contract\` namespace. An entity names another module's entity by an interface of the owner's contract, resolved by Doctrine (`ModuleBundle::resolvedEntities()`): `PartyRef`, `FirmBankAccountRef`, `MembershipRef`, `ProjectRef` and `TaskRef`; Party's `PartyRoles` changes a contact's roles. `ScreenUrls::of()` gives a screen's address or null, and the routes others link to are constants of `WorkScreens`, `DealScreens`, `CatalogScreens`, `CashFlowScreens` and `ActivityScreens`; the `url` of `TaskSummary`, `ProjectSummary` and `PairingOption` is null without screens. Ui publishes `ListTables`, `ListColumns`, `ViewBars`, `RememberedDisplays`, `QuickPins`, `SlotItems`, `CustomFieldForms`, `CustomFieldSubmission`, `MarkdownPreview` and `FileSize`. Work publishes `RecordedWork` with `SeenDql`, `WorkEventReach`, `WorkApi`, `TaskProject`, `TaskIntake::projects()` and `::people()` and `ProjectSummary::$clientName`; `Duration` moved to `Foresi\Shared\Domain`. Invoicing publishes `InvoiceImports`, with the inputs and results of an import (`InvoiceInput`, `LineInput`, `ImportedDocumentInput`, `RecurringInput`, `SeriesFormat`, `SeriesSummary` and the rest) moved from its `Application\` and `Domain\` namespaces into `Contract\`. ExchangeRate publishes `ExchangeRates`, `ExchangeRate` and `RateNotAvailable`; Import `ImportTargets` and `FieldNormaliser`; Tags `TaggedLists`, `TaggedList` and `Tags::filter()` with `TagFilter`, which replaces `Tags::relation()`. Identity's port `PersonRates` gives the hourly rate of a person, which Timesheet keeps. A module written for 3.x moves its screens, uses only the contracts of the business modules it requires and requires `^4.0`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.22.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 4.0.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^3.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
 
 ```
-$ bin/console app:modules:check --api=4.0
- [ERROR] These modules are not written for the module API 4.0:
- * acme-fleet (acme/fleet) requires foresi/module-api ^3.0.
+$ bin/console app:modules:check --api=5.0
+ [ERROR] These modules are not written for the module API 5.0:
+ * acme-fleet (acme/fleet) requires foresi/module-api ^4.0.
 ```
 
 The deployment (`ops/deploy.sh`) runs `app:modules:check` after `composer install` and before the migrations, so an incompatible module never touches the database.
@@ -1011,11 +1012,11 @@ Symfony does it the other way round: all code is public unless it is marked `@in
 The contract has a version of its own, the module API version, apart from the release version of Foresi:
 
 - A new interface, a new method of a value, a new tag or a new slot raises its minor version (1.0 to 1.1).
-- Removing any of them, or changing one incompatibly, raises its major version (1.x to 2.0, as the module renames did, and 2.x to 3.0, as the currency did).
+- Removing any of them, or changing one incompatibly, raises its major version (1.x to 2.0, as the module renames did, and 2.x to 3.0, as the currency did, and 3.x to 4.0, as the contracts between business modules did).
 
-The release version follows CONTRIBUTING: before Foresi 1.0, a breaking change to anything, the REST API or an internal included, raises the release's minor version. A module that followed the release version would need a release of its own after each of those, although nothing it uses changed. With the module API version a module breaks only when the contract does, so `^3.0` keeps working across many releases of Foresi.
+The release version follows CONTRIBUTING: before Foresi 1.0, a breaking change to anything, the REST API or an internal included, raises the release's minor version. A module that followed the release version would need a release of its own after each of those, although nothing it uses changed. With the module API version a module breaks only when the contract does, so `^4.0` keeps working across many releases of Foresi.
 
-A module requires the range it was written for, as `"foresi/module-api": "^3.0"`. Composer refuses to install it into a Foresi that provides another major version, the kernel refuses to boot with it, and `app:modules:check --api=<version>` says so before an upgrade.
+A module requires the range it was written for, as `"foresi/module-api": "^4.0"`. Composer refuses to install it into a Foresi that provides another major version, the kernel refuses to boot with it, and `app:modules:check --api=<version>` says so before an upgrade.
 
 ### Deprecation
 
