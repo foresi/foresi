@@ -1,0 +1,199 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Tests\Privacy\Application;
+
+use Foresi\Privacy\Application\Api\StartExportInput;
+use Foresi\Privacy\Application\Export\ExportGeneration;
+use Foresi\Privacy\Application\Export\GenerateExport;
+use Foresi\Privacy\Domain\ExportState;
+use Foresi\Privacy\Domain\PrivacyRequest;
+use Foresi\Tests\Privacy\Support\PrivacyTestCase;
+use Symfony\Component\Filesystem\Filesystem;
+
+/**
+ * The export of a person's data: every source that finds them is asked for
+ * its records, each with its history from the audit log, and the ZIP holds
+ * data.json, README.html and the files, or nothing at all when it fails.
+ */
+final class ExportGenerationTest extends PrivacyTestCase
+{
+    private string $files;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->files = self::getContainer()->getParameter('kernel.cache_dir').'/privacy-fixture-files';
+        new Filesystem()->dumpFile($this->files.'/copy.txt', 'A copy of the letter.');
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->files);
+        parent::tearDown();
+    }
+
+    public function testTheZipHoldsTheRecordsTheirHistoryTheFilesAndTheReadme(): void
+    {
+        $byContact = $this->letter('Dear Jana, the offer is attached.', $this->jana->id(), null, $this->files.'/copy.txt');
+        $byMention = $this->letter('Jana@Example.com called about the invoice.');
+        $missing = $this->letter('Another one.', $this->jana->id(), null, $this->files.'/gone.txt');
+        $this->letter('A letter to somebody else.', null, $this->member->user()->id());
+        $this->clock->modify('+1 minute');
+        $byContact->body = 'Dear Jana, the corrected offer is attached.';
+        $this->em->flush();
+        $request = $this->exported();
+
+        self::assertSame(ExportState::Ready, $request->exportState());
+        self::assertSame('2026-12-15 10:01', $request->exportReadyAt()?->format('Y-m-d H:i'));
+        self::assertSame('2026-12-22 10:01', $request->exportExpiresAt()?->format('Y-m-d H:i'));
+        $zip = $this->zip($request);
+        $data = json_decode((string) $zip->getFromName('data.json'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+        self::assertSame(ExportGeneration::FORMAT, $data['format']);
+        self::assertSame(1, $data['format_version']);
+        self::assertSame('2026-12-15T10:01:00+00:00', $data['generated_at']);
+        self::assertSame(['id' => $request->id(), 'kind' => 'access', 'received_on' => '2026-12-15', 'due_on' => '2027-01-15'], $data['request']);
+        self::assertSame(['party_ids' => [$this->jana->id()], 'user_ids' => []], $data['subject']);
+        self::assertSame(['tests'], array_keys($data['modules']));
+        $letters = $data['modules']['tests']['letter'];
+        $ids = [$byContact->id, $byMention->id, $missing->id];
+        sort($ids);
+        self::assertSame($ids, array_column($letters, 'id'), 'The records are sorted by id.');
+        $letter = $letters[array_search($byContact->id, array_column($letters, 'id'), true)];
+        self::assertSame('contact', $letter['found_by']);
+        self::assertSame('Dear Jana, the corrected offer is attached.', $letter['values']['body']);
+        self::assertSame(['display_name' => 'Jana Example', 'address' => ['street' => '1 Example Street', 'country_code' => 'CZ']], $letter['values']['sender']);
+        self::assertArrayNotHasKey('secret_hash', $letter['values'], 'What the audit log leaves out is no export either.');
+        self::assertSame($this->files.'/copy.txt', $letter['values']['copy_path'], 'Unless it is personal data.');
+        self::assertSame(['created', 'updated'], array_column($letter['history'], 'action'));
+        self::assertSame(['kind' => 'user', 'user_id' => $this->owner->user()->id()], $letter['history'][1]['actor']);
+        self::assertSame(['Dear Jana, the offer is attached.', 'Dear Jana, the corrected offer is attached.'], $letter['history'][1]['changes']['body']);
+        self::assertSame('mention', $letters[array_search($byMention->id, array_column($letters, 'id'), true)]['found_by']);
+
+        $entry = 'files/tests/letter/'.$byContact->id.'/copy.txt';
+        self::assertSame([
+            ['module' => 'tests', 'record' => 'letter', 'id' => $byContact->id, 'name' => 'copy.txt', 'path' => $entry, 'missing' => false],
+            ['module' => 'tests', 'record' => 'letter', 'id' => $missing->id, 'name' => 'copy.txt', 'path' => null, 'missing' => true],
+        ], $this->sortedFiles($data['files']));
+        self::assertSame('A copy of the letter.', $zip->getFromName($entry));
+        self::assertSame(3, $zip->numFiles, 'data.json, README.html and the one file there is.');
+
+        $readme = (string) $zip->getFromName('README.html');
+        self::assertStringContainsString('<html lang="en">', $readme);
+        self::assertStringContainsString('<tr data-module="tests" data-record="letter"><td>tests</td><td>letter</td><td class="count">3</td></tr>', $readme);
+        self::assertStringContainsString('the 1 file kept about you', $readme);
+        self::assertStringContainsString('received on 2026-12-15', $readme);
+        self::assertStringContainsString('up to 10 years', $readme);
+        self::assertStringContainsString('lodge a complaint with a supervisory authority', $readme);
+        self::assertStringContainsString('data-recipient="ai_reader"', $readme, 'The reading of received documents is installed in the tests.');
+        self::assertStringContainsString('data-recipient="webhooks"', $readme);
+        $zip->close();
+    }
+
+    public function testTheReadmeIsInTheLanguageOfTheOwnerAndSaysWhenNothingIsKept(): void
+    {
+        $request = $this->exported(null, 'cs');
+
+        $zip = $this->zip($request);
+        $readme = (string) $zip->getFromName('README.html');
+        self::assertStringContainsString('<html lang="cs">', $readme);
+        self::assertStringContainsString('Firma o vás ve Foresi nevede žádné záznamy.', $readme);
+        self::assertStringContainsString('dozorového úřadu', $readme);
+        $data = json_decode((string) $zip->getFromName('data.json'), false, flags: \JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(\stdClass::class, $data);
+        self::assertEquals(new \stdClass(), $data->modules, 'No module is an empty object, not a list.');
+        self::assertSame([], $data->files);
+        $zip->close();
+    }
+
+    public function testANewExportReplacesTheOneThatWasReady(): void
+    {
+        $request = $this->exported();
+        $first = (string) $request->exportFileKey();
+        self::assertNotNull($this->store()->path($first));
+
+        $this->clock->modify('+1 day');
+        $request = $this->exported($request->id());
+
+        self::assertNotSame($first, $request->exportFileKey());
+        self::assertNull($this->store()->path($first), 'The export it replaced is removed.');
+        self::assertSame('2026-12-23', $request->exportExpiresAt()?->format('Y-m-d'));
+        self::assertCount(1, glob($this->exportsDir().'/'.$request->id().'/*') ?: []);
+    }
+
+    public function testAFailedExportLeavesNoFileAndKeepsTheOneThatWasReady(): void
+    {
+        $this->letter('Dear Jana.', $this->jana->id());
+        $request = $this->exported();
+        $ready = (string) $request->exportFileKey();
+        $this->letters()->failing = true;
+
+        $request = $this->exported($request->id());
+
+        self::assertSame(ExportState::Ready, $request->exportState(), 'The export that was ready stays.');
+        self::assertSame($ready, $request->exportFileKey());
+        self::assertSame([$this->exportsDir().'/'.$request->id().'/'.basename($ready)], glob($this->exportsDir().'/'.$request->id().'/*'), 'No other file, not even a part of one.');
+
+        $other = $this->request('erasure');
+        $this->writes()->startExport(new StartExportInput($other->id()));
+        self::assertFalse($this->generation()->generate(new GenerateExport($other->id(), 'en')));
+        $this->em->clear();
+        $failed = $this->em->find(PrivacyRequest::class, $other->id());
+        self::assertSame(ExportState::Failed, $failed?->exportState());
+        self::assertNull($failed->exportFileKey());
+        self::assertSame([], glob($this->exportsDir().'/'.$other->id().'/*') ?: []);
+    }
+
+    public function testOnlyARequestThatIsGeneratingIsExported(): void
+    {
+        $request = $this->request();
+
+        self::assertFalse($this->generation()->generate(new GenerateExport($request->id(), 'en')));
+        self::assertFalse($this->generation()->generate(new GenerateExport('0193a000-0000-7000-8000-000000000999', 'en')));
+        self::assertSame(ExportState::None, $request->exportState());
+        self::assertDirectoryDoesNotExist($this->exportsDir());
+    }
+
+    private function exported(?string $id = null, string $locale = 'en'): PrivacyRequest
+    {
+        $id ??= $this->request()->id();
+        $this->writes()->startExport(new StartExportInput($id));
+        $this->generation()->generate(new GenerateExport($id, $locale));
+        $this->em->clear();
+
+        return $this->em->find(PrivacyRequest::class, $id) ?? throw new \LogicException('No request.');
+    }
+
+    private function zip(PrivacyRequest $request): \ZipArchive
+    {
+        $path = $this->store()->path((string) $request->exportFileKey());
+        self::assertNotNull($path);
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($path));
+
+        return $zip;
+    }
+
+    private function generation(): ExportGeneration
+    {
+        return self::getContainer()->get(ExportGeneration::class);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $files
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function sortedFiles(array $files): array
+    {
+        usort($files, static fn (array $a, array $b): int => [$a['missing'], $a['id']] <=> [$b['missing'], $b['id']]);
+
+        return $files;
+    }
+}

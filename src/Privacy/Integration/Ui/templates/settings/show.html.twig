@@ -1,0 +1,74 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    One request of a person about their data: its details, its export and what every module keeps about
+    the person. The actions are in the header: generate the export (again), download it when it is
+    ready, and in the menu extend the deadline and close the request, each in a dialog.
+    Variables: view (RequestView), request, details (Ui:DescriptionList items), generating, ready,
+    extendable, exportDays.
+#}
+{% extends '@Ui/layout/app.html.twig' %}
+
+{% set heading = view.subjectName ?? 'privacy.subject.unknown'|trans %}
+{% set crumbs = [{label: 'nav.group.settings'|trans}, {label: 'privacy.title'|trans, href: path('privacy_settings')}, {label: heading}] %}
+{% set token = csrf_token(constant('Foresi\\Privacy\\Integration\\Ui\\Controller\\PrivacyController::TOKEN')) %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block actions %}
+    {% if request.open %}
+        <twig:Ui:MoreActions menuId="privacy-request-actions">
+            <twig:block name="primary">
+                {% if ready %}
+                    <twig:Ui:Button variant="primary" icon="download" :href="path('privacy_request_download', {id: request.id})" data-turbo="false" data-privacy-download>{{ 'privacy.export.download'|trans }}</twig:Ui:Button>
+                {% endif %}
+                <form method="post" action="{{ path('privacy_request_export', {id: request.id}) }}" class="contents" data-privacy-generate>
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <twig:Ui:Button type="submit" :variant="ready ? 'secondary' : 'primary'" icon="refresh-cw" :disabled="generating">{{ (ready or request.exportState.value == 'failed' ? 'privacy.export.again' : 'privacy.export.generate')|trans }}</twig:Ui:Button>
+                </form>
+            </twig:block>
+            <twig:block name="last">
+                {% if extendable %}
+                    <twig:Ui:MenuItem icon="clock-3" :href="path('privacy_request_extend', {id: request.id})" data-dialog aria-haspopup="dialog" data-privacy-extend>{{ 'privacy.extend.title'|trans }}</twig:Ui:MenuItem>
+                {% endif %}
+                <twig:Ui:MenuItem icon="check" :href="path('privacy_request_close', {id: request.id})" data-dialog aria-haspopup="dialog" data-privacy-close>{{ 'privacy.close.title'|trans }}</twig:Ui:MenuItem>
+            </twig:block>
+        </twig:Ui:MoreActions>
+    {% elseif ready %}
+        <twig:Ui:Button variant="primary" icon="download" :href="path('privacy_request_download', {id: request.id})" data-turbo="false" data-privacy-download>{{ 'privacy.export.download'|trans }}</twig:Ui:Button>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {{ include('@Privacy/settings/_flashes.html.twig') }}
+    <div class="grid gap-4 lg:grid-cols-2">
+        <twig:Ui:Card :title="'privacy.request'|trans" icon="lock" data-privacy-details>
+            <twig:Ui:DescriptionList :items="details" />
+        </twig:Ui:Card>
+        <twig:Ui:Card :title="'privacy.export.title'|trans" icon="archive" data-privacy-export>
+            <div class="grid gap-2">
+                <p class="m-0" data-export-state="{{ request.exportState.value }}">
+                    {%- if ready -%}
+                        {{ 'privacy.export.ready'|trans({expires: request.exportExpiresAt|date('format.datetime'|trans)}) }}
+                    {%- else -%}
+                        {{ ('privacy.export.state_text.' ~ request.exportState.value)|trans }}
+                    {%- endif -%}
+                </p>
+                <p class="m-0 text-small text-muted">{{ 'privacy.export.about'|trans({days: exportDays}) }}</p>
+            </div>
+        </twig:Ui:Card>
+    </div>
+    <div class="mt-4">
+        <twig:Ui:Card :title="'privacy.found.title'|trans" icon="search" data-privacy-found>
+            {% if view.found is empty %}
+                <p class="m-0 text-muted">{{ 'privacy.found.none'|trans }}</p>
+            {% else %}
+                <twig:Ui:DataTable :caption="'privacy.found.title'|trans" :columns="[
+                    {key: 'module', label: 'privacy.found.module'|trans},
+                    {key: 'record', label: 'privacy.found.record'|trans},
+                    {key: 'count', label: 'privacy.found.count'|trans, align: 'right'},
+                ]" :rows="view.found|map(f => {id: f.module ~ ':' ~ f.record, label: f.module ~ ' ' ~ f.record, cells: {module: f.module, record: f.record, count: f.count}})" />
+            {% endif %}
+            <p class="m-0 mt-3 text-small text-muted">{{ 'privacy.found.about'|trans }}</p>
+        </twig:Ui:Card>
+    </div>
+{% endblock %}

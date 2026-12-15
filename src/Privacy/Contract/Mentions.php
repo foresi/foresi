@@ -38,7 +38,7 @@ final readonly class Mentions
     public static function patterns(DataSubject $subject): array
     {
         return array_map(
-            static fn (string $term): string => '%'.addcslashes($term, self::ESCAPE.'%_').'%',
+            static fn (string $term): string => '%'.strtr($term, [self::ESCAPE => self::ESCAPE.self::ESCAPE, '%' => self::ESCAPE.'%', '_' => self::ESCAPE.'_']).'%',
             self::terms($subject),
         );
     }
@@ -52,13 +52,7 @@ final readonly class Mentions
             return false;
         }
         $text = mb_strtolower($text);
-        foreach (self::terms($subject) as $term) {
-            if (str_contains($text, $term)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(self::terms($subject), fn(string $term): bool => str_contains($text, $term));
     }
 
     /**

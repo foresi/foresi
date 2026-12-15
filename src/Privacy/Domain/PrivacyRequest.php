@@ -1,0 +1,318 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Privacy\Domain;
+
+use Doctrine\ORM\Mapping as ORM;
+use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
+use Foresi\Shared\Domain\Id;
+
+/**
+ * A request of a person about their data (ADR 0058): access, portability or
+ * erasure, about a contact, a user or both, received on a day and due one
+ * month later (GDPR Art. 12(3)), which the firm may extend by at most two
+ * months with a reason. An owner handles it and closes it with a note.
+ *
+ * The request holds the ids of the person only; their name is read from the
+ * contact and the user. Its export, a ZIP generated in the background, is kept
+ * for EXPORT_DAYS days.
+ */
+#[ORM\Entity]
+#[ORM\Table(name: 'privacy_request')]
+#[ORM\Index(name: 'idx_privacy_request_state', columns: ['state', 'due_on'])]
+#[ORM\Index(name: 'idx_privacy_request_export', columns: ['export_state', 'export_expires_at'])]
+class PrivacyRequest implements Audited
+{
+    /** How long a ready export is kept. */
+    public const int EXPORT_DAYS = 7;
+
+    /** How long an export may stay generating before it may be started again. */
+    public const int STALE_MINUTES = 60;
+
+    public const int MAX_NOTE = 2000;
+
+    #[ORM\Id]
+    #[ORM\Column(type: 'guid')]
+    private string $id;
+
+    #[ORM\Column(name: 'due_on', type: 'date_immutable')]
+    private \DateTimeImmutable $dueOn;
+
+    #[ORM\Column(name: 'extension_months', type: 'smallint', options: ['default' => 0])]
+    private int $extensionMonths = 0;
+
+    #[ORM\Column(name: 'extension_reason', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
+    private ?string $extensionReason = null;
+
+    #[ORM\Column(type: 'string', length: 16, enumType: RequestState::class)]
+    #[NotPersonalData]
+    private RequestState $state = RequestState::Open;
+
+    #[ORM\Column(name: 'closing_note', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
+    private ?string $closingNote = null;
+
+    #[ORM\Column(name: 'closed_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $closedAt = null;
+
+    #[ORM\Column(name: 'export_state', type: 'string', length: 16, enumType: ExportState::class, options: ['default' => 'none'])]
+    #[NotPersonalData]
+    private ExportState $exportState = ExportState::None;
+
+    /** Where the ZIP is stored, below the exports directory. */
+    #[ORM\Column(name: 'export_file_key', type: 'string', length: 255, nullable: true)]
+    #[PersonalData(PersonalDataKind::File)]
+    private ?string $exportFileKey = null;
+
+    #[ORM\Column(name: 'export_started_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $exportStartedAt = null;
+
+    #[ORM\Column(name: 'export_ready_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $exportReadyAt = null;
+
+    #[ORM\Column(name: 'export_expires_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $exportExpiresAt = null;
+
+    /**
+     * @throws RequestRuleBroken subject_required, received_in_future
+     */
+    public function __construct(
+        #[ORM\Column(type: 'string', length: 16, enumType: RequestKind::class)]
+        #[NotPersonalData]
+        private RequestKind $kind,
+        #[ORM\Column(name: 'party_id', type: 'guid', nullable: true)]
+        private ?string $partyId,
+        #[ORM\Column(name: 'user_id', type: 'guid', nullable: true)]
+        private ?string $userId,
+        #[ORM\Column(name: 'received_on', type: 'date_immutable')]
+        private \DateTimeImmutable $receivedOn,
+        // The owner who handles it: who recorded it, then who closed it.
+        #[ORM\Column(name: 'handled_by', type: 'guid', nullable: true)]
+        private ?string $handledBy,
+        #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
+        private \DateTimeImmutable $createdAt,
+    ) {
+        if (null === $partyId && null === $userId) {
+            throw new RequestRuleBroken('subject_required', 'partyId', 'A request is about a contact, a user, or both.');
+        }
+        $this->receivedOn = $receivedOn->setTime(0, 0);
+        if ($this->receivedOn > $createdAt) {
+            throw new RequestRuleBroken('received_in_future', 'receivedOn', 'A request cannot be received after today.');
+        }
+        $this->id = Id::generate();
+        $this->dueOn = Deadline::of($this->receivedOn);
+    }
+
+    /**
+     * Extends the deadline by more months (GDPR Art. 12(3)): in all at most
+     * Deadline::MAX_EXTENSION, with the reason the person is told.
+     *
+     * @throws RequestRuleBroken closed, extension_months, extension_too_long, extension_reason_required
+     */
+    public function extend(int $months, string $reason): void
+    {
+        $this->assertOpen();
+        if ($months < 1) {
+            throw new RequestRuleBroken('extension_months', 'months', 'Extend the deadline by one or two months.');
+        }
+        if ($this->extensionMonths + $months > Deadline::MAX_EXTENSION) {
+            throw new RequestRuleBroken('extension_too_long', 'months', \sprintf('The deadline may be extended by at most %d months in all.', Deadline::MAX_EXTENSION));
+        }
+        $reason = trim($reason);
+        if ('' === $reason) {
+            throw new RequestRuleBroken('extension_reason_required', 'reason', 'Say why the deadline is extended: the person is told.');
+        }
+        $this->extensionMonths += $months;
+        $this->extensionReason = mb_substr(null === $this->extensionReason ? $reason : $this->extensionReason."\n".$reason, 0, self::MAX_NOTE);
+        $this->dueOn = Deadline::of($this->receivedOn, $this->extensionMonths);
+    }
+
+    /**
+     * @throws RequestRuleBroken closed
+     */
+    public function close(?string $note, ?string $by, \DateTimeImmutable $now): void
+    {
+        $this->assertOpen();
+        $note = null === $note ? '' : trim($note);
+        $this->closingNote = '' === $note ? null : mb_substr($note, 0, self::MAX_NOTE);
+        $this->handledBy = $by ?? $this->handledBy;
+        $this->closedAt = $now;
+        $this->state = RequestState::Closed;
+    }
+
+    /**
+     * Asks for a new export; the one that is ready stays until the new one replaces it.
+     *
+     * @throws RequestRuleBroken closed, export_generating
+     */
+    public function startExport(\DateTimeImmutable $now): void
+    {
+        $this->assertOpen();
+        if ($this->isGenerating($now)) {
+            throw new RequestRuleBroken('export_generating', null, 'The export is being generated. Wait until it is ready.');
+        }
+        $this->exportState = ExportState::Generating;
+        $this->exportStartedAt = $now;
+    }
+
+    /**
+     * Whether an export is being generated and not given up on yet.
+     */
+    public function isGenerating(\DateTimeImmutable $now): bool
+    {
+        return ExportState::Generating === $this->exportState
+            && $this->exportStartedAt instanceof \DateTimeImmutable
+            && $this->exportStartedAt > $now->modify(\sprintf('-%d minutes', self::STALE_MINUTES));
+    }
+
+    /**
+     * The export is stored under the key; the one it replaces is the caller's to delete.
+     */
+    public function exportReady(string $fileKey, \DateTimeImmutable $now): void
+    {
+        $this->exportState = ExportState::Ready;
+        $this->exportFileKey = $fileKey;
+        $this->exportReadyAt = $now;
+        $this->exportExpiresAt = $now->modify(\sprintf('+%d days', self::EXPORT_DAYS));
+    }
+
+    /**
+     * The export could not be generated; one that was ready before stays ready.
+     */
+    public function exportFailed(): void
+    {
+        $this->exportState = null === $this->exportFileKey ? ExportState::Failed : ExportState::Ready;
+        if (ExportState::Ready === $this->exportState) {
+            return;
+        }
+        $this->exportReadyAt = null;
+        $this->exportExpiresAt = null;
+    }
+
+    /**
+     * The stored export expired and its file was removed.
+     */
+    public function exportExpired(): void
+    {
+        $this->exportState = ExportState::None;
+        $this->exportFileKey = null;
+        $this->exportReadyAt = null;
+        $this->exportExpiresAt = null;
+    }
+
+    public function isOverdue(\DateTimeImmutable $today): bool
+    {
+        return RequestState::Open === $this->state && $this->dueOn < $today->setTime(0, 0);
+    }
+
+    private function assertOpen(): void
+    {
+        if (RequestState::Closed === $this->state) {
+            throw new RequestRuleBroken('closed', null, 'The request is closed.');
+        }
+    }
+
+    public function id(): string
+    {
+        return $this->id;
+    }
+
+    public function kind(): RequestKind
+    {
+        return $this->kind;
+    }
+
+    public function partyId(): ?string
+    {
+        return $this->partyId;
+    }
+
+    public function userId(): ?string
+    {
+        return $this->userId;
+    }
+
+    public function receivedOn(): \DateTimeImmutable
+    {
+        return $this->receivedOn;
+    }
+
+    public function dueOn(): \DateTimeImmutable
+    {
+        return $this->dueOn;
+    }
+
+    public function extensionMonths(): int
+    {
+        return $this->extensionMonths;
+    }
+
+    public function extensionReason(): ?string
+    {
+        return $this->extensionReason;
+    }
+
+    public function state(): RequestState
+    {
+        return $this->state;
+    }
+
+    public function isOpen(): bool
+    {
+        return RequestState::Open === $this->state;
+    }
+
+    public function closingNote(): ?string
+    {
+        return $this->closingNote;
+    }
+
+    public function closedAt(): ?\DateTimeImmutable
+    {
+        return $this->closedAt;
+    }
+
+    public function handledBy(): ?string
+    {
+        return $this->handledBy;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function exportState(): ExportState
+    {
+        return $this->exportState;
+    }
+
+    public function exportFileKey(): ?string
+    {
+        return $this->exportFileKey;
+    }
+
+    public function exportStartedAt(): ?\DateTimeImmutable
+    {
+        return $this->exportStartedAt;
+    }
+
+    public function exportReadyAt(): ?\DateTimeImmutable
+    {
+        return $this->exportReadyAt;
+    }
+
+    public function exportExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->exportExpiresAt;
+    }
+}

@@ -3590,21 +3590,31 @@
             "dist": {
                 "type": "path",
                 "url": "src/Privacy",
-                "reference": "638ea9fd28c884bd335c2e9acb34cc7ef4b6f1af"
+                "reference": "40591a859072c321a10d851f4ab4a7ba5e92f329"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
                 "doctrine/migrations": "^3.9",
                 "doctrine/orm": "^3.7.5",
+                "doctrine/persistence": "^4.2",
+                "ext-zip": "*",
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^3.23",
+                "foresi/module-api": "^3.0",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
+                "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*"
+                "symfony/framework-bundle": "7.4.*",
+                "symfony/http-foundation": "^7.4 || ^8.0",
+                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/messenger": "^7.4.24",
+                "symfony/routing": "^7.4",
+                "symfony/translation-contracts": "^3.8",
+                "twig/twig": "^3.30",
+                "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
             "extra": {

@@ -1,0 +1,43 @@
+api_tokens:
+  resource:
+    privacy: Žádosti o osobní údaje
+privacy:
+  kind:
+    access: přístup ke svým údajům
+    portability: přenositelnou kopii svých údajů
+    erasure: výmaz svých údajů
+  readme:
+    title: Vaše osobní údaje
+    intro: 'Tento export odpovídá na vaši žádost o {kind}, přijatou {received}. Byl vytvořen {generated} a obsahuje všechny záznamy, které o vás firma vede ve svém firemním systému Foresi.'
+    contents:
+      title: Co export obsahuje
+      data: 'všechny záznamy o vás po modulech, s jejich hodnotami a historií (kdo co a kdy změnil), ve formátu JSON, strukturovaném, běžně používaném a strojově čitelném.'
+      readme: tuto stránku.
+      files: '{count, plural, =0 {firma o vás nevede žádné soubory.} one {# soubor, který o vás firma vede, například přílohu nebo odeslaný doklad.} few {# soubory, které o vás firma vede, například přílohy a odeslané doklady.} other {# souborů, které o vás firma vede, například přílohy a odeslané doklady.}}'
+    counts:
+      title: Záznamy po modulech
+      none: Firma o vás ve Foresi nevede žádné záznamy.
+      module: Modul
+      record: Druh záznamu
+      count: Záznamů
+    purposes:
+      title: Proč firma vaše údaje zpracovává
+      text: 'Aby s vámi mohla obchodovat: být s vámi v kontaktu, domlouvat, dodávat a fakturovat svou práci, platit a dostávat zaplaceno, vést účetnictví a daňové záznamy, jak ukládá zákon, a chránit svá práva. U člověka, který pro firmu pracuje nebo s ní spolupracuje jako host, také aby mu dala přístup ke svému systému a sdílela s ním práci.'
+    categories:
+      title: O jaké údaje jde
+      text: 'Identifikační a kontaktní údaje (jména, e-mailové adresy, telefony, adresy, bankovní účty, identifikační čísla), záznamy o obchodu firmy s vámi (kontakty, obchodní případy, úkoly, schůzky, odpracovaný čas, faktury, platby, doklady a pošta), text, který lidé napsali a který vás zmiňuje, soubory těchto záznamů a jejich historie.'
+    recipients:
+      title: Kdo je dostává
+      staff: Majitelé a pracovníci firmy a hosté, se kterými firma sdílí záznam.
+      mail: Poskytovatel, který doručuje e-maily firmy, u zpráv, které vám posílá.
+      ai_reader: 'Poskytovatel umělé inteligence, kterou firma čte přijaté doklady, u dokladů, které přečetla.'
+      webhooks: 'Systémy, které firma připojila k Foresi webhooky a které dostávají zprávy o změnách jejích záznamů.'
+    retention:
+      title: Jak dlouho se uchovávají
+      text: 'Záznamy, které firmě ukládá uchovávat zákon, například vydané a přijaté daňové doklady a bankovní záznamy, se uchovávají až 10 let od konce zdaňovacího období, ke kterému patří. Ostatní se uchovávají, dokud nejsou vymazány, na vaši žádost nebo když je firma už nepotřebuje. Zálohy vyprší podle svého plánu a nepřepisují se; výmaz se znovu provede na každé záloze, která se obnoví.'
+    source:
+      title: Odkud pocházejí
+      text: 'Od vás, od pracovníků firmy, kteří je zapsali, od vaší organizace, za kterou jednáte, a z veřejných rejstříků, které firma ověřuje, jako je obchodní rejstřík a registr plátců DPH.'
+    rights:
+      title: Vaše práva
+      text: 'Můžete firmu požádat o přístup ke svým údajům, o jejich opravu nebo výmaz, o omezení zpracování, o kopii v přenositelné podobě a vznést námitku proti zpracování. Můžete také podat stížnost u dozorového úřadu pro ochranu osobních údajů, zejména ve státě, kde žijete nebo pracujete, nebo kde sídlí firma.'

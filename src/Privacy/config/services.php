@@ -6,18 +6,50 @@
 
 declare(strict_types=1);
 
+use Foresi\Privacy\Application\Export\ExportGeneration;
+use Foresi\Privacy\Application\Export\ExportStore;
+use Foresi\Privacy\Application\Export\PurgeExpiredExports;
+use Foresi\Privacy\Application\RequestReads;
+use Foresi\Privacy\Application\RequestWrites;
+use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineRecordValues;
+use Foresi\Privacy\Infrastructure\Export\ZipExportStore;
+use Foresi\Privacy\Infrastructure\Messenger\GenerateExportHandler;
+use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 /*
  * The services of the Privacy module, loaded by Foresi\Privacy\PrivacyBundle.
  */
 return static function (ContainerConfigurator $container): void {
     $services = $container->services()->defaults()->autowire()->autoconfigure();
+    // Integration code is registered by the kernel, only when its module is installed (ADR 0033).
     $services->load('Foresi\\Privacy\\', '../')
         ->exclude(['../config/', '../migrations/', '../templates/', '../translations/', '../Integration/', '../PrivacyBundle.php']);
 
+    // The exports of requests, kept 7 days; never below public/. Back it up with the database.
+    $container->parameters()->set('app.privacy_exports_dir', 'e2e' === $container->env()
+        ? '%kernel.cache_dir%/privacy/exports'
+        : '%kernel.share_dir%/privacy/exports');
+
+    // The source of every installed module that keeps data about people (ADR 0058).
+    $services->set(Sources::class)->arg('$sources', tagged_iterator(PersonalDataSource::TAG));
+
     // The contract services the sources of other modules call from their Integration/Privacy/.
     $services->alias(RecordValues::class, DoctrineRecordValues::class)->public();
+
+    if ('test' === $container->env()) {
+        // The tests drive the use cases directly.
+        foreach ([RequestWrites::class, RequestReads::class, ExportGeneration::class, PurgeExpiredExports::class] as $service) {
+            $services->set($service)->public();
+        }
+        $services->get(Sources::class)->public();
+        $services->get(GenerateExportHandler::class)->public();
+        $services->alias(ExportStore::class, ZipExportStore::class)->public();
+        // A source only the tests have (tests/Privacy/Fixtures), so Privacy is tested without another module's.
+        $services->set(Foresi\Tests\Privacy\Fixtures\FixtureLetterSource::class)->public();
+    }
 };
