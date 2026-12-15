@@ -513,7 +513,11 @@ Moved to [upgrading](upgrading.md#the-address-book-as-its-own-module).
   `failed_messages`, `disk_free_percent` of the data disk and `system_mail`
   (degraded while `SYSTEM_MAILER_DSN` or `SYSTEM_MAIL_FROM` is unset). The HTTP status is
   `200` while ok or degraded and `503` when down. It is rate limited per client
-  address (60 a minute) and holds no business data.
+  address (60 a minute) and holds no business data. The version is the release's, from the
+  file `VERSION` that the release archive, the Docker image, the binary and `ops/deploy.sh`
+  write (a deploy of a commit after a release reports `git describe`, such as
+  `0.14.2-3-g26e3f59`); a checkout without it reports its branch and commit, such as
+  `dev-main@26e3f59fe1a2`.
 - Point an **uptime check** at `https://foresi.example.com/health` every five
   minutes, alerting on anything but `200`, and on `"status":"degraded"` if the
   monitor can match the body.

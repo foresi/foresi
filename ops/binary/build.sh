@@ -19,15 +19,17 @@
 #
 # Runs on Linux and needs git, PHP 8.4 with Composer, and Docker. The environment can set
 # WORK_DIR, a directory kept between builds (the builder's downloads and
-# compiled libraries in WORK_DIR/dist make a second build faster), and
-# GITHUB_TOKEN, which the builder uses for its downloads from GitHub.
+# compiled libraries in WORK_DIR/dist make a second build faster),
+# GITHUB_TOKEN, which the builder uses for its downloads from GitHub, and
+# FORESI_VERSION, the version of a release cut after its commit (by default
+# git describe).
 set -euo pipefail
 
 # The builder, the PHP version and the extensions; CI keys the builder's cache on them.
 # shellcheck source=SCRIPTDIR/builder.env
 source "$(dirname "$0")/builder.env"
 
-[[ $# -eq 1 ]] || { sed -n '4,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[[ $# -eq 1 ]] || { sed -n '4,25p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$1"
 out="$(cd "$1" && pwd)"
@@ -39,7 +41,8 @@ case "$(uname -m)" in
     x86_64 | aarch64) arch=$(uname -m) ;;
     *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
 esac
-version=$(git -C "$root" describe --tags --always | sed 's/^v//')
+version=${FORESI_VERSION:-$(git -C "$root" describe --tags --always)}
+version=${version#v}
 log() { printf '\n==> %s\n' "$*"; }
 
 started=$(date +%s)
@@ -50,6 +53,7 @@ rm -rf "$app"
 mkdir -p "$app"
 git -C "$root" archive --format=tar HEAD | tar -x -C "$app"
 git -C "$root" rev-parse HEAD > "$app/REVISION"
+printf '%s\n' "$version" > "$app/VERSION"
 # The binary is a production build; real environment variables still win.
 printf 'APP_ENV=prod\nAPP_DEBUG=0\n' > "$app/.env.local"
 (
@@ -75,6 +79,9 @@ prepared=$(date +%s)
 
 log "building the binary with $BUILDER"
 mkdir -p "$work/dist"
+# The builder skips linking FrankenPHP when the binary of a previous build is in its
+# cache, and that binary holds the previous build's application: remove it.
+rm -f "$work/dist/buildroot/bin/frankenphp"
 docker run --rm \
     -v "$app:/app:ro" \
     -v "$work/dist:/go/src/app/dist" \
