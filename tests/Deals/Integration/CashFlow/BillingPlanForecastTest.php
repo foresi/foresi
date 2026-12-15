@@ -81,7 +81,9 @@ final class BillingPlanForecastTest extends CashFlowTestCase
         $tiles = $screen->kpis($forecast);
         // A KPI strip shows four tiles at most: the money with no date rides on the last one, as its note and link.
         self::assertCount(4, $tiles);
-        self::assertMatchesRegularExpression('/\+10\s?000.*\(1 /u', (string) $tiles[3]['note'], 'The end tile names the money with no date and how many items.');
+        $note = $tiles[3]['note'] ?? null;
+        self::assertIsString($note);
+        self::assertMatchesRegularExpression('/\+10\s?000.*\(1 /u', $note, 'The end tile names the money with no date and how many items.');
         self::assertSame('/cash-flow/items?period=undated&direction=in', $tiles[3]['href'] ?? null);
         $strip = new \Foresi\Ui\Component\KpiStrip();
         $strip->items = $tiles;
