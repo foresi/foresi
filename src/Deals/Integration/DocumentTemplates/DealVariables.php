@@ -10,6 +10,7 @@ namespace Foresi\Deals\Integration\DocumentTemplates;
 
 use Foresi\Deals\Application\DealDetail;
 use Foresi\Deals\Application\DealReads;
+use Foresi\Deals\Application\DealTags;
 use Foresi\Deals\Application\SalesRefused;
 use Foresi\Deals\Contract\Field\DealExtension;
 use Foresi\Deals\Contract\SalesRecords;
@@ -30,12 +31,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * writes them, in the language of the person generating the document:
  * "12 000,00 Kč", "Every month, no end". The totals hold one row per currency,
  * never converted; a monthly total that had to put a weekly or daily line on a
- * month's terms starts with "≈". The deal's custom fields that allow templates
- * are under deal.custom.
+ * month's terms starts with "≈". With the Tags module, the deal's tags are rows
+ * with the name of each, by name (spec 36.18). The deal's custom fields that
+ * allow templates are under deal.custom.
  */
 final readonly class DealVariables implements DocumentVariableSource
 {
-    public function __construct(private DealReads $reads, private DealScreen $screen, private TranslatorInterface $translator, private CustomFieldTemplates $custom)
+    public function __construct(private DealReads $reads, private DealScreen $screen, private TranslatorInterface $translator, private CustomFieldTemplates $custom, private ?DealTags $tags = null)
     {
     }
 
@@ -58,6 +60,7 @@ final readonly class DealVariables implements DocumentVariableSource
             $this->definition('one_off_totals', [['currency' => 'CZK', 'amount' => '12 000,00 Kč']]),
             $this->definition('monthly_totals', [['currency' => 'CZK', 'amount' => '1 500,00 Kč']]),
             $this->definition('hourly_lines', [['name' => 'Consulting', 'rate' => '1 200,00 Kč', 'expected_hours' => '40', 'expected_amount' => '48 000,00 Kč']]),
+            ...(null === $this->tags ? [] : [$this->definition('tags', [['name' => 'Renewal'], ['name' => 'Q1']])]),
             ...array_map(static fn (array $field): VariableDefinition => new VariableDefinition($field['name'], $field['label'], $field['example']), $this->custom->definitions(DealExtension::RECORD)),
         ];
     }
@@ -91,7 +94,8 @@ final readonly class DealVariables implements DocumentVariableSource
             'one_off_totals' => $this->totals($detail->value->oneOff, ''),
             'monthly_totals' => $this->totals($detail->value->monthly, $detail->value->approximate ? '≈ ' : ''),
             'hourly_lines' => $this->hourlyLines($detail),
-        ] + $this->custom->values(DealExtension::RECORD, $deal->id());
+        ] + (null === $this->tags ? [] : ['tags' => array_map(static fn (array $tag): array => ['name' => $tag['name']], $this->tags->on($deal->id()))])
+            + $this->custom->values(DealExtension::RECORD, $deal->id());
     }
 
     private function detail(string $id): ?DealDetail

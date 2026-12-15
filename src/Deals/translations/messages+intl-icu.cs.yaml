@@ -296,6 +296,7 @@ deals:
             one_off_totals: 'Jednorázová hodnota, řádek za každou měnu (currency, amount)'
             monthly_totals: 'Měsíční hodnota, řádek za každou měnu (currency, amount)'
             hourly_lines: 'Řádky po hodinách, nikdy nepřičtené do součtů (name, rate, expected_hours, expected_amount; poslední dvě jsou prázdné bez očekávaných hodin)'
+            tags: 'Štítky obchodu podle názvu (name)'
     billing:
         title: Plán fakturace
         search: Hledat v plánu fakturace

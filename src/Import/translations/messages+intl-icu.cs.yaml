@@ -366,6 +366,7 @@ import:
       due_days: Splatnost (dny)
       currency: Měna
       payment_method: Způsob platby
+      tags: Štítky
       private_note: Soukromá poznámka
 nav:
   item:
