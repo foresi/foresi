@@ -32,6 +32,20 @@ updates:
     groups:
       e2e-tooling:
         patterns: ['*']
+  # The base images of the Dockerfile, pinned by tag and digest; Dependabot moves
+  # both together. The FrankenPHP tags are rebuilt whenever the PHP images change,
+  # so a new digest is usually a PHP or Debian security fix.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+    groups:
+      base-images:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule:

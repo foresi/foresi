@@ -19,7 +19,8 @@
 #   release.sh publish DIR
 #       Creates the planned releases with every file of DIR/VERSION/ named
 #       foresi-* as an asset. gh uploads them before it publishes the release,
-#       which immutable releases need.
+#       which immutable releases need. The newest release it published is the
+#       output "version" with its commit "sha", for the image of the release.
 #
 # Needs a full clone with tags. Env: GH_TOKEN, GITHUB_REPOSITORY.
 set -euo pipefail
@@ -117,7 +118,7 @@ plan() {
 }
 
 publish() {
-	local published=0 version sha out
+	local published=0 version sha out newest=""
 	while read -r version sha; do
 		out="$dir/$version"
 		if git rev-parse -q --verify "refs/tags/v$version" >/dev/null ||
@@ -129,11 +130,18 @@ publish() {
 			--title "$(cat "$out/title")" --notes-file "$out/notes.md" "$out"/foresi-*
 		git tag "v$version" "$sha"
 		published=$((published + 1))
+		newest="$version $sha"
 		echo "Published v$version from $sha."
 	done <"$dir/plan"
 
 	echo "Published $published release(s)."
-	[ -n "${GITHUB_OUTPUT:-}" ] && echo "published=$published" >>"$GITHUB_OUTPUT"
+	if [ -n "${GITHUB_OUTPUT:-}" ]; then
+		echo "published=$published" >>"$GITHUB_OUTPUT"
+		if [ -n "$newest" ]; then
+			echo "version=${newest% *}" >>"$GITHUB_OUTPUT"
+			echo "sha=${newest#* }" >>"$GITHUB_OUTPUT"
+		fi
+	fi
 	return 0
 }
 
