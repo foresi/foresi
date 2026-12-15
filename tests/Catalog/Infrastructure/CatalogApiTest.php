@@ -107,6 +107,43 @@ final class CatalogApiTest extends ApiTestCase
         self::assertSame($this->in($one, 'structuredContent', 'data'), $this->json()['data']);
     }
 
+    public function testTheTagsAreWrittenByIdsNamesOrOneByOneAndFilterTheProducts(): void
+    {
+        $this->send('POST', '/api/v1/catalog/products', ['tags' => ['VIP', 'Seasonal']] + self::RETAINER);
+        self::assertResponseStatusCodeSame(201);
+        $id = $this->at('data', 'id');
+        self::assertIsString($id);
+        $tags = $this->at('data', 'tags');
+        self::assertIsArray($tags);
+        self::assertSame(['Seasonal', 'VIP'], array_column($tags, 'name'));
+        self::assertIsArray($tags[0]);
+        self::assertSame(['id', 'name', 'colour'], array_keys($tags[0]));
+        $vip = array_column($tags, 'id', 'name')['VIP'];
+        self::assertIsString($vip);
+
+        $this->send('PATCH', '/api/v1/catalog/products/'.$id, ['add_tags' => ['Retainer'], 'remove_tags' => ['seasonal']]);
+        self::assertSame(['Retainer', 'VIP'], array_column((array) $this->at('data', 'tags'), 'name'));
+        $this->send('PATCH', '/api/v1/catalog/products/'.$id, ['tag_ids' => [$vip], 'add_tags' => ['Q1']]);
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'tags', 'reason' => 'tags_conflict']);
+        $this->send('PATCH', '/api/v1/catalog/products/'.$id, ['tag_ids' => [$vip]]);
+        self::assertSame(['VIP'], array_column((array) $this->at('data', 'tags'), 'name'));
+
+        $this->send('POST', '/api/v1/catalog/products', ['name' => 'Roof audit']);
+        $this->get('/api/v1/catalog/products', ['tag' => 'vip'], $this->writer);
+        self::assertSame([$id], array_column((array) $this->json()['data'], 'id'));
+        $this->get('/api/v1/catalog/products', ['tag' => 'Nobody'], $this->writer);
+        self::assertSame([], $this->json()['data']);
+        $this->get('/api/v1/catalog/products', [], $this->writer);
+        self::assertCount(2, (array) $this->json()['data']);
+
+        $found = $this->tool('foresi_search_products', ['tag' => ['Nobody', $vip]]);
+        self::assertSame([$id], array_column((array) $this->in($found, 'structuredContent', 'data', 'items'), 'id'));
+        $one = $this->tool('foresi_get_product', ['id' => $id]);
+        self::assertSame(['VIP'], array_column((array) $this->in($one, 'structuredContent', 'data', 'tags'), 'name'));
+        $created = $this->tool('foresi_create_product', ['name' => 'Gutter repair', 'tag_ids' => [$vip], 'idempotency_key' => 'create-gutter-repair']);
+        self::assertSame(['VIP'], array_column((array) $this->in($created, 'structuredContent', 'data', 'tags'), 'name'));
+    }
+
     public function testScopesDecideWhatATokenDoes(): void
     {
         // The default token reads everything and writes nothing.

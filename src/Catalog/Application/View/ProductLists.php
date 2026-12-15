@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Catalog\Application\View;
 
+use Foresi\Catalog\Application\ProductTags;
 use Foresi\Catalog\Contract\BillingKind;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\DefaultView;
@@ -33,11 +34,15 @@ final class ProductLists implements ListDefinitionSource
     public const string KEY = 'catalog.products';
     public const string ARCHIVED = 'archived';
     public const string BILLING_KIND = 'billing_kind';
+    public const string TAGS = 'tags';
+
+    /** What a tags reference points to: a tag of the firm, picked with the picker of the Tags module. */
+    public const string SOURCE_TAG = 'tag';
 
     /** @var array<string, ListDefinition> by the audience of the fields (ListFields::audience()) */
     private array $list = [];
 
-    public function __construct(private readonly ListFields $fields)
+    public function __construct(private readonly ListFields $fields, private readonly ?ProductTags $tags = null)
     {
     }
 
@@ -53,7 +58,32 @@ final class ProductLists implements ListDefinitionSource
         return $this->list[$this->fields->audience()] ??= new ListDefinition(self::KEY, $this->fields->of(self::KEY, [
             new Field(self::ARCHIVED, FieldType::Boolean, 'catalog.products.field.archived'),
             new Field(self::BILLING_KIND, FieldType::Enum, 'catalog.product.field.billing_kind', options: $kinds, optionLabels: array_combine($kinds, array_map(static fn (string $kind): string => 'catalog.billing_kind.'.$kind, $kinds))),
+            ...$this->tagsField(),
         ]), $this->defaults(), [self::BILLING_KIND]);
+    }
+
+    /**
+     * Whether a product carries tags: where the Tags module is installed.
+     */
+    public function hasTags(): bool
+    {
+        return $this->tags instanceof ProductTags;
+    }
+
+    /**
+     * A product's tags, read in its links to tags out of the trash (spec 36.18): "is not" and
+     * "is empty" hold when none matches. None without the Tags module.
+     *
+     * @return list<Field>
+     */
+    private function tagsField(): array
+    {
+        if (!$this->tags instanceof ProductTags) {
+            return [];
+        }
+        [$within, $tag] = $this->tags->filter('p');
+
+        return [new Field(self::TAGS, FieldType::Reference, 'catalog.product.field.tags', source: self::SOURCE_TAG, expression: $tag, within: $within)];
     }
 
     /**

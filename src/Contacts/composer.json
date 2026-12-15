@@ -27,6 +27,7 @@
         "symfony/rate-limiter": "7.4.*",
         "symfony/routing": "^7.4",
         "symfony/serializer": "7.4.*",
+        "symfony/service-contracts": "^3.8",
         "symfony/translation-contracts": "^3.8",
         "symfony/validator": "7.4.*",
         "zircote/swagger-php": "^7.5"
@@ -45,7 +46,8 @@
             "optional": [
                 "activities",
                 "document-templates",
-                "import"
+                "import",
+                "tags"
             ],
             "scopes": [
                 "contacts"

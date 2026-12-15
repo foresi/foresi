@@ -187,6 +187,7 @@ final class WorkReadApiTest extends WorkApiTestCase
             'unassigned_tasks' => 1,
             'nearest_due_on' => null,
             'archived' => false,
+            'tags' => [],
         ]], array_map(static fn (mixed $row): array => array_diff_key((array) $row, ['custom_fields' => true]), (array) $this->at('data')));
         // Its custom fields are those the installed modules add, each null without a value.
         self::assertSame([], array_filter((array) $this->at('data', 0, 'custom_fields'), static fn (mixed $value): bool => null !== $value));

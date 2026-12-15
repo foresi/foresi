@@ -14,6 +14,7 @@ use Foresi\Party\Domain\Party;
 use Foresi\Shared\Application\Field\CustomFieldWrites;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Contract\Event\EventRecorder;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Work\Contract\Event\ProjectUpdated;
 use Foresi\Work\Contract\Field\ProjectExtension;
 use Foresi\Work\Domain\Project;
@@ -25,7 +26,8 @@ use Psr\Clock\ClockInterface;
  * Starting a project, changing what it is and for whom, and archiving it. The
  * custom fields of a project (ADR 0045) are written with it in the same unit of
  * work; each edit records work.project.updated, which names the keys of the
- * custom fields that changed.
+ * custom fields that changed. Its tags (spec 36.18), where the Tags module is
+ * installed, change apart, and their change records its own work.project.updated.
  */
 final readonly class ManageProjects
 {
@@ -39,6 +41,7 @@ final readonly class ManageProjects
         private WorkUnit $unit,
         private CustomFieldWrites $customFields,
         private EventRecorder $events,
+        private ?ProjectTags $tags = null,
     ) {
     }
 
@@ -107,6 +110,30 @@ final readonly class ManageProjects
     {
         $project = $this->work->managedProject($projectId);
         $this->unit->run(static fn () => $project->restore());
+    }
+
+    /**
+     * The tags of the project after a write by ids, by names, or by adding and removing
+     * some (spec 36.18, D6): the Tags module keeps them, audits each change under the
+     * project and has the project record its work.project.updated; only whom may change
+     * the project changes them.
+     *
+     * @param list<string>|null $ids
+     * @param list<string>|null $names
+     * @param list<string>      $add
+     * @param list<string>      $remove
+     *
+     * @throws WorkRefused
+     * @throws Refused     of the Tags module, as Tags::changed() and set() refuse
+     */
+    public function changeTags(string $projectId, ?array $ids, ?array $names = null, array $add = [], array $remove = []): void
+    {
+        $project = $this->work->managedProject($projectId);
+        $tags = $this->tags ?? throw new WorkRefused('tags_unavailable');
+        $this->unit->run(static function () use ($project, $tags, $ids, $names, $add, $remove): void {
+            $current = array_map(static fn (array $tag): string => $tag['id'], $tags->of([$project->id()])[$project->id()] ?? []);
+            $tags->set($project->id(), $tags->changed($current, $ids, $names, $add, $remove));
+        });
     }
 
     private function client(?string $clientId): ?Party

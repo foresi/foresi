@@ -45,6 +45,14 @@ final class SalesRefused extends \DomainException implements Refused
         return new self('not_found', RefusalKind::NotFound, null, $message);
     }
 
+    /**
+     * A write names tags where the Tags module is not installed (spec 36.18).
+     */
+    public static function tagsUnavailable(): self
+    {
+        return new self('tags_unavailable', RefusalKind::Invalid, 'tags', 'This Foresi has no tags; leave tag_ids, tags, add_tags and remove_tags out.');
+    }
+
     public static function forbidden(): self
     {
         return new self('forbidden', RefusalKind::Forbidden, null, 'Only the owners and members of the organisation work with its deals.');

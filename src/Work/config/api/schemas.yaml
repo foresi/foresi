@@ -5,7 +5,7 @@ components:
     schemas:
         Project:
             type: object
-            required: [id, name, client, visibility, workflow, open_tasks, overdue_tasks, unassigned_tasks, nearest_due_on, archived, custom_fields]
+            required: [id, name, client, visibility, workflow, open_tasks, overdue_tasks, unassigned_tasks, nearest_due_on, archived, tags, custom_fields]
             properties:
                 custom_fields: { $ref: '#/components/schemas/ProjectCustomFields' }
                 id: { type: string, format: uuid }
@@ -18,6 +18,15 @@ components:
                 unassigned_tasks: { type: integer, description: 'Those of the open tasks with no one responsible.' }
                 nearest_due_on: { type: string, format: date, nullable: true, description: 'The earliest due date of the open tasks, in the past when one is overdue.' }
                 archived: { type: boolean }
+                tags: { type: array, items: { $ref: '#/components/schemas/ProjectTag' } }
+        ProjectTag:
+            type: object
+            description: A tag of the firm on a project (docs/tags.md); none without the Tags module.
+            required: [id, name, colour]
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                colour: { type: string, enum: [blue, green, purple, amber, teal, pink, red, gray] }
         ProjectDetail:
             allOf:
                 - $ref: '#/components/schemas/Project'

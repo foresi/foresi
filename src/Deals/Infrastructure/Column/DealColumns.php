@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Deals\Infrastructure\Column;
 
+use Foresi\Deals\Application\DealTags;
 use Foresi\Deals\Application\View\DealLists;
 use Foresi\Deals\Application\View\DealRow;
 use Foresi\Deals\Domain\DealStatus;
@@ -18,13 +19,15 @@ use Foresi\Ui\Contract\DataSource;
 
 /**
  * The columns of the deals; each cell renders one deal: its title, client,
- * owner, value and status. The stage is the section the row sits in.
+ * owner, value, status and, where the Tags module is installed, its tags as
+ * badges, which the list read for its rows (DealTags::of()). The stage is the
+ * section the row sits in.
  */
 final readonly class DealColumns implements DataSource
 {
     public const string LIST = DealLists::KEY;
 
-    public function __construct(private DealScreen $screen)
+    public function __construct(private DealScreen $screen, private ?DealTags $tags = null)
     {
     }
 
@@ -42,6 +45,34 @@ final readonly class DealColumns implements DataSource
             new Attribute('owner', $label('owner'), AttributeType::Text, fn (DealRow $row): string => $this->screen->owner($row->deal->ownerUserId()), defaultVisible: true, defaultPosition: 30, cell: fn (DealRow $row): string => $this->screen->owner($row->deal->ownerUserId()), phone: false),
             new Attribute('value', $label('value'), AttributeType::Text, fn (DealRow $row): string => $this->screen->value($row->value), defaultVisible: true, defaultPosition: 40, cell: fn (DealRow $row): string => $this->screen->value($row->value), wide: true),
             new Attribute('status', $label('status'), AttributeType::Enum, static fn (DealRow $row): DealStatus => $row->deal->status(), defaultVisible: true, defaultPosition: 50, options: array_combine($statuses, array_map(static fn (string $status): string => 'deals.status.'.$status, $statuses)), tones: [DealStatus::Won->value => 'green', DealStatus::Lost->value => 'red']),
+            ...$this->tagsColumn(),
         ];
+    }
+
+    /**
+     * @return list<Attribute>
+     */
+    private function tagsColumn(): array
+    {
+        $tags = $this->tags;
+        if (!$tags instanceof DealTags) {
+            return [];
+        }
+
+        return [new Attribute(
+            'tags',
+            'deals.deals.column.tags',
+            AttributeType::Text,
+            static fn (DealRow $row): string => implode(', ', array_column($tags->on($row->deal->id()), 'name')),
+            defaultVisible: true,
+            defaultPosition: 60,
+            cell: static function (DealRow $row) use ($tags): ?array {
+                $on = $tags->on($row->deal->id());
+
+                return [] === $on ? null : ['badges' => array_map(static fn (array $tag): array => ['label' => $tag['name'], 'tone' => $tag['colour']], $on)];
+            },
+            phone: false,
+            wide: true,
+        )];
     }
 }

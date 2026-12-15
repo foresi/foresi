@@ -2276,7 +2276,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Catalog",
-                "reference": "36f67a957650ac1ada574e596e985d9bee4196e7"
+                "reference": "66ec1b779dd591733d64f599d29cec2fb3ec8c68"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2293,6 +2293,7 @@
                 "symfony/http-foundation": "^7.4 || ^8.0",
                 "symfony/http-kernel": "^7.4 || ^8.0",
                 "symfony/routing": "^7.4",
+                "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
             },
@@ -2303,7 +2304,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\Catalog\\",
                     "bundle": "Foresi\\Catalog\\CatalogBundle",
-                    "optional": [],
+                    "optional": [
+                        "tags"
+                    ],
                     "scopes": [
                         "catalog"
                     ]
@@ -2337,7 +2340,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Contacts",
-                "reference": "4a1fc99a82284ce3afd3d1c53c9917328794b065"
+                "reference": "2090bbb322cfc9c749b7e4a1eb52a94ae364345d"
             },
             "require": {
                 "doctrine/orm": "^3.7.5",
@@ -2358,6 +2361,7 @@
                 "symfony/rate-limiter": "7.4.*",
                 "symfony/routing": "^7.4",
                 "symfony/serializer": "7.4.*",
+                "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/validator": "7.4.*",
                 "zircote/swagger-php": "^7.5"
@@ -2372,7 +2376,8 @@
                     "optional": [
                         "activities",
                         "document-templates",
-                        "import"
+                        "import",
+                        "tags"
                     ],
                     "scopes": [
                         "contacts"
@@ -2493,7 +2498,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Deals",
-                "reference": "d2d7d7726b243fe99ed61b00053ad17bec02508b"
+                "reference": "b50885bae68fca123da5aad202bc28b92f69b10d"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2535,7 +2540,8 @@
                         "work",
                         "inbox",
                         "contacts",
-                        "meetings"
+                        "meetings",
+                        "tags"
                     ],
                     "scopes": [
                         "deals"
@@ -3634,7 +3640,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "f6dfc2532880a8d763c906a43cd9e1cca502896f"
+                "reference": "25fd44c5a0cb9eac874376baedcd5de66a16eef7"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3690,7 +3696,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.21.0"
+                "foresi/module-api": "3.22.0"
             },
             "type": "foresi-module",
             "extra": {
@@ -4165,7 +4171,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Work",
-                "reference": "f9c9b758a5051be727b267a3526ba4cba5b48f70"
+                "reference": "80f960fa985a8a5b7a0702fe6be76f652797b4c6"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4191,6 +4197,7 @@
                 "symfony/routing": "^7.4",
                 "symfony/security-csrf": "^7.4",
                 "symfony/serializer": "7.4.*",
+                "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/validator": "7.4.*",
                 "twig/twig": "^3.30",

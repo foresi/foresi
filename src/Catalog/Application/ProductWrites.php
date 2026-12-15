@@ -20,6 +20,7 @@ use Foresi\Shared\Application\Field\CustomFieldWrites;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Contract\Operation\Omitted;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
 
@@ -30,7 +31,10 @@ use Foresi\Shared\Domain\MoneyFormat;
  * or restoring one that is not, changes nothing and records nothing. The custom
  * fields of a product (ADR 0045) come from its screens beside the input, which the
  * API does not carry yet: they are written in the same unit of work, and
- * catalog.product.updated names the keys that changed.
+ * catalog.product.updated names the keys that changed. Its tags (spec 36.18), where
+ * the Tags module is installed, are written in the same unit of work too, by ids, by
+ * names or by adding and removing some (D6); their change records its own
+ * catalog.product.updated naming "tags".
  */
 final readonly class ProductWrites
 {
@@ -42,6 +46,7 @@ final readonly class ProductWrites
         private EventRecorder $events,
         private InstanceClock $clock,
         private CustomFieldWrites $customFields,
+        private ?ProductTags $tags = null,
     ) {
     }
 
@@ -50,19 +55,21 @@ final readonly class ProductWrites
      *
      * @throws CatalogRefused
      * @throws FieldRefused   nothing is stored
+     * @throws Refused        of the Tags module, nothing is stored
      */
     public function create(CreateProductInput $input, ?array $customFields = null): Product
     {
         $this->access->denyUnlessStaff();
         $terms = $this->rules->terms(new ProductDraft($input->name, $input->description, $input->unit, $input->unitPrice, $input->currency, $input->billingKind, $input->recurrenceUnit, $input->interval, $input->cycles));
 
-        return $this->work->run(function () use ($terms, $customFields): Product {
+        return $this->work->run(function () use ($terms, $customFields, $input): Product {
             $product = new Product($terms, $this->now());
             $this->store->add($product);
             if (null !== $customFields) {
                 $this->customFields->write(ProductExtension::RECORD, $product->id(), $customFields, true);
             }
             $this->events->record(new ProductCreated($product->id(), $product->billingKind()));
+            $this->changeTags($product->id(), $input->tagIds, $input->tags, new Omitted(), new Omitted());
 
             return $product;
         });
@@ -73,6 +80,7 @@ final readonly class ProductWrites
      *
      * @throws CatalogRefused
      * @throws FieldRefused   nothing is stored
+     * @throws Refused        of the Tags module, nothing is stored
      */
     public function update(UpdateProductInput $input, ?array $customFields = null): Product
     {
@@ -95,6 +103,7 @@ final readonly class ProductWrites
             )));
             $changed = null === $customFields ? [] : $this->customFields->write(ProductExtension::RECORD, $product->id(), $customFields, false);
             $this->events->record(new ProductUpdated($product->id(), $product->billingKind(), $changed));
+            $this->changeTags($product->id(), $input->tagIds, $input->tags, $input->addTags, $input->removeTags);
 
             return $product;
         });
@@ -128,6 +137,30 @@ final readonly class ProductWrites
 
             return $product;
         });
+    }
+
+    /**
+     * A write of a product's tags (spec 36.18, D6), when it names any; refused where the
+     * Tags module is not installed.
+     *
+     * @param list<string>|Omitted $ids
+     * @param list<string>|Omitted $names
+     * @param list<string>|Omitted $add
+     * @param list<string>|Omitted $remove
+     *
+     * @throws CatalogRefused tags_unavailable
+     * @throws Refused        of the Tags module
+     */
+    private function changeTags(string $productId, array|Omitted $ids, array|Omitted $names, array|Omitted $add, array|Omitted $remove): void
+    {
+        $add = $add instanceof Omitted ? [] : $add;
+        $remove = $remove instanceof Omitted ? [] : $remove;
+        if ($ids instanceof Omitted && $names instanceof Omitted && [] === $add && [] === $remove) {
+            return;
+        }
+        $tags = $this->tags ?? throw CatalogRefused::tagsUnavailable();
+        $current = array_map(static fn (array $tag): string => $tag['id'], $tags->of([$productId])[$productId] ?? []);
+        $tags->set($productId, $tags->changed($current, $ids instanceof Omitted ? null : $ids, $names instanceof Omitted ? null : $names, $add, $remove));
     }
 
     /**

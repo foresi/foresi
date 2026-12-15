@@ -43,12 +43,14 @@ deals:
             client: Client
             trashed: In the trash
             stage: Stage
+            tags: Tags
         column:
             title: Title
             client: Client
             owner: Owner
             value: Value
             status: Status
+            tags: Tags
         empty:
             title: No deals yet
             text: Add what you are selling to a client, with its lines from the catalog, and follow it stage by stage.
@@ -136,6 +138,8 @@ deals:
         entry: '{who}: {what}'
         system: System
         fields: 'Changed {fields}'
+        tags_added: '{count, plural, one {Tag added} other {Tags added}}: {names}'
+        tags_removed: '{count, plural, one {Tag removed} other {Tags removed}}: {names}'
         event:
             created: Created the deal
             won: Won the deal

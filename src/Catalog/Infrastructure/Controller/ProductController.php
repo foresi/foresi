@@ -14,6 +14,7 @@ use Foresi\Catalog\Application\CatalogRefused;
 use Foresi\Catalog\Application\CreateProductInput;
 use Foresi\Catalog\Application\ProductQueries;
 use Foresi\Catalog\Application\ProductReads;
+use Foresi\Catalog\Application\ProductTags;
 use Foresi\Catalog\Application\ProductWrites;
 use Foresi\Catalog\Application\RestoreProductInput;
 use Foresi\Catalog\Application\UpdateProductInput;
@@ -90,6 +91,7 @@ final class ProductController extends AbstractController
         private readonly FilterSheet $filterSheet,
         private readonly CustomFieldForm $customFields,
         private readonly ProductHistory $history,
+        private readonly ?ProductTags $tags = null,
     ) {
     }
 
@@ -120,7 +122,7 @@ final class ProductController extends AbstractController
             'view' => $view->isAll() ? '' : $view->key,
             'emptyTitle' => $this->translator->trans(ProductLists::ARCHIVED === $view->key ? 'catalog.products.empty.archived_title' : 'catalog.products.empty.view_title'),
             'working' => $filterParam ?? '',
-            ...$this->filterSheet->of($list, $shown, fn (ViewFilter $next): string => $this->generateUrl(self::ROUTE, [WorkingFilter::PARAM => WorkingFilter::param($next, $view->filter)] + array_diff_key($query, [WorkingFilter::PARAM => true])), [], pinned: $working->pinned),
+            ...$this->filterSheet->of($list, $shown, fn (ViewFilter $next): string => $this->generateUrl(self::ROUTE, [WorkingFilter::PARAM => WorkingFilter::param($next, $view->filter)] + array_diff_key($query, [WorkingFilter::PARAM => true])), $this->references(), pinned: $working->pinned),
             'sortKept' => $viewSort === $sort ? null : $sort,
             ...$bar,
             ...$this->tabs($views, $view->key, $query, $bar['viewBar']['modified']),
@@ -171,6 +173,8 @@ final class ProductController extends AbstractController
             'product' => $product,
             'details' => $this->screen->details($product),
             'timeline' => $this->history->of($product),
+            // The tags and their picker, only where the Tags module is installed (spec 36.18).
+            'record_tags' => $this->tags?->panel($product->id(), $this->generateUrl(self::PRODUCT_ROUTE, ['id' => $product->id()])),
         ]);
     }
 
@@ -408,6 +412,27 @@ final class ProductController extends AbstractController
             'resetHref' => $this->generateUrl(self::ROUTE, $kept + [WorkingDisplay::WIDTHS => '']),
             'modified' => $working->modified,
         ];
+    }
+
+    /**
+     * The pickers of the list's reference fields, by source: the tags, only where the Tags
+     * module is installed.
+     *
+     * @return array<string, array{url: string, name: \Closure(string): ?string}>
+     */
+    private function references(): array
+    {
+        $tags = $this->tags;
+        if (!$tags instanceof ProductTags) {
+            return [];
+        }
+        $names = null;
+
+        return [ProductLists::SOURCE_TAG => ['url' => $tags->pickerUrl(), 'name' => static function (string $id) use ($tags, &$names): ?string {
+            $names ??= array_column($tags->all(), 'name', 'id');
+
+            return $names[$id] ?? null;
+        }]];
     }
 
     /**

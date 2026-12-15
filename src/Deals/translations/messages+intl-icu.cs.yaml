@@ -43,12 +43,14 @@ deals:
             client: Klient
             trashed: V koši
             stage: Fáze
+            tags: Štítky
         column:
             title: Název
             client: Klient
             owner: Vlastník
             value: Hodnota
             status: Stav
+            tags: Štítky
         empty:
             title: Zatím žádné obchody
             text: Zapište, co klientovi prodáváte, s položkami z katalogu, a sledujte to fázi po fázi.
@@ -136,6 +138,8 @@ deals:
         entry: '{who}: {what}'
         system: Systém
         fields: 'Změna: {fields}'
+        tags_added: '{count, plural, one {Přidán štítek} other {Přidány štítky}}: {names}'
+        tags_removed: '{count, plural, one {Odebrán štítek} other {Odebrány štítky}}: {names}'
         event:
             created: Obchod vytvořen
             won: Obchod vyhrán

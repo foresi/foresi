@@ -44,6 +44,7 @@ use Foresi\Work\Application\Projects;
 use Foresi\Work\Application\ProjectSettings;
 use Foresi\Work\Application\ProjectSliceFilter;
 use Foresi\Work\Application\ProjectSummary;
+use Foresi\Work\Application\ProjectTags;
 use Foresi\Work\Application\ProjectTrash;
 use Foresi\Work\Application\SectionTasks;
 use Foresi\Work\Application\SharedProject;
@@ -137,6 +138,8 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         private ?TaskTimes $taskTimes = null,
         // The tags of the tasks, by the Tags module; none without it.
         private ?TaskTags $tags = null,
+        // The tags of the projects, by the Tags module; none without it.
+        private ?ProjectTags $projectTags = null,
     ) {
     }
 
@@ -170,6 +173,10 @@ final readonly class DoctrineWorkQueries implements WorkQueries
         $this->bind($query, $parameters);
         /** @var list<Project> $projects */
         $projects = $query->getResult();
+        // The tags of the rows, read once for their column (spec 36.18).
+        if ([] !== $projects) {
+            $this->projectTags?->of(array_map(static fn (Project $project): string => $project->id(), $projects));
+        }
 
         // The index holds every project it shows at once, so its rows are ordered with their counts.
         return ProjectOrder::sorted($this->projectRows($projects, $scope), $sort, $descending);

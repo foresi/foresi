@@ -21,9 +21,14 @@ interface CatalogStore
      * The products whose name or description holds $text, all of them for an
      * empty text, in name order.
      *
+     * @param array{string, string, list<string>}|null $tagged a product that carries any of these tags: the
+     *                                                         correlated rows of its tags ("<entity> <alias> WHERE
+     *                                                         <correlation>" of the product as "p"), the expression of
+     *                                                         a tag's id in them, and the ids; null for any product
+     *
      * @return list<Product>
      */
-    public function search(string $text, bool $includeArchived): array;
+    public function search(string $text, bool $includeArchived, ?array $tagged = null): array;
 
     public function add(Product $product): void;
 }

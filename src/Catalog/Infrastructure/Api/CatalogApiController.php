@@ -9,9 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Catalog\Infrastructure\Api;
 
 use Foresi\Catalog\Application\ProductReads;
-use Foresi\Catalog\Contract\Field\ProductExtension;
 use Foresi\Shared\Application\Api\ScopeGuard;
-use Foresi\Shared\Application\Field\CustomFieldPayload;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,7 +28,7 @@ final readonly class CatalogApiController
     public const string PRODUCTS = 'api_v1_catalog_products';
     public const string PRODUCT = 'api_v1_catalog_product';
 
-    public function __construct(private ScopeGuard $scope, private ProductReads $products, private CustomFieldPayload $customFields)
+    public function __construct(private ScopeGuard $scope, private ProductReads $products, private ProductPayload $payload)
     {
     }
 
@@ -38,15 +36,16 @@ final readonly class CatalogApiController
     #[OA\Tag(name: 'Catalog')]
     #[OA\Parameter(name: 'q', description: 'Finds the products whose name or description holds this text, without regard to case.', in: 'query', schema: new OA\Schema(type: 'string'))]
     #[OA\Parameter(name: 'archived', description: 'true includes the archived products; they are left out otherwise.', in: 'query', schema: new OA\Schema(type: 'boolean'))]
+    #[OA\Parameter(name: 'tag', description: 'Tags, comma separated, each an id or a name whatever its case: a product that carries any of them.', in: 'query', schema: new OA\Schema(type: 'string'))]
     #[OA\Response(response: 200, description: 'The products, in name order.', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/CatalogProduct'))], type: 'object'))]
     #[OA\Response(response: 401, description: 'No valid token.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     #[OA\Response(response: 403, description: 'The token lacks the catalog:read scope, or belongs to a guest.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     public function products(Request $request): JsonResponse
     {
         $this->scope->require(self::READ_SCOPE);
-        $products = $this->products->search($request->query->getString('q'), \in_array($request->query->getString('archived'), ['1', 'true'], true));
+        $products = $this->products->search($request->query->getString('q'), \in_array($request->query->getString('archived'), ['1', 'true'], true), ProductReads::tagValues($request->query->has('tag') ? $request->query->getString('tag') : null));
 
-        return new JsonResponse(['data' => $this->customFields->attach(ProductExtension::RECORD, array_map(CatalogJson::product(...), $products))]);
+        return new JsonResponse(['data' => $this->payload->many($products)]);
     }
 
     #[Route('/api/v1/catalog/products/{productId}', name: self::PRODUCT, methods: ['GET'])]
@@ -59,6 +58,6 @@ final readonly class CatalogApiController
     {
         $this->scope->require(self::READ_SCOPE);
 
-        return new JsonResponse(['data' => $this->customFields->attachOne(ProductExtension::RECORD, CatalogJson::product($this->products->one($productId)))]);
+        return new JsonResponse(['data' => $this->payload->one($this->products->one($productId))]);
     }
 }

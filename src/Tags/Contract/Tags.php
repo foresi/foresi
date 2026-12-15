@@ -19,6 +19,24 @@ use Foresi\Ui\Contract\Relation;
 interface Tags
 {
     /**
+     * The route of a record's tags to tick, with "kind" and "id": a dialog over the
+     * record's page, the same URL a page of its own, posted by the picker of the record's
+     * page with the token TOKEN, "tags[]" ticked, "create" a new name and "return" the page
+     * to come back to (since module API 3.22). The record's page includes
+     * "@Tags/record_tags.html.twig" for its picker.
+     */
+    public const string RECORD_ROUTE = 'tags_record';
+
+    /** The CSRF token id of RECORD_ROUTE (since module API 3.22). */
+    public const string TOKEN = 'tags_record';
+
+    /**
+     * The route of the tags a list's filter picks from, by name, for the staff: the
+     * reference picker of a "tags" field, with "q" (since module API 3.22).
+     */
+    public const string PICK_ROUTE = 'tags_pick';
+
+    /**
      * The tags of each record that carries some, by name, in one query.
      *
      * @param list<string> $ids
@@ -73,6 +91,31 @@ interface Tags
      *                 name_required or name_too_long (field tags or addTags) for a name that cannot be one
      */
     public function changed(array $current, TagChange $change): array;
+
+    /**
+     * The ids of the tags out of the trash the values name, each an id or a name
+     * whatever its case, in the order given and each once; a value that names none is
+     * left out, and nothing is created (since module API 3.22). It reads a filter of a
+     * record's list by tags, such as "tag=VIP,Q1" of the REST API.
+     *
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    public function matching(array $values): array;
+
+    /**
+     * The tag an entry of a record's history added or took away, when the entry is a
+     * tag of a record (since module API 3.22): a record's module tells it in the history
+     * of the record, under which each link is audited (TagTarget::auditRoot()). A tag
+     * deleted for good since keeps the last name its own history knew.
+     *
+     * @param string                      $entityClass the audited class of the entry
+     * @param array<string, array<mixed>> $changes     the entry's changes, each [before, after]
+     *
+     * @return array{name: string, removed: bool}|null null for an entry that is no tag of a record
+     */
+    public function historyChange(string $entityClass, array $changes): ?array;
 
     /**
      * Lets go of every tag of a record that is deleted for good, those in the

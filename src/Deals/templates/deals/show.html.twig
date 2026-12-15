@@ -19,14 +19,15 @@
     out, "≈" when a monthly value is approximate. Then what other modules add (SalesSlots::DEAL_SECTIONS)
     as link tabs, the first, Activities, by default and only the active one loaded, in its lazy frame
     (NN/g, Tabs, used right: the most used tab first and selected); the last is the deal's own History, the
-    only one a deal in the trash keeps. The side column: the details, the
-    custom fields under "Additional details", the notes and the linked deals.
+    only one a deal in the trash keeps. The side column: the details, the tags
+    with their picker where the Tags module is installed, the custom fields under "Additional details", the
+    notes and the linked deals.
     The billing plan follows the lines on a won deal (Productive's billing plan of a budget): each planned
     invoice with its kind, day or "No date", state and amount, edited, linked or removed from its row's
     menu; Plan invoice is in the header's menu. An open or lost deal shows its plan read-only with a note.
     Variables: deal, badge, stageName, stages (id, name, current), details, lines (the table ListTable gives: a list with views,
     docs/design/list-pages.md, rule 10), totals, billing, links, linkable,
-    slotActions, tabs, section, context.
+    slotActions, tabs, section, context, record_tags.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -186,6 +187,9 @@
                         </div>
                     {% endfor %}
                 </dl>
+
+                {# The tags and their picker, only where the Tags module is installed (spec 36.18). #}
+                {% if record_tags %}<div class="border-t border-divider pt-3" data-deal-tags>{{ include('@Tags/record_tags.html.twig') }}</div>{% endif %}
 
                 <twig:Ui:CustomFields :record="constant('Foresi\\Deals\\Contract\\Field\\DealExtension::RECORD')" mode="detail" :id="deal.id" :card="false" :heading="true" />
 
