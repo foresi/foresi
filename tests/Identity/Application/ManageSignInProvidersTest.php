@@ -123,6 +123,8 @@ final class ManageSignInProvidersTest extends TestCase
         }
         $this->openId->issuers['https://login.microsoftonline.com/example.onmicrosoft.com/v2.0'] = 'https://login.microsoftonline.com/{tenantid}/v2.0';
         self::assertSame(ProviderRefused::UNREACHABLE, $this->refused(fn (): SignInProvider => $this->service()->add(new SignInProviderInput(SignInProviderKind::Microsoft, 'Microsoft', 'example.onmicrosoft.com', 'client-1', 'secret-1')))->reason());
+        $this->openId->issuers['https://ID.example.com'] = 'https://id.example.com/realm';
+        self::assertSame('https://id.example.com/realm', $this->service()->add(new SignInProviderInput(SignInProviderKind::Oidc, 'Keycloak', 'https://ID.example.com', 'client-1', 'secret-1'))->issuer(), 'A host is the same in any case.');
         $this->openId->issuers['https://id.example.com'] = 'https://ID.example.com/realm';
         self::assertSame('https://ID.example.com/realm', $this->service()->add(new SignInProviderInput(SignInProviderKind::Oidc, 'Okta', 'https://id.example.com', 'client-1', 'secret-1'))->issuer());
     }
@@ -131,7 +133,9 @@ final class ManageSignInProvidersTest extends TestCase
     {
         $this->service()->add($this->google());
 
-        self::assertSame(ProviderRefused::ISSUER_TAKEN, $this->refused(fn (): SignInProvider => $this->service()->add($this->google()))->reason());
+        $refused = $this->refused(fn (): SignInProvider => $this->service()->add($this->google()));
+        self::assertSame(ProviderRefused::ISSUER_TAKEN, $refused->reason());
+        self::assertSame('A sign-in provider with this issuer is set up already.', $refused->getMessage());
     }
 
     public function testAnInstanceHasAtMostTenProviders(): void

@@ -16,6 +16,9 @@ final class InMemoryExternalIdentities implements ExternalIdentities
     /** @var array<string, ExternalIdentity> */
     private array $identities = [];
 
+    /** @var list<string> the ids of the identities saved, in order */
+    public array $saved = [];
+
     public function of(string $userId): array
     {
         return array_values(array_filter($this->identities, static fn (ExternalIdentity $identity): bool => $identity->userId() === $userId));
@@ -40,6 +43,7 @@ final class InMemoryExternalIdentities implements ExternalIdentities
     public function save(ExternalIdentity $identity): void
     {
         $this->identities[$identity->id()] = $identity;
+        $this->saved[] = $identity->id();
     }
 
     public function remove(ExternalIdentity $identity): void

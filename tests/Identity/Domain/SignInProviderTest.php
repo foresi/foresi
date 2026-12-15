@@ -58,6 +58,7 @@ final class SignInProviderTest extends TestCase
         yield 'a query' => ['https://id.example.com/?tenant=1'];
         yield 'a fragment' => ['https://id.example.com/#a'];
         yield 'a user' => ['https://user:pass@id.example.com'];
+        yield 'a user without a password' => ['https://user@id.example.com'];
         yield 'no host' => ['https:///path'];
         yield 'too long' => ['https://id.example.com/'.str_repeat('a', 240)];
     }
@@ -79,10 +80,23 @@ final class SignInProviderTest extends TestCase
     public function testANameIsNeededAndShort(): void
     {
         self::assertSame(str_repeat('a', 80), SignInProvider::usableName(str_repeat('a', 80)));
+        self::assertSame(str_repeat('é', 80), SignInProvider::usableName(str_repeat('é', 80)), 'A name is counted in characters.');
         foreach (['  ', str_repeat('a', 81)] as $name) {
             try {
                 SignInProvider::usableName($name);
                 self::fail('The name was taken.');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testAProviderKeepsUsableAddressesOnly(): void
+    {
+        foreach ([['http://id.example.com', 'https://id.example.com'], ['https://id.example.com', 'http://id.example.com']] as [$discoveryUrl, $issuer]) {
+            try {
+                new SignInProvider('Okta', SignInProviderKind::Oidc, $discoveryUrl, $issuer, 'client', 'sealed:secret', new \DateTimeImmutable());
+                self::fail('The provider was made.');
             } catch (\InvalidArgumentException) {
                 $this->addToAssertionCount(1);
             }
@@ -159,6 +173,7 @@ final class SignInProviderTest extends TestCase
         self::assertTrue($identity->matches('https://id.example.com', 'subject-1', 'any'));
         self::assertNull(new ExternalIdentity('user-1', 'provider-1', 'https://id.example.com', 'subject-1', null, str_repeat('a', 256), new \DateTimeImmutable())->emailAtLink());
         self::assertSame(str_repeat('a', 255), new ExternalIdentity('user-1', 'provider-1', 'https://id.example.com', 'subject-1', null, str_repeat('a', 255), new \DateTimeImmutable())->emailAtLink());
+        self::assertSame(str_repeat('é', 255), new ExternalIdentity('user-1', 'provider-1', 'https://id.example.com', 'subject-1', null, str_repeat('é', 255), new \DateTimeImmutable())->emailAtLink(), 'An address is counted in characters.');
     }
 
     public function testAnIdentityNeedsItsIssuerAndASubject(): void

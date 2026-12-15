@@ -25,8 +25,8 @@ use Foresi\Tests\Identity\Support\InMemorySignInProviders;
 use Foresi\Tests\Identity\Support\InMemoryUsers;
 use Foresi\Tests\Identity\Support\PlainSealer;
 use Foresi\Tests\Identity\Support\ProviderTestKit;
+use Foresi\Tests\Moneta\Support\RecordingLogger;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 
 /**
@@ -48,6 +48,7 @@ final class ProviderSignInTest extends TestCase
     private User $person;
     private User $other;
     private SignInProvider $google;
+    private RecordingLogger $logger;
 
     protected function setUp(): void
     {
@@ -63,6 +64,7 @@ final class ProviderSignInTest extends TestCase
         $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-1', null, 'person@gmail.example.com');
         $this->sealer = new PlainSealer();
         $this->kit = new ProviderTestKit();
+        $this->logger = new RecordingLogger();
     }
 
     public function testBeginningSendsThePersonToTheProvider(): void
@@ -93,6 +95,8 @@ final class ProviderSignInTest extends TestCase
 
         self::assertSame($this->person, $user);
         self::assertEquals(new \DateTimeImmutable('2026-12-15 09:02:00'), $identity->lastUsedAt());
+        self::assertSame([$identity->id(), $identity->id()], $this->identities->saved, 'The time of use is saved.');
+        self::assertSame([], $this->logger->records);
         self::assertSame('secret-1', $this->openId->exchanges[0]['secret']);
         self::assertSame(self::REDIRECT, $this->openId->exchanges[0]['redirect']);
         self::assertSame('code-1', $this->openId->exchanges[0]['response']['code']);
@@ -103,6 +107,7 @@ final class ProviderSignInTest extends TestCase
         $this->linked($this->person, 'subject-2');
 
         self::assertSame(ProviderRefused::NOT_LINKED, $this->signInRefused()->reason());
+        self::assertSame(['notice A provider signed in an account that is linked to no one. {"provider":"'.$this->google->id().'"}'], $this->logger->records);
     }
 
     public function testTheSameEmailAddressSignsNoOneIn(): void
@@ -169,8 +174,12 @@ final class ProviderSignInTest extends TestCase
         $attempt = $this->signInAttempt();
 
         self::assertSame(ProviderRefused::CANCELLED, $this->refused(fn (): User => $this->service()->signIn($attempt, ['error' => 'access_denied', 'state' => $attempt->state], self::REDIRECT))->reason());
-        self::assertSame(ProviderRefused::FAILED, $this->refused(fn (): User => $this->service()->signIn($attempt, ['error' => 'server_error', 'state' => $attempt->state], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::FAILED, $this->refused(fn (): User => $this->service()->signIn($attempt, ['error' => str_repeat('é', 70), 'state' => $attempt->state], self::REDIRECT))->reason());
         self::assertSame([], $this->openId->exchanges);
+        self::assertSame([
+            'notice A provider answered with an error. {"provider":"'.$this->google->id().'","error":"access_denied"}',
+            'notice A provider answered with an error. {"provider":"'.$this->google->id().'","error":"'.str_repeat('\\u00e9', 64).'"}',
+        ], $this->logger->records);
     }
 
     public function testAnAnswerThatDoesNotVerifySignsNoOneIn(): void
@@ -178,6 +187,7 @@ final class ProviderSignInTest extends TestCase
         $this->openId->identity = null;
 
         self::assertSame(ProviderRefused::FAILED, $this->signInRefused()->reason());
+        self::assertSame(['notice A provider\'s answer did not verify. {"provider":"'.$this->google->id().'","reason":"The ID token did not verify."}'], $this->logger->records);
     }
 
     public function testAnIdTokenOfAnotherIssuerSignsNoOneIn(): void
@@ -195,6 +205,7 @@ final class ProviderSignInTest extends TestCase
 
         self::assertSame(ProviderRefused::FAILED, $this->signInRefused()->reason());
         self::assertSame([], $this->openId->exchanges);
+        self::assertSame(['error The client secret of a sign-in provider could not be opened. {"provider":"'.$this->google->id().'"}'], $this->logger->records);
     }
 
     public function testAPersonLinksAnAccount(): void
@@ -262,7 +273,10 @@ final class ProviderSignInTest extends TestCase
         self::assertSame([$identity], $manage->of($this->person->id()));
         self::assertSame('Google', $manage->providerName($identity));
         self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): ExternalIdentity => $manage->unlink($this->other->id(), $identity->id()))->reason());
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): ExternalIdentity => $manage->unlink('gone', $identity->id()))->reason());
+        $gone = new ExternalIdentity('gone', $this->google->id(), self::ISSUER, 'subject-9', null, null, $this->clock->now());
+        $this->identities->save($gone);
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): ExternalIdentity => $manage->unlink('gone', $gone->id()))->reason());
+        $this->identities->remove($gone);
 
         self::assertSame($identity, $manage->unlink($this->person->id(), $identity->id()));
 
@@ -304,7 +318,7 @@ final class ProviderSignInTest extends TestCase
 
     private function service(): ProviderSignIn
     {
-        return new ProviderSignIn($this->providers, $this->identities, $this->users, $this->openId, $this->kit, $this->sealer, $this->clock, new NullLogger());
+        return new ProviderSignIn($this->providers, $this->identities, $this->users, $this->openId, $this->kit, $this->sealer, $this->clock, $this->logger);
     }
 
     private function refused(\Closure $attempt): ProviderRefused

@@ -159,7 +159,20 @@ final class SignInProviderTest extends WebTestCase
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSame(self::CALLBACK, $this->openId->exchanges[0]['redirect']);
-        self::assertSame('code-1', $this->openId->exchanges[0]['response']['code']);
+        self::assertSame(['code' => 'code-1', 'state' => $this->openId->exchanges[0]['attempt']->state], $this->openId->exchanges[0]['response'], 'Only the plain values of the answer are passed on.');
+    }
+
+    public function testASignInGoesBackToThePageThatAskedForIt(): void
+    {
+        $provider = $this->stored();
+        $this->linked($provider, 'subject-1');
+        $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-1', null, null);
+        $this->client->request('GET', '/account/profile');
+        self::assertResponseRedirects();
+
+        $this->signInThrough($provider);
+
+        self::assertResponseRedirects('http://localhost/account/profile');
     }
 
     public function testAPersonWithAnAuthenticatorAppStillEntersItsCode(): void
@@ -233,6 +246,12 @@ final class SignInProviderTest extends WebTestCase
         self::assertSelectorTextContains('[data-linked-accounts] tbody', 'person@gmail.example.com');
         $identity = self::getContainer()->get(ExternalIdentities::class)->of($this->me->id())[0];
         self::assertSame('subject-1', $identity->subject());
+        // The answer is used once.
+        $this->client->request('GET', '/login/provider/callback?'.http_build_query(['code' => 'code-1', 'state' => $query['state']]));
+        self::assertResponseRedirects('/account/linked-accounts');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main', 'The sign-in at the provider took too long or was used already.');
+        self::assertCount(1, $this->openId->exchanges);
         self::assertCount(1, $this->mails);
         self::assertSame(IdentityFixtures::EMAIL, $this->mails[0]->to);
         self::assertStringContainsString('person@gmail.example.com', $this->mails[0]->text);
@@ -277,7 +296,7 @@ final class SignInProviderTest extends WebTestCase
         $this->client->request('GET', '/login/provider/'.$provider->id());
         self::assertResponseRedirects();
         parse_str((string) parse_url((string) $this->client->getResponse()->headers->get('Location'), \PHP_URL_QUERY), $query);
-        $this->client->request('GET', '/login/provider/callback?'.http_build_query(['code' => 'code-1', 'state' => $query['state']]));
+        $this->client->request('GET', '/login/provider/callback?'.http_build_query(['code' => 'code-1', 'state' => $query['state'], 'extra' => ['x']]));
     }
 
     private function stored(string $name = 'Google', string $issuer = self::ISSUER, bool $enabled = true): SignInProvider
