@@ -120,8 +120,8 @@
 
 # Privacy answers a person about the data of every module (ADR 0058).
 - words: [contact, contacts]
-  in: ['Privacy/*']
-  reason: A request is about a person, the contact of Party that they are, picked with the person-contact picker.
+  in: ['Privacy/*', '*/Integration/Privacy/*']
+  reason: A request is about a person, the contact of Party that they are, picked with the person-contact picker; the source of a core module finds its records by those contacts.
 - words: [ai-reader, webhooks]
   in: ['Privacy/Application/Export/ExportGeneration.php', 'Privacy/translations/*']
   reason: The README of an export names the recipients of the data, which depend on whether these modules are installed (GDPR Art. 15(1)(c)).

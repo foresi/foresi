@@ -11,8 +11,11 @@ namespace Foresi\Tests\Privacy\Application;
 use Foresi\Privacy\Application\Api\StartExportInput;
 use Foresi\Privacy\Application\Export\ExportGeneration;
 use Foresi\Privacy\Application\Export\GenerateExport;
+use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Domain\ExportState;
 use Foresi\Privacy\Domain\PrivacyRequest;
+use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Infrastructure\Module\InstalledModules;
 use Foresi\Tests\Privacy\Support\PrivacyTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -59,7 +62,11 @@ final class ExportGenerationTest extends PrivacyTestCase
         self::assertSame('2026-12-15T10:01:00+00:00', $this->in($data, 'generated_at'));
         self::assertSame(['id' => $request->id(), 'kind' => 'access', 'received_on' => '2026-12-15', 'due_on' => '2027-01-15'], $this->in($data, 'request'));
         self::assertSame(['party_ids' => [$this->jana->id()], 'user_ids' => []], $this->in($data, 'subject'));
-        self::assertSame(['tests'], array_keys($this->list($this->in($data, 'modules'))));
+        $modules = array_keys($this->list($this->in($data, 'modules')));
+        self::assertContains('tests', $modules);
+        self::assertContains('party', $modules, 'The sources of the installed modules export too.');
+        self::assertSame(['letter'], array_keys($this->list($this->in($data, 'modules', 'tests'))));
+        self::assertSame([$this->jana->id()], array_column($this->list($this->in($data, 'modules', 'party', 'contact')), 'id'));
         $letters = $this->list($this->in($data, 'modules', 'tests', 'letter'));
         $ids = [$byContact->id, $byMention->id, $missing->id];
         sort($ids);
@@ -79,7 +86,7 @@ final class ExportGenerationTest extends PrivacyTestCase
         self::assertSame([
             ['module' => 'tests', 'record' => 'letter', 'id' => $byContact->id, 'name' => 'copy.txt', 'path' => $entry, 'missing' => false],
             ['module' => 'tests', 'record' => 'letter', 'id' => $missing->id, 'name' => 'copy.txt', 'path' => null, 'missing' => true],
-        ], $this->sortedFiles($this->list($this->in($data, 'files'))));
+        ], $this->sortedFiles(array_filter($this->list($this->in($data, 'files')), fn (mixed $file): bool => 'tests' === $this->in($file, 'module'))));
         self::assertSame('A copy of the letter.', $zip->getFromName($entry));
         self::assertSame(3, $zip->numFiles, 'data.json, README.html and the one file there is.');
 
@@ -95,9 +102,31 @@ final class ExportGenerationTest extends PrivacyTestCase
         $zip->close();
     }
 
-    public function testTheReadmeIsInTheLanguageOfTheOwnerAndSaysWhenNothingIsKept(): void
+    public function testTheReadmeIsInTheLanguageOfTheOwner(): void
     {
         $request = $this->exported(null, 'cs');
+
+        $zip = $this->zip($request);
+        $readme = (string) $zip->getFromName('README.html');
+        self::assertStringContainsString('<html lang="cs">', $readme);
+        self::assertStringContainsString('<tr data-module="party" data-record="contact"><td>party</td><td>contact</td><td class="count">1</td></tr>', $readme);
+        self::assertStringContainsString('Proč firma vaše údaje zpracovává', $readme);
+        self::assertStringContainsString('dozorového úřadu', $readme);
+        $zip->close();
+    }
+
+    /**
+     * With every module installed a contact is always kept somewhere, so the
+     * case is generated with the letters as the only source.
+     */
+    public function testTheReadmeSaysWhenNothingIsKept(): void
+    {
+        $id = $this->request()->id();
+        $this->writes()->startExport(new StartExportInput($id));
+        self::assertTrue($this->generationWith($this->letters())->generate(new GenerateExport($id, 'cs')));
+        $this->em->clear();
+        $request = $this->em->find(PrivacyRequest::class, $id);
+        self::assertInstanceOf(PrivacyRequest::class, $request);
 
         $zip = $this->zip($request);
         $readme = (string) $zip->getFromName('README.html');
@@ -192,6 +221,24 @@ final class ExportGenerationTest extends PrivacyTestCase
     private function generation(): ExportGeneration
     {
         return self::getContainer()->get(ExportGeneration::class);
+    }
+
+    /**
+     * The export generation of the container, with only the sources given.
+     */
+    private function generationWith(PersonalDataSource ...$sources): ExportGeneration
+    {
+        $modules = new \ReflectionProperty(Sources::class, 'modules')->getValue(self::getContainer()->get(Sources::class));
+        self::assertInstanceOf(InstalledModules::class, $modules);
+        $class = new \ReflectionClass(ExportGeneration::class);
+        $real = $this->generation();
+        // Reflection may initialize a readonly property from outside its class, once.
+        $generation = $class->newInstanceWithoutConstructor();
+        foreach ($class->getProperties() as $property) {
+            $property->setValue($generation, 'sources' === $property->getName() ? new Sources($sources, $modules) : $property->getValue($real));
+        }
+
+        return $generation;
     }
 
     private function in(mixed $value, string|int ...$path): mixed

@@ -94,7 +94,10 @@ final class PrivacyApiTest extends ApiTestCase
         self::assertSame('ready', $this->at('data', 'export', 'state'));
         self::assertSame('2026-12-22T10:00:00+00:00', $this->at('data', 'export', 'expires_at'));
         self::assertSame('/api/v1/privacy/requests/'.$id.'/export', $this->at('data', 'export', 'download'));
-        self::assertSame([], $this->at('data', 'found'), 'Nothing is kept about her in the tests.');
+        $found = $this->at('data', 'found');
+        self::assertIsArray($found);
+        self::assertContains(['module' => 'party', 'record' => 'contact', 'count' => 1], $found, 'The sources of the installed modules find her among the contacts.');
+        self::assertSame([], array_values(array_filter($found, static fn (mixed $row): bool => \is_array($row) && 'tests' === ($row['module'] ?? null))), 'No letter is about her.');
         $this->get('/api/v1/privacy/requests/'.$id.'/export', secret: $this->writer);
         self::assertResponseIsSuccessful();
         $response = $this->client->getResponse();

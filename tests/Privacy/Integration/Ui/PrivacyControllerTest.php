@@ -157,7 +157,9 @@ final class PrivacyControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/settings/privacy/'.$request->id());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main h1', 'Jana Example');
-        self::assertSame('tests letter 1', trim(preg_replace('/\s+/', ' ', $crawler->filter('[data-privacy-found] tbody tr')->text()) ?? ''));
+        $found = $crawler->filter('[data-privacy-found] tbody tr')->each(static fn (Crawler $row): string => trim(preg_replace('/\s+/', ' ', $row->text()) ?? ''));
+        self::assertSame(['tests letter 1'], array_values(array_filter($found, static fn (string $row): bool => str_starts_with($row, 'tests '))));
+        self::assertContains('party contact 1', $found, 'The sources of the installed modules are asked too.');
         self::assertCount(0, $crawler->filter('[data-privacy-download]'));
         self::assertCount(1, $crawler->filter('[data-privacy-extend][data-dialog]'));
         self::assertCount(1, $crawler->filter('[data-privacy-close][data-dialog]'));

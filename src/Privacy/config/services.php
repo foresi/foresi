@@ -51,5 +51,8 @@ return static function (ContainerConfigurator $container): void {
         $services->alias(ExportStore::class, ZipExportStore::class)->public();
         // A source only the tests have (tests/Privacy/Fixtures), so Privacy is tested without another module's.
         $services->set(Foresi\Tests\Privacy\Fixtures\FixtureLetterSource::class)->public();
+        // Inside the test cache, one directory per ParaTest process (TEST_TOKEN): the tests clear
+        // it before and after, and two of them side by side would clear each other's exports.
+        $container->parameters()->set('app.privacy_exports_dir', '%kernel.cache_dir%/privacy-exports%env(default::TEST_TOKEN)%');
     }
 };
