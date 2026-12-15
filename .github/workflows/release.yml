@@ -93,7 +93,7 @@ jobs:
   # The standalone binary of the newest planned release (docs/binary.md), one
   # runner per architecture, built before the release is published: a published
   # release takes no more files, and the binaries are attested with the tarball.
-  # It is a cold build of about 25 minutes. The builder's cache of the nightly
+  # It is a cold build of 20 to 35 minutes. The builder's cache of the nightly
   # (binary.yml) is not shared: any job that runs on main could write a cache key
   # before the nightly does, and the cache holds compiled libraries that would go
   # into a signed binary. Each binary is checked with SQLite and PostgreSQL. When

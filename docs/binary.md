@@ -195,7 +195,7 @@ builds both architectures for every release, each on its own runner, before the
 release is published. It checks each binary with `ops/binary/smoke.sh`
 (app:upgrade, `/health`, the sign-in page and the worker, on SQLite and on
 PostgreSQL 17) and attests the binaries together with the source archive. It
-compiles PHP from scratch each time, which takes about 25 minutes: it does not
+compiles PHP from scratch each time, which takes 20 to 35 minutes: it does not
 reuse a cache another workflow could have written into a signed binary.
 
 The [Binary workflow](https://github.com/foresi/foresi/blob/main/.github/workflows/binary.yml)
