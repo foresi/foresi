@@ -1,0 +1,17 @@
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/reference.php
+/public/assets/
+/public/bundles/
+/assets/vendor/
+/var/
+/vendor/
+
+# The secrets and settings of compose.yaml (docs/docker.md of Foresi).
+/secrets/
+/ci.env
+
+# Written by the build of an installation; a committed one would freeze it.
+/VERSION
+/REVISION

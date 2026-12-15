@@ -1,0 +1,192 @@
+name: Application image
+
+# An application built from the skeleton builds its own image with the official Dockerfile
+# (ADR 0056), and that image starts. The job writes the skeleton with bin/skeleton, using this
+# checkout's modules as path repositories, so it tests this commit's code. Into it go
+# foresi/core, foresi/ui and the example module of another vendor, acme/fleet
+# (tests/Fixtures/modules/acme-fleet), in modules/ as an application keeps a module of its
+# own. That gives an instance with acme/fleet and only what it requires, and no Banking or
+# Work. Composer resolves it on the runner, as an application commits its composer.lock.
+# Docker builds the directory alone, and the job pushes the image to a registry on the
+# runner. It checks the image's version and routes, then runs the smoke test of a release
+# against its digest (.github/scripts/image-smoke.sh). Spec 36.15, PR 6.
+#
+# On a pull request it runs only when the pull request changes what goes into an
+# application's image (the job "application-image-scope"), like the job "Docker image". Not
+# a required check.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  application-image-scope:
+    name: Application image needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        with:
+          persist-credentials: false
+          # The merge commit of the pull request, or the pushed commit, and its first parent.
+          fetch-depth: 2
+
+      - name: Changes that can break an application's image
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT}" = workflow_dispatch ]; then
+            echo "Started by hand: the image is built."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          reasons=""
+          while IFS= read -r file; do
+            case "${file}" in
+            Dockerfile | .dockerignore | compose.yaml | docker/* | .github/workflows/application-image.yml | \
+              .github/scripts/image-smoke.sh | bin/skeleton | packages/* | tests/Fixtures/modules/acme-fleet/* | \
+              composer.json | importmap.php | .env | config/* | ops/* | src/*/config/* | src/*/composer.json)
+              reasons="${reasons}${file}"$'\n'
+              ;;
+            esac
+          done < <(git diff --name-only HEAD^1 HEAD)
+          if [ -n "${reasons}" ]; then
+            printf 'Changed:\n%s' "${reasons}"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing that goes into an application's image changed: the build is skipped."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  application-image-test:
+    name: Application image (build and start)
+    needs: application-image-scope
+    if: ${{ needs.application-image-scope.outputs.run == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    services:
+      # The registry the image is pushed to, so the smoke test pulls it by its digest, as the
+      # release does.
+      registry:
+        image: registry:3@sha256:478f5cb50b0be69cec368703677c25cfc92f69b47dc35ad0d79f797f461f00d2
+        ports:
+          - 5000:5000
+    env:
+      IMAGE: localhost:5000/foresi-application
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # bin/skeleton requires the newest release, from the tags.
+          fetch-depth: 0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: ctype, dom, gd, iconv, intl, sodium, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Write the application from the skeleton, with acme/fleet
+        id: application
+        run: |
+          set -euo pipefail
+          app="${RUNNER_TEMP}/application"
+          bin/skeleton "${app}" --monorepo
+          mkdir -p "${app}/modules"
+          cp -R tests/Fixtures/modules/acme-fleet "${app}/modules/acme-fleet"
+          cd "${app}"
+          # The way an application adds a module of its own: a path repository, then
+          # composer require. The lock is written here and the image installs from it.
+          composer config repositories.acme-fleet path modules/acme-fleet
+          composer require acme/fleet:@dev --no-install --no-interaction --no-progress
+          jq -r '.packages[] | select(.type == "foresi-module") | "\(.name) \(.version)"' composer.lock
+          version=$(jq -r '.packages[] | select(.name == "foresi/shared") | .version' composer.lock)
+          echo "dir=${app}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # The builder pushes to the registry on the runner's localhost.
+          driver-opts: network=host
+
+      - name: Build the image from the application's directory
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ steps.application.outputs.dir }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:ci
+          build-args: |
+            FORESI_REVISION=${{ github.sha }}
+            FORESI_VERSION=${{ steps.application.outputs.version }}
+          cache-from: type=gha,scope=application-image-amd64
+          cache-to: type=gha,scope=application-image-amd64,mode=max
+
+      - name: The image has the application's modules and version
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          VERSION: ${{ steps.application.outputs.version }}
+        run: |
+          set -euo pipefail
+          image="${IMAGE}@${DIGEST}"
+          docker pull -q "${image}"
+          built=$(docker run --rm --entrypoint cat "${image}" /app/VERSION)
+          echo "VERSION: ${built}"
+          [ "${built}" = "${VERSION}" ]
+          docker run --rm --entrypoint php -e APP_SECRET=ci "${image}" bin/console debug:router > routes.txt
+          grep -F '/acme-fleet/vehicles' routes.txt
+          grep -F '/login' routes.txt
+          # Banking and Work are not installed, so none of their endpoints is.
+          if grep -E '/api/v1/(projects|bank/movements)' routes.txt; then
+            echo "::error::The image routes a module the application does not install"
+            exit 1
+          fi
+
+      - name: Smoke test of the image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          SHA: ${{ github.sha }}
+        run: .github/scripts/image-smoke.sh "${IMAGE}@${DIGEST}" "${SHA}"
+
+  # One check that reports either way, like the job "Docker image".
+  application-image:
+    name: Application image
+    needs: [application-image-scope, application-image-test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The application image passed
+        env:
+          SCOPE: ${{ needs.application-image-scope.result }}
+          RUN: ${{ needs.application-image-scope.outputs.run }}
+          TEST: ${{ needs.application-image-test.result }}
+        run: |
+          echo "Scope: ${SCOPE}, needed: ${RUN}, image: ${TEST}"
+          [ "${SCOPE}" = success ] || { echo "The scope of the application image job could not be read."; exit 1; }
+          if [ "${RUN}" = true ]; then
+            [ "${TEST}" = success ]
+          else
+            [ "${TEST}" = skipped ]
+          fi

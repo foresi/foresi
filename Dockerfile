@@ -1,11 +1,16 @@
 # syntax=docker/dockerfile:1
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# The official image of Foresi: the whole application, every module, served by FrankenPHP
-# (Caddy with PHP built in) in classic mode, as uid 33. One image, a role per container:
-# `web` (the default) and `worker`; see docker/entrypoint.sh and docs/docker.md.
+# The image of a Foresi application, served by FrankenPHP (Caddy with PHP built in) in
+# classic mode, as uid 33. One image, a role per container: `web` (the default) and
+# `worker`; see docker/entrypoint.sh and docs/docker.md.
 #
 #   docker build -t foresi .
+#
+# In this repository it builds the official image: the whole application, every module.
+# The same file, with docker/ and .dockerignore, is part of the skeleton (bin/skeleton), so
+# an application that installs other modules builds its own image from its composer.json
+# and composer.lock the same way ("Build an application's image" in docs/docker.md).
 #
 # Stages: `php` is FrankenPHP with the PHP extensions Foresi needs, `builder` installs and
 # builds the application on it, and `prod` copies the server, PHP, the extensions and the
@@ -49,12 +54,16 @@ ENV APP_ENV=prod \
     COMPOSER_CACHE_DIR=/tmp/composer-cache \
     COMPOSER_MEMORY_LIMIT=-1
 
-# The modules are path repositories under src/ and packages/, so Composer needs the sources.
+# The application, with composer.lock. Composer needs the sources of path repositories too:
+# the modules under src/ and packages/ here, an application's own modules under modules/.
 COPY . .
 
 # The steps of ops/deploy.sh that build a release, without the database. APP_SECRET only
 # lets the console boot here; the container is given the real one when it runs.
 RUN --mount=type=cache,target=/tmp/composer-cache <<-'EOF'
+	# An application may have no configuration of its own; the prod stage copies the
+	# directory, and the entrypoint writes the default language there.
+	mkdir -p config/packages
 	mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 	composer check-platform-reqs --no-dev
 	composer install --no-dev --prefer-dist --no-progress --no-scripts --optimize-autoloader --classmap-authoritative
