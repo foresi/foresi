@@ -79,8 +79,13 @@ final class BillingPlanForecastTest extends CashFlowTestCase
         self::assertSame(['figure' => '', 'none' => $cell['none']], $display->cells($screen->rows($forecast)[0])[ForecastScreen::UNDATED], 'A balance has no figure without a day.');
         self::assertSame(1_000_000, $in->undated?->amount?->minor());
         $tiles = $screen->kpis($forecast);
-        self::assertCount(5, $tiles);
-        self::assertNotNull($tiles[4]['href'] ?? null);
+        // A KPI strip shows four tiles at most: the money with no date rides on the last one, as its note and link.
+        self::assertCount(4, $tiles);
+        self::assertMatchesRegularExpression('/\+10\s?000.*\(1 /u', (string) $tiles[3]['note'], 'The end tile names the money with no date and how many items.');
+        self::assertSame('/cash-flow/items?period=undated&direction=in', $tiles[3]['href'] ?? null);
+        $strip = new \Foresi\Ui\Component\KpiStrip();
+        $strip->items = $tiles;
+        $strip->validate();
         $items = $screen->undatedItems($forecast, \Foresi\CashFlow\Contract\FlowDirection::In, null);
         self::assertSame('Initial e-shop audit', $items['items'][0]['label']);
         self::assertNotNull($items['items'][0]['expected'], 'The item gets its day where it is planned.');
