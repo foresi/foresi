@@ -1,0 +1,366 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Tests\ReceivedDocuments\Integration\Privacy;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Attachment\Application\AttachmentFiles;
+use Foresi\Attachment\Application\Attachments;
+use Foresi\Attachment\Domain\Attachment;
+use Foresi\Mail\Domain\InboundAddress;
+use Foresi\Mail\Domain\InboundChannel;
+use Foresi\Mail\Domain\MailMessage;
+use Foresi\Party\Domain\Address;
+use Foresi\Party\Domain\Party;
+use Foresi\Party\Domain\PartyKind;
+use Foresi\Party\Domain\RegistrationNumber;
+use Foresi\Privacy\Contract\RecordValues;
+use Foresi\ReceivedDocuments\Contract\Reading\ReadField;
+use Foresi\ReceivedDocuments\Contract\Reading\Reading;
+use Foresi\ReceivedDocuments\Contract\Reading\ReadValue;
+use Foresi\ReceivedDocuments\Domain\DocumentReading;
+use Foresi\ReceivedDocuments\Domain\MailIntake;
+use Foresi\ReceivedDocuments\Domain\PaymentMethod;
+use Foresi\ReceivedDocuments\Domain\PurchaseTaxTreatment;
+use Foresi\ReceivedDocuments\Domain\ReceivedDocument;
+use Foresi\ReceivedDocuments\Domain\ReceivedDocumentContent;
+use Foresi\ReceivedDocuments\Domain\ReceivedDocumentKind;
+use Foresi\ReceivedDocuments\Domain\ReceivedDocumentLineInput;
+use Foresi\ReceivedDocuments\Domain\ReceivedDocumentPayment;
+use Foresi\ReceivedDocuments\Domain\SupplierSnapshot;
+use Foresi\ReceivedDocuments\Domain\VatRate;
+use Foresi\ReceivedDocuments\Domain\VatRecapLine;
+use Foresi\ReceivedDocuments\Integration\Privacy\ReceivedDocumentsPersonalData;
+use Foresi\Shared\Contract\Privacy\DataSubject;
+use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\FoundBy;
+use Foresi\Shared\Contract\Privacy\FoundRecord;
+use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Domain\Currency;
+use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Domain\Money;
+use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\NativeClock;
+
+/**
+ * Jana Nováková supplies the firm as a contact and works in it as a user. The
+ * received documents, payments and mails about her are found, each for its
+ * reason, and those of another supplier and another user are not.
+ */
+final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
+{
+    private const string HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+    private EntityManagerInterface $em;
+    private MockClock $clock;
+    private ReceivedDocumentsPersonalData $source;
+    private Party $jana;
+    private Party $company;
+    private string $janaUser;
+    private string $otherUser;
+    private InboundAddress $address;
+    /** @var list<string> */
+    private array $paths = [];
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->em = self::getContainer()->get('doctrine.orm.entity_manager');
+        $tool = new SchemaTool($this->em);
+        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
+        $tool->dropSchema($metadata);
+        $tool->createSchema($metadata);
+        $this->clock = new MockClock('2026-12-10 09:00:00', 'UTC');
+        Clock::set($this->clock);
+        // Built here, as nothing asks the sources before the Privacy module does.
+        $container = self::getContainer();
+        $this->source = new ReceivedDocumentsPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class));
+
+        $this->jana = new Party(PartyKind::Person, 'Jana Nováková', null, null, '');
+        $this->company = new Party(PartyKind::Company, 'Supplier Example s.r.o.', new RegistrationNumber('CZ', '87654321'), null, '');
+        $this->em->persist($this->jana);
+        $this->em->persist($this->company);
+        $this->janaUser = Id::generate();
+        $this->otherUser = Id::generate();
+        $this->address = new InboundAddress('received_documents', $this->otherUser, 'Purchases', self::HASH, null, $this->clock->now());
+        $this->em->persist($this->address);
+        $this->em->flush();
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->paths as $path) {
+            @unlink($path);
+        }
+        Clock::set(new NativeClock());
+        parent::tearDown();
+    }
+
+    public function testFindsTheDocumentsOfTheSupplierWithTheirLinesAndReading(): void
+    {
+        $supplied = $this->document($this->jana, 'Jana Nováková', $this->otherUser, ['Consulting', 'Travel']);
+        $reading = new DocumentReading($supplied, 1, $this->clock->now());
+        $this->em->persist($reading);
+        $again = $this->document($this->jana, 'Jana Nováková', $this->otherUser);
+        $other = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser, ['Paper']);
+        $this->em->persist(new DocumentReading($other, 1, $this->clock->now()));
+        $this->em->flush();
+
+        $found = $this->source->find($this->jana());
+
+        self::assertEquals($this->sorted([
+            new FoundRecord('received_document', $supplied->id(), FoundBy::Contact),
+            new FoundRecord('received_document', $again->id(), FoundBy::Contact),
+            new FoundRecord('received_document_line', $supplied->lines()[0]->id(), FoundBy::Contact),
+            new FoundRecord('received_document_line', $supplied->lines()[1]->id(), FoundBy::Contact),
+            new FoundRecord('received_document_reading', $supplied->id(), FoundBy::Contact),
+        ]), $this->sorted($found->all()));
+    }
+
+    public function testFindsTheDocumentsTheUserCreatedRecordedOrTrashed(): void
+    {
+        $created = $this->document($this->company, 'Supplier Example s.r.o.', $this->janaUser);
+        $recorded = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $trashed = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $trashed->trash($this->clock->now(), $this->janaUser, 'A duplicate');
+        $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $this->em->flush();
+        $this->em->getConnection()->executeStatement('UPDATE received_document SET recorded_by = ? WHERE id = ?', [$this->janaUser, $recorded->id()]);
+
+        $found = $this->source->find(new DataSubject([], [$this->janaUser]));
+
+        self::assertEquals($this->sorted([
+            new FoundRecord('received_document', $created->id(), FoundBy::User),
+            new FoundRecord('received_document', $recorded->id(), FoundBy::User),
+            new FoundRecord('received_document', $trashed->id(), FoundBy::User),
+        ]), $this->sorted($found->all()));
+    }
+
+    public function testFindsTheDocumentsThatMentionThePerson(): void
+    {
+        $named = $this->document(null, 'JANA Nováková', $this->otherUser);
+        $reason = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $reason->trash($this->clock->now(), $this->otherUser, 'Sent again by jana.novakova@example.com');
+        $line = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser, ['Training of Jana Nováková', 'Room']);
+        $read = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $reading = new DocumentReading($read, 1, $this->clock->now());
+        $reading->finish(new Reading([new ReadValue(ReadField::SupplierName, 'Jana Nováková', 'text')]), [], [], [], $this->clock->now());
+        $this->em->persist($reading);
+        $quiet = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser, ['Jan Novák']);
+        $this->em->persist(new DocumentReading($quiet, 1, $this->clock->now()));
+        $this->em->flush();
+
+        $found = $this->source->find($this->jana(parties: [Id::generate()], users: []));
+
+        self::assertEquals($this->sorted([
+            new FoundRecord('received_document', $named->id(), FoundBy::Mention),
+            new FoundRecord('received_document', $reason->id(), FoundBy::Mention),
+            new FoundRecord('received_document', $line->id(), FoundBy::Mention),
+            new FoundRecord('received_document_line', $line->lines()[0]->id(), FoundBy::Mention),
+            new FoundRecord('received_document_line', $line->lines()[1]->id(), FoundBy::Mention),
+            new FoundRecord('received_document', $read->id(), FoundBy::Mention),
+            new FoundRecord('received_document_reading', $read->id(), FoundBy::Mention),
+        ]), $this->sorted($found->all()));
+    }
+
+    public function testAContactKeepsTheFirstReasonOfADocumentFoundForSeveral(): void
+    {
+        $document = $this->document($this->jana, 'Jana Nováková', $this->janaUser, ['Consulting by Jana Nováková']);
+        $this->em->flush();
+
+        $found = $this->source->find($this->jana());
+
+        self::assertCount(2, $found);
+        self::assertSame(FoundBy::Contact, $found->of('received_document')[0]->by);
+        self::assertSame($document->id(), $found->of('received_document')[0]->id);
+        self::assertSame(FoundBy::Contact, $found->of('received_document_line')[0]->by);
+    }
+
+    public function testFindsThePaymentsTheUserRecorded(): void
+    {
+        $document = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $theirs = new ReceivedDocumentPayment($document, $this->clock->now(), Money::of('100', Currency::of('CZK')), PaymentMethod::Card, null, $this->janaUser, $this->clock->now());
+        $this->em->persist($theirs);
+        $this->em->persist(new ReceivedDocumentPayment($document, $this->clock->now(), Money::of('21', Currency::of('CZK')), PaymentMethod::Cash, null, $this->otherUser, $this->clock->now()));
+        $this->em->flush();
+
+        $found = $this->source->find(new DataSubject([], [$this->janaUser]));
+
+        self::assertEquals([new FoundRecord('received_document_payment', $theirs->id(), FoundBy::User)], $found->all());
+    }
+
+    public function testFindsTheMailsOfTheOwnerTheSenderAndTheMentionedAttachments(): void
+    {
+        $owned = $this->intake($this->janaUser, 'office@example.com');
+        $sent = $this->intake($this->otherUser, 'Jana.Novakova@Example.com');
+        $skipped = $this->intake($this->otherUser, 'office@example.com', [['name' => 'Jana Nováková CV.pdf', 'reason' => 'not_a_document']]);
+        $this->intake($this->otherUser, 'office@example.com', [['name' => 'Price list.pdf', 'reason' => 'not_a_document']]);
+        $this->em->flush();
+
+        $found = $this->source->find($this->jana(parties: []));
+
+        self::assertEquals($this->sorted([
+            new FoundRecord('received_document_mail_intake', $owned->id(), FoundBy::User),
+            new FoundRecord('received_document_mail_intake', $sent->id(), FoundBy::EmailAddress),
+            new FoundRecord('received_document_mail_intake', $skipped->id(), FoundBy::Mention),
+        ]), $this->sorted($found->all()));
+    }
+
+    public function testFindsNothingOfOthers(): void
+    {
+        $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser, ['Paper']);
+        $this->intake($this->otherUser, 'office@example.com');
+        $this->em->flush();
+
+        self::assertTrue($this->source->find($this->jana())->isEmpty());
+        self::assertTrue($this->source->find(new DataSubject(['not a uuid'], ['not a uuid either']))->isEmpty());
+    }
+
+    public function testExportsTheRecordsAndTheFilesOfTheDocuments(): void
+    {
+        // The file of the first document is gone from the store; the export goes on to the next.
+        $missing = $this->document($this->jana, 'Jana Nováková', $this->otherUser);
+        $gone = $this->attach($missing, 'Gone.pdf');
+        $document = $this->document($this->jana, 'Jana Nováková', $this->otherUser, ['Consulting']);
+        $reading = new DocumentReading($document, 1, $this->clock->now());
+        $this->em->persist($reading);
+        $file = $this->attach($document, 'Invoice of Jana.pdf');
+        $other = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $this->attach($other, 'Paper.pdf');
+        $payment = new ReceivedDocumentPayment($document, $this->clock->now(), Money::of('100', Currency::of('CZK')), PaymentMethod::Card, null, $this->janaUser, $this->clock->now());
+        $this->em->persist($payment);
+        $intake = $this->intake($this->janaUser, 'office@example.com');
+        $this->em->flush();
+        unlink($gone['path']);
+        $this->em->clear();
+        $subject = $this->jana();
+        $export = new InMemoryPersonalDataExport();
+
+        $this->source->export($subject, $this->source->find($subject), $export);
+
+        self::assertSame(['received_document', 'received_document_line', 'received_document_reading', 'received_document_payment', 'received_document_mail_intake'], array_keys($export->records));
+        self::assertEqualsCanonicalizing([$document->id(), $missing->id()], array_keys($export->records['received_document']));
+        $supplier = $export->valuesOf('received_document', $document->id())['supplier'] ?? null;
+        self::assertIsArray($supplier);
+        self::assertSame('Jana Nováková', $supplier['name'] ?? null);
+        self::assertSame($this->jana->id(), $export->valuesOf('received_document', $document->id())['supplier_party_id'] ?? null);
+        self::assertSame('Consulting', $export->valuesOf('received_document_line', $document->lines()[0]->id())['text'] ?? null);
+        self::assertSame($document->id(), $export->valuesOf('received_document_reading', $document->id())['document_id'] ?? null);
+        self::assertSame($this->janaUser, $export->valuesOf('received_document_payment', $payment->id())['created_by'] ?? null);
+        self::assertSame($this->janaUser, $export->valuesOf('received_document_mail_intake', $intake->id())['owner_user_id'] ?? null);
+        self::assertSame([['record' => 'received_document', 'id' => $file['id'], 'name' => 'Invoice of Jana.pdf', 'path' => $file['path']]], $export->files);
+    }
+
+    public function testErasureComesLater(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+
+        $this->source->erase($this->jana(), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+    }
+
+    /**
+     * @param list<string>|null $parties
+     * @param list<string>|null $users
+     */
+    private function jana(?array $parties = null, ?array $users = null): DataSubject
+    {
+        return new DataSubject($parties ?? [$this->jana->id()], $users ?? [$this->janaUser], ['jana.novakova@example.com'], ['Jana Nováková']);
+    }
+
+    /**
+     * A draft of 100 CZK and 21 % VAT, split into the lines given.
+     *
+     * @param list<string> $lines
+     */
+    private function document(?Party $supplier, string $supplierName, ?string $createdBy, array $lines = []): ReceivedDocument
+    {
+        $czk = Currency::of('CZK');
+        $address = new Address('Example Street 1', 'Example City', '100 00', 'CZ');
+        $inputs = [];
+        foreach ($lines as $index => $text) {
+            $inputs[] = new ReceivedDocumentLineInput($text, Money::ofMinor(0 === $index ? 10_000 - 100 * (\count($lines) - 1) : 100, $czk), '21');
+        }
+        $document = new ReceivedDocument(new ReceivedDocumentContent(
+            ReceivedDocumentKind::TaxInvoice,
+            PurchaseTaxTreatment::Domestic,
+            $supplier,
+            new SupplierSnapshot($supplierName, null, null, $address),
+            'FV-1',
+            '2026001',
+            new \DateTimeImmutable('2026-12-01'),
+            new \DateTimeImmutable('2026-12-01'),
+            new \DateTimeImmutable('2026-12-15'),
+            new \DateTimeImmutable('2026-12-02'),
+            $czk,
+            Money::ofMinor(12_100, $czk),
+            null,
+            null,
+            [new VatRecapLine(VatRate::of('21'), Money::ofMinor(10_000, $czk), Money::ofMinor(2_100, $czk))],
+            null,
+            null,
+            [] === $inputs ? null : $inputs,
+        ), $createdBy, $this->clock->now());
+        $this->em->persist($document);
+
+        return $document;
+    }
+
+    /**
+     * @param list<array{name: string, reason: string}> $skipped
+     */
+    private function intake(string $owner, string $from, array $skipped = []): MailIntake
+    {
+        $id = Id::generate();
+        $this->em->persist(new MailMessage($id, $this->address, InboundChannel::Imap, hash('sha256', $id), 'raw/'.$id, self::HASH, 10, null, null, [], $from, 'Invoices', null, $this->clock->now(), 'verified', null));
+        $intake = new MailIntake($id, $owner, $this->address->id(), 'verified', $this->clock->now());
+        $intake->finish(0, $skipped, $this->clock->now());
+        $this->em->persist($intake);
+
+        return $intake;
+    }
+
+    /**
+     * Stores a file as the original of the document and returns its attachment id and its path in the store.
+     *
+     * @return array{id: string, path: string}
+     */
+    private function attach(ReceivedDocument $document, string $name): array
+    {
+        $content = "%PDF-1.4\n".$name."\n%%EOF";
+        $source = tempnam(sys_get_temp_dir(), 'privacy');
+        self::assertIsString($source);
+        file_put_contents($source, $content);
+        $this->paths[] = $source;
+        $id = Id::generate();
+        $files = self::getContainer()->get(AttachmentFiles::class);
+        $key = $files->store($id, $source);
+        $path = $files->locate($id, $key);
+        $this->paths[] = $path;
+        $this->em->persist(new Attachment($id, ReceivedDocument::ATTACHMENT_KIND, $document->id(), $name, 'application/pdf', \strlen($content), hash('sha256', $content), $key, $this->otherUser, $this->clock->now()));
+        $document->attachOriginal($id);
+
+        return ['id' => $id, 'path' => $path];
+    }
+
+    /**
+     * @param list<FoundRecord> $records
+     *
+     * @return list<FoundRecord>
+     */
+    private function sorted(array $records): array
+    {
+        usort($records, static fn (FoundRecord $a, FoundRecord $b): int => [$a->record, $a->id] <=> [$b->record, $b->id]);
+
+        return $records;
+    }
+}
