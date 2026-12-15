@@ -2448,7 +2448,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Country",
-                "reference": "0f7f3daacc20efd2a899fef6ec96b77bc16c4c13"
+                "reference": "77d7e3a8016bf5b99dd307bba15542be07a61a61"
             },
             "require": {
                 "chillerlan/php-qrcode": "^6.0.1",
@@ -2475,7 +2475,6 @@
                         "exchange-rate",
                         "invoicing",
                         "mail",
-                        "privacy",
                         "received-documents",
                         "taxes-and-contributions",
                         "vat"
