@@ -76,6 +76,7 @@ final class InstalledVersionTest extends TestCase
         yield 'an empty file is no version' => [['VERSION' => " \n"], '0.14.2', null, '0.14.2'];
         yield 'a branch and its commit' => [[], 'dev-main', 'ce9de9a4f5e921c08dcf', 'dev-main@ce9de9a4f5e9'];
         yield 'a branch alias' => [[], '0.15.x-dev', 'ce9de9a4f5e921c08dcf', '0.15.x-dev@ce9de9a4f5e9'];
+        yield 'a detached commit, as in CI' => [[], 'dev-d3d261e3601259ae3d6b', 'd3d261e3601259ae3d6b', 'dev@d3d261e36012'];
         yield 'a branch without a commit' => [[], 'dev-main', null, 'dev-main'];
         yield 'a branch with an empty commit' => [[], 'dev-main', '', 'dev-main'];
         yield 'the deployed commit wins over Composer\'s' => [['REVISION' => "26e3f59fe1a2b3c4d5\n"], 'dev-main', 'ce9de9a4f5e9', 'dev-main@26e3f59fe1a2'];

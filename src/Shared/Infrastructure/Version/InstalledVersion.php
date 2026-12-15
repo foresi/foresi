@@ -92,8 +92,10 @@ final readonly class InstalledVersion
         if (!$development && !$unknown) {
             return ltrim($composerVersion, 'v');
         }
-        $name = $unknown ? 'dev' : $composerVersion;
         $commit = self::read($projectDir.'/'.self::REVISION) ?? ($unknown ? null : $reference);
+        // A detached checkout, as in CI, is a branch Composer names after its commit.
+        $detached = null !== $reference && '' !== $reference && 'dev-'.$reference === $composerVersion;
+        $name = $unknown || $detached ? 'dev' : $composerVersion;
 
         return null === $commit || '' === $commit ? $name : $name.'@'.substr($commit, 0, self::COMMIT_LENGTH);
     }
