@@ -797,7 +797,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.21.0), and `"provide": {"foresi/module-api": "3.21.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.22.0), and `"provide": {"foresi/module-api": "3.22.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -838,11 +838,12 @@ What each version brought:
 | 3.19 | Unbilled time in the cash flow ([ADR 0057](adr/0057-unbilled-time.md)): the certainty `FlowCertainty::Work` (`work`), billable time logged and not invoiced yet, between `document` and `schedule`. A source that gives it, or a module that reads the certainties, requires `^3.19`. |
 | 3.20 | `Tags::all()`, the firm's tags for a picker; `Tags::changed()`, the ids a record carries after a write of its tags by ids, by names or by adding and removing (`TagChange`, refused with `tags_conflict` or `tag_not_found`); `Tags::forget()`, the tags of a record deleted for good let go. Work's tasks carry tags. A module that uses them requires `^3.20`. |
 | 3.21 | Personal data ([ADR 0058](adr/0058-personal-data-and-requests.md), [Declare personal data](#declare-personal-data)): `Foresi\Shared\Contract\Privacy`, the attributes `PersonalData` (with `PersonalDataKind`) and `NotPersonalData` on the columns of an entity, and `PersonalDataSource` (tag `foresi.privacy.source`) with `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure` and `ErasureResult`; `FieldKind::personalData()`, the default of a custom field. A module that declares its personal data or provides a source requires `^3.21`. |
+| 3.22 | Tags on any record's page: `Tags::matching()`, the tags a filter names, by id or name; `Tags::historyChange()`, an audit entry of a tag link told by its tag's name; `Tags::RECORD_ROUTE`, `Tags::TOKEN`, `Tags::PICK_ROUTE` and the partial `@Tags/record_tags.html.twig`. `RecordHistory::of()` takes a `$linked` closure, and a `HistoryStep` holds what was `added` and `removed`. `ContactUpdated`, `DealUpdated`, `ProductUpdated` and `ProjectUpdated` carry `changed` (`tags`). A module that uses them requires `^3.22`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.21.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.22.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
@@ -971,7 +972,7 @@ Foresi's business modules have ports of their own in their `Contract\` namespace
 | Margin | `MarginCostSource` (`foresi.margin.cost_source`), `MarginRevenueSource` (`foresi.margin.revenue_source`) |
 | Party | `BankAccountUsage` (`foresi.party.bank_account_usage`); what another module keeps for each contact: `ContactDueDays` (`foresi.party.contact_due_days`, the due period of `PartySummary`); `ContactPages`, the page of a contact in the address book, null without it (inject it nullable; Twig `contact_url()`, `contact_edit_url()`, `contact_new_url()`) |
 | Received documents | `Reading\DocumentReader` (`foresi.received_documents.document_reader`) |
-| Tags | `TagTarget` (`foresi.tags.target`, since module API 3.18), a module whose records carry tags; the service `Tags`, with `TagChange` (3.20) |
+| Tags | `TagTarget` (`foresi.tags.target`, since module API 3.18), a module whose records carry tags; the service `Tags`, with `TagChange` (3.20), `matching()`, `historyChange()` and the record's tags partial (3.22) |
 | Taxes and contributions | `ActualAmountSource`, `ForecastAmountSource`, `LevyPaymentSource`, `PlannedLevySource`, `Regime` (`foresi.taxes_and_contributions.*`) |
 | Timesheet | `ProjectRateSource` (`foresi.timesheet.project_rate_source`); the service `TimeTotals`, the minutes logged on a project |
 | VAT | `VatCountryRules`, `VatDocumentSource`, `VatPaymentSource`, `VatPlanSource`, `PlannedVatSource`, `VatScheduleSource` (`foresi.vat.*`) |

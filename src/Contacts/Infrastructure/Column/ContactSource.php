@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Contacts\Infrastructure\Column;
 
+use Foresi\Contacts\Application\ContactTags;
 use Foresi\Contacts\Contract\ContactColumns;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Application\ContactSorts;
@@ -40,6 +41,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * The name and the e-mail give way, cut short with their full text in a title. A phone shows the
  * name and the state; the rest goes in the line under the name.
+ *
+ * Where the Tags module is installed, a contact's tags are a column of badges (spec 36.18), read
+ * once for the page's rows (load()); the list's field of them is AddressBookLists'.
  */
 #[AsAlias(ContactSorts::class)]
 final readonly class ContactSource implements DataSource, RelationTarget, ContactSorts
@@ -66,6 +70,7 @@ final readonly class ContactSource implements DataSource, RelationTarget, Contac
         private InstanceClock $instanceClock,
         #[AutowireIterator(ContactColumns::TAG)]
         private iterable $columns = [],
+        private ?ContactTags $tags = null,
     ) {
     }
 
@@ -103,6 +108,7 @@ final readonly class ContactSource implements DataSource, RelationTarget, Contac
             new Attribute('vies_result', $label('vies_result'), AttributeType::Enum, $party(static fn (Party $contact): ?RegistryResult => $contact->viesCheck()?->result), sort: 'p.viesResult', defaultPosition: 240, options: $this->options(RegistryResult::cases(), 'registry.result.'), phone: false, filterable: true),
             new Attribute('unreliable_payer', $label('unreliable_payer'), AttributeType::Enum, $party(static fn (Party $contact): ?RegistryResult => $contact->unreliablePayerCheck()?->result), sort: 'p.unreliablePayerResult', defaultPosition: 250, options: $this->options(RegistryResult::cases(), 'registry.result.'), phone: false),
             new Attribute('archived_at', $label('archived_at'), AttributeType::DateTime, $party(fn (Party $contact): ?\DateTimeImmutable => $contact->archivedAt()?->setTimezone($this->instanceClock->timezone())), sort: 'p.archivedAt', defaultPosition: 260, phone: false, filterable: true),
+            ...$this->tagsColumn(),
             ...$this->contributed(),
         ];
     }
@@ -151,6 +157,9 @@ final readonly class ContactSource implements DataSource, RelationTarget, Contac
      */
     public function load(array $ids): void
     {
+        if ([] !== $ids) {
+            $this->tags?->of($ids);
+        }
         foreach ($this->columns as $columns) {
             $columns->load($ids);
         }
@@ -162,6 +171,35 @@ final readonly class ContactSource implements DataSource, RelationTarget, Contac
     public function roles(PartyRow $row): string
     {
         return implode(', ', array_map(fn (PartyRole $role): string => $this->translator->trans('party.role.'.$role->value), $row->roles));
+    }
+
+    /**
+     * The contact's tags as badges, which the page read for its rows (ContactTags::of()).
+     *
+     * @return list<Attribute>
+     */
+    private function tagsColumn(): array
+    {
+        $tags = $this->tags;
+        if (!$tags instanceof ContactTags) {
+            return [];
+        }
+
+        return [new Attribute(
+            'tags',
+            'contacts.column.tags',
+            AttributeType::Text,
+            static fn (PartyRow $row): string => implode(', ', array_column($tags->on($row->id), 'name')),
+            defaultVisible: true,
+            defaultPosition: 80,
+            cell: static function (PartyRow $row) use ($tags): ?array {
+                $on = $tags->on($row->id);
+
+                return [] === $on ? null : ['badges' => array_map(static fn (array $tag): array => ['label' => $tag['name'], 'tone' => $tag['colour']], $on)];
+            },
+            phone: false,
+            wide: true,
+        )];
     }
 
     /**

@@ -101,7 +101,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $links;
     }
 
-    public function history(Party $party): array
+    public function history(Party $party, ?\Closure $linked = null): array
     {
         $entries = $this->auditEntries('a.rootClass = :class AND a.rootId IN (:ids)', Party::class, [$party->id()]);
         // The person's side of a contact link is read by the links the person has now.
@@ -110,14 +110,19 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         if ([] !== $links) {
             $entries = $this->merged($entries, $this->auditEntries('a.entityClass = :class AND a.entityId IN (:ids)', ContactLink::class, $links));
         }
-        // The row another module keeps for every contact is made with it and shows only its changes;
-        // the custom fields a contact is made with (ADR 0045) show as an entry of their own.
-        $entries = array_values(array_filter($entries, static fn (AuditEntry $entry): bool => AuditAction::Created !== $entry->action() || isset(self::SUBJECTS[$entry->entityClass()]) || is_a($entry->entityClass(), RecordExtension::class, true)));
+        $history = [];
+        foreach ($entries as $entry) {
+            // What the caller names of another module's links, such as a tag added or taken away.
+            $link = $linked instanceof \Closure && !isset(self::SUBJECTS[$entry->entityClass()]) ? $linked($entry->entityClass(), $entry->changes()) : null;
+            // The row another module keeps for every contact is made with it and shows only its changes;
+            // the custom fields a contact is made with (ADR 0045) show as an entry of their own.
+            if (null === $link && AuditAction::Created === $entry->action() && !isset(self::SUBJECTS[$entry->entityClass()]) && !is_a($entry->entityClass(), RecordExtension::class, true)) {
+                continue;
+            }
+            $history[] = new PartyHistoryEntry($entry->occurredAt(), self::SUBJECTS[$entry->entityClass()] ?? 'party', $entry->action()->value, array_keys($entry->changes()), $entry->entityClass(), $link);
+        }
 
-        return array_map(
-            static fn (AuditEntry $entry): PartyHistoryEntry => new PartyHistoryEntry($entry->occurredAt(), self::SUBJECTS[$entry->entityClass()] ?? 'party', $entry->action()->value, array_keys($entry->changes()), $entry->entityClass()),
-            $entries,
-        );
+        return $history;
     }
 
     /**

@@ -68,6 +68,7 @@ tags:
     name_required: Enter the name of the tag.
     colour: Choose a colour.
   refused:
+    tags_conflict: Replace the tags or add and take some away, not both at once.
     forbidden: Only the owners and members of the firm manage its tags.
     not_found: There is no such tag.
     tag_not_found: One of the tags is gone or in the trash.
@@ -78,6 +79,15 @@ tags:
     name_required: Enter the name of the tag.
     name_too_long: The name is at most 60 characters long.
     colour_unknown: Choose a colour.
+  record:
+    title: 'Tags of {name}'
+    none: No tags.
+    edit: Choose tags
+    search: Search tags
+    no_match: No tag matches.
+    create: 'Create tag “{name}”'
+    new: New tag
+    new_help: Creates the tag in the next free colour and adds it here.
   relation:
     tags: Tags
     name: Tag

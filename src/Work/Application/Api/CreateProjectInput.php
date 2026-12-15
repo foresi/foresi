@@ -26,7 +26,7 @@ use Foresi\Work\Domain\WorkflowTemplate;
     tool: 'foresi_create_project',
     scope: 'projects:write',
     title: 'Create a project',
-    description: 'Starts a project open to the organisation, with the statuses of its workflow: simple or development, which has more steps. Only the owners and team members may (forbidden). Its sharing and sections are kept on the screens.',
+    description: 'Starts a project open to the organisation, with the statuses of its workflow: simple or development, which has more steps. Only the owners and team members may (forbidden). Give its tags by id (tag_ids, as foresi_list_tags lists them) or by name (tags), a name of no tag creating it. Its sharing and sections are kept on the screens.',
     status: 201,
     response: 'ProjectDetail',
 )]
@@ -34,6 +34,8 @@ final readonly class CreateProjectInput
 {
     /**
      * @param array<string, mixed>|Omitted $customFields
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
      */
     public function __construct(
         #[Field('The name of the project.', maxLength: Project::MAX_NAME_LENGTH)]
@@ -47,6 +49,10 @@ final readonly class CreateProjectInput
         #[Field('The custom fields by key, as foresi_list_fields lists them for projects; required ones need a value.', items: Field::ONE_OBJECT)]
         #[CustomFieldsOf(ProjectExtension::RECORD)]
         public array|Omitted $customFields = new Omitted(),
+        #[Field('The tags of the project, by id as foresi_list_tags gives them; not with tags.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of the project, by name whatever its case; a name of no tag creates it. Not with tag_ids.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
     ) {
     }
 }

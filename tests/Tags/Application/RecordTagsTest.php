@@ -12,6 +12,7 @@ use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Tags\Application\Api\TrashTagInput;
+use Foresi\Tags\Application\Api\UpdateTagInput;
 use Foresi\Tags\Application\TagsRefused;
 use Foresi\Tags\Contract\TagChange;
 use Foresi\Tags\Contract\TagView;
@@ -200,6 +201,37 @@ final class RecordTagsTest extends TagsTestCase
         self::assertSame(['VIP'], $this->namesOn(self::NOTE_B));
         self::assertSame($told, $this->notes()->changed, 'the module forgets its own record, so it is not told');
         self::assertCount(2, $this->em->getRepository(AuditEntry::class)->findBy(['entityClass' => TagLink::class, 'action' => AuditAction::Deleted]));
+    }
+
+    public function testMatchingFindsTheTagsAValueNamesAndCreatesNone(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $vip = $this->tag('VIP');
+        $old = $this->tag('Old');
+        $this->writes()->trash(new TrashTagInput($old->id()));
+
+        self::assertSame([$vip->id(), $urgent->id()], $this->tags()->matching(['vip', ' URGENT ', $urgent->id(), 'Nobody', 'Old', $old->id(), '', str_repeat('x', 61)]));
+        self::assertSame([$vip->id(), $urgent->id()], $this->tags()->matching(['VIP', 'vip', 'Urgent']), 'each tag once, in a list');
+        self::assertSame([], $this->tags()->matching([]));
+        self::assertCount(3, $this->em->getRepository(Tag::class)->findAll());
+    }
+
+    public function testAHistoryEntryOfALinkNamesItsTagThoseDeletedSinceToo(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $gone = $this->tag('Gone');
+        $this->writes()->update(new UpdateTagInput($gone->id(), 'Gone for good'));
+        $goneId = $gone->id();
+        $this->em->remove($gone);
+        $this->em->flush();
+
+        self::assertSame(['name' => 'Urgent', 'removed' => false], $this->tags()->historyChange(TagLink::class, ['tag' => [null, $urgent->id()], 'kind' => [null, 'fixture_note']]));
+        self::assertSame(['name' => 'Urgent', 'removed' => true], $this->tags()->historyChange(TagLink::class, ['tag' => [$urgent->id(), null]]));
+        self::assertSame(['name' => 'Gone for good', 'removed' => true], $this->tags()->historyChange(TagLink::class, ['tag' => [$goneId, null]]));
+        self::assertSame(['name' => '', 'removed' => false], $this->tags()->historyChange(TagLink::class, ['tag' => [null, '0193a000-0000-7000-8000-0000000000ff']]));
+        self::assertNull($this->tags()->historyChange(FixtureNote::class, ['tag' => [null, $urgent->id()]]));
+        self::assertNull($this->tags()->historyChange(TagLink::class, ['recordId' => [null, self::NOTE_A]]));
+        self::assertNull($this->tags()->historyChange(TagLink::class, ['tag' => [null, 'not-an-id']]));
     }
 
     public function testTheRelationFiltersARecordByTheNamesOfItsLiveTags(): void

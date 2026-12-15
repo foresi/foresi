@@ -10,12 +10,14 @@ namespace Foresi\Contacts\Infrastructure\Controller;
 
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Contacts\Application\ArchiveParty;
+use Foresi\Contacts\Application\ContactTags;
 use Foresi\Contacts\Contract\ContactTabs;
 use Foresi\Contacts\Infrastructure\Column\ContactPersonRow;
 use Foresi\Contacts\Infrastructure\Column\ContactSource;
 use Foresi\Contacts\Infrastructure\Column\PartyAddressRow;
 use Foresi\Contacts\Infrastructure\Column\PartyBankAccountRow;
 use Foresi\Contacts\Infrastructure\Http\WebsiteLink;
+use Foresi\Contacts\Infrastructure\View\AddressBookLists;
 use Foresi\Contacts\Infrastructure\View\ContactViews;
 use Foresi\Party\Application\ContactImports;
 use Foresi\Party\Application\ImportedBy;
@@ -113,6 +115,7 @@ final class PartyController extends AbstractController
         private readonly ContactPartLists $partLists,
         /** @var ListTables<WorkingState> */
         private readonly ListTables $listTable,
+        private readonly ?ContactTags $tags = null,
     ) {
     }
 
@@ -149,7 +152,7 @@ final class PartyController extends AbstractController
             // The archived contacts are archived already: the list offers no bulk archive.
             'archived' => $archived,
             'working' => $filterParam ?? '',
-            ...$this->filterSheet->of($list, $shown, fn (ViewFilter $next): string => $this->generateUrl('app_contacts', [WorkingFilter::PARAM => WorkingFilter::param($next, $view->filter)] + array_diff_key($query, [WorkingFilter::PARAM => true])), pinned: $working->pinned),
+            ...$this->filterSheet->of($list, $shown, fn (ViewFilter $next): string => $this->generateUrl('app_contacts', [WorkingFilter::PARAM => WorkingFilter::param($next, $view->filter)] + array_diff_key($query, [WorkingFilter::PARAM => true])), $this->references(), pinned: $working->pinned),
             'text' => $text,
             'sort' => $sort,
             'sortKept' => $viewSort === $sort ? null : $sort,
@@ -247,6 +250,8 @@ final class PartyController extends AbstractController
             'hasVatId' => $vatId instanceof VatId,
             'note' => $party->privateNote(),
             'locale' => $locale,
+            // The tags and their picker, only where the Tags module is installed (spec 36.18).
+            'record_tags' => $this->tags?->panel($party->id(), $this->generateUrl('app_contact_show', ['id' => $party->id()])),
         ];
 
         return $this->render('@Contacts/show.html.twig', $data + match ($tab) {
@@ -327,6 +332,27 @@ final class PartyController extends AbstractController
         $this->addFlash('success', $message);
 
         return $this->redirectToRoute('app_contact_show', ['id' => $id]);
+    }
+
+    /**
+     * The pickers of the list's reference fields, by source: the tags, only where the Tags
+     * module is installed.
+     *
+     * @return array<string, array{url: string, name: \Closure(string): ?string}>
+     */
+    private function references(): array
+    {
+        $tags = $this->tags;
+        if (!$tags instanceof ContactTags) {
+            return [];
+        }
+        $names = null;
+
+        return [AddressBookLists::SOURCE_TAG => ['url' => $tags->pickerUrl(), 'name' => static function (string $id) use ($tags, &$names): ?string {
+            $names ??= array_column($tags->all(), 'name', 'id');
+
+            return $names[$id] ?? null;
+        }]];
     }
 
     /**
@@ -721,7 +747,12 @@ final class PartyController extends AbstractController
      */
     private function timeline(Party $party): array
     {
-        return array_map(function (PartyHistoryEntry $entry): array {
+        $tags = $this->tags;
+
+        return array_map(function (PartyHistoryEntry|array $entry): array {
+            if (\is_array($entry)) {
+                return $this->tagsEntry($entry);
+            }
             $fields = [];
             foreach ($entry->fields as $field) {
                 // Embedded values (address.street, invoicingDefaults.currency of Invoicing) are reported as the embedded value.
@@ -755,6 +786,56 @@ final class PartyController extends AbstractController
                     'fields' => implode(', ', $fields),
                 ]),
             ];
-        }, $this->details->history($party));
+        }, $this->linkedTogether($this->details->history($party, static fn (string $class, array $changes): ?array => $tags?->historyChange($class, $changes))));
+    }
+
+    /**
+     * The history with the tags added or taken away in one save told together, by name
+     * (spec 36.18): each run of them in the same second, the same way, one entry, as the
+     * history of a record groups the entries of one save (AuditSteps).
+     *
+     * @param list<PartyHistoryEntry> $entries newest first
+     *
+     * @return list<PartyHistoryEntry|array{at: \DateTimeImmutable, removed: bool, names: list<string>}>
+     */
+    private function linkedTogether(array $entries): array
+    {
+        $told = [];
+        foreach ($entries as $entry) {
+            if (null === $entry->linked) {
+                $told[] = $entry;
+
+                continue;
+            }
+            $last = array_key_last($told);
+            $previous = null === $last ? null : $told[$last];
+            if (\is_array($previous) && $previous['at']->getTimestamp() === $entry->occurredAt->getTimestamp() && $previous['removed'] === $entry->linked['removed']) {
+                $previous['names'][] = $entry->linked['name'];
+                $told[$last] = $previous;
+
+                continue;
+            }
+            $told[] = ['at' => $entry->occurredAt, 'removed' => $entry->linked['removed'], 'names' => [$entry->linked['name']]];
+        }
+
+        return $told;
+    }
+
+    /**
+     * @param array{at: \DateTimeImmutable, removed: bool, names: list<string>} $entry
+     *
+     * @return array{time: string, datetime: string, icon: string, text: string}
+     */
+    private function tagsEntry(array $entry): array
+    {
+        $names = array_values(array_unique($entry['names']));
+        sort($names);
+
+        return [
+            'time' => $entry['at']->format($this->translator->trans('format.datetime')),
+            'datetime' => $entry['at']->format(\DATE_ATOM),
+            'icon' => 'tag',
+            'text' => $this->translator->trans('contacts.history.'.($entry['removed'] ? 'tags_removed' : 'tags_added'), ['count' => \count($names), 'names' => implode(', ', $names)]),
+        ];
     }
 }

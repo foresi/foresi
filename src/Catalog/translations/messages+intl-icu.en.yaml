@@ -20,6 +20,7 @@ catalog:
     field:
       archived: Archived
     column:
+      tags: Tags
       name: Name
       unit: Unit
       unitPrice: Price per unit
@@ -38,6 +39,8 @@ catalog:
     entry: '{who}: {what}'
     system: System
     fields: 'Changed {fields}'
+    tags_added: '{count, plural, one {Tag added} other {Tags added}}: {names}'
+    tags_removed: '{count, plural, one {Tag removed} other {Tags removed}}: {names}'
     event:
       created: Created the product
       archived: Archived the product
@@ -51,6 +54,7 @@ catalog:
     archived: Archived
     detail: Product
     field:
+      tags: Tags
       name: Name
       unit: Unit
       unit_help: Such as hour, piece or month; always h for hourly.

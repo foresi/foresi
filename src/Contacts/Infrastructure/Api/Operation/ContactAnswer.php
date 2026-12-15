@@ -9,10 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Contacts\Infrastructure\Api\Operation;
 
 use Foresi\Contacts\Infrastructure\Api\ContactApiController;
-use Foresi\Contacts\Infrastructure\Api\ContactJson;
+use Foresi\Contacts\Infrastructure\Api\ContactPayload;
 use Foresi\Party\Application\Query\ContactDetails;
-use Foresi\Party\Contract\Field\ContactExtension;
-use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Contract\Operation\OperationOutput;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -22,7 +20,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class ContactAnswer
 {
-    public function __construct(private ContactDetails $details, private UrlGeneratorInterface $urls, private CustomFieldPayload $customFields)
+    public function __construct(private ContactDetails $details, private UrlGeneratorInterface $urls, private ContactPayload $payload)
     {
     }
 
@@ -34,7 +32,7 @@ final readonly class ContactAnswer
         $detail = $this->details->of($id);
 
         return new OperationOutput(
-            $this->customFields->attachOne(ContactExtension::RECORD, ContactJson::detail($detail)),
+            $this->payload->detail($detail),
             \sprintf($summary, $detail->contact->name),
             $created ? $this->urls->generate(ContactApiController::SHOW, ['contactId' => $id]) : null,
         );

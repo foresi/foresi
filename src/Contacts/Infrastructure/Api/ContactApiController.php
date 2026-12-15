@@ -8,12 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Contacts\Infrastructure\Api;
 
+use Foresi\Contacts\Application\ContactTags;
 use Foresi\Party\Application\Query\ContactDetails;
 use Foresi\Party\Application\Query\ContactList;
 use Foresi\Party\Application\View\ContactLists;
-use Foresi\Party\Contract\Field\ContactExtension;
 use Foresi\Shared\Application\Api\ScopeGuard;
-use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Application\View\AppliedView;
 use Foresi\Shared\Application\View\SavedViews;
 use Foresi\Shared\Domain\View\SavedView;
@@ -37,12 +36,13 @@ final readonly class ContactApiController
     public const string LIST = 'api_v1_contacts';
     public const string SHOW = 'api_v1_contact';
 
-    public function __construct(private ScopeGuard $scope, private ContactList $list, private ContactDetails $details, private SavedViews $views, private ViewJson $json, private ContactLists $lists, private CustomFieldPayload $customFields)
+    public function __construct(private ScopeGuard $scope, private ContactList $list, private ContactDetails $details, private SavedViews $views, private ViewJson $json, private ContactLists $lists, private ContactPayload $payload, private ?ContactTags $tags = null)
     {
     }
 
     #[Route('/api/v1/contacts', name: self::LIST, methods: ['GET'])]
     #[OA\Tag(name: 'Contacts')]
+    #[OA\Parameter(name: 'tag', description: 'Tags, comma separated, each an id or a name whatever its case: a contact that carries any of them.', in: 'query', schema: new OA\Schema(type: 'string'))]
     #[OA\Response(response: 200, description: 'The contacts, newest first, the cursor of the next slice and the saved view applied.', content: new OA\JsonContent(ref: '#/components/schemas/ContactPage'))]
     #[OA\Response(response: 400, description: 'A parameter cannot be used, such as a filter with an unknown field; parameter names its path, such as filter.conditions[0].op.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     #[OA\Response(response: 401, description: 'No valid token.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
@@ -54,11 +54,12 @@ final readonly class ContactApiController
     {
         $this->scope->require(self::READ_SCOPE);
         $applied = AppliedView::of($this->views, $this->scope, $this->lists->list(), $query->view, $query->filter);
-        $slice = $this->list->slice($query->filter($applied->filter), Cursor::decode($query->cursor), $query->limit);
+        // Without the Tags module no contact carries a tag, so a filter by tags finds none.
+        $slice = $query->findsNone($this->tags) ? null : $this->list->slice($query->filter($applied->filter, $this->tags), Cursor::decode($query->cursor), $query->limit);
 
         return new JsonResponse([
-            'data' => $this->customFields->attach(ContactExtension::RECORD, array_map(ContactJson::row(...), $slice->rows)),
-            'next_cursor' => Cursor::next($slice->hasMore ? $slice->lastId() : null),
+            'data' => $slice instanceof \Foresi\Party\Application\Query\ContactSlice ? $this->payload->rows($slice->rows) : [],
+            'next_cursor' => Cursor::next($slice instanceof \Foresi\Party\Application\Query\ContactSlice && $slice->hasMore ? $slice->lastId() : null),
             'applied_view' => $applied->view instanceof SavedView ? $this->json->view($applied->view) : null,
         ]);
     }
@@ -74,6 +75,6 @@ final readonly class ContactApiController
     {
         $this->scope->require(self::READ_SCOPE);
 
-        return new JsonResponse(['data' => $this->customFields->attachOne(ContactExtension::RECORD, ContactJson::detail($this->details->of($contactId)))]);
+        return new JsonResponse(['data' => $this->payload->detail($this->details->of($contactId))]);
     }
 }

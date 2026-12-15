@@ -31,7 +31,7 @@ final class ProjectClientListsTest extends KernelTestCase
     {
         $list = self::getContainer()->get(ProjectLists::class)->list();
 
-        self::assertSame(['archived', 'client', 'visibility', 'name'], array_values(array_filter(array_keys($list->fields), static fn (string $key): bool => !str_contains($key, '_'))));
+        self::assertSame(['archived', 'client', 'visibility', 'tags', 'name'], array_values(array_filter(array_keys($list->fields), static fn (string $key): bool => !str_contains($key, '_'))));
         self::assertSame(FieldType::Reference, $list->fields['client']->type);
         self::assertSame('contact', $list->fields['client']->source);
         self::assertSame('work.projects.column.client', $list->fields['client']->label);

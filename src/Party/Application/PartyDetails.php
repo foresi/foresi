@@ -54,9 +54,14 @@ interface PartyDetails
 
     /**
      * The audit entries of the party and of the addresses, e-mails, bank
-     * accounts and contact links that belong to it, newest first.
+     * accounts and contact links that belong to it, newest first; and of what
+     * another module links to it under its history, such as its tags, when the
+     * caller tells them ($linked).
+     *
+     * @param (\Closure(string $entityClass, array<string, array<mixed>> $changes): (array{name: string, removed: bool}|null))|null $linked
+     *                                                                                                                                      what an entry of another entity added to the party or took from it, by name; null when it is none of those
      *
      * @return list<PartyHistoryEntry>
      */
-    public function history(Party $party): array;
+    public function history(Party $party, ?\Closure $linked = null): array;
 }

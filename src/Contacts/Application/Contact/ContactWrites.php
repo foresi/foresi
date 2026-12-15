@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Contacts\Application\Contact;
 
 use Foresi\Contacts\Application\ArchiveParty;
+use Foresi\Contacts\Application\ContactTags;
 use Foresi\Contacts\Application\CreateParty;
 use Foresi\Contacts\Application\LinkContactPerson;
 use Foresi\Contacts\Application\UnlinkContactPerson;
@@ -28,13 +29,18 @@ use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyRole;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Shared\Application\Field\FieldRefused;
+use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Contract\Operation\Omitted;
+use Foresi\Shared\Contract\Refused;
 
 /**
  * The contact writes of the API and MCP (ADR 0032): each input goes through the
  * rules the screens use, a registration number or VAT id the organisation has
  * already is refused as a duplicate, and the use cases decide who may write.
- * Every method answers the id of the contact to read back.
+ * Every method answers the id of the contact to read back. Its tags (spec 36.18),
+ * where the Tags module is installed, are written in the same unit of work, by ids,
+ * by names or by adding and removing some (D6); their change records its own
+ * contacts.contact.updated naming "tags".
  */
 final readonly class ContactWrites
 {
@@ -49,6 +55,8 @@ final readonly class ContactWrites
         private ArchiveParty $archive,
         private LinkContactPerson $link,
         private UnlinkContactPerson $unlink,
+        private TransactionalWork $transaction,
+        private ?ContactTags $tags = null,
     ) {
     }
 
@@ -58,6 +66,7 @@ final readonly class ContactWrites
      * @throws PartyNotAllowed
      * @throws PartyRefused
      * @throws FieldRefused    nothing is stored
+     * @throws Refused         of the Tags module, nothing is stored
      */
     public function create(CreateContactInput $input, ?array $customFields = null): string
     {
@@ -82,7 +91,12 @@ final readonly class ContactWrites
         ))->orRefuse();
         $this->refuseDuplicates($parsed, null);
 
-        return $this->create->createFrom(null === $customFields ? $parsed : $parsed->withCustomFields($customFields))->id();
+        return $this->transaction->run(function () use ($parsed, $customFields, $input): string {
+            $id = $this->create->createFrom(null === $customFields ? $parsed : $parsed->withCustomFields($customFields))->id();
+            $this->changeTags($id, $input->tagIds, $input->tags, new Omitted(), new Omitted());
+
+            return $id;
+        });
     }
 
     /**
@@ -92,6 +106,7 @@ final readonly class ContactWrites
      * @throws UnknownParty
      * @throws PartyRefused
      * @throws FieldRefused    nothing is stored
+     * @throws Refused         of the Tags module, nothing is stored
      */
     public function update(UpdateContactInput $input, ?array $customFields = null): string
     {
@@ -127,7 +142,10 @@ final readonly class ContactWrites
         if (!$this->sameIdentifiers($party, $parsed)) {
             $this->refuseDuplicates($parsed, $party->id());
         }
-        $this->update->update($party, null === $customFields ? $parsed : $parsed->withCustomFields($customFields));
+        $this->transaction->run(function () use ($party, $parsed, $customFields, $input): void {
+            $this->update->update($party, null === $customFields ? $parsed : $parsed->withCustomFields($customFields));
+            $this->changeTags($party->id(), $input->tagIds, $input->tags, $input->addTags, $input->removeTags);
+        });
 
         return $party->id();
     }
@@ -180,6 +198,29 @@ final readonly class ContactWrites
         $this->unlink->unlink($company, $this->contacts->party($input->personId));
 
         return $company->id();
+    }
+
+    /**
+     * A write of a contact's tags (spec 36.18, D6), when it names any.
+     *
+     * @param list<string>|Omitted $ids
+     * @param list<string>|Omitted $names
+     * @param list<string>|Omitted $add
+     * @param list<string>|Omitted $remove
+     *
+     * @throws PartyRefused tags_unavailable, where the Tags module is not installed
+     * @throws Refused      of the Tags module
+     */
+    private function changeTags(string $contactId, array|Omitted $ids, array|Omitted $names, array|Omitted $add, array|Omitted $remove): void
+    {
+        $add = $add instanceof Omitted ? [] : $add;
+        $remove = $remove instanceof Omitted ? [] : $remove;
+        if ($ids instanceof Omitted && $names instanceof Omitted && [] === $add && [] === $remove) {
+            return;
+        }
+        $tags = $this->tags ?? throw new PartyRefused(PartyRefused::TAGS_UNAVAILABLE, 'tags');
+        $current = array_map(static fn (array $tag): string => $tag['id'], $tags->of([$contactId])[$contactId] ?? []);
+        $tags->set($contactId, $tags->changed($current, $ids instanceof Omitted ? null : $ids, $names instanceof Omitted ? null : $names, $add, $remove));
     }
 
     /**

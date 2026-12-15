@@ -39,6 +39,7 @@ use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Application\ProjectOrder;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\ProjectSummary;
+use Foresi\Work\Application\ProjectTags;
 use Foresi\Work\Application\PurgeDeletedTasks;
 use Foresi\Work\Application\SectionTasks;
 use Foresi\Work\Application\StatusTasks;
@@ -127,6 +128,7 @@ final class ProjectController extends AbstractController
         private readonly CustomFieldForm $customFields,
         private readonly ProjectHistory $history,
         private readonly ?ProjectClients $clients = null,
+        private readonly ?ProjectTags $tags = null,
     ) {
     }
 
@@ -958,22 +960,30 @@ final class ProjectController extends AbstractController
     }
 
     /**
-     * The contacts a client condition picks from and names: any contact of the address
-     * book, as the client field of a project offers; none without the address book.
+     * The pickers of the index's reference fields, by source: the contacts a client condition
+     * picks from and names, any contact of the address book, as the client field of a project
+     * offers, and the tags of the firm; each only where its module is installed.
      *
      * @return array<string, array{url: string, name: \Closure(string): ?string}>
      */
     private function clientReferences(): array
     {
+        $references = [];
         $clients = $this->clients;
-        if (!$clients instanceof ProjectClients) {
-            return [];
+        if ($clients instanceof ProjectClients) {
+            $references[ProjectLists::CONTACT] = ['url' => $clients->pickerUrl(), 'name' => $clients->name(...)];
+        }
+        $tags = $this->tags;
+        if ($tags instanceof ProjectTags) {
+            $names = null;
+            $references[ProjectLists::SOURCE_TAG] = ['url' => $tags->pickerUrl(), 'name' => static function (string $id) use ($tags, &$names): ?string {
+                $names ??= array_column($tags->all(), 'name', 'id');
+
+                return $names[$id] ?? null;
+            }];
         }
 
-        return [ProjectLists::CONTACT => [
-            'url' => $clients->pickerUrl(),
-            'name' => $clients->name(...),
-        ]];
+        return $references;
     }
 
     /**

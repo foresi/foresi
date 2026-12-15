@@ -37,6 +37,14 @@ final class CatalogRefused extends \DomainException implements Refused
         return new self('forbidden', RefusalKind::Forbidden, null, 'Only the owners and members of the organisation work with its catalog.');
     }
 
+    /**
+     * A write names tags where the Tags module is not installed (spec 36.18).
+     */
+    public static function tagsUnavailable(): self
+    {
+        return new self('tags_unavailable', RefusalKind::Invalid, 'tags', 'This Foresi has no tags; leave tag_ids, tags, add_tags and remove_tags out.');
+    }
+
     public function reason(): string
     {
         return $this->reason;

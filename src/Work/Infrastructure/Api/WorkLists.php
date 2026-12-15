@@ -15,6 +15,7 @@ use Foresi\Shared\Application\View\SavedViews;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\View\SavedView;
 use Foresi\Shared\Infrastructure\View\Api\ViewJson;
+use Foresi\Work\Application\ProjectTags;
 use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\View\MyTaskLists;
 use Foresi\Work\Application\View\ProjectLists;
@@ -42,6 +43,7 @@ final readonly class WorkLists
         private WorkJson $json,
         private MyTaskLists $myTaskLists,
         private ?TaskTags $tags = null,
+        private ?ProjectTags $projectTags = null,
     ) {
     }
 
@@ -86,7 +88,11 @@ final readonly class WorkLists
     public function projects(ProjectListQuery $query, ?string $viewId, mixed $filter, ?string $afterId): WorkPage
     {
         $applied = AppliedView::of($this->views, $this->scope, $this->projectLists->list(), $viewId, $filter);
-        [$rows, $next] = $this->slice(fn (int $limit): array => $this->queries->projectSlice($query->filter($applied->filter), $afterId, $limit), $afterId, $query->limit);
+        // Without the Tags module no project carries a tag, so a filter by tags finds none.
+        if (null !== $query->tags() && !$this->projectTags instanceof ProjectTags) {
+            return new WorkPage([], null, $this->view($applied));
+        }
+        [$rows, $next] = $this->slice(fn (int $limit): array => $this->queries->projectSlice($query->filter($applied->filter, $this->projectTags), $afterId, $limit), $afterId, $query->limit);
 
         return new WorkPage($this->json->projects($rows), $next, $this->view($applied));
     }

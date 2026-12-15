@@ -113,9 +113,9 @@ final class GuestWorkTest extends WebTestCase
         // One list: the tables of both projects have its columns and drag its widths.
         self::assertCount(2, $crawler->filter('[data-shared-tasks] [data-column-resize-param-value="tasks[widths]"]'));
         $heads = static fn (Crawler $scope): array => $scope->filter('thead th')->each(static fn (Crawler $head): string => $head->text());
-        self::assertSame(['Name', 'Shared', 'Open tasks', 'Next due date'], $heads($crawler->filter('[data-shared-projects]')));
+        self::assertSame(['Name', 'Shared', 'Open tasks', 'Next due date', 'Tags'], $heads($crawler->filter('[data-shared-projects]')));
         self::assertSame(['Title', 'Status', 'Due date'], $heads($crawler->filter('[data-shared-group]')->last()));
-        self::assertSame(['Website', 'Shared with client', '1', '2026-02-15'], $crawler->filter('[data-shared-projects] tbody tr td')->each(static fn (Crawler $cell): string => trim($cell->filter('[data-row-link]')->count() > 0 ? $cell->filter('[data-row-link]')->text() : $cell->text())));
+        self::assertSame(['Website', 'Shared with client', '1', '2026-02-15', 'Not set'], $crawler->filter('[data-shared-projects] tbody tr td')->each(static fn (Crawler $cell): string => trim($cell->filter('[data-row-link]')->count() > 0 ? $cell->filter('[data-row-link]')->text() : $cell->text())));
         $hidden = ['Project: Hidden', 'Secret plan'];
         $office = ['Project: Office move', 'Pack the boxes', 'Sign the lease'];
         self::assertSame([$hidden, $office], $tasks($crawler));

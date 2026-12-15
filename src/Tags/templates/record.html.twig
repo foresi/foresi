@@ -1,0 +1,46 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The tags of one record of another module: every tag of the firm to tick, saved together, and
+    for the staff a new one by its name. A dialog over the record; the same URL is a page of its
+    own, which the picker of the record's page (record_tags.html.twig) links to without JavaScript.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = (back ? [{label: label, href: back}] : [{label: label}])|merge([{label: 'tags.title'|trans}]) %}
+{% set dialog_size = 'sm' %}
+
+{% block title %}{{ 'tags.record.title'|trans({name: label}) }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="record-tags-form" action="{{ path(constant('Foresi\\Tags\\Contract\\Tags::RECORD_ROUTE'), {kind: kind, id: id}) }}" class="grid gap-2" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Tags\\Contract\\Tags::TOKEN')) }}">
+        {% if back %}<input type="hidden" name="return" value="{{ back }}">{% endif %}
+        <fieldset class="m-0 grid gap-2 border-0 p-0">
+            <legend class="sr-only">{{ 'tags.title'|trans }}</legend>
+            {% for tag in tags %}
+                <twig:Ui:Checkbox name="tags[]" :id="'tag-' ~ tag.id" :value="tag.id" :label="tag.name" :checked="tag.id in checked" />
+            {% else %}
+                <p class="m-0 text-small text-muted">{{ 'tags.record.none'|trans }}</p>
+            {% endfor %}
+        </fieldset>
+        {% if canCreate %}
+            <twig:Ui:TextInput name="create" id="record-tags-create" :label="'tags.record.new'|trans" :help="'tags.record.new_help'|trans" autocomplete="off" />
+        {% endif %}
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'tags.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="record-tags-form" variant="primary">{{ 'tags.save'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set form %}{{ block('dialog_body') }}{% endset %}
+    <div class="grid max-w-md gap-4">
+        {{ form }}
+        <twig:Ui:ActionBar>
+            {% if back %}<twig:Ui:Button :href="back">{{ 'tags.cancel'|trans }}</twig:Ui:Button>{% endif %}
+            <twig:Ui:Button type="submit" form="record-tags-form" variant="primary">{{ 'tags.save'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

@@ -87,6 +87,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Catalog\\Contract\\.*
+    - name: catalog_integration_tags
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Catalog\\Integration\\Tags\\.*
     - name: contacts
       collectors:
         - type: classLike
@@ -107,6 +111,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Contacts\\Integration\\Import\\.*
+    - name: contacts_integration_tags
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Contacts\\Integration\\Tags\\.*
     - name: country
       collectors:
         - type: classLike
@@ -179,6 +187,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Foresi\\Deals\\Integration\\Meetings\\.*
+    - name: deals_integration_tags
+      collectors:
+        - type: classLike
+          value: ^Foresi\\Deals\\Integration\\Tags\\.*
     - name: deals_integration_timesheet
       collectors:
         - type: classLike
@@ -763,6 +775,20 @@ deptrac:
       - shared
       - shared_contract
       - ui_contract
+    catalog_integration_tags:
+      - audit
+      - audit_contract
+      - catalog
+      - catalog_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - shared
+      - shared_contract
+      - tags_contract
+      - ui
+      - ui_contract
     contacts:
       - audit
       - audit_contract
@@ -835,6 +861,22 @@ deptrac:
       - party_contract
       - shared
       - shared_contract
+      - ui
+      - ui_contract
+    contacts_integration_tags:
+      - audit
+      - audit_contract
+      - contacts
+      - contacts_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - tags_contract
       - ui
       - ui_contract
     country:
@@ -1083,6 +1125,24 @@ deptrac:
       - ui
       - ui_contract
       - work_contract
+    deals_integration_tags:
+      - audit
+      - audit_contract
+      - catalog
+      - catalog_contract
+      - deals
+      - deals_contract
+      - identity
+      - identity_contract
+      - instance
+      - instance_contract
+      - party
+      - party_contract
+      - shared
+      - shared_contract
+      - tags_contract
+      - ui
+      - ui_contract
     deals_integration_timesheet:
       - audit
       - audit_contract

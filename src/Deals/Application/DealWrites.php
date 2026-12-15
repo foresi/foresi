@@ -40,6 +40,7 @@ use Foresi\Shared\Application\Field\CustomFieldWrites;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Contract\Operation\Omitted;
+use Foresi\Shared\Contract\Refused;
 
 /**
  * The writes of a deal itself, from its screens, the API and MCP alike (ADR
@@ -50,7 +51,9 @@ use Foresi\Shared\Contract\Operation\Omitted;
  * the trash is not found, except to trash or restore it. The custom fields of a
  * deal (ADR 0045) come from its screens beside the input, which the API does not
  * carry yet: they are written in the same unit of work, and deals.deal.updated
- * names the keys that changed.
+ * names the keys that changed. Its tags (spec 36.18), where the Tags module is
+ * installed, are written in the same unit of work too, by ids, by names or by adding
+ * and removing some (D6); their change records its own deals.deal.updated naming "tags".
  */
 final readonly class DealWrites
 {
@@ -65,6 +68,7 @@ final readonly class DealWrites
         private CustomFieldWrites $customFields,
         private BillingPlanWrites $billingPlan,
         private ?ClientPersons $clientPersons = null,
+        private ?DealTags $tags = null,
     ) {
     }
 
@@ -77,6 +81,7 @@ final readonly class DealWrites
      * @throws SalesRefused
      * @throws ClientPersonRefused nothing is stored
      * @throws FieldRefused        nothing is stored
+     * @throws Refused             of the Tags module, nothing is stored
      */
     public function create(CreateDealInput $input, ?ContactPersonDraft $newPerson = null, ?array $customFields = null): Deal
     {
@@ -102,6 +107,7 @@ final readonly class DealWrites
                 $this->customFields->write(DealExtension::RECORD, $deal->id(), $customFields, true);
             }
             $this->events->record(new DealCreated($deal->id(), $deal->status()->value, $deal->stageId()));
+            $this->changeTags($deal->id(), $input->tagIds, $input->tags, new Omitted(), new Omitted());
 
             return $deal;
         });
@@ -121,6 +127,7 @@ final readonly class DealWrites
      * @throws SalesRefused
      * @throws ClientPersonRefused nothing is stored
      * @throws FieldRefused        nothing is stored
+     * @throws Refused             of the Tags module, nothing is stored
      */
     public function update(UpdateDealInput $input, ?ContactPersonDraft $newPerson = null, ?array $customFields = null): Deal
     {
@@ -155,6 +162,7 @@ final readonly class DealWrites
                 $this->replaceContacts($deal, $persons);
             }
             $this->updated($deal, null === $customFields ? [] : $this->customFields->write(DealExtension::RECORD, $deal->id(), $customFields, false));
+            $this->changeTags($deal->id(), $input->tagIds, $input->tags, $input->addTags, $input->removeTags);
 
             return $deal;
         });
@@ -307,6 +315,30 @@ final readonly class DealWrites
 
             return $deal;
         });
+    }
+
+    /**
+     * A write of a deal's tags (spec 36.18, D6), when it names any; refused where the
+     * Tags module is not installed.
+     *
+     * @param list<string>|Omitted $ids
+     * @param list<string>|Omitted $names
+     * @param list<string>|Omitted $add
+     * @param list<string>|Omitted $remove
+     *
+     * @throws SalesRefused tags_unavailable
+     * @throws Refused      of the Tags module
+     */
+    private function changeTags(string $dealId, array|Omitted $ids, array|Omitted $names, array|Omitted $add, array|Omitted $remove): void
+    {
+        $add = $add instanceof Omitted ? [] : $add;
+        $remove = $remove instanceof Omitted ? [] : $remove;
+        if ($ids instanceof Omitted && $names instanceof Omitted && [] === $add && [] === $remove) {
+            return;
+        }
+        $tags = $this->tags ?? throw SalesRefused::tagsUnavailable();
+        $current = array_map(static fn (array $tag): string => $tag['id'], $tags->of([$dealId])[$dealId] ?? []);
+        $tags->set($dealId, $tags->changed($current, $ids instanceof Omitted ? null : $ids, $names instanceof Omitted ? null : $names, $add, $remove));
     }
 
     /**
