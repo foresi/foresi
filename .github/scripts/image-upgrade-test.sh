@@ -107,15 +107,18 @@ snapshot() {
 		echo '# received document'
 		api "$base/api/v1/received-documents/$document" | jq -c '.data | {id, source}'
 		echo '# stored files'
-		# Locks and MCP sessions change on their own; the stored documents must not.
-		volume "cd /var/lib/foresi/share && find . -type f ! -path './lock/*' ! -path './mcp-sessions/*' -print0 | sort -z | xargs -0 -r sha256sum"
+		# The stored documents (share/<env>/attachments); the locks and cache pools beside them
+		# change on their own.
+		volume "cd /var/lib/foresi/share && find . -type f -path '*/attachments/*' -print0 | sort -z | xargs -0 -r sha256sum"
 	} >"$out"
 }
 
 log "Old image $old_image: start on empty volumes"
 with_old up -d postgres web
 wait_for_login
-with_old logs web | grep -q 'The database is up to date with this release' || fail 'The old image did not report an up-to-date database.'
+# Into a file first: grep -q would close the pipe early, and pipefail would fail the logs.
+with_old logs web >"$work/old-web.log"
+grep -q 'The database is up to date with this release' "$work/old-web.log" || fail 'The old image did not report an up-to-date database.'
 
 log 'Seed the small data set of the performance baseline (from the old release)'
 (
@@ -153,7 +156,7 @@ echo "Uploaded received document $document."
 
 snapshot "$work/before.txt"
 cat "$work/before.txt"
-grep -q '^[0-9a-f]\{64\}  \./' "$work/before.txt" || fail 'The upload stored no file on the data volume.'
+grep -q '^[0-9a-f]\{64\}  \./.*/attachments/' "$work/before.txt" || fail 'The upload stored no file on the data volume.'
 history_before=$(history_count)
 echo "Executed migrations: $history_before"
 
