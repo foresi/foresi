@@ -117,7 +117,7 @@ jobs:
           # The way an application adds a module of its own: a path repository, then
           # composer require. The lock is written here and the image installs from it.
           composer config repositories.acme-fleet path modules/acme-fleet
-          composer require acme/fleet:@dev --no-install --no-interaction --no-progress
+          composer require acme/fleet:@dev --no-install --no-scripts --no-interaction --no-progress
           jq -r '.packages[] | select(.type == "foresi-module") | "\(.name) \(.version)"' composer.lock
           version=$(jq -r '.packages[] | select(.name == "foresi/shared") | .version' composer.lock)
           echo "dir=${app}" >> "$GITHUB_OUTPUT"
