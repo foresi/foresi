@@ -11,6 +11,8 @@ namespace Foresi\Identity\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -36,6 +38,8 @@ class Passkey implements Audited
     #[ORM\Column(type: 'guid')]
     private string $id;
 
+    /** A name the person gives it, which may name them ("Jane's laptop"). */
+    #[PersonalData]
     #[ORM\Column(type: 'string', length: self::NAME_MAX_LENGTH)]
     private string $name;
 
@@ -63,14 +67,18 @@ class Passkey implements Audited
         #[ORM\Column(name: 'user_id', type: 'guid')]
         private string $userId,
         string $name,
+        #[NotPersonalData]
         #[ORM\Column(name: 'credential_id', type: 'string', length: self::CREDENTIAL_ID_MAX_LENGTH)]
         private string $credentialId,
         #[AuditExcluded]
+        #[NotPersonalData]
         #[ORM\Column(name: 'public_key', type: 'text')]
         private string $publicKey,
         int $signCount,
+        #[NotPersonalData]
         #[ORM\Column(type: 'json')]
         private array $transports,
+        #[NotPersonalData]
         #[ORM\Column(type: 'string', length: 36)]
         private string $aaguid,
         #[ORM\Column(name: 'backup_eligible', type: 'boolean')]

@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Identity\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
@@ -107,6 +108,7 @@ class User
      * the first passkey. Neither the e-mail nor the id, so an authenticator holds nothing that
      * names the person (WebAuthn 14.6.1).
      */
+    #[NotPersonalData]
     #[ORM\Column(name: 'webauthn_user_handle', type: 'string', length: 43, nullable: true)]
     private ?string $webauthnUserHandle = null;
 
