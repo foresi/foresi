@@ -105,6 +105,7 @@ final class WorkRulesTest extends WorkTestCase
 
     public function testOnlyKnownTagsAreSet(): void
     {
+        self::needsTags();
         $task = $this->tasks->create($this->project()->id(), 'Write the brief');
 
         try {
