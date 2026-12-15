@@ -14,3 +14,4 @@ namespace Foresi\Tags\Domain;
 final class InvalidTagName extends \DomainException
 {
 }
+// Test of the module subsets on a pull request; never merged.
