@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui;
 
+use Foresi\Tests\Identity\Support\IdentityFixtures;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\Icons\IconRendererInterface;
 
@@ -15,7 +17,7 @@ final class AssetsTest extends WebTestCase
 {
     public function testLayoutLoadsNoExternalResources(): void
     {
-        $client = self::createClient();
+        $client = $this->signInPage();
         $client->request('GET', '/login');
 
         self::assertResponseIsSuccessful();
@@ -41,7 +43,7 @@ final class AssetsTest extends WebTestCase
 
     public function testImportmapPointsOnlyToLocalFiles(): void
     {
-        $client = self::createClient();
+        $client = $this->signInPage();
         $client->request('GET', '/login');
 
         $html = $client->getResponse()->getContent();
@@ -67,5 +69,16 @@ final class AssetsTest extends WebTestCase
             // Rendering never falls back to the online Iconify API: it is disabled.
             self::assertStringStartsWith('<svg', $renderer->renderIcon('lucide:'.$icon));
         }
+    }
+
+    /**
+     * A client with the schema built: the sign-in page lists the sign-in providers (ADR 0060).
+     */
+    private function signInPage(): KernelBrowser
+    {
+        $client = self::createClient();
+        new IdentityFixtures(self::getContainer()->get('doctrine.orm.entity_manager'))->rebuildSchema();
+
+        return $client;
     }
 }

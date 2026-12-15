@@ -22,7 +22,9 @@ final class PlainSealer implements Sealer
 
     public function seal(#[\SensitiveParameter] string $secret): string
     {
-        $this->configured || throw new SealerUnavailable('No key.');
+        if (!$this->configured) {
+            throw new SealerUnavailable('No key.');
+        }
 
         return 'sealed:'.$secret;
     }

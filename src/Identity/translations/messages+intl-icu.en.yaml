@@ -650,16 +650,16 @@ providers:
     name: Name
     name_help: 'The button reads "Continue with" and this name.'
     issuer: Issuer
-    issuer_help: The provider's address, such as https://example.okta.com. Foresi reads its configuration from there.
-    issuer_fixed: Links are made under this issuer, so it stays. Another issuer is another provider.
+    issuer_help: Its https address, such as https://example.okta.com.
+    issuer_fixed: Links are made under this issuer, so it stays.
     directory: Directory (tenant) ID
-    directory_help: The ID of your firm's directory, or one of its domains, such as example.onmicrosoft.com.
+    directory_help: "Its ID or a domain, such as example.onmicrosoft.com."
     client_id: Client ID
     client_secret: Client secret
     client_secret_help: Kept sealed and never shown again.
     client_secret_keep: Leave empty to keep the saved secret.
     enabled: Show on the sign-in page
-    enabled_help: When off, the provider signs no one in, and linked accounts stay linked.
+    enabled_help: When off, it signs no one in; links stay.
   action:
     edit: Edit
     remove: Remove

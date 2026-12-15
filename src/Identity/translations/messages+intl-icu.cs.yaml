@@ -650,16 +650,16 @@ providers:
     name: Název
     name_help: 'Na tlačítku bude „Pokračovat přes“ a tento název.'
     issuer: Vydavatel (issuer)
-    issuer_help: Adresa poskytovatele, třeba https://example.okta.com. Foresi z ní načte jeho nastavení.
-    issuer_fixed: Propojení vznikají pod tímto vydavatelem, proto se nemění. Jiný vydavatel je jiný poskytovatel.
+    issuer_help: Adresa https, třeba https://example.okta.com.
+    issuer_fixed: Propojení patří tomuto vydavateli, proto se nemění.
     directory: ID adresáře (tenanta)
-    directory_help: ID adresáře vaší firmy nebo jedna z jeho domén, třeba example.onmicrosoft.com.
+    directory_help: ID nebo doména, třeba example.onmicrosoft.com.
     client_id: ID klienta
     client_secret: Tajný klíč klienta
     client_secret_help: Uloží se zapečetěný a už se nikdy nezobrazí.
     client_secret_keep: Nechte prázdné, chcete-li ponechat uložený klíč.
     enabled: Zobrazit na přihlašovací stránce
-    enabled_help: Vypnutý poskytovatel nikoho nepřihlásí a propojené účty zůstanou propojené.
+    enabled_help: Vypnutý nikoho nepřihlásí; propojení zůstanou.
   action:
     edit: Upravit
     remove: Odebrat

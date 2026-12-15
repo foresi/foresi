@@ -26,6 +26,7 @@ use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
@@ -98,7 +99,9 @@ final class SignInProviderTest extends WebTestCase
         $crawler = $this->client->request('GET', '/settings/sign-in-providers/'.$provider->id().'/edit');
         self::assertResponseIsSuccessful();
         $form = $crawler->filter('#provider-form')->form(['name' => 'Work Google', 'client_id' => 'client-2', 'client_secret' => '']);
-        $form['enabled']->untick();
+        $enabled = $form['enabled'];
+        self::assertInstanceOf(ChoiceFormField::class, $enabled);
+        $enabled->untick();
         $this->client->submit($form);
         self::assertResponseRedirects('/settings/sign-in-providers');
         $provider = $this->provider();

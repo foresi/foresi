@@ -187,9 +187,7 @@ final class LinkedAccountController extends AbstractController
         try {
             return $action();
         } catch (ProviderRefused $refused) {
-            throw RefusalKind::NotFound === $refused->kind()
-                ? new NotFoundHttpException($refused->getMessage(), $refused)
-                : new AccessDeniedHttpException($refused->getMessage(), $refused);
+            throw RefusalKind::NotFound === $refused->kind() ? new NotFoundHttpException($refused->getMessage(), $refused) : new AccessDeniedHttpException($refused->getMessage(), $refused);
         }
     }
 }

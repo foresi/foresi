@@ -79,8 +79,8 @@ final class ProviderSignInTest extends TestCase
     {
         $this->google->change('Google', 'client-1', false);
 
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn () => $this->service()->begin($this->google->id(), AttemptPurpose::SignIn, null, self::REDIRECT))->reason());
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn () => $this->service()->begin('nothing', AttemptPurpose::SignIn, null, self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): \Foresi\Identity\Application\Provider\ProviderRedirect => $this->service()->begin($this->google->id(), AttemptPurpose::SignIn, null, self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): \Foresi\Identity\Application\Provider\ProviderRedirect => $this->service()->begin('nothing', AttemptPurpose::SignIn, null, self::REDIRECT))->reason());
     }
 
     public function testALinkedAccountSignsItsPersonIn(): void
@@ -145,13 +145,13 @@ final class ProviderSignInTest extends TestCase
         $this->linked($this->person, 'subject-1');
         $attempt = $this->signInAttempt();
 
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->signIn(null, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT))->reason());
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->signIn($attempt, ['code' => 'code-1', 'state' => 'other'], self::REDIRECT))->reason());
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->signIn($attempt, ['code' => 'code-1'], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn(null, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn($attempt, ['code' => 'code-1', 'state' => 'other'], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn($attempt, ['code' => 'code-1'], self::REDIRECT))->reason());
         $link = AuthorizationAttempt::start($this->google->id(), AttemptPurpose::Link, $this->person->id(), $this->clock->now());
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->signIn($link, ['code' => 'code-1', 'state' => $link->state], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn($link, ['code' => 'code-1', 'state' => $link->state], self::REDIRECT))->reason());
         $this->clock->modify('+11 minutes');
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->signIn($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT))->reason());
         self::assertSame([], $this->openId->exchanges);
     }
 
@@ -161,15 +161,15 @@ final class ProviderSignInTest extends TestCase
         $attempt = $this->signInAttempt();
         $this->google->change('Google', 'client-1', false);
 
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn () => $this->service()->signIn($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT))->reason());
     }
 
     public function testTheProviderMayAnswerWithAnError(): void
     {
         $attempt = $this->signInAttempt();
 
-        self::assertSame(ProviderRefused::CANCELLED, $this->refused(fn () => $this->service()->signIn($attempt, ['error' => 'access_denied', 'state' => $attempt->state], self::REDIRECT))->reason());
-        self::assertSame(ProviderRefused::FAILED, $this->refused(fn () => $this->service()->signIn($attempt, ['error' => 'server_error', 'state' => $attempt->state], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::CANCELLED, $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn($attempt, ['error' => 'access_denied', 'state' => $attempt->state], self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::FAILED, $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn($attempt, ['error' => 'server_error', 'state' => $attempt->state], self::REDIRECT))->reason());
         self::assertSame([], $this->openId->exchanges);
     }
 
@@ -220,9 +220,9 @@ final class ProviderSignInTest extends TestCase
     {
         $attempt = $this->linkAttempt($this->person);
 
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->other->id()))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): \Foresi\Identity\Domain\ExternalIdentity => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->other->id()))->reason());
         $signIn = $this->signInAttempt();
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->link($signIn, ['code' => 'code-1', 'state' => $signIn->state], self::REDIRECT, $this->person->id()))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): \Foresi\Identity\Domain\ExternalIdentity => $this->service()->link($signIn, ['code' => 'code-1', 'state' => $signIn->state], self::REDIRECT, $this->person->id()))->reason());
         self::assertSame(0, $this->identities->count());
     }
 
@@ -231,10 +231,10 @@ final class ProviderSignInTest extends TestCase
         $this->linked($this->other, 'subject-1');
         $attempt = $this->linkAttempt($this->person);
 
-        self::assertSame(ProviderRefused::LINKED_ELSEWHERE, $this->refused(fn () => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->person->id()))->reason());
+        self::assertSame(ProviderRefused::LINKED_ELSEWHERE, $this->refused(fn (): \Foresi\Identity\Domain\ExternalIdentity => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->person->id()))->reason());
 
         $attempt = $this->linkAttempt($this->other);
-        self::assertSame(ProviderRefused::ALREADY_LINKED, $this->refused(fn () => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->other->id()))->reason());
+        self::assertSame(ProviderRefused::ALREADY_LINKED, $this->refused(fn (): \Foresi\Identity\Domain\ExternalIdentity => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->other->id()))->reason());
         self::assertSame([], $this->kit->notices);
     }
 
@@ -243,14 +243,14 @@ final class ProviderSignInTest extends TestCase
         $this->linked($this->person, 'subject-2');
         $attempt = $this->linkAttempt($this->person);
 
-        self::assertSame(ProviderRefused::ALREADY_LINKED, $this->refused(fn () => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->person->id()))->reason());
+        self::assertSame(ProviderRefused::ALREADY_LINKED, $this->refused(fn (): \Foresi\Identity\Domain\ExternalIdentity => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->person->id()))->reason());
     }
 
     public function testAPersonWhoIsGoneLinksNothing(): void
     {
         $attempt = AuthorizationAttempt::start($this->google->id(), AttemptPurpose::Link, 'gone', $this->clock->now());
 
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn () => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, 'gone'))->reason());
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): \Foresi\Identity\Domain\ExternalIdentity => $this->service()->link($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, 'gone'))->reason());
     }
 
     public function testAPersonUnlinksTheirAccount(): void
@@ -261,8 +261,8 @@ final class ProviderSignInTest extends TestCase
 
         self::assertSame([$identity], $manage->of($this->person->id()));
         self::assertSame('Google', $manage->providerName($identity));
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn () => $manage->unlink($this->other->id(), $identity->id()))->reason());
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn () => $manage->unlink('gone', $identity->id()))->reason());
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): \Foresi\Identity\Domain\ExternalIdentity => $manage->unlink($this->other->id(), $identity->id()))->reason());
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): \Foresi\Identity\Domain\ExternalIdentity => $manage->unlink('gone', $identity->id()))->reason());
 
         self::assertSame($identity, $manage->unlink($this->person->id(), $identity->id()));
 
@@ -299,7 +299,7 @@ final class ProviderSignInTest extends TestCase
     {
         $attempt = $this->signInAttempt();
 
-        return $this->refused(fn () => $this->service()->signIn($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT));
+        return $this->refused(fn (): \Foresi\Identity\Domain\User => $this->service()->signIn($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT));
     }
 
     private function service(): ProviderSignIn

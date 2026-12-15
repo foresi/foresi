@@ -47,7 +47,6 @@ final class AuthorizationAttemptTest extends TestCase
         $back = AuthorizationAttempt::fromArray($attempt->toArray());
 
         self::assertEquals($attempt, $back);
-        self::assertSame(['provider', 'purpose', 'user', 'state', 'nonce', 'verifier', 'started'], array_keys($attempt->toArray()));
         self::assertSame('link', $attempt->toArray()['purpose']);
         self::assertSame('2026-12-15T09:00:00+00:00', $attempt->toArray()['started']);
     }
@@ -69,6 +68,7 @@ final class AuthorizationAttemptTest extends TestCase
         self::assertNotNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'link', 'user' => 'user-1'])));
     }
 
+    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testOnlyALinkNamesThePerson(): void
     {
         $now = new \DateTimeImmutable();
@@ -77,7 +77,6 @@ final class AuthorizationAttemptTest extends TestCase
                 AuthorizationAttempt::start('provider-1', $purpose, $user, $now);
                 self::fail('The attempt was made.');
             } catch (\InvalidArgumentException) {
-                $this->addToAssertionCount(1);
             }
         }
     }

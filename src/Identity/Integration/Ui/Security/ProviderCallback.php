@@ -70,6 +70,6 @@ final readonly class ProviderCallback
      */
     public function response(Request $request): array
     {
-        return array_filter($request->query->all(), static fn (mixed $value): bool => \is_string($value));
+        return array_filter($request->query->all(), \is_string(...));
     }
 }

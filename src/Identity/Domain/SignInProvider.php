@@ -79,8 +79,8 @@ class SignInProvider implements Audited
         self::usableIssuer($issuer);
         $this->id = Id::generate();
         $this->name = self::usableName($name);
-        $this->clientId = self::usableClientId($clientId);
-        $this->clientSecretSealed = self::usableSecret($clientSecretSealed);
+        $this->clientId = $this->usableClientId($clientId);
+        $this->clientSecretSealed = $this->usableSecret($clientSecretSealed);
     }
 
     /**
@@ -89,13 +89,13 @@ class SignInProvider implements Audited
     public function change(string $name, string $clientId, bool $enabled): void
     {
         $this->name = self::usableName($name);
-        $this->clientId = self::usableClientId($clientId);
+        $this->clientId = $this->usableClientId($clientId);
         $this->enabled = $enabled;
     }
 
     public function replaceSecret(#[\SensitiveParameter] string $clientSecretSealed): void
     {
-        $this->clientSecretSealed = self::usableSecret($clientSecretSealed);
+        $this->clientSecretSealed = $this->usableSecret($clientSecretSealed);
     }
 
     /**
@@ -134,7 +134,7 @@ class SignInProvider implements Audited
     /**
      * @throws \InvalidArgumentException
      */
-    private static function usableClientId(string $clientId): string
+    private function usableClientId(string $clientId): string
     {
         $clientId = trim($clientId);
         if ('' === $clientId || \strlen($clientId) > self::CLIENT_ID_MAX_LENGTH) {
@@ -147,7 +147,7 @@ class SignInProvider implements Audited
     /**
      * @throws \InvalidArgumentException
      */
-    private static function usableSecret(#[\SensitiveParameter] string $sealed): string
+    private function usableSecret(#[\SensitiveParameter] string $sealed): string
     {
         if ('' === $sealed) {
             throw new \InvalidArgumentException('A sign-in provider needs its client secret.');

@@ -191,20 +191,20 @@ final class FacileOpenIdProviderTest extends TestCase
     {
         $this->configuration['token_endpoint'] = 'http://id.example.com/token';
 
-        self::assertSame(ProviderRefused::UNREACHABLE, $this->unreachable(fn () => $this->client()->issuerAt(self::ISSUER))->reason());
+        self::assertSame(ProviderRefused::UNREACHABLE, $this->unreachable(fn (): string => $this->client()->issuerAt(self::ISSUER))->reason());
     }
 
     public function testAProviderThatCannotBeReachedIsSaidSo(): void
     {
         $this->down = true;
 
-        self::assertSame(ProviderRefused::UNREACHABLE, $this->unreachable(fn () => $this->client()->issuerAt(self::ISSUER))->reason());
-        self::assertSame(ProviderRefused::UNREACHABLE, $this->unreachable(fn () => $this->client()->authorizationUrl($this->provider, $this->attempt, self::REDIRECT))->reason());
+        self::assertSame(ProviderRefused::UNREACHABLE, $this->unreachable(fn (): string => $this->client()->issuerAt(self::ISSUER))->reason());
+        self::assertSame(ProviderRefused::UNREACHABLE, $this->unreachable(fn (): string => $this->client()->authorizationUrl($this->provider, $this->attempt, self::REDIRECT))->reason());
     }
 
     public function testAPrivateAddressIsNotReachedUnlessAllowed(): void
     {
-        self::assertSame(ProviderRefused::UNREACHABLE, $this->unreachable(fn () => $this->client(allowPrivateHosts: false)->issuerAt('https://127.0.0.1'))->reason());
+        self::assertSame(ProviderRefused::UNREACHABLE, $this->unreachable(fn (): string => $this->client(allowPrivateHosts: false)->issuerAt('https://127.0.0.1'))->reason());
         self::assertSame([], $this->requests);
     }
 
@@ -221,7 +221,7 @@ final class FacileOpenIdProviderTest extends TestCase
      */
     private function refused(array $response = []): ProviderRefused
     {
-        return $this->unreachable(fn () => $this->identity($response));
+        return $this->unreachable(fn (): \Foresi\Identity\Application\Provider\ProviderIdentity => $this->identity($response));
     }
 
     private function unreachable(\Closure $call): ProviderRefused
@@ -237,7 +237,7 @@ final class FacileOpenIdProviderTest extends TestCase
     private function client(bool $allowPrivateHosts = true): FacileOpenIdProvider
     {
         $http = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
-            $this->requests[] = ['method' => $method, 'url' => $url, 'body' => \is_string($options['body'] ?? null) ? $options['body'] : '', 'headers' => array_values(array_filter($options['headers'] ?? [], 'is_string'))];
+            $this->requests[] = ['method' => $method, 'url' => $url, 'body' => \is_string($options['body'] ?? null) ? $options['body'] : '', 'headers' => array_values(array_filter($options['headers'] ?? [], is_string(...)))];
             if ($this->down) {
                 return new MockResponse('', ['http_code' => 503]);
             }
@@ -245,7 +245,7 @@ final class FacileOpenIdProviderTest extends TestCase
             return match (parse_url($url, \PHP_URL_PATH)) {
                 '/.well-known/openid-configuration' => new MockResponse((string) json_encode($this->configuration), ['response_headers' => ['content-type' => 'application/json']]),
                 '/jwks' => new MockResponse((string) json_encode(['keys' => [$this->publicJwk($this->key)]]), ['response_headers' => ['content-type' => 'application/json']]),
-                '/token' => new MockResponse((string) json_encode(array_filter(['access_token' => 'access-1', 'token_type' => 'Bearer', 'expires_in' => 300, 'id_token' => $this->idToken ?? JWT::encode($this->claims, $this->signingKey, 'RS256', 'key-1')])), ['response_headers' => ['content-type' => 'application/json']]),
+                '/token' => new MockResponse((string) json_encode(array_filter(['access_token' => 'access-1', 'token_type' => 'Bearer', 'expires_in' => 300, 'id_token' => $this->idToken ?? JWT::encode($this->claims, $this->signingKey, 'RS256', 'key-1')], static fn (mixed $value): bool => '' !== $value)), ['response_headers' => ['content-type' => 'application/json']]),
                 default => new MockResponse('', ['http_code' => 404]),
             };
         });
@@ -268,10 +268,16 @@ final class FacileOpenIdProviderTest extends TestCase
      */
     private function publicJwk(string $privatePem): array
     {
-        $details = openssl_pkey_get_details(openssl_pkey_get_private($privatePem) ?: throw new \LogicException('No key.'));
+        $key = openssl_pkey_get_private($privatePem);
+        self::assertNotFalse($key);
+        $details = openssl_pkey_get_details($key);
         self::assertIsArray($details);
+        self::assertIsArray($details['rsa']);
+        [$n, $e] = [$details['rsa']['n'], $details['rsa']['e']];
+        self::assertIsString($n);
+        self::assertIsString($e);
         $encode = static fn (string $bytes): string => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
 
-        return ['kty' => 'RSA', 'kid' => 'key-1', 'use' => 'sig', 'alg' => 'RS256', 'n' => $encode($details['rsa']['n']), 'e' => $encode($details['rsa']['e'])];
+        return ['kty' => 'RSA', 'kid' => 'key-1', 'use' => 'sig', 'alg' => 'RS256', 'n' => $encode($n), 'e' => $encode($e)];
     }
 }
