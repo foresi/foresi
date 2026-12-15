@@ -421,3 +421,32 @@ saved_view:
     name: A view's name has 1 to 60 characters.
     primary_full: A list shows at most six tabs; take another view off the tabs first.
     invalid: The view could not be saved. Check its filters and try again.
+# The error pages (Foresi\Ui\Error\ErrorPages), worded after the GOV.UK Design System's error page patterns.
+error_page:
+  not_found:
+    title: Page not found
+    typed: If you typed the web address, check it is correct.
+    pasted: If you pasted the web address, check you copied the entire address.
+    link: If you followed a link, the page may have been moved or deleted.
+  forbidden:
+    title: You do not have access to this page
+    text: "Your role in the organisation does not allow it. If you need the page, ask the organisation's owner or an administrator for access."
+  server:
+    title: Sorry, there is a problem with the service
+    text: Try again later.
+  unavailable:
+    title: Sorry, the service is unavailable
+    text: "{product} is being updated or maintained. Try again in a few minutes."
+  too_many:
+    title: Too many requests
+    text: You sent too many requests in a short time. Wait a minute, then try again.
+  generic:
+    title: Sorry, the request could not be completed
+    text: Go back to the previous page and try again.
+    code: 'Error code: {code}'
+  reference:
+    text: "If it keeps happening, send this reference to whoever runs {product} for you."
+    label: 'Reference:'
+  action:
+    dashboard: Go to the dashboard
+    start: 'Go to {product}'
