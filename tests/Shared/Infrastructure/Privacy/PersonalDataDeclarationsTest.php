@@ -10,16 +10,13 @@ namespace Foresi\Tests\Shared\Infrastructure\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Foresi\Invoicing\Domain\Invoice;
-use Foresi\Party\Domain\LegalEntity;
-use Foresi\Party\Domain\Party;
 use Foresi\Shared\Contract\Privacy\NotPersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Infrastructure\Privacy\PersonalDataDeclarations;
 use Foresi\Tests\Shared\Fixtures\Field\FixtureNoteFields;
+use Foresi\Tests\Shared\Fixtures\Privacy\FixturePerson;
 use Foresi\Tests\Shared\Fixtures\TestPrice;
-use Foresi\Work\Domain\TaskComment;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -29,6 +26,8 @@ use Symfony\Component\Yaml\Yaml;
  * itself with PersonalData or NotPersonalData. The columns that were there when
  * the declarations came, reviewed as holding no personal data, are listed in
  * not-personal-data.yaml instead; an entry that is declared or gone fails.
+ * The baseline lists the entities of every module of Foresi; those of a
+ * module that is not installed are left out, so the test runs in any subset.
  */
 final class PersonalDataDeclarationsTest extends KernelTestCase
 {
@@ -60,6 +59,10 @@ final class PersonalDataDeclarationsTest extends KernelTestCase
         }
         $stale = [];
         foreach ($this->baseline() as $class => $fields) {
+            if (!class_exists($class)) {
+                // The entity of a module this installation does not have.
+                continue;
+            }
             foreach (array_diff($fields, $columns[$class] ?? []) as $field) {
                 $stale[] = $class.'::'.$field;
             }
@@ -70,20 +73,20 @@ final class PersonalDataDeclarationsTest extends KernelTestCase
 
     public function testAColumnTakesTheDeclarationOfItsProperty(): void
     {
-        self::assertEquals(new PersonalData(PersonalDataKind::FreeText), $this->declaration(TaskComment::class, 'body'));
-        self::assertEquals(new PersonalData(), $this->declaration(Party::class, 'displayName'));
-        self::assertNull($this->declaration(Invoice::class, 'numberKey'));
+        self::assertEquals(new PersonalData(PersonalDataKind::FreeText), $this->declaration(FixturePerson::class, 'note'));
+        self::assertEquals(new PersonalData(), $this->declaration(FixturePerson::class, 'name'));
+        self::assertNull($this->declaration(FixturePerson::class, 'code'));
     }
 
     public function testAColumnOfAnEmbeddableTakesTheInnermostDeclaration(): void
     {
-        // Address declares its street, DocumentParty its e-mail, and nothing the country code.
-        self::assertEquals(new PersonalData(), $this->declaration(Invoice::class, 'customer.address.street'));
-        self::assertEquals(new PersonalData(), $this->declaration(Invoice::class, 'issuer.email'));
-        self::assertEquals(new PersonalData(PersonalDataKind::File), $this->declaration(LegalEntity::class, 'stamp'));
-        self::assertNull($this->declaration(Invoice::class, 'customer.address.countryCode'));
-        self::assertEquals(new PersonalData(), $this->declaration(LegalEntity::class, 'registrationNumber.value'));
+        // The address declares its street, the card its e-mail, and nothing the country code.
+        self::assertEquals(new PersonalData(), $this->declaration(FixturePerson::class, 'card.address.street'));
+        self::assertEquals(new PersonalData(), $this->declaration(FixturePerson::class, 'card.email'));
+        self::assertNull($this->declaration(FixturePerson::class, 'card.address.countryCode'));
         // The record declares the whole embedded value.
+        self::assertEquals(new PersonalData(PersonalDataKind::File), $this->declaration(FixturePerson::class, 'stamp.value'));
+        self::assertEquals(new PersonalData(), $this->declaration(FixturePerson::class, 'registrationNumber.value'));
         self::assertEquals(new NotPersonalData(), $this->declaration(TestPrice::class, 'price.currency'));
     }
 
