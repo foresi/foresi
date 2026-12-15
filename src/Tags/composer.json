@@ -41,7 +41,9 @@
             "kind": "module",
             "namespace": "Foresi\\Tags\\",
             "bundle": "Foresi\\Tags\\TagsBundle",
-            "optional": [],
+            "optional": [
+                "privacy"
+            ],
             "scopes": [
                 "tags"
             ]

@@ -50,7 +50,8 @@
             "bundle": "Foresi\\Banking\\BankingBundle",
             "optional": [
                 "cash-flow",
-                "invoicing"
+                "invoicing",
+                "privacy"
             ],
             "scopes": [
                 "bank_movements"

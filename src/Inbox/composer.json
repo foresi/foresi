@@ -48,7 +48,8 @@
             "namespace": "Foresi\\Inbox\\",
             "bundle": "Foresi\\Inbox\\InboxBundle",
             "optional": [
-                "contacts"
+                "contacts",
+                "privacy"
             ],
             "scopes": [
                 "inbox",

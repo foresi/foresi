@@ -49,14 +49,15 @@
             "optional": [
                 "activities",
                 "cash-flow",
-                "document-templates",
-                "invoicing",
-                "timesheet",
-                "work",
-                "inbox",
                 "contacts",
+                "document-templates",
+                "inbox",
+                "invoicing",
                 "meetings",
-                "tags"
+                "privacy",
+                "tags",
+                "timesheet",
+                "work"
             ],
             "scopes": [
                 "deals"

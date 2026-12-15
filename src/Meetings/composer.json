@@ -48,7 +48,8 @@
             "optional": [
                 "calendar",
                 "contacts",
-                "deals"
+                "deals",
+                "privacy"
             ],
             "scopes": [
                 "meetings"
