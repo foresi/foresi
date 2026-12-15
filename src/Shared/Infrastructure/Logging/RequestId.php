@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Shared\Infrastructure\Logging;
 
+use Foresi\Shared\Application\Http\RequestReference;
 use Monolog\Attribute\AsMonologProcessor;
 use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
@@ -20,7 +21,7 @@ use Symfony\Contracts\Service\ResetInterface;
  * forgotten between the requests and messages a long-running process handles (kernel.reset).
  */
 #[AsMonologProcessor]
-final class RequestId implements ProcessorInterface, ResetInterface
+final class RequestId implements RequestReference, ProcessorInterface, ResetInterface
 {
     private ?string $value = null;
 

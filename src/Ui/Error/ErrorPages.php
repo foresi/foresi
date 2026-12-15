@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Error;
 
-use Foresi\Shared\Infrastructure\Logging\RequestId;
+use Foresi\Shared\Application\Http\RequestReference;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\AppVariable;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
@@ -26,7 +26,7 @@ use Twig\Environment;
  * request fails in production. Each says in plain words what happened and what to do next, and
  * never what failed inside (GOV.UK Design System, "Page not found pages" and "There is a
  * problem with the service pages"); a server error adds the reference of the request, which
- * the log carries too (RequestId), for the person to send to whoever runs Foresi.
+ * the log carries too (RequestReference), for the person to send to whoever runs Foresi.
  *
  * A signed-in person gets "not found" and "no access" inside the app shell, where they can go
  * on from the navigation. Every other page, and every page of a person not signed in, uses the
@@ -46,7 +46,7 @@ final readonly class ErrorPages implements ErrorRendererInterface
         #[AutowireDecorated] private ErrorRendererInterface $inner,
         private Environment $twig,
         private RequestStack $requests,
-        private RequestId $requestId,
+        private RequestReference $reference,
         private LoggerInterface $logger,
         #[Autowire(param: 'kernel.debug')] private bool $debug,
     ) {
@@ -64,7 +64,7 @@ final readonly class ErrorPages implements ErrorRendererInterface
         $context = [
             'status_code' => $status,
             'kind' => self::kind($status),
-            'reference' => $status >= Response::HTTP_INTERNAL_SERVER_ERROR ? $this->requestId->value() : null,
+            'reference' => $status >= Response::HTTP_INTERNAL_SERVER_ERROR ? $this->reference->value() : null,
             // The start: the dashboard of a signed-in person, the sign-in page of anyone else.
             'home_url' => $request->getBasePath().'/',
             'signed_in' => $this->signedIn(),

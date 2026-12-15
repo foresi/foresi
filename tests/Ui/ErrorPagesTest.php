@@ -93,7 +93,6 @@ final class ErrorPagesTest extends WebTestCase
     {
         $this->signIn();
         $log = self::getContainer()->getParameter('kernel.cache_dir').'/test.log';
-        self::assertIsString($log);
         $before = is_file($log) ? (int) filesize($log) : 0;
 
         $this->client->request('GET', '/_test/error/500');
