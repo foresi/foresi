@@ -14,6 +14,7 @@ use Foresi\Identity\Domain\Membership;
 use Foresi\Shared\Application\Field\CustomFieldWrites;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Contract\Event\EventRecorder;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Work\Contract\Event\TaskCompleted;
 use Foresi\Work\Contract\Event\TaskCreated;
 use Foresi\Work\Contract\Event\TaskTrashed;
@@ -25,7 +26,6 @@ use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\StatusType;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskWatcher;
 use Psr\Clock\ClockInterface;
 
@@ -59,7 +59,6 @@ final readonly class ManageTasks
     public function __construct(
         private Projects $projects,
         private Tasks $tasks,
-        private Labels $labels,
         private VisibleWork $work,
         private WorkVisibility $visibility,
         private People $people,
@@ -71,6 +70,7 @@ final readonly class ManageTasks
         private EventRecorder $events,
         private CustomFieldWrites $customFields,
         private TaskStars $stars,
+        private ?TaskTags $tags = null,
     ) {
     }
 
@@ -351,39 +351,25 @@ final readonly class ManageTasks
     }
 
     /**
-     * The labels of the task become exactly these.
+     * The tags of the task after a write by ids, by names, or by adding and removing
+     * some (spec 36.18, D6): the Tags module keeps them, audits each change under the
+     * task and has the task record its "updated" event; a tag in the trash stays on it.
      *
-     * @param list<string> $labelIds
+     * @param list<string>|null $ids
+     * @param list<string>|null $names
+     * @param list<string>      $add
+     * @param list<string>      $remove
      *
      * @throws WorkRefused
+     * @throws Refused     of the Tags module, as Tags::changed() and set() refuse
      */
-    public function setLabels(string $taskId, array $labelIds): void
+    public function changeTags(string $taskId, ?array $ids, ?array $names = null, array $add = [], array $remove = []): void
     {
         $task = $this->work->task($taskId);
-        $wanted = [];
-        foreach ($labelIds as $labelId) {
-            $label = $this->labels->label($labelId) ?? throw new WorkRefused('unknown');
-            $wanted[$label->id()] = $label;
-        }
-        $this->unit->run(function () use ($task, $wanted): void {
-            $changed = false;
-            foreach ($this->tasks->labels($task) as $taskLabel) {
-                // A label in the trash is not offered, so the task keeps it for its restore.
-                if ($taskLabel->label()->isDeleted()) {
-                    continue;
-                }
-                if (isset($wanted[$taskLabel->label()->id()])) {
-                    unset($wanted[$taskLabel->label()->id()]);
-                } else {
-                    $this->tasks->remove($taskLabel);
-                    $changed = true;
-                }
-            }
-            foreach ($wanted as $label) {
-                $this->tasks->add(new TaskLabel($task, $label));
-                $changed = true;
-            }
-            $this->updated($task, $changed, TaskUpdated::LABELS);
+        $tags = $this->tags ?? throw new WorkRefused('tags_unavailable');
+        $this->unit->run(static function () use ($task, $tags, $ids, $names, $add, $remove): void {
+            $current = array_map(static fn (TaskTag $tag): string => $tag->id, $tags->of([$task->id()])[$task->id()] ?? []);
+            $tags->set($task->id(), $tags->changed($current, $ids, $names, $add, $remove));
         });
     }
 

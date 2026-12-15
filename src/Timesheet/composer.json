@@ -50,6 +50,7 @@
             "bundle": "Foresi\\Timesheet\\TimesheetBundle",
             "optional": [
                 "activities",
+                "cash-flow",
                 "inbox",
                 "invoicing"
             ],

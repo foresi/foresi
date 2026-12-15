@@ -16,6 +16,8 @@ use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
 
@@ -37,6 +39,7 @@ class RecurringInvoiceLine implements Audited, AuditRooted
     private string $id;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $text;
 
     #[ORM\Column(type: 'bigint')]

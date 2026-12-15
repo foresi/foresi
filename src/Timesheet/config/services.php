@@ -12,17 +12,21 @@ use Foresi\Timesheet\Application\ProjectBudgets;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
 use Foresi\Timesheet\Application\PurgeTrashedTime;
 use Foresi\Timesheet\Application\TimeQueries;
+use Foresi\Timesheet\Application\TimeRates;
 use Foresi\Timesheet\Contract\TimeTotals;
 use Foresi\Timesheet\Infrastructure\CollectedInvoiceNumbers;
+use Foresi\Timesheet\Infrastructure\CollectedTimeRates;
 use Foresi\Timesheet\Infrastructure\Directory\LoggedTimeTotals;
 use Foresi\Timesheet\Infrastructure\Doctrine\DoctrineTimeQueries;
 use Foresi\Timesheet\Infrastructure\InvoiceNumbers;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 /*
  * The services of the Timesheet module, loaded by Foresi\Timesheet\TimesheetBundle.
  */
-return static function (ContainerConfigurator $container): void {
+return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
+    $builder->registerForAutoconfiguration(TimeRates::class)->addTag(TimeRates::TAG);
     $services = $container->services()->defaults()->autowire()->autoconfigure();
     // Integration code is registered by the kernel, only when its module is installed (ADR 0033).
     $services->load('Foresi\\Timesheet\\', '../')
@@ -30,6 +34,8 @@ return static function (ContainerConfigurator $container): void {
 
     // A line of invoiced time names its invoice, when the billing of time (Integration/Invoicing/) is loaded.
     $services->alias(InvoiceNumbers::class, CollectedInvoiceNumbers::class);
+    // Time has a rate, and so a value, when the billing of time (Integration/Invoicing/) gives one (ADR 0057).
+    $services->alias(TimeRates::class, CollectedTimeRates::class);
 
     if ('test' === $container->env()) {
         // The tests drive the time services directly.

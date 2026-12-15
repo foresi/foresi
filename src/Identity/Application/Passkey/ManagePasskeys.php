@@ -14,7 +14,7 @@ use Foresi\Identity\Domain\User;
 use Psr\Clock\ClockInterface;
 
 /**
- * A person adds, renames and removes their own passkeys (ADR 0057). Adding
+ * A person adds, renames and removes their own passkeys (ADR 0059). Adding
  * one is a ceremony in two steps: the options for the browser, then its
  * answer with the name the person gave. The person is told of every passkey
  * added or removed by e-mail. Whether they confirmed it is them first is the

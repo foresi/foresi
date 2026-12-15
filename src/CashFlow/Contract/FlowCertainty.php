@@ -9,14 +9,16 @@ declare(strict_types=1);
 namespace Foresi\CashFlow\Contract;
 
 /**
- * How sure an expected flow is: a document that exists, an occurrence of a
- * schedule such as a recurring invoice, a won deal that is not invoiced yet
- * (since module API 1.8), a plan someone entered, or an estimate a source
- * computed.
+ * How sure an expected flow is: a document that exists, work done and not
+ * invoiced yet (since module API 3.19), an occurrence of a schedule such as a
+ * recurring invoice, a won deal that is not invoiced yet (since module API
+ * 1.8), a plan someone entered, or an estimate a source computed.
  */
 enum FlowCertainty: string
 {
     case Document = 'document';
+    /** Billable time logged and not invoiced yet: work done and owed, its invoice not issued (ADR 0057). */
+    case Work = 'work';
     case Schedule = 'schedule';
     /** A won deal's planned invoice, not issued yet: agreed with the client, its day still a plan. */
     case Deal = 'deal';

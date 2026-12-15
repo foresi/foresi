@@ -27,7 +27,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *   (ASVS 3.4.5); requests to the application keep their Origin, which the CSRF check of
  *   Symfony reads (Fetch, "Origin header").
  * - Permissions-Policy: no camera, microphone, location, payment or other device APIs, which
- *   no screen uses. Passkeys (Web Authentication, ADR 0057) are allowed for the application's
+ *   no screen uses. Passkeys (Web Authentication, ADR 0059) are allowed for the application's
  *   own pages only, never for a frame of another site.
  * - Cross-Origin-Opener-Policy: same-origin, so a page opened from another site cannot reach
  *   the application's window (ASVS 3.4.8).

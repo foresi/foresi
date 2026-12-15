@@ -10,6 +10,8 @@ namespace Foresi\Banking\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Banking\Contract\MovementTrust;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 
 /**
  * How far the processing of one bank mail got, as a machine log. The mail
@@ -47,6 +49,7 @@ class InboundMessage
     private ?string $failure = null;
 
     #[ORM\Column(name: 'failure_detail', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $failureDetail = null;
 
     #[ORM\Column(type: 'integer')]

@@ -13,7 +13,7 @@ how to set the feature up. The feature pages are under [Using Foresi](#using-for
 ## Where to start
 
 - To learn Foresi by using it, follow the [tutorial](tutorial.md): an empty install to a paid invoice, over the API.
-- To run Foresi on a server, read [Operations](operations.md).
+- To run Foresi on a server, read [Operations](operations.md), or [Docker](docker.md) to run its container image.
 - To run it on your own machine, read [Development](development.md).
 - To call its API, read [REST API](api.md). To connect an AI assistant, read [MCP server](mcp.md).
 - To extend it, read [Writing a module](modules.md).
@@ -26,6 +26,8 @@ For whoever runs an instance.
 | Page | Kind | What is in it |
 | --- | --- | --- |
 | [Operations](operations.md) | How-to | Requirements, installation, the worker, scheduled jobs, deploys, rollbacks, monitoring, backups and restores |
+| [Docker](docker.md) | How-to | The container image: install with Docker Compose, its settings, upgrades, backups, a reverse proxy, provenance |
+| [Standalone binary](binary.md) | How-to | A preview: Foresi as one executable file with systemd units, on SQLite or PostgreSQL |
 | [Upgrading](upgrading.md) | How-to | The steps of every upgrade and what each release asks of you |
 | [Logging and error mails](logging.md) | How-to | Where the log is and how errors reach the operator |
 | [Environment variables](reference/environment.md) | Reference | Every variable of an installation with its default |
@@ -179,4 +181,6 @@ its status says so.
 - [0054. MONETA connector](adr/0054-moneta-connector.md)
 - [0055. Cash-flow scenarios](adr/0055-cash-flow-scenarios.md)
 - [0056. Self-host packaging](adr/0056-self-host-packaging.md)
-- [0057. Sign in with a passkey](adr/0057-sign-in-with-a-passkey.md)
+- [0057. Unbilled time as money](adr/0057-unbilled-time.md)
+- [0058. Personal data and the requests of the people it is about](adr/0058-personal-data-and-requests.md)
+- [0059. Sign in with a passkey](adr/0059-sign-in-with-a-passkey.md)

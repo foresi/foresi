@@ -46,4 +46,38 @@ interface Tags
      * @param string $alias the list query's alias of the record, whose "id" the links point to
      */
     public function relation(string $kind, string $alias): Relation;
+
+    /**
+     * The tags of the firm out of the trash, by name, as a picker offers them (since module API 3.20).
+     *
+     * @return list<TagView>
+     */
+    public function all(): array;
+
+    /**
+     * The ids of the tags a record carries after a change written over the API
+     * (spec 36.18 D6, since module API 3.20), from the ids it carries now; set()
+     * then gives them to the record. A value that is the id of a tag names it, any
+     * other a name, matched whatever its case. A name of no tag is created, gray
+     * when no colour is free, when the person may create tags (the staff, D2);
+     * removing what the record does not carry changes nothing. It also serves what
+     * gives records their tags without being tagged itself, such as a recurring task.
+     *
+     * @param list<string> $current the ids the record carries now
+     *
+     * @return list<string> each once, the kept first, then the added in the order given
+     *
+     * @throws Refused tags_conflict (field tags) when a replacing key comes with another key;
+     *                 tag_not_found (field tagIds, tags or addTags, details tag_id or name) for an id
+     *                 of no tag out of the trash, or a name of none that the person may not create;
+     *                 name_required or name_too_long (field tags or addTags) for a name that cannot be one
+     */
+    public function changed(array $current, TagChange $change): array;
+
+    /**
+     * Lets go of every tag of a record that is deleted for good, those in the
+     * trash too, without telling its module; each link removed is audited alone
+     * (since module API 3.20).
+     */
+    public function forget(string $kind, string $id): void;
 }

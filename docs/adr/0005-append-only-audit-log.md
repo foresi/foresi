@@ -2,6 +2,7 @@
 
 * Status: accepted
 * Date: 2026-10-29
+* Amended by: [ADR 0058](0058-personal-data-and-requests.md) (personal data and the requests of the people it is about: how a person's values are erased from the log)
 
 ## Context and problem statement
 

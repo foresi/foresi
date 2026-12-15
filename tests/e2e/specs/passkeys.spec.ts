@@ -8,7 +8,7 @@ const EMAIL = 'passkeys@example.com';
 const PASSKEY = 'Test laptop';
 
 // WebAuthn needs a host name, not an IP address: the spec opens the server as localhost, the host
-// of DEFAULT_URI in tests/e2e/serve.sh, which passkeys belong to (ADR 0057).
+// of DEFAULT_URI in tests/e2e/serve.sh, which passkeys belong to (ADR 0059).
 const ORIGIN = `http://localhost:${process.env.E2E_PORT ?? '8099'}`;
 test.use({ baseURL: ORIGIN });
 

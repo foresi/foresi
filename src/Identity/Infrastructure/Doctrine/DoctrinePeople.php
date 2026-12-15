@@ -13,6 +13,7 @@ use Foresi\Identity\Application\People;
 use Foresi\Identity\Application\Person;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
+use Foresi\Shared\Domain\Id;
 
 final readonly class DoctrinePeople implements People
 {
@@ -44,6 +45,20 @@ final readonly class DoctrinePeople implements People
     public function membership(string $id): ?Membership
     {
         return $this->entityManager->getRepository(Membership::class)->findOneBy(['id' => $id]);
+    }
+
+    public function memberships(array $ids): array
+    {
+        $memberships = [];
+        foreach (array_chunk(array_values(array_unique(array_filter($ids, Id::isValid(...)))), 1000) as $chunk) {
+            /** @var list<Membership> $found */
+            $found = $this->entityManager->createQuery('SELECT m FROM '.Membership::class.' m WHERE m.id IN (:ids)')->setParameter('ids', $chunk)->getResult();
+            foreach ($found as $membership) {
+                $memberships[$membership->id()] = $membership;
+            }
+        }
+
+        return $memberships;
     }
 
     public function membershipOf(string $userId): ?Membership

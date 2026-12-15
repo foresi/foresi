@@ -7,7 +7,7 @@ const bytes = (base64url) => Uint8Array.from(atob(base64url.replace(/-/g, '+').r
 const base64url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /**
- * Sign in with a passkey (ADR 0057). When the page opens, the browser is asked
+ * Sign in with a passkey (ADR 0059). When the page opens, the browser is asked
  * for a passkey with conditional mediation, so it offers the person's passkeys
  * in the e-mail field's autofill (autocomplete="username webauthn"); the button
  * asks in a dialog of the browser instead. Either way the person picks a

@@ -11,6 +11,8 @@ namespace Foresi\ReceivedDocuments\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\ReceivedDocuments\Contract\Reading\ReadField;
 use Foresi\ReceivedDocuments\Contract\Reading\Reading;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 
 /**
  * The reading of a received document's file, one per document: the merged
@@ -39,14 +41,17 @@ class DocumentReading
 
     /** @var array<string, array{value: string|int|array<mixed>, source: string}> */
     #[ORM\Column(name: 'read_values', type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $values = [];
 
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $applied = [];
 
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $suggested = [];
 
     #[ORM\Column(name: 'base_version', type: 'integer')]
@@ -54,6 +59,7 @@ class DocumentReading
 
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $warnings = [];
 
     // How many times the reading was asked for: on arrival and on each request since.

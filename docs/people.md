@@ -40,7 +40,7 @@ After the change:
 
 #### A breached password at sign-in
 
-After a successful sign-in with a password, Foresi checks that password against the known data breaches, once every 30 days and at the first sign-in after a change. When it appears in a breach, the person is asked to choose a new one before reaching any page (NIST SP 800-63B: a change is forced on evidence of compromise). Two-factor sign-in still asks for its code first. The page asks only for the new password, since the person has just given the current one, and refuses the breached one. After the change the person goes on to the page they first asked for, and everything listed above applies, the e-mail included. Signing out stays possible; the next sign-in asks again. When the breach list cannot be reached, the person is let in and the check is tried at the next sign-in.
+After a successful sign-in with a password, Foresi checks that password against the known data breaches, once every 30 days and at the first sign-in after a change. When it appears in a breach, the person is asked to choose a new one before reaching any page (NIST SP 800-63B: a change is forced on evidence of compromise). Two-factor sign-in still asks for its code first. The page asks only for the new password, since the person has just given the current one, and refuses the breached one. After the change the person goes on to the page they first asked for, and everything listed above applies, the e-mail included. Signing out stays possible; the next sign-in asks again. When the breach list cannot be reached or does not answer within a few seconds, the person is let in and the check is tried at the next sign-in.
 
 ### Sign-in e-mail
 
@@ -62,7 +62,7 @@ The password, the e-mail and two-factor sign-in are changed only here, never thr
 
 ### Passkeys
 
-A passkey signs the person in with their fingerprint, face or device PIN instead of the password and the code ([ADR 0057](adr/0057-sign-in-with-a-passkey.md)). It is kept by the device or the password manager, works only on this instance's address, and gives a fake sign-in page nothing it could use. The password stays as the other way in.
+A passkey signs the person in with their fingerprint, face or device PIN instead of the password and the code ([ADR 0059](adr/0059-sign-in-with-a-passkey.md)). It is kept by the device or the password manager, works only on this instance's address, and gives a fake sign-in page nothing it could use. The password stays as the other way in.
 
 **Profile > Passkeys** lists the person's passkeys: the name, whether it is synced to their devices or kept on one, when it was added and last used. **Add passkey** asks for a name, such as the device it is on, and then the browser asks the person to create the passkey with their device's lock or a security key. Each passkey's menu renames or removes it. A person has at most 10. Adding or removing one asks the person to confirm it is them and sends them an e-mail; renaming does not. A removed passkey stays on the device until the person deletes it there, but it no longer signs in. A passkey marked **Check this passkey** signed in with a counter that did not grow, which can mean it was copied; removing it and adding a new one is the safe answer.
 

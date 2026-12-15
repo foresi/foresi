@@ -15,7 +15,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Signing in with a passkey (ADR 0057): the browser offers the person's
+ * Signing in with a passkey (ADR 0059): the browser offers the person's
  * passkeys for this host, the person picks one and verifies themselves on the
  * device, and the answer names the passkey and its person. The passkey must be
  * stored, belong to that person, and verify the answer. Every failure is the

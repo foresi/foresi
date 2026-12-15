@@ -7,7 +7,7 @@ const bytes = (base64url) => Uint8Array.from(atob(base64url.replace(/-/g, '+').r
 const base64url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /**
- * Add a passkey (ADR 0057): on submit the browser creates the passkey with the
+ * Add a passkey (ADR 0059): on submit the browser creates the passkey with the
  * options the server made when the dialog opened, and the form is sent with
  * the answer in its credential field. The person verifies themselves on their
  * device; nothing leaves it but the public key. A browser without passkeys,

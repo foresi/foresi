@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Identity\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -49,9 +50,11 @@ class User
     private string $id;
 
     #[ORM\Column(type: 'string', length: 255, unique: true)]
+    #[PersonalData]
     private string $email;
 
     #[ORM\Column(name: 'display_name', type: 'string', length: 255)]
+    #[PersonalData]
     private string $displayName;
 
     #[ORM\Column(type: 'string', length: 2)]
@@ -75,6 +78,7 @@ class User
 
     /** The address the person asked to sign in with, until they confirm it from that mailbox. */
     #[ORM\Column(name: 'pending_email', type: 'string', length: 255, nullable: true)]
+    #[PersonalData]
     private ?string $pendingEmail = null;
 
     /** SHA-256 of the secret in the confirmation link; the link itself is never kept. */
@@ -99,7 +103,7 @@ class User
     private ?\DateTimeImmutable $passwordCheckedAt = null;
 
     /**
-     * The person as their passkeys know them (ADR 0057): 32 random bytes in base64url, made with
+     * The person as their passkeys know them (ADR 0059): 32 random bytes in base64url, made with
      * the first passkey. Neither the e-mail nor the id, so an authenticator holds nothing that
      * names the person (WebAuthn 14.6.1).
      */

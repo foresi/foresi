@@ -33,7 +33,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The person's passkeys in the security part of their account (ADR 0057): a
+ * The person's passkeys in the security part of their account (ADR 0059): a
  * list with the name, the kind, when each was added and last used. Add passkey
  * opens a dialog from the header, which asks the person to confirm it is them,
  * takes a name and lets the browser create the passkey (GitHub, Google

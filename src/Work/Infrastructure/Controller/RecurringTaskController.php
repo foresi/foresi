@@ -10,6 +10,7 @@ namespace Foresi\Work\Infrastructure\Controller;
 
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\View\ListSlot;
+use Foresi\Shared\Contract\Operation\Omitted;
 use Foresi\Shared\Domain\Schedule\PeriodText;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
@@ -20,9 +21,10 @@ use Foresi\Ui\Format\DurationText;
 use Foresi\Ui\View\ListTable;
 use Foresi\Work\Application\Api\CreateRecurringTaskInput;
 use Foresi\Work\Application\Api\UpdateRecurringTaskInput;
-use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ManageRecurringTasks;
 use Foresi\Work\Application\Projects;
+use Foresi\Work\Application\TaskTag;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\View\RecurringTaskLists;
 use Foresi\Work\Application\View\RecurringTaskOccurrenceLists;
 use Foresi\Work\Application\WorkQueries;
@@ -76,6 +78,7 @@ final class RecurringTaskController extends AbstractController
         private readonly CustomFieldForm $customFields,
         private readonly DurationText $duration,
         private readonly TranslatorInterface $translator,
+        private readonly ?TaskTags $tags = null,
     ) {
     }
 
@@ -140,12 +143,7 @@ final class RecurringTaskController extends AbstractController
         }
         $template = $recurring->template();
         $recurrence = $template->recurrence;
-        $labels = [];
-        foreach ($this->queries->labels() as $label) {
-            if (\in_array($label->id, $recurring->labelIds(), true)) {
-                $labels[] = $label;
-            }
-        }
+        $tags = array_values(array_filter($this->tagOptions(), static fn (TaskTag $tag): bool => \in_array($tag->id, $recurring->tagIds(), true)));
         $people = [];
         foreach ($this->queries->projectPeople($recurring->project()->id()) ?? [] as $person) {
             $people[$person->id] = $person->name;
@@ -172,7 +170,7 @@ final class RecurringTaskController extends AbstractController
                 ['label' => $this->translator->trans('work.recurring.field.create_days_before'), 'value' => 0 === $template->createDaysBefore ? $this->translator->trans('work.recurring.lead.on_the_day') : $this->translator->trans('work.recurring.lead.days_text', ['days' => $template->createDaysBefore])],
                 ['label' => $this->translator->trans('work.recurring.field.watchers'), 'value' => [] === $watchers ? null : implode(', ', $watchers)],
             ],
-            'labels' => $labels,
+            'tags' => $tags,
             'private' => $recurring->isPrivate(),
             'description' => $recurring->description(),
             'subtasks' => $recurring->subtasks(),
@@ -336,7 +334,7 @@ final class RecurringTaskController extends AbstractController
             'sections' => $sections,
             'people' => $people,
             'watchers' => $watchers,
-            'labels' => array_map(static fn (LabelBadge $label): array => ['id' => $label->id, 'name' => $label->name], $this->queries->labels()),
+            'tags' => array_map(static fn (TaskTag $tag): array => ['id' => $tag->id, 'name' => $tag->name], $this->tagOptions()),
             'priorities' => array_combine(['none', 'low', 'medium', 'high', 'urgent'], array_map(fn (string $priority): string => $this->translator->trans('work.priority.'.$priority), ['none', 'low', 'medium', 'high', 'urgent'])),
             'units' => array_combine(self::UNITS, array_map(fn (string $unit): string => $this->translator->trans('work.recurring.unit.'.$unit), self::UNITS)),
             'ends' => ['never' => $this->translator->trans('work.recurring.end.never'), 'on_date' => $this->translator->trans('work.recurring.end.on_date'), 'after_count' => $this->translator->trans('work.recurring.end.after_count')],
@@ -352,7 +350,7 @@ final class RecurringTaskController extends AbstractController
     {
         return [
             'project' => $project?->id() ?? '', 'title' => '', 'description' => '', 'section' => '', 'responsible' => '', 'priority' => 'none', 'estimate' => '',
-            'labels' => [], 'watchers' => [], 'private' => false, 'subtasks' => '',
+            'tags' => [], 'watchers' => [], 'private' => false, 'subtasks' => '',
             'first_on' => new \DateTimeImmutable('monday next week')->format('Y-m-d'), 'repeat' => 'week', 'every' => '1', 'last_day' => false,
             'end' => 'never', 'ends_on' => '', 'ends_after' => '', 'create_days_before' => '0', 'due' => 'period', 'due_days' => '0',
         ];
@@ -369,7 +367,7 @@ final class RecurringTaskController extends AbstractController
             'project' => $recurring->project()->id(), 'title' => $recurring->title(), 'description' => $recurring->description(),
             'section' => $recurring->section()?->id() ?? '', 'responsible' => $recurring->responsible()?->id() ?? '', 'priority' => $recurring->priority()->value,
             'estimate' => null === $recurring->estimateMinutes() ? '' : $this->duration->shown($recurring->estimateMinutes()),
-            'labels' => $recurring->labelIds(), 'watchers' => $recurring->watcherIds(), 'private' => $recurring->isPrivate(), 'subtasks' => implode("\n", $recurring->subtasks()),
+            'tags' => $recurring->tagIds(), 'watchers' => $recurring->watcherIds(), 'private' => $recurring->isPrivate(), 'subtasks' => implode("\n", $recurring->subtasks()),
             'first_on' => $recurrence->firstIssueOn()->format('Y-m-d'), 'repeat' => $recurrence->unit()->value, 'every' => (string) $recurrence->every(), 'last_day' => $recurrence->onLastDayOfMonth(),
             'end' => $recurrence->end()->value, 'ends_on' => $recurrence->endOn()?->format('Y-m-d') ?? '', 'ends_after' => null === $recurrence->endAfter() ? '' : (string) $recurrence->endAfter(),
             'create_days_before' => (string) $recurring->createDaysBefore(), 'due' => null === $recurring->dueDaysAfter() ? 'period' : 'days', 'due_days' => (string) ($recurring->dueDaysAfter() ?? 0),
@@ -390,7 +388,7 @@ final class RecurringTaskController extends AbstractController
         $list = static fn (string $name): array => array_values(array_filter($posted->all($name), \is_string(...)));
         $values = [
             'title' => $text('title'), 'description' => $posted->getString('description'), 'section' => $text('section'), 'responsible' => $text('responsible'),
-            'priority' => $text('priority'), 'estimate' => $text('estimate'), 'labels' => $list('labels'), 'watchers' => $list('watchers'), 'private' => $posted->getBoolean('private'),
+            'priority' => $text('priority'), 'estimate' => $text('estimate'), 'tags' => $list('tags'), 'watchers' => $list('watchers'), 'private' => $posted->getBoolean('private'),
             'subtasks' => $posted->getString('subtasks'), 'first_on' => $text('first_on'), 'repeat' => $text('repeat'), 'every' => $text('every'), 'last_day' => $posted->getBoolean('last_day'),
             'end' => $text('end'), 'ends_on' => $text('ends_on'), 'ends_after' => $text('ends_after'), 'create_days_before' => $text('create_days_before'), 'due' => $text('due'), 'due_days' => $text('due_days'),
         ] + $values;
@@ -428,7 +426,7 @@ final class RecurringTaskController extends AbstractController
     {
         $f = $this->fields($values);
 
-        return new CreateRecurringTaskInput($project->id(), $f['title'], $f['firstOn'], $f['repeat'], $f['every'], $f['lastDayOfMonth'], $f['end'], $f['endsOn'], $f['endsAfter'], $f['createDaysBefore'], $f['dueDaysAfter'], $f['description'], $f['sectionId'], $f['responsibleId'], $f['priority'], $f['private'], $f['estimateMinutes'], $f['labelIds'], $f['watcherIds'], $f['subtasks']);
+        return new CreateRecurringTaskInput($project->id(), $f['title'], $f['firstOn'], $f['repeat'], $f['every'], $f['lastDayOfMonth'], $f['end'], $f['endsOn'], $f['endsAfter'], $f['createDaysBefore'], $f['dueDaysAfter'], $f['description'], $f['sectionId'], $f['responsibleId'], $f['priority'], $f['private'], $f['estimateMinutes'], tagIds: $this->tagIdsOf($f), watcherIds: $f['watcherIds'], subtasks: $f['subtasks']);
     }
 
     /**
@@ -438,7 +436,28 @@ final class RecurringTaskController extends AbstractController
     {
         $f = $this->fields($values);
 
-        return new UpdateRecurringTaskInput($id, $f['title'], $f['firstOn'], $f['repeat'], $f['every'], $f['lastDayOfMonth'], $f['end'], $f['endsOn'], $f['endsAfter'], $f['createDaysBefore'], $f['dueDaysAfter'], $f['description'], $f['sectionId'], $f['responsibleId'], $f['priority'], $f['private'], $f['estimateMinutes'], $f['labelIds'], $f['watcherIds'], $f['subtasks']);
+        return new UpdateRecurringTaskInput($id, $f['title'], $f['firstOn'], $f['repeat'], $f['every'], $f['lastDayOfMonth'], $f['end'], $f['endsOn'], $f['endsAfter'], $f['createDaysBefore'], $f['dueDaysAfter'], $f['description'], $f['sectionId'], $f['responsibleId'], $f['priority'], $f['private'], $f['estimateMinutes'], tagIds: $this->tagIdsOf($f), watcherIds: $f['watcherIds'], subtasks: $f['subtasks']);
+    }
+
+    /**
+     * @return list<TaskTag> the tags the form offers; none without tags
+     */
+    private function tagOptions(): array
+    {
+        return $this->tags?->all() ?? [];
+    }
+
+    /**
+     * The tags ticked; left out when the form offers none, so a recurring task
+     * keeps those it has.
+     *
+     * @param array{tagIds: list<string>} $f
+     *
+     * @return list<string>|Omitted
+     */
+    private function tagIdsOf(array $f): array|Omitted
+    {
+        return [] === $this->tagOptions() ? new Omitted() : $f['tagIds'];
     }
 
     /**
@@ -446,7 +465,7 @@ final class RecurringTaskController extends AbstractController
      *
      * @param array<string, mixed> $v
      *
-     * @return array{title: string, firstOn: string, repeat: string, every: int, lastDayOfMonth: bool, end: string, endsOn: ?string, endsAfter: ?int, createDaysBefore: int, dueDaysAfter: ?int, description: string, sectionId: ?string, responsibleId: ?string, priority: string, private: bool, estimateMinutes: ?int, labelIds: list<string>, watcherIds: list<string>, subtasks: list<string>}
+     * @return array{title: string, firstOn: string, repeat: string, every: int, lastDayOfMonth: bool, end: string, endsOn: ?string, endsAfter: ?int, createDaysBefore: int, dueDaysAfter: ?int, description: string, sectionId: ?string, responsibleId: ?string, priority: string, private: bool, estimateMinutes: ?int, tagIds: list<string>, watcherIds: list<string>, subtasks: list<string>}
      */
     private function fields(array $v): array
     {
@@ -472,7 +491,7 @@ final class RecurringTaskController extends AbstractController
             'priority' => $string('priority'),
             'private' => true === ($v['private'] ?? false),
             'estimateMinutes' => '' === $string('estimate') ? null : Duration::parse($string('estimate'), Task::MAX_ESTIMATE_MINUTES)->minutes,
-            'labelIds' => $strings('labels'),
+            'tagIds' => $strings('tags'),
             'watcherIds' => $strings('watchers'),
             'subtasks' => array_values(array_filter(array_map(trim(...), false === ($lines = preg_split('/\R/u', $string('subtasks'))) ? [] : $lines), static fn (string $line): bool => '' !== $line)),
         ];

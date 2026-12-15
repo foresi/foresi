@@ -13,7 +13,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Passkeys (ADR 0057): a person's WebAuthn credentials, and the random handle
+ * Passkeys (ADR 0059): a person's WebAuthn credentials, and the random handle
  * their passkeys know them by.
  */
 final class Version20261214090000 extends AbstractMigration

@@ -1,0 +1,30 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Runs a console command of the standalone binary (docs/binary.md) the way the
+# worker unit runs it: as its user, with its environment and the settings of
+# /etc/foresi/foresi.env. Install it as /usr/local/bin/foresi-console and run it
+# as root:
+#
+#   foresi-console app:user:create owner@example.com owner
+#   foresi-console messenger:failed:show
+set -eu
+
+unit=${FORESI_UNIT:-foresi-binary-worker.service}
+binary=${FORESI_BINARY:-/usr/local/bin/foresi}
+
+setenv=
+for assignment in $(systemctl show --property=Environment --value "$unit"); do
+    setenv="$setenv --setenv=$assignment"
+done
+user=$(systemctl show --property=User --value "$unit")
+# A terminal for questions such as the password of app:user:create; a pipe in scripts.
+io=--pipe
+[ -t 0 ] && io=--pty
+
+# shellcheck disable=SC2086 # each --setenv is its own argument
+exec systemd-run --quiet --wait --collect "$io" \
+    --uid="$user" --gid="$user" --working-directory=/var/lib/foresi \
+    --property=EnvironmentFile=/etc/foresi/foresi.env \
+    $setenv \
+    "$binary" php-cli bin/console "$@"

@@ -11,7 +11,7 @@ namespace Foresi\Identity\Application\Passkey;
 use Foresi\Identity\Domain\Passkey;
 
 /**
- * The WebAuthn ceremonies (ADR 0057): the options for the browser, and the
+ * The WebAuthn ceremonies (ADR 0059): the options for the browser, and the
  * checks of what it answers. Every answer must carry user verification, so a
  * passkey is two factors in one.
  */

@@ -10,6 +10,8 @@ namespace Foresi\Meetings\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -34,8 +36,10 @@ class MeetingSeries implements Audited
     private ?\DateTimeImmutable $archivedAt = null;
 
     public function __construct(#[ORM\Column(type: 'string', length: self::MAX_NAME)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private string $name, #[ORM\Column(type: 'string', length: 16, enumType: SeriesVisibility::class)]
         private SeriesVisibility $visibility, #[ORM\Column(name: 'agenda_template', type: 'text')]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private string $agendaTemplate, #[ORM\Column(name: 'default_project_id', type: 'guid', nullable: true)]
         private ?string $defaultProjectId, #[ORM\Column(name: 'created_by', type: 'guid')]
         private string $createdBy, #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]

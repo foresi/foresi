@@ -12,6 +12,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
 use Foresi\Identity\Domain\Membership;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -40,6 +42,7 @@ class TaskComment implements Audited, AuditRooted
     private string $id;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $body;
 
     #[ORM\Column(name: 'edited_at', type: 'datetime_immutable', nullable: true)]

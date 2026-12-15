@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Work\Application;
 
+use Foresi\Shared\Contract\Refused;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Foresi\Work\Application\Api\CreateRecurringTaskInput;
 use Foresi\Work\Application\Api\UpdateRecurringTaskInput;
@@ -15,13 +16,11 @@ use Foresi\Work\Application\CreateRecurringTasks;
 use Foresi\Work\Application\ManageRecurringTasks;
 use Foresi\Work\Application\WorkRefused;
 use Foresi\Work\Contract\Field\TaskExtension;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\RecurringTask;
 use Foresi\Work\Domain\RecurringTaskState;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskWatcher;
 use Foresi\Work\Domain\WorkShare;
 
@@ -48,7 +47,7 @@ final class RecurringTasksTest extends WorkTestCase
     public function testTheRunCreatesTheSlotOfItsWeekWithEverythingItsTaskNeeds(): void
     {
         $section = $this->sections->add($this->project->id(), 'Retainer');
-        $label = $this->labels->create('Small changes', LabelColour::Green);
+        $tag = $this->tag('Small changes');
         // 30 November 2026 is a Monday.
         $recurring = $this->create(
             title: 'Slot {week}/{year}',
@@ -56,7 +55,7 @@ final class RecurringTasksTest extends WorkTestCase
             responsibleId: $this->member->id(),
             priority: Priority::High->value,
             estimateMinutes: 120,
-            labelIds: [$label->id()],
+            tagIds: [$tag],
             subtasks: ['Collect requests {month}/{year}', 'Report'],
             description: 'Small changes of week {week}.',
         );
@@ -78,7 +77,7 @@ final class RecurringTasksTest extends WorkTestCase
         self::assertSame('2026-12-06', $task->dueDate()?->format('Y-m-d'));
         self::assertSame('2026-11-30', $task->occurrenceOn()?->format('Y-m-d'));
         self::assertSame($this->owner->user()->id(), $task->createdBy());
-        self::assertSame(['Small changes'], array_map(static fn (TaskLabel $link): string => $link->label()->name(), $this->em->getRepository(TaskLabel::class)->findBy(['task' => $task])));
+        self::assertSame(['Small changes'], $this->tagsOf($task->id()));
         $watchers = array_map(static fn (TaskWatcher $watcher): string => $watcher->membership()->id(), $this->em->getRepository(TaskWatcher::class)->findBy(['task' => $task]));
         sort($watchers);
         $expected = [$this->owner->id(), $this->member->id()];
@@ -221,7 +220,6 @@ final class RecurringTasksTest extends WorkTestCase
             'create_days_before' => fn (): RecurringTask => $this->create(createDaysBefore: 91),
             'due_days_after' => fn (): RecurringTask => $this->create(dueDaysAfter: -1),
             'responsible' => fn (): RecurringTask => $this->create(responsibleId: $this->guest->id()),
-            'unknown' => fn (): RecurringTask => $this->create(labelIds: ['00000000-0000-4000-8000-000000000000']),
             'name' => fn (): RecurringTask => $this->create(title: ' '),
         ] as $reason => $create) {
             try {
@@ -232,6 +230,35 @@ final class RecurringTasksTest extends WorkTestCase
             }
         }
         self::assertSame([], $this->recurring->all());
+    }
+
+    public function testARecurringTaskTakesTheTagWritesOfATask(): void
+    {
+        $urgent = $this->tag('Urgent');
+        $recurring = $this->recurring->create(new CreateRecurringTaskInput($this->project->id(), 'Slot', '2026-12-07', tags: ['urgent', 'Retainer']));
+        $retainer = array_values(array_diff($recurring->tagIds(), [$urgent]));
+        self::assertCount(2, $recurring->tagIds(), 'a name of no tag creates it');
+        self::assertContains($urgent, $recurring->tagIds(), 'a name is found whatever its case');
+
+        $recurring = $this->recurring->update(new UpdateRecurringTaskInput($recurring->id(), addTags: ['Soon'], removeTags: [$urgent]));
+        self::assertCount(2, $recurring->tagIds());
+        self::assertNotContains($urgent, $recurring->tagIds());
+        self::assertContains($retainer[0], $recurring->tagIds());
+
+        $kept = $this->recurring->update(new UpdateRecurringTaskInput($recurring->id(), title: 'Renamed'));
+        self::assertSame($recurring->tagIds(), $kept->tagIds(), 'left out, the tags stay');
+
+        foreach ([
+            'tags_conflict' => new UpdateRecurringTaskInput($recurring->id(), tagIds: [$urgent], addTags: ['Soon']),
+            'tag_not_found' => new UpdateRecurringTaskInput($recurring->id(), tagIds: ['00000000-0000-4000-8000-000000000000']),
+        ] as $reason => $input) {
+            try {
+                $this->recurring->update($input);
+                self::fail($reason);
+            } catch (Refused $refused) {
+                self::assertSame($reason, $refused->reason(), $reason);
+            }
+        }
     }
 
     public function testTheLimitsAreTheLastValuesAccepted(): void
@@ -486,7 +513,7 @@ final class RecurringTasksTest extends WorkTestCase
     }
 
     /**
-     * @param list<string> $labelIds
+     * @param list<string> $tagIds
      * @param list<string> $subtasks
      */
     private function create(
@@ -498,7 +525,7 @@ final class RecurringTasksTest extends WorkTestCase
         string $priority = 'none',
         bool $private = false,
         ?int $estimateMinutes = null,
-        array $labelIds = [],
+        array $tagIds = [],
         array $subtasks = [],
         string $description = '',
         int $createDaysBefore = 0,
@@ -517,7 +544,7 @@ final class RecurringTasksTest extends WorkTestCase
             priority: $priority,
             private: $private,
             estimateMinutes: $estimateMinutes,
-            labelIds: $labelIds,
+            tagIds: $tagIds,
             subtasks: $subtasks,
         ));
     }

@@ -3,7 +3,8 @@
 How to run Foresi on a server of your own: requirements, configuration, the
 layout of releases, the worker and scheduled jobs, deploys and rollbacks,
 monitoring, backups and restores, and a checklist for going live. Upgrades
-are in [docs/upgrading.md](upgrading.md). The scripts
+are in [docs/upgrading.md](upgrading.md). To run the container image instead of
+building releases on the server, read [docs/docker.md](docker.md). The scripts
 named here are in [`ops/`](../ops). Logging is described in
 [docs/logging.md](logging.md).
 
@@ -212,7 +213,7 @@ inbox is the only channel and the notification settings say so; nothing fails.
   in e-mails already sent. Links are built on `DEFAULT_URI`, which must be the
   public address of the installation.
 
-Passkeys ([ADR 0057](adr/0057-sign-in-with-a-passkey.md)) belong to the host of
+Passkeys ([ADR 0059](adr/0059-sign-in-with-a-passkey.md)) belong to the host of
 `DEFAULT_URI`, and a passkey is accepted only from that address, never from the
 `Host` header of a request. Set it to the https address people open; when it
 changes, the passkeys made for the old address stop working and people add new

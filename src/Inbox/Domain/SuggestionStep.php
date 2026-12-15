@@ -11,6 +11,8 @@ namespace Foresi\Inbox\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -37,6 +39,7 @@ class SuggestionStep implements Audited, AuditRooted
 
     /** @var array<mixed>|null the person's edit; null while they changed nothing */
     #[ORM\Column(name: 'final_input', type: 'json', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?array $finalInput = null;
 
     #[ORM\Column(type: 'boolean')]
@@ -71,6 +74,7 @@ class SuggestionStep implements Audited, AuditRooted
         #[ORM\Column(type: 'string', length: self::MAX_OPERATION)]
         private string $operation,
         #[ORM\Column(name: 'proposed_input', type: 'json')]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private array $proposedInput,
     ) {
         if (!Id::isValid($id)) {

@@ -14,6 +14,8 @@ use Foresi\CashFlow\Contract\FlowCategory;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\PlannedVatMode;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -44,6 +46,7 @@ class PlannedItem implements Audited
     private string $id;
 
     #[ORM\Column(type: 'string', length: self::MAX_NAME)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $name;
 
     #[ORM\Column(type: 'string', length: 16, enumType: FlowCategory::class)]

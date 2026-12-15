@@ -14,6 +14,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -171,6 +173,7 @@ class ReceivedDocument implements Audited
     private ?string $deletedBy = null;
 
     #[ORM\Column(name: 'deleted_reason', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $deletedReason = null;
 
     /** @var Collection<int, ReceivedDocumentLine> */

@@ -11,6 +11,8 @@ namespace Foresi\Timesheet\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 use Foresi\Work\Domain\Project;
 
@@ -48,6 +50,7 @@ class ProjectBudgetChange implements Audited, AuditRooted
         #[ORM\Column(type: 'integer')]
         private readonly int $minutes,
         #[ORM\Column(type: 'string', length: self::MAX_NOTE_LENGTH)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private readonly string $note,
         /** The activity the change comes from, such as an e-mail, linked to the project. */
         #[ORM\Column(name: 'source_activity_id', type: 'guid', nullable: true)]

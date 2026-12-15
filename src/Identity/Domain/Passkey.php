@@ -14,7 +14,7 @@ use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Shared\Domain\Id;
 
 /**
- * A passkey of a person (ADR 0057): a WebAuthn credential bound to the
+ * A passkey of a person (ADR 0059): a WebAuthn credential bound to the
  * instance's host that signs them in on its own, as the device verifies the
  * person. Only the public key is kept. The person names it, so they can tell
  * their phone from their laptop. The audit records its creation, renaming and

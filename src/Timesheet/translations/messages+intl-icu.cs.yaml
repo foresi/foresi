@@ -76,6 +76,11 @@ timesheet:
       total: Celkem
       billable_total: Fakturovatelné
       unbillable_total: Nefakturovatelné
+      to_invoice: K fakturaci
+      to_invoice_time: '{time} k fakturaci'
+      unrated: '{time} bez sazby'
+      no_rate: Bez sazby
+      nothing_to_invoice: Nic
       entries: Záznamy
       column:
         work: Práce

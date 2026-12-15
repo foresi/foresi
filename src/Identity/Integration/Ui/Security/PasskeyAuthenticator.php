@@ -28,7 +28,7 @@ use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
 
 /**
- * Signs a person in with a passkey in the session firewall (ADR 0057). The
+ * Signs a person in with a passkey in the session firewall (ADR 0059). The
  * sign-in page asked for the options (LoginController::passkeyOptions), the
  * browser answered with a passkey the person verified themselves on, and the
  * answer comes here with the CSRF token of the sign-in form. The ceremony

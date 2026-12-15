@@ -11,6 +11,8 @@ namespace Foresi\Invoicing\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -88,6 +90,7 @@ class Payment implements Audited
         #[ORM\Column(name: 'bank_movement_id', type: 'guid', nullable: true)]
         private readonly ?string $bankMovementId,
         #[ORM\Column(type: 'string', length: self::MAX_NOTE)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private readonly string $note,
         #[ORM\Column(name: 'created_by', type: 'guid', nullable: true)]
         private readonly ?string $createdBy,

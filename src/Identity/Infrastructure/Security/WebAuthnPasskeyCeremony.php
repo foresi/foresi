@@ -41,7 +41,7 @@ use Webauthn\PublicKeyCredentialUserEntity;
 use Webauthn\TrustPath\EmptyTrustPath;
 
 /**
- * The WebAuthn ceremonies on web-auth/webauthn-lib (ADR 0057). The relying
+ * The WebAuthn ceremonies on web-auth/webauthn-lib (ADR 0059). The relying
  * party is the instance's own address, DEFAULT_URI: its host is the RP ID and
  * its origin the only one accepted, never the Host header of a request. Plain
  * http is accepted for localhost only. Every ceremony requires user

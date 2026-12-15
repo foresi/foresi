@@ -14,6 +14,8 @@ use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Schedule\Recurrence;
@@ -74,6 +76,7 @@ class RecurringInvoice implements Audited
     private PaymentMethod $paymentMethod;
 
     #[ORM\Column(name: 'bank_account', type: 'string', length: 34, nullable: true)]
+    #[PersonalData]
     private ?string $bankAccount;
 
     #[ORM\Column(name: 'constant_symbol', type: 'string', length: Invoice::MAX_CONSTANT_SYMBOL_LENGTH)]
@@ -83,15 +86,19 @@ class RecurringInvoice implements Audited
     private string $orderNumber;
 
     #[ORM\Column(type: 'string', length: self::MAX_NAME_LENGTH, options: ['default' => ''])]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $name;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $description;
 
     #[ORM\Column(name: 'text_before', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $textBefore;
 
     #[ORM\Column(name: 'text_after', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $textAfter;
 
     #[ORM\Column(type: 'string', length: 2, enumType: DocumentLanguage::class, options: ['fixed' => true])]

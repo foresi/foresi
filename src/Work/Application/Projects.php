@@ -19,6 +19,15 @@ interface Projects
 {
     public function project(string $id): ?Project;
 
+    /**
+     * Several projects in one read, archived and trashed ones too.
+     *
+     * @param list<string> $ids
+     *
+     * @return array<string, Project> by id; an unknown id is missing
+     */
+    public function many(array $ids): array;
+
     public function status(string $id): ?ProjectStatus;
 
     public function section(string $id): ?Section;

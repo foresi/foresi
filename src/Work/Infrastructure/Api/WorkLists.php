@@ -15,6 +15,7 @@ use Foresi\Shared\Application\View\SavedViews;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\View\SavedView;
 use Foresi\Shared\Infrastructure\View\Api\ViewJson;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\View\MyTaskLists;
 use Foresi\Work\Application\View\ProjectLists;
 use Foresi\Work\Application\View\TaskLists;
@@ -40,6 +41,7 @@ final readonly class WorkLists
         private TaskLists $taskLists,
         private WorkJson $json,
         private MyTaskLists $myTaskLists,
+        private ?TaskTags $tags = null,
     ) {
     }
 
@@ -51,7 +53,7 @@ final readonly class WorkLists
         $list = $this->taskListOf($viewId);
         $applied = AppliedView::of($this->views, $this->scope, $list, $viewId, $filter);
         $open = TaskLists::KEY === $list->key && $applied->view instanceof SavedView;
-        [$rows, $next] = $this->slice(fn (int $limit): array => $this->queries->taskSlice($query->filter($applied->filter, $open), $afterId, $limit), $afterId, $query->limit);
+        [$rows, $next] = $this->slice(fn (int $limit): array => $this->queries->taskSlice($query->filter($applied->filter, $open, $this->tags), $afterId, $limit), $afterId, $query->limit);
 
         return new WorkPage($this->json->tasks($rows), $next, $this->view($applied));
     }

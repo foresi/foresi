@@ -51,7 +51,7 @@ final class LoginController extends AbstractController
     }
 
     /**
-     * The options of a passkey sign-in (ADR 0057), asked by the sign-in page when it opens, for
+     * The options of a passkey sign-in (ADR 0059), asked by the sign-in page when it opens, for
      * the browser's passkey autofill, and again when the person presses Sign in with a passkey.
      * Each call begins a new ceremony; only the latest one of the session can finish. POST, so no
      * cache keeps the challenge.

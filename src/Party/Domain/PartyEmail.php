@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -31,12 +32,14 @@ class PartyEmail implements Audited, AuditRooted
     private string $id;
 
     #[ORM\Column(type: 'string', length: 254)]
+    #[PersonalData]
     private string $address;
 
     // The comparison form of the address, so a party is found by its e-mail in SQL, through an index.
     // Derived from the address, so it is left out of the audit log.
     #[AuditExcluded]
     #[ORM\Column(name: 'address_key', type: 'string', length: 254, options: ['default' => ''])]
+    #[PersonalData]
     private string $addressKey;
 
     public function __construct(

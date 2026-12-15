@@ -42,12 +42,12 @@
                     <twig:Ui:Select name="priority" id="recurring-task-priority" :label="'work.task.field.priority'|trans" :options="priorities" :value="values.priority" />
                     <twig:Ui:TextInput name="estimate" id="recurring-task-estimate" :label="'work.recurring.field.estimate'|trans" :value="values.estimate" :error="errors.estimate|default(null)" :help="'work.recurring.estimate_help'|trans" inputmode="decimal" autocomplete="off" />
                 </div>
-                {% if labels is not empty %}
+                {% if tags is not empty %}
                     <fieldset class="m-0 border-0 p-0">
-                        <legend class="mb-1 text-small font-medium text-ink">{{ 'work.task.field.labels'|trans }}</legend>
-                        <div class="flex flex-wrap gap-x-4 gap-y-2" data-recurring-task-labels>
-                            {% for label in labels %}
-                                <twig:Ui:Checkbox name="labels[]" :id="'recurring-task-label-' ~ label.id" :label="label.name" :value="label.id" :checked="label.id in values.labels" />
+                        <legend class="mb-1 text-small font-medium text-ink">{{ 'work.task.field.tags'|trans }}</legend>
+                        <div class="flex flex-wrap gap-x-4 gap-y-2" data-recurring-task-tags>
+                            {% for tag in tags %}
+                                <twig:Ui:Checkbox name="tags[]" :id="'recurring-task-tag-' ~ tag.id" :label="tag.name" :value="tag.id" :checked="tag.id in values.tags" />
                             {% endfor %}
                         </div>
                     </fieldset>

@@ -34,7 +34,6 @@ use Foresi\Ui\Field\CustomFieldSubmission;
 use Foresi\Ui\View\QuickPins;
 use Foresi\Ui\View\ViewBar;
 use Foresi\Work\Application\DueBucket;
-use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Application\ProjectOrder;
@@ -45,6 +44,7 @@ use Foresi\Work\Application\SectionTasks;
 use Foresi\Work\Application\StatusTasks;
 use Foresi\Work\Application\TaskFilter;
 use Foresi\Work\Application\TaskRow;
+use Foresi\Work\Application\TaskTag;
 use Foresi\Work\Application\View\ProjectLists;
 use Foresi\Work\Application\View\ProjectTaskLists;
 use Foresi\Work\Application\View\TaskConditions;
@@ -661,7 +661,7 @@ final class ProjectController extends AbstractController
             ],
             'due' => $this->taskColumns->due($task),
             'priority' => TaskEdits::priorityBadge($task->priority, $this->translator->trans('work.priority.'.$task->priority->value)),
-            'labels' => array_map(static fn (LabelBadge $label): array => ['label' => $label->name, 'tone' => $label->colour->value], $task->labels),
+            'tags' => array_map(static fn (TaskTag $tag): array => $tag->badge(), $task->tags),
             'subtasks' => 0 === $task->subtaskCount ? null : ['done' => $done, 'total' => $task->subtaskCount],
             // Every status, its own hidden: a drop changes which one that is.
             'moveTo' => array_map(static fn (array $status): array => $status + ['current' => $status['id'] === $statusId], $statuses),

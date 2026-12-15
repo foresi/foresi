@@ -1,0 +1,45 @@
+# The worker of the standalone binary (docs/binary.md), a preview: it sends mail
+# and webhooks and runs the Symfony Scheduler (recurring invoices, reminders,
+# exchange rates, the import purge and health checks). It starts after the web
+# unit, whose app:upgrade has then brought the database up to date, and restarts
+# with it. Run exactly one, the more so with SQLite.
+[Unit]
+Description=Foresi worker (standalone binary)
+After=network-online.target postgresql.service foresi-binary-web.service
+Wants=network-online.target
+PartOf=foresi-binary-web.service
+
+[Service]
+Type=simple
+User=foresi
+Group=foresi
+# php-cli prefers a bin/console of the working directory to the embedded one.
+WorkingDirectory=/var/lib/foresi
+Environment=APP_ENV=prod
+Environment=APP_SHARE_DIR=/var/lib/foresi/share
+Environment=APP_IMPORT_DIR=/var/lib/foresi/imports
+Environment=APP_BACKUP_DIR=/var/lib/foresi/backups
+Environment=APP_LOG_DIR=/var/lib/foresi/log
+Environment=TMPDIR=/var/lib/foresi/app
+Environment=PHP_INI_SCAN_DIR=/etc/foresi/php.d
+EnvironmentFile=/etc/foresi/foresi.env
+StateDirectory=foresi foresi/app foresi/share foresi/imports foresi/backups foresi/log
+StateDirectoryMode=0700
+# The transports come from the installed modules (app:worker:receivers). "$$" is systemd's literal "$".
+ExecStart=/bin/sh -c 'exec /usr/local/bin/foresi php-cli bin/console messenger:consume $$(/usr/local/bin/foresi php-cli bin/console app:worker:receivers) --memory-limit=256M --time-limit=3600'
+Restart=always
+RestartSec=5
+# A message may run long (the accountant pack); let it finish on stop.
+TimeoutStopSec=3600
+KillSignal=SIGTERM
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

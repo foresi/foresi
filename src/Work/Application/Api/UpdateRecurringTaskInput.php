@@ -21,11 +21,14 @@ use Foresi\Work\Domain\Task;
  */
 #[Operation(name: 'recurring-tasks.update', method: 'PATCH', path: '/api/v1/recurring-tasks/{recurringTaskId}', tool: 'foresi_update_recurring_task', scope: 'tasks:write', title: 'Update a recurring task', description: 'Changes the fields given of a recurring task and keeps the rest; the fields are those of foresi_create_recurring_task. '
     .'The tasks still to come follow the change; those created stay as they are. A new schedule goes on from today, never repeating a date created already. '
-    .'label_ids, watcher_ids, subtasks and custom_fields replace what it has. An ended recurring task stays ended (recurring_ended).', response: 'RecurringTaskDetail', staffOnly: true)]
+    .'watcher_ids, subtasks and custom_fields replace what it has. tag_ids (by id) or tags (by name, a name of no tag creating it) replaces its tags; add_tags and remove_tags, each names or ids, change only those, and go with neither of the two. An ended recurring task stays ended (recurring_ended).', response: 'RecurringTaskDetail', staffOnly: true)]
 final readonly class UpdateRecurringTaskInput
 {
     /**
-     * @param list<string>|Omitted         $labelIds
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
+     * @param list<string>|Omitted         $addTags
+     * @param list<string>|Omitted         $removeTags
      * @param list<string>|Omitted         $watcherIds
      * @param list<string>|Omitted         $subtasks
      * @param array<string, mixed>|Omitted $customFields
@@ -65,8 +68,14 @@ final readonly class UpdateRecurringTaskInput
         public bool|Omitted $private = new Omitted(),
         #[Field('The time each task should take, in minutes; null for none.')]
         public int|Omitted|null $estimateMinutes = new Omitted(),
-        #[Field('The labels of each task, by id; replaces those it has.', items: 'string')]
-        public array|Omitted $labelIds = new Omitted(),
+        #[Field('The tags of each task, by id as foresi_list_tags gives them; replaces those it has.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of each task, by name whatever its case; replaces those it has, a name of no tag creating it.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
+        #[Field('Tags to add, by name or id, keeping the others; a name of no tag creates it.', items: 'string')]
+        public array|Omitted $addTags = new Omitted(),
+        #[Field('Tags to take off, by name or id, keeping the others.', items: 'string')]
+        public array|Omitted $removeTags = new Omitted(),
         #[Field('The people who follow each task, by id; replaces those it has.', items: 'string')]
         public array|Omitted $watcherIds = new Omitted(),
         #[Field('The titles of the subtasks each task starts with; replaces those it has.', items: 'string')]

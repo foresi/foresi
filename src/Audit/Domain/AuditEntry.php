@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Audit\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -43,6 +45,7 @@ class AuditEntry
 
     /** @var array<string, array<mixed>> */
     #[ORM\Column(type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $changes;
 
     /**

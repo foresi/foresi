@@ -24,7 +24,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
- * Passkeys over HTTP (ADR 0057): the sign-in page asks the browser for one and
+ * Passkeys over HTTP (ADR 0059): the sign-in page asks the browser for one and
  * lets in the person it names without the code, and the person adds, renames
  * and removes their passkeys in their account, after confirming it is them.
  */
