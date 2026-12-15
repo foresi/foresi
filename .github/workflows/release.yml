@@ -164,7 +164,10 @@ jobs:
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
-          build-args: FORESI_REVISION=${{ needs.release.outputs.sha }}
+          # The version /health reports (app.version) comes from the build.
+          build-args: |
+            FORESI_REVISION=${{ needs.release.outputs.sha }}
+            FORESI_VERSION=${{ needs.release.outputs.version }}
           labels: |
             org.opencontainers.image.version=${{ needs.release.outputs.version }}
             org.opencontainers.image.revision=${{ needs.release.outputs.sha }}
