@@ -165,6 +165,10 @@ at the top of its minor version, with the same text (see
 
 ### 0.14
 
+#### [0.14.9](https://github.com/foresi/foresi/releases/tag/v0.14.9): contacts' tags in the import, export and document templates; the label tables go (#480)
+
+- Run `bin/console app:upgrade`. The old `label` and `task_label` tables of Work are dropped; their rows have been tags with the same ids since 0.14.0. An instance that never installed the Tags module (`foresi/tags`) and still has labels stops at this migration with a message: install the module and upgrade again, and its labels become tags first.
+
 #### [0.14.0](https://github.com/foresi/foresi/releases/tag/v0.14.0): the tasks carry the firm's tags instead of labels (#458)
 
 - Run `bin/console app:upgrade`. The labels of Work become tags of the Tags module with the same ids, names, colours and trash, and the labels on tasks become their tags; a label whose name a tag already has, whatever its case, joins that tag. The old `label` and `task_label` tables stay unused until a later release removes them. An instance without the Tags module (`foresi/tags`) shows no tags on its tasks, and its labels wait in the old tables until it installs the module and upgrades again.
