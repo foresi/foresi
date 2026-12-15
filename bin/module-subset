@@ -14,6 +14,14 @@ declare(strict_types=1);
  *       Prints the module directories under src/ (those with a composer.json of type
  *       foresi-module) as a JSON list, for the CI matrix.
  *
+ *   bin/module-subset touched BASE [HEAD]
+ *       Prints, as a JSON list for the CI matrix of a pull request, the modules the change
+ *       from BASE to HEAD (default HEAD) touches: src/DIR/ or tests/DIR/ of a module, plus
+ *       Shared, the module every other one builds on. A change to how the subsets run
+ *       (this script, .github/workflows/module-subsets.yml) runs Shared. Prints [] when the
+ *       change touches no module. A git error fails the command, so CI never reads a
+ *       failure as "nothing to run".
+ *
  *   bin/module-subset composer DIR
  *       Rewrites composer.json for the module in src/DIR. The root requirements stay,
  *       except the foresi/* packages other than foresi/core, the core every application
@@ -49,11 +57,12 @@ $command = array_shift($arguments);
 
 exit(match ($command) {
     'list' => listModules($root),
+    'touched' => touchedModules($root, $arguments[0] ?? '', $arguments[1] ?? 'HEAD'),
     'composer' => writeComposer($root, $arguments[0] ?? ''),
     'prune' => prune($root),
     'phpunit' => writePhpunit($root, $arguments[0] ?? ''),
     'paths' => templatePaths($root),
-    default => fail("Usage: bin/module-subset list | composer DIR | prune | phpunit DIR | paths\n"),
+    default => fail("Usage: bin/module-subset list | touched BASE [HEAD] | composer DIR | prune | phpunit DIR | paths\n"),
 });
 
 function fail(string $message): int
@@ -99,6 +108,35 @@ function modules(string $root): array
 function listModules(string $root): int
 {
     echo json_encode(array_keys(modules($root)), \JSON_THROW_ON_ERROR), "\n";
+
+    return 0;
+}
+
+function touchedModules(string $root, string $base, string $head): int
+{
+    if ('' === $base) {
+        return fail("Usage: bin/module-subset touched BASE [HEAD]\n");
+    }
+    $command = sprintf('git -C %s diff --name-only %s %s', escapeshellarg($root), escapeshellarg($base), escapeshellarg($head));
+    exec($command, $files, $status);
+    if (0 !== $status) {
+        return fail("git diff {$base} {$head} failed.\n");
+    }
+
+    $modules = modules($root);
+    $touched = [];
+    foreach ($files as $file) {
+        if (1 === preg_match('~^(?:src|tests)/([^/]+)/~', $file, $match) && isset($modules[$match[1]])) {
+            $touched[$match[1]] = true;
+        } elseif (in_array($file, ['bin/module-subset', '.github/workflows/module-subsets.yml'], true)) {
+            $touched['Shared'] = true;
+        }
+    }
+    if ([] !== $touched) {
+        $touched['Shared'] = true;
+    }
+    ksort($touched);
+    echo json_encode(array_keys($touched), \JSON_THROW_ON_ERROR), "\n";
 
     return 0;
 }

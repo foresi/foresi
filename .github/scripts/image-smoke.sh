@@ -15,16 +15,26 @@
 # worker records a scheduler tick and /health is 200.
 #
 # Run it from the root of a checkout of the same commit (compose.yaml, composer.json), on a
-# machine with Docker and ports 80 and 443 free. It writes secrets/ and ci.env there.
+# machine with Docker. It writes secrets/ and ci.env there. The web container publishes
+# only 127.0.0.1:PORT (default 18080) instead of compose.yaml's 80 and 443, which a runner
+# may already use.
 set -euo pipefail
 
-[ $# -ge 1 ] && [ $# -le 2 ] || { sed -n '4,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] && [ $# -le 2 ] || { sed -n '4,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 image=$1
 revision=${2:-}
 cd "$(dirname "$0")/../.."
 
 log() { printf '\n==> %s\n' "$*"; }
-compose() { docker compose --env-file ci.env "$@"; }
+port=${PORT:-18080}
+override=$(mktemp)
+cat >"${override}" <<YAML
+services:
+  web:
+    ports: !override
+      - "127.0.0.1:${port}:80"
+YAML
+compose() { docker compose -f compose.yaml -f "${override}" --env-file ci.env "$@"; }
 
 log "pulling ${image} for $(uname -m)"
 docker pull "${image}"
@@ -81,6 +91,7 @@ finish() {
 		compose logs --no-color || true
 	fi
 	compose down -v || true
+	rm -f "${override}"
 	exit "${status}"
 }
 trap finish EXIT
@@ -89,7 +100,7 @@ log "the web container upgrades the empty database and serves the sign-in page"
 compose up -d web
 code=000
 for _ in $(seq 1 90); do
-	code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/login || true)
+	code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${port}/login" || true)
 	[ "${code}" = 200 ] && break
 	sleep 2
 done
@@ -98,7 +109,7 @@ echo "GET /login: ${code}"
 grep -q 'The database is up to date with this release' < <(compose logs web)
 compose exec -T web foresi bin/console doctrine:migrations:up-to-date
 [ "$(compose exec -T web id -u)" = 33 ]
-curl -sf http://127.0.0.1/login | grep -q 'name="_password"'
+curl -sf "http://127.0.0.1:${port}/login" | grep -q 'name="_password"'
 
 log "a user is created from the console"
 password="ci-$(openssl rand -hex 12)"
@@ -113,7 +124,7 @@ for _ in $(seq 1 45); do
 	sleep 10
 done
 compose exec -T web foresi health
-code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/health)
+code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${port}/health")
 echo "GET /health: ${code}"
 [ "${code}" = 200 ]
 

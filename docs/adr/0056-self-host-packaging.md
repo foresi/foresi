@@ -64,7 +64,7 @@ Every environment variable the application reads has a default in the container 
 
 ### The binary
 
-A standalone FrankenPHP binary with the application embedded, for Linux amd64 and arm64, is a preview. It is built every night with its build time measured and joins the release once it builds in under 20 minutes; with SQLite it is a trial without dependencies.
+A standalone FrankenPHP binary with the application embedded, for Linux amd64 and arm64, is a preview. It is built every night with its build time measured and joins the release once its build fits the 60-minute job limit; with SQLite it is a trial without dependencies. The release builds it from scratch, without a cache another workflow could have written into a signed binary, so each release appears 20 to 35 minutes later than without it.
 
 ### Consequences
 
