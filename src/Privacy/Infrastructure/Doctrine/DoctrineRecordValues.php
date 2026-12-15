@@ -55,21 +55,20 @@ final class DoctrineRecordValues implements RecordValues
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param array<string, mixed>   $values
      * @param non-empty-list<string> $path
      */
     private function put(array &$values, array $path, mixed $value): void
     {
-        $key = array_shift($path);
-        if ([] === $path) {
-            $values[$key] = $value;
-
-            return;
+        $last = array_pop($path);
+        $level = &$values;
+        foreach ($path as $key) {
+            if (!\is_array($level[$key] ?? null)) {
+                $level[$key] = [];
+            }
+            $level = &$level[$key];
         }
-        if (!\is_array($values[$key] ?? null)) {
-            $values[$key] = [];
-        }
-        $this->put($values[$key], $path, $value);
+        $level[$last] = $value;
     }
 
     private function snakeCase(string $name): string
