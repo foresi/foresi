@@ -2773,7 +2773,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Identity",
-                "reference": "00d626a0c598e0e11337f9ba5803683952ac10d4"
+                "reference": "4fa2931fa92c65f4cf5cecb64caa976d161227c2"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2806,12 +2806,15 @@
                 "symfony/security-core": "^7.4",
                 "symfony/security-csrf": "^7.4",
                 "symfony/security-http": "^7.4",
+                "symfony/serializer": "^7.4",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
+                "symfony/uid": "^7.4",
                 "symfony/validator": "7.4.*",
                 "tecnickcom/tc-lib-barcode": "^2.17.2",
                 "twig/twig": "^3.30",
+                "web-auth/webauthn-lib": "^5.3.19",
                 "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
@@ -3640,7 +3643,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "25fd44c5a0cb9eac874376baedcd5de66a16eef7"
+                "reference": "ab6ae9a87888a51c02672a1f212260f8011aacaf"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3696,7 +3699,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.22.0"
+                "foresi/module-api": "3.23.0"
             },
             "type": "foresi-module",
             "extra": {

@@ -53,6 +53,10 @@ final readonly class TableOwners
             foreach (array_diff($this->tableNames($schema), $before) as $table) {
                 $owners[$this->unqualified($table)] = $module ?? (string) $available->getVersion();
             }
+            // A table a later migration drops belongs to no one any more.
+            foreach (array_diff($before, $this->tableNames($schema)) as $table) {
+                unset($owners[$this->unqualified($table)]);
+            }
             if ($migration instanceof RenamesTables) {
                 $schema = self::renamed($schema, $migration);
                 foreach ($migration->renamedTables() as $from => $to) {

@@ -76,6 +76,7 @@ contacts:
       registration_number: 'IČO klienta'
       vat_id: 'DIČ klienta'
       persons: 'Kontaktní osoby klienta'
+      tags: 'Štítky klienta podle názvu (name)'
   card:
     contact: Kontakt
     billing: Fakturační adresa
