@@ -182,6 +182,11 @@ changes.
 **Back.** Going back to an older image works only while no migration ran. After one, restore
 the dump: see [Restore](#restore).
 
+This path is tested after every push to main and each night, on amd64 and arm64, by the
+[Docker image (full) workflow](https://github.com/foresi/foresi/actions/workflows/image-full.yml).
+It seeds the image of the previous release and starts this image on the same volumes. It
+then checks that the data reads the same and that the old image refuses the migrated database.
+
 ## Backups
 
 Back up the database and the data volume together: a sent document, a bank e-mail or an
