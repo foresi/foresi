@@ -19,7 +19,7 @@ The examples use `/srv/foresi` as the directory of the compose file and
 
 - **The whole application.** Every module of the release, the same set as the release
   tarball, built from the release tag. An application that wants other modules builds its
-  own image from the same `Dockerfile`.
+  own image from the same `Dockerfile`: see [Build an application's image](#build-an-applications-image).
 - **One server process.** [FrankenPHP](https://frankenphp.dev) (Caddy with PHP 8.4 built in)
   serves the files and runs PHP, so there is no nginx and no PHP-FPM. It gets certificates
   from Let's Encrypt by itself. PHP runs in classic mode, a fresh application for every
@@ -255,6 +255,48 @@ Cloudflare), let it pass plain HTTP to the `web` container:
 - Keep `DEFAULT_URI` on the public `https://` address.
 - Let requests take up to ten minutes and bodies up to 50 MB, as the accountant pack and
   uploads need (`proxy_read_timeout 600s` and `client_max_body_size 50m` in nginx).
+
+## Build an application's image
+
+The official image installs every module. An application that installs only some of them,
+or modules of its own, builds its own image from the same `Dockerfile`, `docker/` and
+`.dockerignore`. The skeleton of an application has them: in a checkout of this repository,
+`bin/skeleton my-foresi` writes it, requiring the newest release of `foresi/core` and
+`foresi/ui` from Packagist, and `packages/skeleton/` holds the files that are the
+application's own. Docker builds the image from the application's `composer.json` and
+`composer.lock`, so commit the lock: the image has exactly the modules it lists, with their
+migrations, screens and settings, and nothing of a module it leaves out. A module of the
+application's own in `modules/`, as a path repository, is built into the image the same way.
+
+```bash
+bin/skeleton ../my-foresi
+cd ../my-foresi
+composer require foresi/work    # the modules of the application
+docker build -t my-foresi \
+  --build-arg FORESI_VERSION="$(jq -r '.packages[] | select(.name == "foresi/shared") | .version' composer.lock)" \
+  --build-arg FORESI_REVISION="$(git rev-parse HEAD)" .
+```
+
+- `FORESI_VERSION` is the Foresi release the application installs, which `/health` reports.
+  Without it, the image reports the version Composer installed, or the commit.
+- `FORESI_REVISION` is the application's commit, written to `/app/REVISION`.
+- The skeleton's `.github/workflows/image.yml` builds the image on every pull request. It
+  publishes it to the repository's packages on GitHub (`ghcr.io/<owner>/<repository>`) from
+  `main` and from every tag `vX.Y.Z`, with BuildKit's build provenance and SBOM. It labels
+  the image with the application's repository instead of Foresi's.
+- Everything else in this guide holds for the application's image: set `FORESI_IMAGE` to it
+  in `.env` and run the same `compose.yaml`. The upgrade, the settings and the backups are
+  the same. When the application moves to a new Foresi release (`composer update 'foresi/*'`),
+  it builds a new image, and its `web` container runs `app:upgrade` when it starts.
+- The base images are pinned by digest in the `Dockerfile`. Take the `Dockerfile` and
+  `docker/` of each new Foresi release (`bin/skeleton` writes them), so the application's
+  image gets the same base and the same fixes as the official one.
+
+CI builds such an application after every change to what goes into an image, in the
+[Application image workflow](https://github.com/foresi/foresi/actions/workflows/application-image.yml).
+It writes the skeleton with the modules of the commit, adds `foresi/core`, `foresi/ui` and the
+example module of another vendor, `acme/fleet`, from `modules/`, then builds the image and runs
+the smoke test of a release against it.
 
 ## Check where an image comes from
 
