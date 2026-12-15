@@ -5,11 +5,11 @@ application with every module, in one binary per architecture. It serves the web
 with automatic HTTPS and runs the worker, so a server needs no PHP, web server or
 Composer. With SQLite it needs nothing else at all.
 
-> **Preview.** The binary is built every night and checked with SQLite, with
-> PostgreSQL and with the systemd units below, but it is not part of the releases
-> yet and the way it is installed may still change. It stays a preview until it
-> has passed a month of nightly checks. For production, follow
-> [operations](operations.md).
+> **Preview.** Every release carries the binary, and it is built every night and
+> checked with SQLite, with PostgreSQL and with the systemd units below, but the way
+> it is installed may still change. It stays a preview until it has passed a month
+> of nightly checks. For production, follow [operations](operations.md) or
+> [Docker](docker.md).
 
 ## What you get
 
@@ -39,14 +39,24 @@ from a Foresi checkout. The units and `foresi-console` run in `/var/lib/foresi`.
 
 ## Get the binary
 
-Until the binary joins the releases, take it from the newest successful run of the
-[Binary workflow](https://github.com/foresi/foresi/actions/workflows/binary.yml):
-the artifacts `foresi-binary-x86_64` and `foresi-binary-aarch64` (kept 7 days, and
-GitHub asks you to sign in to download them). Check the file against its checksum:
+Download it from the [release](https://github.com/foresi/foresi/releases) you want:
+`foresi-VERSION-linux-x86_64` or `foresi-VERSION-linux-aarch64`, with its
+`.sha256`. The release notes list the SHA-256 sums too. Check the file against its
+checksum and that the Release workflow of this repository built it:
 
 ```bash
-sha256sum -c foresi-*-linux-x86_64.sha256
+sha256sum -c foresi-VERSION-linux-x86_64.sha256
+gh attestation verify foresi-VERSION-linux-x86_64 --repo foresi/foresi
 ```
+
+The binary is signed with the same provenance as the source archive of the release
+([verifying a release](../SECURITY.md#verifying-a-release)). When one run of the
+Release workflow publishes several releases at once, only the newest carries the
+binaries; and when building or checking them fails, the release is published
+without them and its notes say so. The newest successful run of the
+[Binary workflow](https://github.com/foresi/foresi/actions/workflows/binary.yml) has
+the binary of `main` every night, as the artifacts `foresi-binary-x86_64` and
+`foresi-binary-aarch64` (kept 7 days; GitHub asks you to sign in to download them).
 
 Or build it yourself on a Linux machine of the same architecture with git, PHP 8.4
 with Composer, and Docker:
@@ -180,15 +190,21 @@ links already sent and the saved mail passwords are lost.
 libraries and FrankenPHP and embeds the application. No cache is built in: the
 binary warms it on its first start, where it unpacked the application.
 
-The [Binary workflow](https://github.com/foresi/foresi/blob/main/.github/workflows/binary.yml)
-builds both architectures every night, each on its own runner, and records the build
-time in the job summary. It then checks each binary with `ops/binary/smoke.sh`
+The [Release workflow](https://github.com/foresi/foresi/blob/main/.github/workflows/release.yml)
+builds both architectures for every release, each on its own runner, before the
+release is published. It checks each binary with `ops/binary/smoke.sh`
 (app:upgrade, `/health`, the sign-in page and the worker, on SQLite and on
-PostgreSQL 17) and with `ops/binary/systemd-check.sh` (the units and
-`foresi-console`, installed on the runner as above).
+PostgreSQL 17) and attests the binaries together with the source archive. It
+compiles PHP from scratch each time, which takes 20 to 35 minutes: it does not
+reuse a cache another workflow could have written into a signed binary. So each
+release appears 20 to 35 minutes after its merge, later than a release without
+the binary. The build must fit the release's 60-minute job limit.
 
-The binary joins the releases, signed with the same provenance as the source
-tarball, once a build takes less than 20 minutes.
+The [Binary workflow](https://github.com/foresi/foresi/blob/main/.github/workflows/binary.yml)
+builds `main` every night with a warm cache, records the build time in the job
+summary, and checks the binaries with `ops/binary/smoke.sh` and with
+`ops/binary/systemd-check.sh` (the units and `foresi-console`, installed on the
+runner as above).
 
 Known limits of the preview:
 
