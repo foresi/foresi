@@ -48,7 +48,7 @@ final readonly class ErrorPages implements ErrorRendererInterface
         private RequestStack $requests,
         private RequestId $requestId,
         private LoggerInterface $logger,
-        #[Autowire('%kernel.debug%')] private bool $debug,
+        #[Autowire(param: 'kernel.debug')] private bool $debug,
     ) {
     }
 
@@ -123,7 +123,7 @@ final readonly class ErrorPages implements ErrorRendererInterface
     {
         $app = $this->twig->getGlobals()['app'] ?? null;
         try {
-            return $app instanceof AppVariable && null !== $app->getUser();
+            return $app instanceof AppVariable && \is_object($app->getUser());
         } catch (\RuntimeException) {
             return false;
         }
