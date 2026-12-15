@@ -1,0 +1,30 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The tags of a record on its page, for the module that owns the record (since module API
+    3.22): its tags as badges and, for who may change them, the picker with search, several
+    ticks and, for the staff, a new tag from what was typed (Linear, Jira); closing posts the
+    ticks to the Tags module, which brings the person back to "return".
+
+    Takes "record_tags": {kind, id, tags: list of {id, name, colour}, options: list of {value,
+    label, tone}, canTag, canCreate, return}.
+#}
+{% set rt = record_tags %}
+<div class="grid gap-1.5" data-record-tags>
+    <h3 class="m-0 text-small font-medium text-ink">{{ 'tags.title'|trans }}</h3>
+    {% if rt.tags is not empty %}
+        <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
+            {% for tag in rt.tags %}<li><twig:Ui:Badge :tone="tag.colour">{{ tag.name }}</twig:Ui:Badge></li>{% endfor %}
+        </ul>
+    {% elseif not rt.canTag or (rt.options is empty and not rt.canCreate) %}
+        <p class="m-0 text-small text-muted">{{ 'tags.record.none'|trans }}</p>
+    {% endif %}
+    {% if rt.canTag and (rt.options is not empty or rt.canCreate) %}
+        {% set route = constant('Foresi\\Tags\\Contract\\Tags::RECORD_ROUTE') %}
+        <twig:Ui:MultiSelect :id="rt.kind ~ '-tags'" name="tags[]" :label="'tags.title'|trans" :trigger="'tags.record.edit'|trans" icon="tag"
+            :action="path(route, {kind: rt.kind, id: rt.id})" :href="path(route, {kind: rt.kind, id: rt.id, return: rt.return})"
+            :token="csrf_token(constant('Foresi\\Tags\\Contract\\Tags::TOKEN'))" :fields="{return: rt.return}"
+            :options="rt.options" :values="rt.tags|map(t => t.id)"
+            :searchLabel="'tags.record.search'|trans" :emptyLabel="'tags.record.no_match'|trans"
+            :createName="rt.canCreate ? 'create' : null" :createLabel="'tags.record.create'|trans({name: '{name}'})" />
+    {% endif %}
+</div>

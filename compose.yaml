@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Foresi with Docker Compose: the web server, the worker and PostgreSQL 17, with one data
+# volume for Foresi and one for the database. See docs/docker.md.
+#
+#   1. Write the secrets into ./secrets and FORESI_HOST into .env, next to this file.
+#   2. docker compose up -d
+#   3. docker compose run --rm web bin/console app:user:create owner@example.com owner
+#
+# An upgrade is `docker compose pull && docker compose up -d`: the web container brings the
+# database to the new release before it serves, and the worker waits for it.
+
+x-foresi: &foresi
+  image: ${FORESI_IMAGE:-ghcr.io/foresi/foresi:latest}
+  restart: unless-stopped
+  environment: &foresi-environment
+    DEFAULT_URI: https://${FORESI_HOST:?set FORESI_HOST, such as foresi.example.com}
+    DATABASE_URL_FILE: /run/secrets/database_url
+    APP_SECRET_FILE: /run/secrets/app_secret
+    MAIL_SECRET_KEYS_FILE: /run/secrets/mail_secret_keys
+    WEBHOOK_SECRET_KEYS_FILE: /run/secrets/webhook_secret_keys
+    FORESI_DEFAULT_LANGUAGE: ${FORESI_DEFAULT_LANGUAGE:-en}
+    APP_TIMEZONE: ${APP_TIMEZONE:-}
+    SYSTEM_MAIL_FROM: ${SYSTEM_MAIL_FROM:-}
+  secrets:
+    - database_url
+    - app_secret
+    - mail_secret_keys
+    - webhook_secret_keys
+  volumes:
+    - foresi-data:/var/lib/foresi
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  web:
+    <<: *foresi
+    environment:
+      <<: *foresi-environment
+      # A domain gives automatic HTTPS on 80 and 443; ":80" serves plain HTTP behind a proxy.
+      SERVER_NAME: ${SERVER_NAME:-${FORESI_HOST}}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+
+  worker:
+    <<: *foresi
+    command: worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      web:
+        condition: service_started
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: foresi
+      POSTGRES_DB: foresi
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "foresi", "-d", "foresi"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+secrets:
+  database_url:
+    file: ./secrets/database_url
+  app_secret:
+    file: ./secrets/app_secret
+  mail_secret_keys:
+    file: ./secrets/mail_secret_keys
+  webhook_secret_keys:
+    file: ./secrets/webhook_secret_keys
+  postgres_password:
+    file: ./secrets/postgres_password
+
+volumes:
+  foresi-data:
+  postgres-data:

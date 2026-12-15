@@ -53,9 +53,9 @@
         <twig:Ui:Card :title="'work.recurring.card.task'|trans" icon="square-check-big">
             <div class="grid gap-3">
                 <twig:Ui:FactsGrid :items="task" />
-                {% if labels is not empty %}
-                    <div class="flex flex-wrap gap-1.5" data-recurring-task-labels>
-                        {% for label in labels %}<twig:Ui:Badge :tone="label.colour.value">{{ label.name }}</twig:Ui:Badge>{% endfor %}
+                {% if tags is not empty %}
+                    <div class="flex flex-wrap gap-1.5" data-recurring-task-tags>
+                        {% for tag in tags %}<twig:Ui:Badge :tone="tag.colour">{{ tag.name }}</twig:Ui:Badge>{% endfor %}
                     </div>
                 {% endif %}
                 {% if description %}<p class="m-0 whitespace-pre-line text-text [overflow-wrap:anywhere]">{{ description }}</p>{% endif %}

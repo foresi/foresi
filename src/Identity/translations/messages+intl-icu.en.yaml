@@ -4,6 +4,8 @@ login:
   email: E-mail
   password: Password
   submit: Sign in
+  or: or
+  passkey: Sign in with a passkey
 auth:
   logout: Sign out
 two_factor:
@@ -450,6 +452,72 @@ password:
     changed: 'The password of your {product} account {email} was changed on {time}.'
     signed_out: Every other device where you were signed in has been signed out, and browsers you had marked as trusted will ask for a code again.
     not_you: If you did not change it, contact your firm's administrator right away.
+passkeys:
+  title: Passkeys
+  intro: A passkey signs you in with your fingerprint, face or device PIN instead of your password and code. It works only on this site, so a fake sign-in page cannot steal it. Your password stays as the other way in.
+  note: A passkey you remove here stays on your device until you delete it there, but it no longer signs you in.
+  views: Views of passkeys
+  search: Search passkeys
+  new: Add passkey
+  new_title: Add a passkey
+  new_intro: Name the passkey, then continue. Your browser asks you to create it with your fingerprint, face, device PIN or a security key.
+  new_submit: Continue
+  rename_title: Rename passkey
+  rename_submit: Save
+  remove_title: 'Remove the passkey {name}?'
+  remove_text: It will no longer sign you in. You get an e-mail about the change.
+  cancel: Cancel
+  close: Close
+  full: 'You have {max} passkeys, the most an account can have. Remove one to add another.'
+  never: Never
+  tab:
+    all: All
+  column:
+    name: Name
+    kind: Kind
+    added: Added
+    last_used: Last used
+  field:
+    name: Name
+    name_help: 'For example, the device: "Work laptop" or "Phone".'
+    synced: Synced
+  kind:
+    synced: Synced to your devices
+    device: On one device
+  state:
+    regressed: Check this passkey
+  action:
+    rename: Rename
+    remove: Remove
+  empty:
+    title: No passkeys yet
+    text: Add a passkey to sign in with your fingerprint, face or device PIN.
+    filtered_title: No passkey matches
+    reset: Show all passkeys
+  flash:
+    added: 'The passkey {name} is added. You can sign in with it now.'
+    renamed: The passkey is renamed.
+    removed: 'The passkey {name} is removed. It no longer signs you in.'
+  error:
+    name_blank: Give the passkey a name.
+    name_too_long: 'A name has at most {length} characters.'
+    too_many: 'An account has at most {max} passkeys.'
+    not_verified: The passkey could not be checked. Try again.
+    expired: The passkey was not created in time. Try again.
+    already_added: This passkey is added already.
+    unsupported: This browser cannot create passkeys.
+    cancelled: No passkey was created. Try again when you are ready.
+    sign_in_failed: The passkey did not sign you in. Use another one, or your e-mail and password.
+    sign_in_expired: The passkey was not used in time. Try again.
+    sign_in_cancelled: No passkey was used. Try again, or sign in with your e-mail and password.
+  mail:
+    not_you: If you did not make this change, contact your firm's administrator right away.
+    added:
+      subject: 'A passkey was added to your {product} account'
+      body: 'The passkey "{name}" was added to your {product} account {email} on {time}. It can sign in to your account.'
+    removed:
+      subject: 'A passkey was removed from your {product} account'
+      body: 'The passkey "{name}" was removed from your {product} account {email} on {time}. It no longer signs in.'
 email:
   title: Sign-in e-mail
   intro: You sign in with this address, and Foresi sends to it what concerns your account. A new address works once you open the link we send to it.
@@ -510,6 +578,7 @@ reauth:
     two_factor: You are about to set up two-factor sign-in, which decides who can sign in to your account.
     api_token: You are about to create an API token, which can act as you.
     email: You are about to change the e-mail you sign in with.
+    passkey: You are about to change the passkeys that sign you in.
     default: You are about to change something that protects your account.
   window: '{minutes, plural, one {You will not be asked again for # minute.} other {You will not be asked again for # minutes.}}'
   password: Password
@@ -528,6 +597,7 @@ nav:
     profile: Profile
     password: Password
     email: Sign-in e-mail
+    passkeys: Passkeys
     two_factor: Two-factor sign-in
     api: API and MCP
     connected_apps: Connected apps

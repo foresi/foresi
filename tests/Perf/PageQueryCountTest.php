@@ -39,18 +39,21 @@ final class PageQueryCountTest extends WebTestCase
         // the many role checks of a page cost one query between them.
         // The firm is read once a request (FirmReads), though a page asks for it many times.
         'dashboard' => 57,
-        'contacts' => 71,
-        'contacts search' => 44,
-        'contact' => 38,
+        // The contact list reads the tags of its page's rows in one query (spec 36.18).
+        'contacts' => 72,
+        'contacts search' => 45,
+        // The contact's page reads its tags and the firm's tags for the picker (spec 36.18).
+        'contact' => 40,
         'invoices' => 92,
         // An invoice's lines are a list with views, which reads its views and the person's
         // remembered display.
         'invoice' => 61,
         'received documents' => 74,
         // The project rows count overdue tasks, so the pages that list projects read the
-        // firm's timezone for today once (InstanceClock).
-        'projects' => 48,
-        'project' => 119,
+        // firm's timezone for today once (InstanceClock). The index reads the tags of its rows in
+        // one query; a project's page reads its tags and the firm's tags its picker offers.
+        'projects' => 49,
+        'project' => 121,
         // My priorities is a seventh shipped view of the task list, which a first visit stores
         // one lookup by system key at a time (SavedViews).
         'tasks' => 112,
@@ -60,11 +63,16 @@ final class PageQueryCountTest extends WebTestCase
         'task' => 96,
         'time week' => 38,
         // The totals of the report are a list with views beside the entries, whose views are read.
-        'time report' => 65,
-        'deals' => 76,
+        // To an owner it values the unbilled time (ADR 0057): its entries, and the rates of all
+        // of it in one read each of projects, people, time settings, clients and deal lines.
+        'time report' => 74,
+        // The tags of the deals shown are read once for their column (spec 36.18).
+        'deals' => 77,
         // The forecast is a list with views, which are read with the columns the person keeps.
-        'cash flow' => 70,
-        'api contacts' => 10,
+        // The unbilled time is a source (ADR 0057), read and valued as in the time report.
+        'cash flow' => 79,
+        // The tags of the contacts of the answer, in one query (spec 36.18).
+        'api contacts' => 11,
         'api invoices' => 9,
         'api time entries' => 8,
     ];

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2cb1571faa85d99cc2f83312cccc04fd",
+    "content-hash": "a5dfaeb2f2d4c64a09b303fa889c41f8",
     "packages": [
         {
             "name": "brick/math",
@@ -2278,7 +2278,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Catalog",
-                "reference": "8dc2f39f8d28ae76609b59fa15f377f8112a5040"
+                "reference": "542decfee7113f83e9d31ef19a77bdeaa8f28050"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2294,6 +2294,7 @@
                 "symfony/http-foundation": "^7.4 || ^8.0",
                 "symfony/http-kernel": "^7.4 || ^8.0",
                 "symfony/routing": "^7.4",
+                "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
             },
@@ -2305,6 +2306,7 @@
                     "namespace": "Foresi\\Catalog\\",
                     "bundle": "Foresi\\Catalog\\CatalogBundle",
                     "optional": [
+                        "tags",
                         "ui"
                     ],
                     "scopes": [
@@ -2340,7 +2342,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Contacts",
-                "reference": "9a5d59c00382c669e5a20ddbb1ce9c48b6d5be97"
+                "reference": "da511dc80fa2ad68de65be1d9ffe36bc167c7cd3"
             },
             "require": {
                 "doctrine/orm": "^3.7.5",
@@ -2360,6 +2362,7 @@
                 "symfony/rate-limiter": "7.4.*",
                 "symfony/routing": "^7.4",
                 "symfony/serializer": "7.4.*",
+                "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/validator": "7.4.*",
                 "zircote/swagger-php": "^7.5"
@@ -2375,6 +2378,7 @@
                         "activities",
                         "document-templates",
                         "import",
+                        "tags",
                         "ui"
                     ],
                     "scopes": [
@@ -2496,7 +2500,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Deals",
-                "reference": "6d41b37fce061979846ebd30f12ef409f039fef9"
+                "reference": "82435dced7b43ff45a6f5d388a096a5693fb8e9f"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2536,6 +2540,7 @@
                         "inbox",
                         "invoicing",
                         "meetings",
+                        "tags",
                         "timesheet",
                         "ui",
                         "work"
@@ -2772,7 +2777,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Identity",
-                "reference": "00d626a0c598e0e11337f9ba5803683952ac10d4"
+                "reference": "4fa2931fa92c65f4cf5cecb64caa976d161227c2"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2805,12 +2810,15 @@
                 "symfony/security-core": "^7.4",
                 "symfony/security-csrf": "^7.4",
                 "symfony/security-http": "^7.4",
+                "symfony/serializer": "^7.4",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
+                "symfony/uid": "^7.4",
                 "symfony/validator": "7.4.*",
                 "tecnickcom/tc-lib-barcode": "^2.17.2",
                 "twig/twig": "^3.30",
+                "web-auth/webauthn-lib": "^5.3.19",
                 "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
@@ -3642,7 +3650,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "19cc7a2434935bac736725fd191f9efad9943ef6"
+                "reference": "3d480d2f93bed8b9317cae10a1199aae020114af"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3686,6 +3694,7 @@
                 "symfony/rate-limiter": "7.4.*",
                 "symfony/routing": "^7.4",
                 "symfony/service-contracts": "^3.8",
+                "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/twig-bundle": "7.4.*",
                 "symfony/uid": "7.4.*",
@@ -3698,7 +3707,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.18.0"
+                "foresi/module-api": "3.22.0"
             },
             "type": "foresi-module",
             "extra": {
@@ -3891,7 +3900,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Timesheet",
-                "reference": "b5df9e66ae1ed6259722718ffb17faa8ac7c147f"
+                "reference": "8bf83c6537aa468299abe303e0133661daba4c75"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3927,6 +3936,7 @@
                     "bundle": "Foresi\\Timesheet\\TimesheetBundle",
                     "optional": [
                         "activities",
+                        "cash-flow",
                         "inbox",
                         "invoicing",
                         "ui"
@@ -4174,7 +4184,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Work",
-                "reference": "fa293ce18d09c8d21f19540c05cc7445bd38e07e"
+                "reference": "afa67547be0e6d8231b9928876a72b853b22e76a"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4199,6 +4209,7 @@
                 "symfony/routing": "^7.4",
                 "symfony/security-csrf": "^7.4",
                 "symfony/serializer": "7.4.*",
+                "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/validator": "7.4.*",
                 "twig/twig": "^3.30",
@@ -4215,6 +4226,7 @@
                         "activities",
                         "contacts",
                         "inbox",
+                        "tags",
                         "ui"
                     ],
                     "scopes": [
@@ -7550,6 +7562,142 @@
             "time": "2026-12-07T11:19:25+00:00"
         },
         {
+            "name": "spomky-labs/aes-key-wrap",
+            "version": "v7.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Spomky-Labs/aes-key-wrap.git",
+                "reference": "08a83f62d311ab348f137cad30a893d5cbe58580"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Spomky-Labs/aes-key-wrap/zipball/08a83f62d311ab348f137cad30a893d5cbe58580",
+                "reference": "08a83f62d311ab348f137cad30a893d5cbe58580",
+                "shasum": ""
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "ext-openssl": "*",
+                "php": ">=8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "AESKW\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Florent Morselli",
+                    "homepage": "https://github.com/Spomky-Labs/aes-key-wrap/contributors"
+                }
+            ],
+            "description": "AES Key Wrap for PHP.",
+            "homepage": "https://github.com/Spomky-Labs/aes-key-wrap",
+            "keywords": [
+                "A128KW",
+                "A192KW",
+                "A256KW",
+                "RFC3394",
+                "RFC5649",
+                "aes",
+                "key",
+                "padding",
+                "wrap"
+            ],
+            "support": {
+                "issues": "https://github.com/Spomky-Labs/aes-key-wrap/issues",
+                "source": "https://github.com/Spomky-Labs/aes-key-wrap/tree/v7.0.1"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/Spomky",
+                    "type": "github"
+                },
+                {
+                    "url": "https://www.patreon.com/FlorentMorselli",
+                    "type": "patreon"
+                }
+            ],
+            "time": "2026-12-06T06:58:11+00:00"
+        },
+        {
+            "name": "spomky-labs/cbor-php",
+            "version": "3.5.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Spomky-Labs/cbor-php.git",
+                "reference": "bd9637e9dc31115c1616a419582425864a12e630"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/bd9637e9dc31115c1616a419582425864a12e630",
+                "reference": "bd9637e9dc31115c1616a419582425864a12e630",
+                "shasum": ""
+            },
+            "require": {
+                "brick/math": "^0.9|^0.10|^0.11|^0.12|^0.13|^0.14|^0.15|^0.16|^0.17|^0.18|^0.19|^0.20|^1.0",
+                "ext-mbstring": "*",
+                "php": ">=8.0",
+                "symfony/polyfill-php81": "^1.32"
+            },
+            "require-dev": {
+                "ext-json": "*",
+                "roave/security-advisories": "dev-latest",
+                "symfony/error-handler": "^6.4|^7.1|^8.0",
+                "symfony/var-dumper": "^6.4|^7.1|^8.0"
+            },
+            "suggest": {
+                "ext-bcmath": "Improves the library performance when ext-gmp is missing, and is required to handle the Big Float and Decimal Fraction Tags (4 and 5)",
+                "ext-gmp": "Strongly recommended when decoding untrusted input: without it, converting the byte string of a Big Number Tag (2 and 3) is quadratic in its length. Also improves the library performance overall"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "CBOR\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Florent Morselli",
+                    "homepage": "https://github.com/Spomky"
+                },
+                {
+                    "name": "All contributors",
+                    "homepage": "https://github.com/Spomky-Labs/cbor-php/contributors"
+                }
+            ],
+            "description": "CBOR Encoder/Decoder for PHP",
+            "keywords": [
+                "Concise Binary Object Representation",
+                "RFC7049",
+                "cbor"
+            ],
+            "support": {
+                "issues": "https://github.com/Spomky-Labs/cbor-php/issues",
+                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.0"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/Spomky",
+                    "type": "github"
+                },
+                {
+                    "url": "https://www.patreon.com/FlorentMorselli",
+                    "type": "patreon"
+                }
+            ],
+            "time": "2026-12-05T22:33:32+00:00"
+        },
+        {
             "name": "spomky-labs/otphp",
             "version": "11.6.0",
             "source": {
@@ -7618,6 +7766,105 @@
                 }
             ],
             "time": "2026-12-05T16:49:13+00:00"
+        },
+        {
+            "name": "spomky-labs/pki-framework",
+            "version": "1.6.4",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Spomky-Labs/pki-framework.git",
+                "reference": "7768557b0dfce77f4be5fa45085fedf195b3b589"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Spomky-Labs/pki-framework/zipball/7768557b0dfce77f4be5fa45085fedf195b3b589",
+                "reference": "7768557b0dfce77f4be5fa45085fedf195b3b589",
+                "shasum": ""
+            },
+            "require": {
+                "brick/math": "^0.10|^0.11|^0.12|^0.13|^0.14|^0.15|^0.16|^0.17|^0.18|^0.19|^0.20|^1.0",
+                "ext-mbstring": "*",
+                "php": ">=8.1"
+            },
+            "require-dev": {
+                "ext-gmp": "*",
+                "ext-openssl": "*",
+                "roave/security-advisories": "dev-latest",
+                "symfony/string": "^6.4|^7.0|^8.0",
+                "symfony/var-dumper": "^6.4|^7.0|^8.0"
+            },
+            "suggest": {
+                "ext-bcmath": "For better performance (or GMP)",
+                "ext-gmp": "For better performance (or BCMath)",
+                "ext-openssl": "For OpenSSL based cyphering",
+                "ext-sodium": "To verify Ed25519 signatures where the OpenSSL extension has no EdDSA"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "SpomkyLabs\\Pki\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Joni Eskelinen",
+                    "email": "jonieske@gmail.com",
+                    "role": "Original developer"
+                },
+                {
+                    "name": "Florent Morselli",
+                    "email": "florent.morselli@spomky-labs.com",
+                    "role": "Spomky-Labs PKI Framework developer"
+                }
+            ],
+            "description": "A PHP framework for managing Public Key Infrastructures. It comprises X.509 public key certificates, attribute certificates, certification requests and certification path validation.",
+            "homepage": "https://github.com/spomky-labs/pki-framework",
+            "keywords": [
+                "DER",
+                "Private Key",
+                "ac",
+                "algorithm identifier",
+                "asn.1",
+                "asn1",
+                "attribute certificate",
+                "certificate",
+                "certification request",
+                "cryptography",
+                "csr",
+                "decrypt",
+                "ec",
+                "encrypt",
+                "pem",
+                "pkcs",
+                "public key",
+                "rsa",
+                "sign",
+                "signature",
+                "verify",
+                "x.509",
+                "x.690",
+                "x509",
+                "x690"
+            ],
+            "support": {
+                "issues": "https://github.com/Spomky-Labs/pki-framework/issues",
+                "source": "https://github.com/Spomky-Labs/pki-framework/tree/1.6.4"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/Spomky",
+                    "type": "github"
+                },
+                {
+                    "url": "https://www.patreon.com/FlorentMorselli",
+                    "type": "patreon"
+                }
+            ],
+            "time": "2026-12-05T22:21:51+00:00"
         },
         {
             "name": "symfony/asset-mapper",
@@ -15284,6 +15531,184 @@
                 }
             ],
             "time": "2026-11-24T12:48:40+00:00"
+        },
+        {
+            "name": "web-auth/cose-lib",
+            "version": "4.9.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/web-auth/cose-lib.git",
+                "reference": "76d4ab4aa298ce6257a270c004cf4052813e4977"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/web-auth/cose-lib/zipball/76d4ab4aa298ce6257a270c004cf4052813e4977",
+                "reference": "76d4ab4aa298ce6257a270c004cf4052813e4977",
+                "shasum": ""
+            },
+            "require": {
+                "brick/math": "^0.9 || ^0.10 || ^0.11 || ^0.12 || ^0.13 || ^0.14 || ^0.15 || ^0.16 || ^0.17 || ^0.18 || ^0.19 || ^0.20 || ^1.0",
+                "ext-json": "*",
+                "ext-openssl": "*",
+                "php": ">=8.1",
+                "spomky-labs/aes-key-wrap": "^7.0",
+                "spomky-labs/pki-framework": "^1.6.2"
+            },
+            "conflict": {
+                "spomky-labs/cbor-php": "<3.4.0"
+            },
+            "require-dev": {
+                "spomky-labs/cbor-php": "^3.4",
+                "symfony/var-dumper": "^6.4 || ^7.0 || ^8.0"
+            },
+            "suggest": {
+                "ext-bcmath": "Recommended: without GMP or BCMath, signing with RSASSA-PSS (PS256/PS384/PS512) blinds its private exponentiation in pure PHP",
+                "ext-gmp": "Recommended: without GMP or BCMath, signing with RSASSA-PSS (PS256/PS384/PS512) blinds its private exponentiation in pure PHP",
+                "ext-sodium": "Required by the EdDSA/Ed25519 signature algorithms (-8, -19, -260, -261) and to recompute an OKP public key from its private key; used by ChaCha20/Poly1305 (24) when present, OpenSSL otherwise",
+                "spomky-labs/cbor-php": "Required by the RFC 9052 header reader and cryptographic structures. 3.4.0 or later: it ships the six COSE message classes (CBOR\\Tag\\CoseSign1Tag and its siblings) that replace the deprecated Cose\\...Tag classes, and its decoder is what enforces the RFC 9052 label uniqueness and nesting bounds this library relies on"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Cose\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Florent Morselli",
+                    "homepage": "https://github.com/Spomky"
+                },
+                {
+                    "name": "All contributors",
+                    "homepage": "https://github.com/web-auth/cose/contributors"
+                }
+            ],
+            "description": "CBOR Object Signing and Encryption (COSE) For PHP",
+            "homepage": "https://github.com/web-auth",
+            "keywords": [
+                "COSE",
+                "RFC8230",
+                "RFC8812",
+                "RFC9052",
+                "RFC9053",
+                "RFC9054",
+                "RFC9338",
+                "RFC9360",
+                "RFC9596",
+                "RFC9597",
+                "RFC9679",
+                "RFC9864",
+                "RFC9921",
+                "RFC9942",
+                "RFC9964",
+                "RFC9995",
+                "cbor"
+            ],
+            "support": {
+                "issues": "https://github.com/web-auth/cose-lib/issues",
+                "source": "https://github.com/web-auth/cose-lib/tree/4.9.0"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/Spomky",
+                    "type": "github"
+                },
+                {
+                    "url": "https://www.patreon.com/FlorentMorselli",
+                    "type": "patreon"
+                }
+            ],
+            "time": "2026-12-05T22:50:59+00:00"
+        },
+        {
+            "name": "web-auth/webauthn-lib",
+            "version": "5.3.19",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/web-auth/webauthn-lib.git",
+                "reference": "5fb645912480c0bb4d33b4c3fe5895dc97f83237"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/web-auth/webauthn-lib/zipball/5fb645912480c0bb4d33b4c3fe5895dc97f83237",
+                "reference": "5fb645912480c0bb4d33b4c3fe5895dc97f83237",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "ext-openssl": "*",
+                "paragonie/constant_time_encoding": "^2.6|^3.0",
+                "php": ">=8.2",
+                "phpdocumentor/reflection-docblock": "^5.3|^6.0",
+                "psr/clock": "^1.0",
+                "psr/event-dispatcher": "^1.0",
+                "psr/log": "^1.0|^2.0|^3.0",
+                "spomky-labs/cbor-php": "^3.4",
+                "spomky-labs/pki-framework": "^1.0",
+                "symfony/clock": "^6.4|^7.0|^8.0",
+                "symfony/deprecation-contracts": "^3.2",
+                "symfony/property-access": "^6.4|^7.0|^8.0",
+                "symfony/property-info": "^6.4|^7.0|^8.0",
+                "symfony/serializer": "^6.4|^7.0|^8.0",
+                "symfony/uid": "^6.4|^7.0|^8.0",
+                "web-auth/cose-lib": "^4.8"
+            },
+            "suggest": {
+                "psr/log-implementation": "Recommended to receive logs from the library",
+                "symfony/event-dispatcher": "Recommended to use dispatched events",
+                "web-token/jwt-library": "Mandatory for fetching Metadata Statement from distant sources"
+            },
+            "type": "library",
+            "extra": {
+                "thanks": {
+                    "url": "https://github.com/web-auth/webauthn-framework",
+                    "name": "web-auth/webauthn-framework"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Webauthn\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Florent Morselli",
+                    "homepage": "https://github.com/Spomky"
+                },
+                {
+                    "name": "All contributors",
+                    "homepage": "https://github.com/web-auth/webauthn-library/contributors"
+                }
+            ],
+            "description": "FIDO2/Webauthn Support For PHP",
+            "homepage": "https://github.com/web-auth",
+            "keywords": [
+                "FIDO2",
+                "fido",
+                "webauthn"
+            ],
+            "support": {
+                "source": "https://github.com/web-auth/webauthn-lib/tree/5.3.19"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/Spomky",
+                    "type": "github"
+                },
+                {
+                    "url": "https://www.patreon.com/FlorentMorselli",
+                    "type": "patreon"
+                }
+            ],
+            "time": "2026-12-04T09:04:46+00:00"
         },
         {
             "name": "webmozart/assert",

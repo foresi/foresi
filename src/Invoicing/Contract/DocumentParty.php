@@ -10,6 +10,8 @@ namespace Foresi\Invoicing\Contract;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Party\Domain\Address;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 
 /**
  * A frozen copy of a customer or an issuer on a document. It holds plain values:
@@ -33,24 +35,33 @@ final readonly class DocumentParty
 
     public function __construct(
         #[ORM\Column(type: 'string', length: self::MAX_NAME)]
+        #[PersonalData]
         public string $name,
         #[ORM\Column(name: 'registration_number', type: 'string', length: self::MAX_REGISTRATION_NUMBER, nullable: true)]
+        #[PersonalData]
         public ?string $registrationNumber,
         #[ORM\Column(name: 'vat_id', type: 'string', length: self::MAX_VAT_ID, nullable: true)]
+        #[PersonalData]
         public ?string $vatId,
         #[ORM\Embedded(class: Address::class, columnPrefix: 'address_')]
         public Address $address,
         #[ORM\Column(name: 'register_entry', type: 'string', length: self::MAX_REGISTER_ENTRY)]
+        #[PersonalData]
         public string $registerEntry,
         #[ORM\Column(type: 'string', length: self::MAX_EMAIL, nullable: true)]
+        #[PersonalData]
         public ?string $email,
         #[ORM\Column(type: 'string', length: self::MAX_PHONE)]
+        #[PersonalData]
         public string $phone,
         #[ORM\Column(type: 'string', length: self::MAX_WEB)]
+        #[PersonalData]
         public string $web,
         #[ORM\Column(type: 'string', length: self::MAX_IMAGE_NAME, nullable: true)]
+        #[PersonalData(PersonalDataKind::File)]
         public ?string $logo,
         #[ORM\Column(type: 'string', length: self::MAX_IMAGE_NAME, nullable: true)]
+        #[PersonalData(PersonalDataKind::File)]
         public ?string $stamp,
     ) {
     }

@@ -27,6 +27,14 @@ Check that a file was built by this repository's Release workflow from the relea
 gh attestation verify foresi-VERSION.tar.gz --repo foresi/foresi
 ```
 
+The container image `ghcr.io/foresi/foresi` of a release carries the same signed provenance and the same SBOM, attested to its digest, which the release notes name:
+
+```bash
+gh attestation verify oci://ghcr.io/foresi/foresi:VERSION --repo foresi/foresi
+```
+
+See [docs/docker.md](docs/docker.md#check-where-an-image-comes-from).
+
 The provenance meets SLSA v1.0 Build Level 2: the build runs on a GitHub-hosted runner, and GitHub signs the provenance. It is not Level 3, because the build does not run in an isolated reusable workflow. Composer installs Foresi from Packagist, which serves GitHub's archive of the tag, not these files, and Composer checks no attestation today. The provenance and the SBOM tell you what a release contains and where it was built; they do not change what `composer install` checks.
 
 ## Reporting a vulnerability

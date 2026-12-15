@@ -10,6 +10,7 @@ namespace Foresi\Catalog\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Catalog\Application\ProductQueries;
+use Foresi\Catalog\Application\ProductTags;
 use Foresi\Catalog\Application\View\ProductLists;
 use Foresi\Catalog\Contract\Field\ProductExtension;
 use Foresi\Catalog\Domain\Product;
@@ -28,7 +29,7 @@ final readonly class DoctrineProductQueries implements ProductQueries
 {
     private const array COLUMNS = [ProductLists::BILLING_KIND => 'p.billingKind'];
 
-    public function __construct(private EntityManagerInterface $entityManager, private ProductLists $lists, private InstanceClock $clock, private Fields $fields, private VisibleFields $visibleFields)
+    public function __construct(private EntityManagerInterface $entityManager, private ProductLists $lists, private InstanceClock $clock, private Fields $fields, private VisibleFields $visibleFields, private ?ProductTags $tags = null)
     {
     }
 
@@ -53,8 +54,12 @@ final readonly class DoctrineProductQueries implements ProductQueries
         }
         /** @var list<Product> $products */
         $products = $query->getResult();
-        // The custom fields of the rows, read once for their columns (ADR 0045).
-        $this->fields->values(ProductExtension::RECORD, array_map(static fn (Product $product): string => $product->id(), $products));
+        // The custom fields and the tags of the rows, read once for their columns (ADR 0045, spec 36.18).
+        $ids = array_map(static fn (Product $product): string => $product->id(), $products);
+        $this->fields->values(ProductExtension::RECORD, $ids);
+        if ([] !== $ids) {
+            $this->tags?->of($ids);
+        }
 
         return $products;
     }

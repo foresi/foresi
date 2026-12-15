@@ -16,6 +16,7 @@ use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ListDefinitionSource;
 use Foresi\Shared\Application\View\ListFields;
 use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Work\Application\ProjectTags;
 use Foresi\Work\Contract\ProjectClients;
 use Foresi\Work\Domain\ProjectVisibility;
 
@@ -30,7 +31,8 @@ use Foresi\Work\Domain\ProjectVisibility;
  * The name is a filterable attribute of the list's data source (DS1); the archive, the
  * client and the visibility are the module's own fields, and so are the task counts and
  * the next due date, read from the unfinished tasks the person sees. The client, pinned as
- * a quick filter, is there only where the address book is installed (ProjectClients).
+ * a quick filter, is there only where the address book is installed (ProjectClients),
+ * and the tags only where the Tags module is (ProjectTags).
  */
 final class ProjectLists implements ListDefinitionSource
 {
@@ -42,6 +44,10 @@ final class ProjectLists implements ListDefinitionSource
     public const string OVERDUE_TASKS = 'overdue_tasks';
     public const string UNASSIGNED_TASKS = 'unassigned_tasks';
     public const string NEXT_DUE = 'next_due';
+    public const string TAGS = 'tags';
+
+    /** What a tags reference points to: a tag of the firm, picked with the picker of the Tags module. */
+    public const string SOURCE_TAG = 'tag';
 
     /** A count is never empty: it compares alone. */
     private const array COUNT_OPERATORS = ['eq', 'ne', 'lt', 'le', 'gt', 'ge', 'between'];
@@ -57,7 +63,7 @@ final class ProjectLists implements ListDefinitionSource
     /** @var array<string, ListDefinition> by the audience of the fields (ListFields::audience()) */
     private array $list = [];
 
-    public function __construct(private readonly ListFields $fields, private readonly ?ProjectClients $clients = null)
+    public function __construct(private readonly ListFields $fields, private readonly ?ProjectClients $clients = null, private readonly ?ProjectTags $tags = null)
     {
     }
 
@@ -81,7 +87,32 @@ final class ProjectLists implements ListDefinitionSource
             new Field(self::OVERDUE_TASKS, FieldType::Number, 'work.projects.field.overdue_tasks', self::COUNT_OPERATORS),
             new Field(self::UNASSIGNED_TASKS, FieldType::Number, 'work.projects.field.unassigned_tasks', self::COUNT_OPERATORS),
             new Field(self::NEXT_DUE, FieldType::Date, 'work.projects.field.next_due'),
+            ...$this->tagsField(),
         ];
+    }
+
+    /**
+     * Whether a project carries tags: where the Tags module is installed.
+     */
+    public function hasTags(): bool
+    {
+        return $this->tags instanceof ProjectTags;
+    }
+
+    /**
+     * A project's tags, read in its links to tags out of the trash (spec 36.18): "is not" and
+     * "is empty" hold when none matches. None without the Tags module.
+     *
+     * @return list<Field>
+     */
+    private function tagsField(): array
+    {
+        if (!$this->tags instanceof ProjectTags) {
+            return [];
+        }
+        [$within, $tag] = $this->tags->filter('p');
+
+        return [new Field(self::TAGS, FieldType::Reference, 'work.projects.field.tags', source: self::SOURCE_TAG, expression: $tag, within: $within)];
     }
 
     /**

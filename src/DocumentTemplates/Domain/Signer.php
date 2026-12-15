@@ -10,6 +10,7 @@ namespace Foresi\DocumentTemplates\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -30,9 +31,11 @@ class Signer implements Audited
     private string $id;
 
     #[ORM\Column(type: 'string', length: self::MAX_NAME)]
+    #[PersonalData]
     private string $name;
 
     #[ORM\Column(type: 'string', length: self::MAX_EMAIL, nullable: true)]
+    #[PersonalData]
     private ?string $email;
 
     /** The person of a contact this signer is, when known. */

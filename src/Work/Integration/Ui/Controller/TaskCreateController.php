@@ -12,6 +12,7 @@ use Foresi\Identity\Application\OpenToGuest;
 use Foresi\Shared\Domain\Id;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Application\ProjectRow;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Application\WorkRefused;
 use Foresi\Work\Domain\Priority;
@@ -26,7 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * New task from any page of Work (plan 37.1, D2 A): a dialog with the title and the
  * project it goes in, which every task has, then who is responsible, when it is due, its
- * priority and its labels, each optional. The project is picked by its name, those the
+ * priority and its tags, each optional (the tags only with the Tags module). The project is picked by its name, those the
  * person last added a task to first, as Teamwork adds from My work and Linear's quick
  * create keeps the last team; it is prefilled from the page it opens from. The task
  * goes in no section, or the first the person sees when the project is not open to them.
@@ -41,6 +42,7 @@ final class TaskCreateController extends AbstractController
         private readonly WorkQueries $queries,
         private readonly ManageTasks $tasks,
         private readonly TranslatorInterface $translator,
+        private readonly ?TaskTags $tags = null,
     ) {
     }
 
@@ -59,7 +61,7 @@ final class TaskCreateController extends AbstractController
             // A day of the calendar opens it with its date (plan 37.5).
             'due' => $post ? '' : $input->getString('due'),
             'priority' => Priority::None->value,
-            'labels' => [],
+            'tags' => [],
         ];
         $errors = [];
         if ($post) {
@@ -71,7 +73,7 @@ final class TaskCreateController extends AbstractController
             $values['responsible'] = $request->request->getString('responsible');
             $values['due'] = $request->request->getString('due');
             $values['priority'] = $request->request->getString('priority', Priority::None->value);
-            $values['labels'] = array_values(array_filter($request->request->all('labels'), \is_string(...)));
+            $values['tags'] = array_values(array_filter($request->request->all('tags'), \is_string(...)));
             $errors = $this->checked($values);
             if ([] === $errors) {
                 try {
@@ -93,8 +95,8 @@ final class TaskCreateController extends AbstractController
                         }
                         $task = $create($project->sections[0]->id);
                     }
-                    if ([] !== $values['labels']) {
-                        $this->tasks->setLabels($task->id(), $values['labels']);
+                    if ([] !== $values['tags'] && $this->tags instanceof TaskTags) {
+                        $this->tasks->changeTags($task->id(), $values['tags']);
                     }
                     $this->addFlash('success', $this->translator->trans('work.task.added', ['title' => $values['title']]));
 
@@ -123,7 +125,7 @@ final class TaskCreateController extends AbstractController
             'return' => $return,
             'people' => $this->people($chosen?->row->id),
             'priorities' => array_combine(array_column(Priority::cases(), 'value'), array_map(fn (Priority $priority): string => $this->translator->trans('work.priority.'.$priority->value), Priority::cases())),
-            'labels' => $this->queries->labels(),
+            'tags' => $this->tags?->all() ?? [],
             'hasProjects' => [] !== $projects,
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }

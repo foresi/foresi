@@ -4,6 +4,7 @@
     are each a list with views, search, filters, columns and widths (docs/design/list-pages.md,
     rule 10): one list for every contact, the contact the context of its rows. Variables of those
     tabs: table, the table ListTable gives, and hasRows, whether the contact has any record there.
+    The tags of the contact, where the Tags module is installed, under its facts on every tab: record_tags.
 #}
 {% extends '@Ui/layout/record.html.twig' %}
 
@@ -57,6 +58,9 @@
         </div>
 
         <twig:Ui:FactsGrid :items="facts" />
+
+        {# The tags and their picker, only where the Tags module is installed (spec 36.18). #}
+        {% if record_tags %}{{ include('@Tags/record_tags.html.twig') }}{% endif %}
 
         <twig:Ui:Tabs :items="tabs" :label="'contacts.sections'|trans" data-in-place />
 

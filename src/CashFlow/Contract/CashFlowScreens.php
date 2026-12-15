@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\CashFlow\Contract;
 
 /**
- * The names of the screens of the cash flow that code without screens links to (since module API 3.19). Their routes exist only with Ui installed: build the address with Shared's ScreenUrls.
+ * The names of the screens of the cash flow that code without screens links to (since module API 4.0). Their routes exist only with Ui installed: build the address with Shared's ScreenUrls.
  */
 final class CashFlowScreens
 {

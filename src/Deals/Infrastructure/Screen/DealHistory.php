@@ -10,6 +10,7 @@ namespace Foresi\Deals\Infrastructure\Screen;
 
 use Foresi\Audit\Application\HistoryStep;
 use Foresi\Audit\Application\RecordHistory;
+use Foresi\Deals\Application\DealTags;
 use Foresi\Deals\Domain\Deal;
 use Foresi\Deals\Domain\DealStatus;
 use Foresi\Identity\Application\UserRepository;
@@ -18,8 +19,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The history of a deal as the items of a Ui:Timeline: who created, changed, won,
- * lost, reopened, trashed or restored it, and the fields changed by their labels,
- * the custom ones the person sees among them. For a deal the caller let the person open.
+ * lost, reopened, trashed or restored it, the fields changed by their labels,
+ * the custom ones the person sees among them, and the tags added and removed by
+ * their names. For a deal the caller let the person open.
  */
 final readonly class DealHistory
 {
@@ -37,6 +39,7 @@ final readonly class DealHistory
         private UserRepository $users,
         private InstanceClock $clock,
         private TranslatorInterface $translator,
+        private ?DealTags $tags = null,
     ) {
     }
 
@@ -45,7 +48,7 @@ final readonly class DealHistory
      */
     public function of(Deal $deal): array
     {
-        $steps = $this->history->of(Deal::class, $deal->id(), self::FIELDS, $this->event(...));
+        $steps = $this->history->of(Deal::class, $deal->id(), self::FIELDS, $this->event(...), fn (string $class, array $changes): ?array => $this->tags?->historyChange($class, $changes));
         $names = $this->users->namesOf(array_values(array_unique(array_filter(array_map(static fn (HistoryStep $step): ?string => $step->userId, $steps), \is_string(...)))));
 
         return array_map(fn (HistoryStep $step): array => $this->item($step, $names), $steps);
@@ -78,6 +81,11 @@ final readonly class DealHistory
         $parts = null === $step->event ? [] : [$this->translator->trans('deals.history.event.'.$step->event)];
         if ([] !== $step->fields) {
             $parts[] = $this->translator->trans('deals.history.fields', ['fields' => implode(', ', array_map($this->translator->trans(...), $step->fields))]);
+        }
+        foreach (['tags_added' => $step->added, 'tags_removed' => $step->removed] as $key => $tags) {
+            if ([] !== $tags) {
+                $parts[] = $this->translator->trans('deals.history.'.$key, ['count' => \count($tags), 'names' => implode(', ', $tags)]);
+            }
         }
         $at = $step->at->setTimezone($this->clock->timezone());
 

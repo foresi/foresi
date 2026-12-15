@@ -21,7 +21,7 @@ use Symfony\Component\Routing\RouterInterface;
  * A guest reaches only the sign-in, their account, the public links
  * and what is shared with them: every other route of the application, those of
  * modules yet to come included, answers 403. The settings of a project, its
- * trash, sharing, new projects and the labels stay the staff's.
+ * trash, sharing, new projects and the tags stay the staff's.
  */
 final class GuestAccessTest extends WebTestCase
 {
@@ -30,7 +30,7 @@ final class GuestAccessTest extends WebTestCase
      */
     private const array OPEN = [
         // The sign-in, its code step and signing out.
-        'app_login', '2fa_login', '2fa_login_check', 'app_logout',
+        'app_login', '2fa_login', '2fa_login_check', 'app_logout', 'app_login_passkey_options', 'app_login_passkey',
         // Their account, and their profile: every guest has one (name, photo), and the person's photo is shown wherever they appear.
         'app_account_profile', 'app_account_profile_edit', 'app_account_profile_appearance', 'app_account_profile_photo', 'app_account_profile_photo_remove', 'app_user_photo', 'api_v1_operation_identity.profile.update',
         'app_account_language', 'app_two_factor_setup', 'app_two_factor_recovery_codes',
@@ -38,6 +38,8 @@ final class GuestAccessTest extends WebTestCase
         'app_account_password', 'app_account_password_change', 'app_account_password_breached', 'app_reauthenticate',
         // Their sign-in e-mail, and the link that confirms a new one.
         'app_account_email', 'app_account_email_change', 'app_account_email_cancel', 'app_account_email_confirm',
+        // Their passkeys (ADR 0059).
+        'app_account_passkeys', 'app_account_passkeys_new', 'app_account_passkeys_rename', 'app_account_passkeys_remove',
         // Machines: the uptime monitor, the bank mail relay and calendar apps fetching a feed, on firewalls without a session.
         'app_health', 'app_inbound_mail', 'app_calendar_feed',
         // OAuth for MCP clients (ADR 0036): metadata, registration and the token endpoint hold no data and
@@ -103,7 +105,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_recurring_invoices', 'api_v1_recurring_invoice', 'api_v1_recurring_invoice_preview',
         'api_v1_operation_recurring-invoices.create', 'api_v1_operation_recurring-invoices.update', 'api_v1_operation_recurring-invoices.pause', 'api_v1_operation_recurring-invoices.resume', 'api_v1_operation_recurring-invoices.end',
         'api_v1_lists', 'api_v1_fields', 'api_v1_views', 'api_v1_view', 'api_v1_view_count',
-        'api_v1_projects', 'api_v1_project', 'api_v1_project_people', 'api_v1_project_budget', 'api_v1_tasks', 'api_v1_task', 'api_v1_task_comments', 'api_v1_labels', 'api_v1_time_entries',
+        'api_v1_projects', 'api_v1_project', 'api_v1_project_people', 'api_v1_project_budget', 'api_v1_tasks', 'api_v1_task', 'api_v1_task_comments', 'api_v1_time_entries',
         'api_v1_operation_tasks.create', 'api_v1_operation_tasks.update', 'api_v1_operation_tasks.trash', 'api_v1_operation_tasks.restore', 'api_v1_operation_tasks.comment',
         // Their own My priorities: a star is the person's own, on a task they see (plan 37.2).
         'api_v1_operation_tasks.star', 'api_v1_operation_tasks.unstar', 'api_v1_operation_tasks.starred.reorder',
@@ -117,7 +119,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_project_hourly_rate', 'api_v1_operation_time_entries.project_hourly_rate.set',
         'api_v1_operation_time_entries.log', 'api_v1_operation_time_entries.start_timer', 'api_v1_operation_time_entries.stop_timer',
         'api_v1_operation_time_entries.update', 'api_v1_operation_time_entries.trash', 'api_v1_operation_time_entries.restore',
-        'api_v1_time_invoice_preview', 'api_v1_operation_time_entries.invoice',
+        'api_v1_time_invoice_preview', 'api_v1_operation_time_entries.invoice', 'api_v1_time_entries_unbilled',
         'api_v1_operation_views.create', 'api_v1_operation_views.update', 'api_v1_operation_views.delete', 'api_v1_operation_views.restore_defaults',
         // The OpenAPI document, which describes the API and holds no data.
         'api_v1_openapi',
@@ -132,10 +134,12 @@ final class GuestAccessTest extends WebTestCase
         // 404 for what is not shared with them (tests/Work/Infrastructure/Controller/GuestWorkTest.php).
         'app_projects', 'app_project', 'app_project_board', 'app_project_history', 'app_project_people', 'app_project_task_new', 'app_task_move', 'app_my_tasks',
         // The list of all tasks holds only the tasks they see, a new task goes only where they may add one.
-        'app_tasks', 'app_task_list_projects', 'app_task_list_labels', 'app_task_new',
+        'app_tasks', 'app_task_list_projects', 'app_task_list_tags', 'app_task_new',
         'app_task', 'app_task_comment_add', 'app_task_comment_edit', 'app_task_comment_delete', 'app_task_comment_restore', 'app_task_mention_candidates',
         'app_task_title', 'app_task_description', 'app_task_status', 'app_task_responsible', 'app_task_due', 'app_task_priority', 'app_task_custom_field',
-        'app_task_labels', 'app_task_section', 'app_task_watch', 'app_task_unwatch', 'app_task_star', 'app_task_unstar', 'app_task_star_move', 'app_task_watchers', 'app_task_subtask_new',
+        'app_task_tags', 'app_task_section', 'app_task_watch', 'app_task_unwatch', 'app_task_star', 'app_task_unstar', 'app_task_star_move', 'app_task_watchers', 'app_task_subtask_new',
+        // The tags of a record: its module answers 404 unless the person may tag it (TagTarget::canTag).
+        'tags_record',
         'app_markdown_preview', 'app_attachment', 'app_attachment_upload', 'app_attachment_delete', 'app_attachment_restore',
         // Their own inbox, which holds only the tasks they see.
         'app_notifications', 'app_notifications_read_all', 'app_notification_done', 'app_notification_undone',

@@ -20,5 +20,8 @@ interface PartyRef
 
     public function displayName(): string;
 
+    /** Whether the contact is a person rather than a company. */
+    public function isPerson(): bool;
+
     public function isArchived(): bool;
 }

@@ -14,20 +14,20 @@ use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Shared\Domain\Id;
+use Foresi\Tags\Domain\Tag;
+use Foresi\Tags\Domain\TagColour;
+use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Tests\Work\Infrastructure\Controller\GuestWorkTest;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Work\Application\View\SubtaskLists;
-use Foresi\Work\Domain\Label;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\TaskComment;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskWatcher;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -76,7 +76,7 @@ final class TaskControllerTest extends WebTestCase
         self::assertSame('High', trim($crawler->filter('#task-priority option[selected]')->text()));
         self::assertSame('Design', trim($crawler->filter('#task-section option[selected]')->text()));
         self::assertSame(new \DateTimeImmutable('-3 days')->format('Y-m-d'), $crawler->filter('#task-due')->attr('value'));
-        self::assertSelectorTextContains('[data-task-labels]', 'Design');
+        self::assertSelectorTextContains('[data-task-tags]', 'Design');
         self::assertSame('/projects/'.$project, $crawler->filter('[data-task-project]')->attr('href'));
         self::assertSelectorTextContains('[data-task-created]', 'Created by Example Company');
         self::assertCount(7, $crawler->filter('[data-task-details] noscript'));
@@ -301,26 +301,26 @@ final class TaskControllerTest extends WebTestCase
         self::assertCount(0, $description->filter('a[href]'));
     }
 
-    public function testThePickerOfTheTaskPageListsEveryLabelTicksTheTasksAndOffersTheStaffToCreate(): void
+    public function testThePickerOfTheTaskPageListsEveryTagTicksTheTasksAndOffersTheStaffToCreate(): void
     {
         $this->signIn();
         $this->seed();
         $id = $this->taskId('Wireframes');
         $crawler = $this->client->request('GET', '/tasks/'.$id);
-        $picker = $crawler->filter('[data-task-labels] form[data-multi-select]');
+        $picker = $crawler->filter('[data-task-tags] form[data-multi-select]');
 
-        self::assertSame('/tasks/'.$id.'/labels', $picker->attr('action'));
-        self::assertSame('dialog', $picker->filter('#task-labels-popup')->attr('role'));
+        self::assertSame('/tasks/'.$id.'/tags', $picker->attr('action'));
+        self::assertSame('dialog', $picker->filter('#task-tags-popup')->attr('role'));
         self::assertSame('true', $picker->filter('[role="listbox"]')->attr('aria-multiselectable'));
         self::assertSame(['Design', 'Urgent'], $picker->filter('[role="option"][data-value]')->each(static fn (Crawler $option): string => (string) $option->attr('data-label')));
         self::assertSame('true', $picker->filter('[role="option"][data-label="Design"]')->attr('aria-selected'));
         self::assertSame('false', $picker->filter('[role="option"][data-label="Urgent"]')->attr('aria-selected'));
-        self::assertCount(1, $picker->filter('input[type="checkbox"][name="labels[]"][checked]'));
+        self::assertCount(1, $picker->filter('input[type="checkbox"][name="tags[]"][checked]'));
         self::assertCount(1, $picker->filter('input[type="hidden"][name="create"]'));
-        self::assertSame('Create label “{name}”', $picker->attr('data-multi-select-create-label-value'));
+        self::assertSame('Create tag “{name}”', $picker->attr('data-multi-select-create-label-value'));
     }
 
-    public function testTheStaffCreateAGrayLabelByItsNameAndItIsTickedWithTheOthers(): void
+    public function testTheStaffCreateATagByItsNameInTheNextFreeColourAndItIsTickedWithTheOthers(): void
     {
         $this->signIn();
         $this->seed();
@@ -332,11 +332,11 @@ final class TaskControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/tasks/'.$id);
         $crawler = $this->client->followRedirect();
-        self::assertSame(['Client', 'Design'], $crawler->filter('[data-task-labels] li')->each(static fn (Crawler $label): string => trim($label->text())));
-        self::assertSame(1, $this->rows("SELECT COUNT(*) FROM label WHERE name = 'Client' AND colour = 'gray'", []));
+        self::assertSame(['Client', 'Design'], $crawler->filter('[data-task-tags] li')->each(static fn (Crawler $tag): string => trim($tag->text())));
+        self::assertSame(1, $this->rows("SELECT COUNT(*) FROM tags_tag WHERE name = 'Client' AND colour = 'blue'", []));
     }
 
-    public function testANameTakenWhateverItsCaseIsRefusedAndNothingChanges(): void
+    public function testANameTakenWhateverItsCaseTicksThatTag(): void
     {
         $this->signIn();
         $this->seed();
@@ -347,26 +347,25 @@ final class TaskControllerTest extends WebTestCase
         $this->client->submit($form);
 
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('body', 'A label of this name exists already.');
-        self::assertSame(['Design'], $crawler->filter('[data-task-labels] li')->each(static fn (Crawler $label): string => trim($label->text())));
-        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM label', []));
+        self::assertSame(['Design', 'Urgent'], $crawler->filter('[data-task-tags] li')->each(static fn (Crawler $tag): string => trim($tag->text())));
+        self::assertSame(2, $this->rows('SELECT COUNT(*) FROM tags_tag', []), 'no second tag of the name');
     }
 
-    public function testTheLabelsAreTickedInADialogAndSavedTogether(): void
+    public function testTheTagsAreTickedInADialogAndSavedTogether(): void
     {
         $this->signIn();
         $this->seed();
         $id = $this->taskId('Wireframes');
         $crawler = $this->client->request('GET', '/tasks/'.$id);
-        self::assertSame('/tasks/'.$id.'/labels', $crawler->filter('[data-task-labels] form[data-multi-select] a')->attr('href'));
+        self::assertSame('/tasks/'.$id.'/tags', $crawler->filter('[data-task-tags] form[data-multi-select] a')->attr('href'));
 
-        $crawler = $this->client->request('GET', '/tasks/'.$id.'/labels', server: ['HTTP_'.str_replace('-', '_', strtoupper(DialogRequest::HEADER)) => '1']);
+        $crawler = $this->client->request('GET', '/tasks/'.$id.'/tags', server: ['HTTP_'.str_replace('-', '_', strtoupper(DialogRequest::HEADER)) => '1']);
         self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('dialog#dialog-page input[name="labels[]"]'));
+        self::assertCount(2, $crawler->filter('dialog#dialog-page input[name="tags[]"]'));
 
-        $crawler = $this->client->request('GET', '/tasks/'.$id.'/labels');
-        $form = $crawler->filter('#task-labels-form')->form();
-        $checkboxes = $form['labels'];
+        $crawler = $this->client->request('GET', '/tasks/'.$id.'/tags');
+        $form = $crawler->filter('#task-tags-form')->form();
+        $checkboxes = $form['tags'];
         self::assertIsArray($checkboxes);
         foreach ($checkboxes as $checkbox) {
             self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\ChoiceFormField::class, $checkbox);
@@ -376,9 +375,9 @@ final class TaskControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/tasks/'.$id);
         $crawler = $this->client->followRedirect();
-        self::assertSame('Urgent', trim($crawler->filter('[data-task-labels] li')->text()));
-        self::assertSelectorTextContains('[data-task-history]', 'Label added: Urgent');
-        self::assertSelectorTextContains('[data-task-history]', 'Label removed: Design');
+        self::assertSame('Urgent', trim($crawler->filter('[data-task-tags] li')->text()));
+        self::assertSelectorTextContains('[data-task-history]', 'Tag added: Urgent');
+        self::assertSelectorTextContains('[data-task-history]', 'Tag removed: Design');
     }
 
     public function testIWatchAndStopWatchingAndAddAnotherWatcher(): void
@@ -595,7 +594,7 @@ final class TaskControllerTest extends WebTestCase
         $this->seed();
         $id = $this->taskId('Brief');
 
-        foreach (['title', 'description', 'status', 'responsible', 'due', 'priority', 'labels', 'section', 'watch', 'unwatch', 'watchers', 'subtasks/new', 'comments'] as $action) {
+        foreach (['title', 'description', 'status', 'responsible', 'due', 'priority', 'tags', 'section', 'watch', 'unwatch', 'watchers', 'subtasks/new', 'comments'] as $action) {
             $this->client->request('POST', '/tasks/'.$id.'/'.$action, ['_token' => 'wrong', 'body' => 'Hello']);
             self::assertResponseStatusCodeSame(403, $action);
         }
@@ -612,7 +611,7 @@ final class TaskControllerTest extends WebTestCase
         $this->signIn(Role::Guest);
         $id = '01900000-0000-7000-8000-000000000000';
 
-        foreach (['', '/labels', '/mention-candidates', '/subtasks/new'] as $path) {
+        foreach (['', '/tags', '/mention-candidates', '/subtasks/new'] as $path) {
             $this->client->request('GET', '/tasks/'.$id.$path);
             self::assertResponseStatusCodeSame(404, 'GET '.$path);
         }
@@ -929,8 +928,8 @@ final class TaskControllerTest extends WebTestCase
 
     /**
      * Website, with Brief in no section; Wireframes (overdue, high, mine,
-     * labelled Design) with its subtask Logo in Design; a section Build; the
-     * labels Design and Urgent; Jana Example as a colleague.
+     * tagged Design) with its subtask Logo in Design; a section Build; the
+     * tags Design and Urgent; Jana Example as a colleague.
      */
     private function seed(): string
     {
@@ -956,8 +955,8 @@ final class TaskControllerTest extends WebTestCase
             $wireframes->prioritise(Priority::High);
             $wireframes->describe("Three options.\nAnd a fourth.");
             $logo = new Task($project, 'Logo', $open, 2, $userId, $now, $design, $wireframes);
-            $label = new Label('Design', LabelColour::Green);
-            foreach ([$design, $build, $brief, $wireframes, $logo, $label, new Label('Urgent', LabelColour::Red), new TaskLabel($wireframes, $label)] as $entity) {
+            $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
+            foreach ([$design, $build, $brief, $wireframes, $logo, $label, new Tag('Urgent', TagColour::Red, new \DateTimeImmutable(), null), new TagLink($label, 'task', $wireframes->id(), new \DateTimeImmutable(), null)] as $entity) {
                 $this->em->persist($entity);
             }
             $this->em->flush();

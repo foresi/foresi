@@ -25,12 +25,13 @@ use Foresi\Work\Domain\Task;
     .'Check the schedule with the person first; foresi_preview_recurring_task shows the next dates of one saved. '
     .'The schedule is first_on, repeat (day, week, month or year) every N units, optionally on the last day of the month, and end: never, on_date with ends_on, or after_count with ends_after tasks. '
     .'Each task is created create_days_before days before its date (0, on the day, by default) and is due due_days_after days after it, or at the end of its period when left out (a weekly task on a Monday is due on the Sunday). '
-    .'Each task gets the title and description, in which the period variables {day}, {week}, {month}, {year}, {quarter} and {month/year} (shifted as {week+1}) name its date, and the section, responsible, priority, estimate, private flag, labels, watchers, custom fields and subtasks as new open ones. '
-    .'Find people with foresi_list_project_people and labels with foresi_list_labels. Only the people of the organisation set recurring tasks up; an archived project takes none (archived).', status: 201, response: 'RecurringTaskDetail', staffOnly: true)]
+    .'Each task gets the title and description, in which the period variables {day}, {week}, {month}, {year}, {quarter} and {month/year} (shifted as {week+1}) name its date, and the section, responsible, priority, estimate, private flag, tags, watchers, custom fields and subtasks as new open ones. '
+    .'Give its tags by id (tag_ids, as foresi_list_tags lists them) or by name (tags), a name of no tag creating it. Find people with foresi_list_project_people. Only the people of the organisation set recurring tasks up; an archived project takes none (archived).', status: 201, response: 'RecurringTaskDetail', staffOnly: true)]
 final readonly class CreateRecurringTaskInput
 {
     /**
-     * @param list<string>                 $labelIds
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
      * @param list<string>                 $watcherIds
      * @param list<string>                 $subtasks
      * @param array<string, mixed>|Omitted $customFields
@@ -70,8 +71,10 @@ final readonly class CreateRecurringTaskInput
         public bool $private = false,
         #[Field('The time each task should take, in minutes.')]
         public ?int $estimateMinutes = null,
-        #[Field('The labels of each task, by id as foresi_list_labels gives them.', items: 'string')]
-        public array $labelIds = [],
+        #[Field('The tags of each task, by id as foresi_list_tags gives them; not with tags.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of each task, by name whatever its case; a name of no tag creates it. Not with tag_ids.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
         #[Field('The people who follow each task, by their id as foresi_list_project_people gives it; whoever sets it up and the responsible follow anyway.', items: 'string')]
         public array $watcherIds = [],
         #[Field('The titles of the subtasks each task starts with, open, in order; at most '.RecurringTask::MAX_SUBTASKS.'.', items: 'string')]

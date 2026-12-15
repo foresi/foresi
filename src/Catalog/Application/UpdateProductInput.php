@@ -26,7 +26,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_update_product',
     scope: 'catalog:write',
     title: 'Update a product',
-    description: 'Changes the fields given of a product and keeps the rest; an optional field sent as null is cleared, so unit_price null leaves it without a price. Making a recurring product one_off or time_based clears its recurrence_unit, interval and cycles. What other records already copied from the product does not change.',
+    description: 'Changes the fields given of a product and keeps the rest; an optional field sent as null is cleared, so unit_price null leaves it without a price. Making a recurring product one_off or time_based clears its recurrence_unit, interval and cycles. What other records already copied from the product does not change. tag_ids (by id) or tags (by name, a name of no tag creating it) replaces its tags; add_tags and remove_tags, each names or ids, change only those, and go with neither of the two.',
     response: 'CatalogProduct',
     staffOnly: true,
 )]
@@ -34,6 +34,10 @@ final readonly class UpdateProductInput
 {
     /**
      * @param array<string, mixed>|Omitted $customFields
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
+     * @param list<string>|Omitted         $addTags
+     * @param list<string>|Omitted         $removeTags
      */
     public function __construct(
         #[Field('The id of the product.', format: 'uuid')]
@@ -59,6 +63,14 @@ final readonly class UpdateProductInput
         #[Field('The custom fields to change, by key, as foresi_list_fields lists them for products; null clears one, a field left out keeps its value.', items: Field::ONE_OBJECT)]
         #[CustomFieldsOf(ProductExtension::RECORD)]
         public array|Omitted $customFields = new Omitted(),
+        #[Field('The tags of the product, by id as foresi_list_tags gives them; replaces those it has.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of the product, by name whatever its case; replaces those it has, a name of no tag creating it.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
+        #[Field('Tags to add, each a name or an id; a name of no tag creates it. Keeps the others.', items: 'string')]
+        public array|Omitted $addTags = new Omitted(),
+        #[Field('Tags to take away, each a name or an id; one the product does not carry changes nothing.', items: 'string')]
+        public array|Omitted $removeTags = new Omitted(),
     ) {
     }
 }

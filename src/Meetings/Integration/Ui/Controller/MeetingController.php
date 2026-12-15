@@ -61,7 +61,7 @@ use Foresi\Ui\Contract\RememberedDisplays;
 use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Work\Application\WorkQueries;
+use Foresi\Work\Contract\ProjectDirectory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -117,7 +117,7 @@ final class MeetingController extends AbstractController
         private readonly ViewBars $viewBar,
         private readonly FilterSheet $filterSheet,
         private readonly CustomFieldForms $customFields,
-        private readonly WorkQueries $work,
+        private readonly ProjectDirectory $work,
         private readonly PartyQuery $parties,
         private readonly ActionItemReads $actionItems,
         private readonly TaskPills $pills,
@@ -469,7 +469,7 @@ final class MeetingController extends AbstractController
             $people[$attendee['id']] ??= $attendee['name'];
         }
         $projects = ['' => $this->translator->trans('meetings.meeting.link.no_project')];
-        foreach ($this->work->projects() as $project) {
+        foreach ($this->work->all() as $project) {
             $projects[$project->id] = $project->name;
         }
         $linked = [];

@@ -20,6 +20,8 @@ final readonly class ProjectSummary
         public bool $archived,
         /** The address of the project's page, relative to the site. */
         public ?string $url,
+        /** The name of the client, or null for internal work (since module API 4.0). */
+        public ?string $clientName = null,
     ) {
     }
 }

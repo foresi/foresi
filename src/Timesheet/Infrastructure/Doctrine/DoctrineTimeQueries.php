@@ -536,6 +536,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             $entry->project()->client()?->displayName(),
             $invoiceId,
             null === $invoiceId ? null : $numbers[$invoiceId] ?? null,
+            $entry->project()->client()?->id(),
         );
     }
 

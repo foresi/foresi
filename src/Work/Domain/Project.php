@@ -11,6 +11,8 @@ namespace Foresi\Work\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Party\Contract\PartyRef;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 use Foresi\Work\Contract\ProjectRef;
 
@@ -36,9 +38,11 @@ class Project implements Audited, ProjectRef
     private string $id;
 
     #[ORM\Column(type: 'string', length: self::MAX_NAME_LENGTH)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $name;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $description = '';
 
     #[ORM\Column(name: 'archived_at', type: 'datetime_immutable', nullable: true)]

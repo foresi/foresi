@@ -16,6 +16,8 @@ use Foresi\Shared\Infrastructure\Kernel\DeprecatedTagsPass;
 use Foresi\Shared\Infrastructure\Language\LanguagesPass;
 use Foresi\Shared\Infrastructure\Mcp\McpInstructionsPass;
 use Foresi\Shared\Infrastructure\Module\ModuleBundle;
+use Foresi\Shared\Infrastructure\Security\BreachCheckTimeoutPass;
+use Foresi\Shared\Infrastructure\Version\InstalledVersion;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -34,6 +36,7 @@ final class SharedBundle extends ModuleBundle
         $container->addCompilerPass(new ModuleSchemasPass());
         $container->addCompilerPass(new McpInstructionsPass());
         $container->addCompilerPass(new LanguagesPass());
+        $container->addCompilerPass(new BreachCheckTimeoutPass());
     }
 
     protected function messageRouting(): array
@@ -49,6 +52,8 @@ final class SharedBundle extends ModuleBundle
             // The application's own configuration has been read already, so this is only the default.
             $builder->setParameter(LanguagesPass::DEFAULT, 'en');
         }
+        // app.version, before any configuration reads it.
+        InstalledVersion::register($builder);
         // The configuration of the framework every Foresi application runs on. It is
         // prepended, so an application's own config/packages/ overrides any of it.
         if ($builder->hasExtension('framework')) {

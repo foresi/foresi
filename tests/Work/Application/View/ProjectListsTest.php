@@ -42,7 +42,7 @@ final class ProjectListsTest extends KernelTestCase
 
         // The client is Work's Contacts integration's (tests/Work/Integration/Contacts); other modules' fields have a prefix.
         $counts = ['open_tasks', 'overdue_tasks', 'unassigned_tasks', 'next_due'];
-        self::assertSame(['archived', 'visibility', ...$counts, 'name'], array_values(array_filter(array_keys($fields), static fn (string $key): bool => 'client' !== $key && (!str_contains($key, '_') || \in_array($key, $counts, true)))));
+        self::assertSame(['archived', 'visibility', ...$counts, 'tags', 'name'], array_values(array_filter(array_keys($fields), static fn (string $key): bool => 'client' !== $key && (!str_contains($key, '_') || \in_array($key, $counts, true)))));
         self::assertSame(FieldType::Boolean, $fields['archived']->type);
         self::assertSame('work.projects.field.archived', $fields['archived']->label);
         self::assertSame(FieldType::Enum, $fields['visibility']->type);

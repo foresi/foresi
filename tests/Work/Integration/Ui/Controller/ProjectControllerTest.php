@@ -11,10 +11,11 @@ namespace Foresi\Tests\Work\Integration\Ui\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
+use Foresi\Tags\Domain\Tag;
+use Foresi\Tags\Domain\TagColour;
+use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
-use Foresi\Work\Domain\Label;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
@@ -22,7 +23,6 @@ use Foresi\Work\Domain\ProjectVisibility;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\StatusType;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -781,8 +781,8 @@ final class ProjectControllerTest extends WebTestCase
             $logo = new Task($project, 'Logo', $open, 2, $userId, $now, $design, $wireframes);
             $launch = new Task($project, 'Launch', $done, 3, $userId, $now, $build);
             $launch->dueOn(new \DateTimeImmutable('+2 days'));
-            $label = new Label('Design', LabelColour::Green);
-            foreach ([$design, $build, $brief, $wireframes, $logo, $launch, $label, new TaskLabel($wireframes, $label)] as $entity) {
+            $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
+            foreach ([$design, $build, $brief, $wireframes, $logo, $launch, $label, new TagLink($label, 'task', $wireframes->id(), new \DateTimeImmutable(), null)] as $entity) {
                 $this->em->persist($entity);
             }
             self::assertSame(StatusType::Done, $done->type());

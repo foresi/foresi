@@ -13,7 +13,8 @@ use Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator;
 
 /**
  * APP_PASSWORD_BREACH_ENDPOINT reaches Symfony's breach check, whose
- * configuration key is not in Symfony's documentation.
+ * configuration key is not in Symfony's documentation, and the check asks
+ * through a client with a short timeout.
  */
 final class BreachEndpointTest extends KernelTestCase
 {
@@ -35,6 +36,17 @@ final class BreachEndpointTest extends KernelTestCase
         $_SERVER['APP_PASSWORD_BREACH_ENDPOINT'] = $_ENV['APP_PASSWORD_BREACH_ENDPOINT'] = '';
 
         self::assertSame('https://api.pwnedpasswords.com/range/%s', $this->endpoint());
+    }
+
+    public function testTheCheckDoesNotAskThroughTheSharedClient(): void
+    {
+        self::bootKernel();
+        $validator = self::getContainer()->get('validator.not_compromised_password');
+        $client = new \ReflectionProperty(NotCompromisedPasswordValidator::class, 'httpClient')->getValue($validator);
+
+        // BreachCheckTimeoutPass gave it a client of its own, with the short timeout.
+        self::assertNotNull($client);
+        self::assertNotSame(self::getContainer()->get('http_client'), $client);
     }
 
     private function endpoint(): string

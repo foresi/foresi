@@ -11,6 +11,7 @@ namespace Foresi\Tests\Shared\Fixtures\Field;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Shared\Contract\Field\CustomField;
 use Foresi\Shared\Contract\Field\FieldKind;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
 
 /**
  * Test-only custom fields of every kind on the test-only record, of the module
@@ -54,6 +55,7 @@ class FixtureNoteFields implements FixtureNoteExtension
 
     #[ORM\Column(type: 'string', length: 200, nullable: true)]
     #[CustomField(FieldKind::Url, 'test.field.site')]
+    #[NotPersonalData]
     private ?string $site = null;
 
     #[ORM\Column(type: 'string', length: 20, nullable: true)]

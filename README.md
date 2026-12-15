@@ -59,7 +59,8 @@ The interface is in Czech and English. Tax rules are subject to professional tax
 - Learn it by doing: [the tutorial](docs/tutorial.md) takes an empty install to a paid invoice over the API
 - Find every page of the documentation: [docs/README.md](docs/README.md)
 - Run it on your machine: [docs/development.md](docs/development.md)
-- Run it on a server: [docs/operations.md](docs/operations.md)
+- Run it on a server with Docker: [docs/docker.md](docs/docker.md), the image `ghcr.io/foresi/foresi`
+- Run it on a server without Docker: [docs/operations.md](docs/operations.md)
 - Write a module of your own: [docs/modules.md](docs/modules.md)
 
 ## Community

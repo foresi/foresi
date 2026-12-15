@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Contract;
 
 /**
- * The names of the screens of projects and tasks that code without screens and other modules link to, such as the time of a task (since module API 3.19). Their routes exist only with Ui installed: build the address with Shared's ScreenUrls.
+ * The names of the screens of projects and tasks that code without screens and other modules link to, such as the time of a task (since module API 4.0). Their routes exist only with Ui installed: build the address with Shared's ScreenUrls.
  */
 final class WorkScreens
 {

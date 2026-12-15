@@ -15,13 +15,13 @@ use Foresi\Identity\Domain\User;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\WorkingFilter;
+use Foresi\Tags\Domain\Tag;
+use Foresi\Tags\Domain\TagColour;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Work\Application\View\SharedProjectLists;
 use Foresi\Work\Application\View\SharedTaskLists;
-use Foresi\Work\Domain\Label;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\ProjectVisibility;
@@ -82,7 +82,7 @@ final class GuestWorkTest extends WebTestCase
         // The project of the task is known by its name only: no link to it anywhere.
         self::assertCount(0, $crawler->filter('main a[href="/projects/'.$this->projectId('Office move').'"]'));
         self::assertStringNotContainsString('Hidden', $crawler->filter('main')->text());
-        self::assertSame(['/shared', '/notifications', '/tasks', '/account/profile', '/account/password', '/account/email', '/account/two-factor', '/account/notifications', '/connected-apps'], $crawler->filter('#sidebar [data-nav-area]:not([data-nav-area="extensions"]) [data-nav-section] li > a')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
+        self::assertSame(['/shared', '/notifications', '/tasks', '/account/profile', '/account/password', '/account/passkeys', '/account/email', '/account/two-factor', '/account/notifications', '/connected-apps'], $crawler->filter('#sidebar [data-nav-area]:not([data-nav-area="extensions"]) [data-nav-section] li > a')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
     }
 
     public function testTheStartPageIsTwoListsWithViewsTheTasksUnderTheirSlot(): void
@@ -113,9 +113,9 @@ final class GuestWorkTest extends WebTestCase
         // One list: the tables of both projects have its columns and drag its widths.
         self::assertCount(2, $crawler->filter('[data-shared-tasks] [data-column-resize-param-value="tasks[widths]"]'));
         $heads = static fn (Crawler $scope): array => $scope->filter('thead th')->each(static fn (Crawler $head): string => $head->text());
-        self::assertSame(['Name', 'Shared', 'Open tasks', 'Next due date'], $heads($crawler->filter('[data-shared-projects]')));
+        self::assertSame(['Name', 'Shared', 'Open tasks', 'Next due date', 'Tags'], $heads($crawler->filter('[data-shared-projects]')));
         self::assertSame(['Title', 'Status', 'Due date'], $heads($crawler->filter('[data-shared-group]')->last()));
-        self::assertSame(['Website', 'Shared with client', '1', '2026-02-15'], $crawler->filter('[data-shared-projects] tbody tr td')->each(static fn (Crawler $cell): string => trim($cell->filter('[data-row-link]')->count() > 0 ? $cell->filter('[data-row-link]')->text() : $cell->text())));
+        self::assertSame(['Website', 'Shared with client', '1', '2026-02-15', 'Not set'], $crawler->filter('[data-shared-projects] tbody tr td')->each(static fn (Crawler $cell): string => trim($cell->filter('[data-row-link]')->count() > 0 ? $cell->filter('[data-row-link]')->text() : $cell->text())));
         $hidden = ['Project: Hidden', 'Secret plan'];
         $office = ['Project: Office move', 'Pack the boxes', 'Sign the lease'];
         self::assertSame([$hidden, $office], $tasks($crawler));
@@ -206,7 +206,7 @@ final class GuestWorkTest extends WebTestCase
             '/tasks/'.$this->taskId('Fix the contact form'),
             '/tasks/'.$this->taskId('Price offer'),
             '/tasks/'.$this->taskId('Pack the boxes'),
-            '/tasks/'.$this->taskId('Fix the contact form').'/labels',
+            '/tasks/'.$this->taskId('Fix the contact form').'/tags',
             '/tasks/'.$this->taskId('Fix the contact form').'/mention-candidates',
         ] as $url) {
             $this->client->request('GET', $url);
@@ -228,7 +228,7 @@ final class GuestWorkTest extends WebTestCase
 
         $this->client->request('GET', '/projects');
         self::assertResponseRedirects('/shared');
-        foreach (['GET' => ['/projects/new', '/projects/'.$website.'/settings', '/projects/'.$website.'/trash', '/projects/'.$website.'/sharing', '/tasks/'.$homepage.'/sharing', '/settings/labels'], 'POST' => ['/tasks/'.$homepage.'/delete', '/tasks/'.$homepage.'/restore', '/tasks/'.$homepage.'/sharing/private']] as $method => $urls) {
+        foreach (['GET' => ['/projects/new', '/projects/'.$website.'/settings', '/projects/'.$website.'/trash', '/projects/'.$website.'/sharing', '/tasks/'.$homepage.'/sharing', '/settings/tags'], 'POST' => ['/tasks/'.$homepage.'/delete', '/tasks/'.$homepage.'/restore', '/tasks/'.$homepage.'/sharing/private']] as $method => $urls) {
             foreach ($urls as $url) {
                 $this->client->request($method, $url);
                 self::assertResponseStatusCodeSame(403, $method.' '.$url);
@@ -317,7 +317,7 @@ final class GuestWorkTest extends WebTestCase
         self::assertSame(1, $this->rows('SELECT COUNT(*) FROM task WHERE title = ? AND parent_id = ?', ['Read the contract', $lease]));
     }
 
-    public function testAGuestMovesTheStatusSetsLabelsWatchesAndAttachesAFile(): void
+    public function testAGuestMovesTheStatusSetsTagsWatchesAndAttachesAFile(): void
     {
         $this->seed();
         $homepage = $this->taskId('Design the homepage');
@@ -328,20 +328,20 @@ final class GuestWorkTest extends WebTestCase
         self::assertResponseRedirects('/tasks/'.$homepage);
         self::assertSame(1, $this->rows('SELECT COUNT(*) FROM task WHERE id = ? AND status_id = ?', [$homepage, (string) $statuses->eq(1)->attr('value')]));
 
-        $crawler = $this->client->request('GET', '/tasks/'.$homepage.'/labels');
+        $crawler = $this->client->request('GET', '/tasks/'.$homepage.'/tags');
         self::assertResponseIsSuccessful();
-        $form = $crawler->filter('form')->reduce(static fn (Crawler $form): bool => str_ends_with((string) $form->attr('action'), '/labels'))->form();
+        $form = $crawler->filter('form')->reduce(static fn (Crawler $form): bool => str_ends_with((string) $form->attr('action'), '/tags'))->form();
         $values = $form->getPhpValues();
-        $values['labels'] = [(string) $crawler->filter('input[name="labels[]"]')->attr('value')];
+        $values['tags'] = [(string) $crawler->filter('input[name="tags[]"]')->attr('value')];
         $this->client->request('POST', $form->getUri(), $values);
-        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM task_label WHERE task_id = ?', [$homepage]));
-        self::assertCount(0, $crawler->filter('input[name="create"]'), 'A guest picks labels and never creates one.');
+        self::assertSame(1, $this->rows("SELECT COUNT(*) FROM tags_link WHERE kind = 'task' AND record_id = ?", [$homepage]));
+        self::assertCount(0, $crawler->filter('input[name="create"]'), 'A guest picks tags and never creates one.');
         $page = $this->client->request('GET', '/tasks/'.$homepage);
         self::assertCount(0, $page->filter('form[data-multi-select] input[name="create"]'));
         self::assertCount(0, $page->filter('[data-multi-select-create]'));
-        $this->client->request('POST', $form->getUri(), $values + ['create' => 'Guest label']);
-        self::assertSame(0, $this->rows("SELECT COUNT(*) FROM label WHERE name = 'Guest label'", []));
-        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM task_label WHERE task_id = ?', [$homepage]));
+        $this->client->request('POST', $form->getUri(), $values + ['create' => 'Guest tag']);
+        self::assertSame(0, $this->rows("SELECT COUNT(*) FROM tags_tag WHERE name = 'Guest tag'", []));
+        self::assertSame(1, $this->rows("SELECT COUNT(*) FROM tags_link WHERE kind = 'task' AND record_id = ?", [$homepage]));
 
         $crawler = $this->client->request('GET', '/tasks/'.$homepage);
         $this->client->submit($crawler->filter('form[data-task-watch]')->form());
@@ -474,7 +474,7 @@ final class GuestWorkTest extends WebTestCase
                 new Task($hidden, 'Secret plan', $hiddenOpen, 0, $owner, $now),
                 new TaskComment($homepage, $ownerMembership, 'Internal note on the budget.', true, $now),
                 new TaskComment($homepage, $ownerMembership, 'Looks good to the client.', false, $now->modify('+1 second')),
-                new Label('Design', LabelColour::Green),
+                new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null),
             ] as $entity) {
                 $this->em->persist($entity);
             }

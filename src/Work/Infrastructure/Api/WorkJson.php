@@ -13,27 +13,30 @@ use Foresi\Shared\Infrastructure\Api\JsonValues;
 use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Work\Application\Choice;
 use Foresi\Work\Application\CommentView;
-use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ProjectDetail;
 use Foresi\Work\Application\ProjectRow;
+use Foresi\Work\Application\ProjectTags;
 use Foresi\Work\Application\StatusChoice;
 use Foresi\Work\Application\TaskDetail;
 use Foresi\Work\Application\TaskRow;
+use Foresi\Work\Application\TaskTag;
 use Foresi\Work\Contract\Field\ProjectExtension;
 use Foresi\Work\Contract\Field\TaskExtension;
 use Foresi\Work\Contract\WorkScreens;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Projects, tasks, comments and labels as the REST API and the MCP tools
+ * Projects, tasks and comments as the REST API and the MCP tools
  * write them. A person is their membership id and name, as responsible_id takes
  * it. Sharing and the history stay on the screens. The url of a
  * task is its page, for a person to open. A project and a task carry their
- * custom fields, a list read in one go.
+ * custom fields, a list read in one go, and their tags (spec 36.18), each {id,
+ * name, colour}, none where the Tags module is not installed; a project's read in
+ * one go for a list too.
  */
 final readonly class WorkJson
 {
-    public function __construct(private ScreenUrls $urls, private CustomFieldPayload $customFields)
+    public function __construct(private ScreenUrls $urls, private CustomFieldPayload $customFields, private ?ProjectTags $tags = null)
     {
     }
 
@@ -42,7 +45,7 @@ final readonly class WorkJson
      */
     public function project(ProjectRow $project): array
     {
-        return $this->customFields->attachOne(ProjectExtension::RECORD, $this->projectRow($project));
+        return $this->customFields->attachOne(ProjectExtension::RECORD, $this->projectRow($project, $this->tagsOf([$project])));
     }
 
     /**
@@ -52,13 +55,29 @@ final readonly class WorkJson
      */
     public function projects(array $projects): array
     {
-        return $this->customFields->attach(ProjectExtension::RECORD, array_map($this->projectRow(...), $projects));
+        $tags = $this->tagsOf($projects);
+
+        return $this->customFields->attach(ProjectExtension::RECORD, array_map(fn (ProjectRow $project): array => $this->projectRow($project, $tags), $projects));
     }
 
     /**
+     * The tags of the projects, in one query; none without the Tags module.
+     *
+     * @param list<ProjectRow> $projects
+     *
+     * @return array<string, list<array{id: string, name: string, colour: string}>> by project id
+     */
+    private function tagsOf(array $projects): array
+    {
+        return !$this->tags instanceof ProjectTags || [] === $projects ? [] : $this->tags->of(array_map(static fn (ProjectRow $project): string => $project->id, $projects));
+    }
+
+    /**
+     * @param array<string, list<array{id: string, name: string, colour: string}>> $tags by project id
+     *
      * @return array<string, mixed>
      */
-    private function projectRow(ProjectRow $project): array
+    private function projectRow(ProjectRow $project, array $tags): array
     {
         return [
             'id' => $project->id,
@@ -71,6 +90,7 @@ final readonly class WorkJson
             'unassigned_tasks' => $project->unassignedTasks,
             'nearest_due_on' => JsonValues::date($project->nearestDue),
             'archived' => $project->archived,
+            'tags' => $tags[$project->id] ?? [],
         ];
     }
 
@@ -119,7 +139,7 @@ final readonly class WorkJson
             'responsible' => null === $task->responsibleId ? null : ['id' => $task->responsibleId, 'name' => $task->responsibleName],
             'due_on' => JsonValues::date($task->dueOn),
             'priority' => $task->priority->value,
-            'labels' => array_map(self::label(...), $task->labels),
+            'tags' => array_map(static fn (TaskTag $tag): array => $tag->toArray(), $task->tags),
             'subtask_count' => $task->subtaskCount,
             'done' => $task->done,
             'private' => $task->private,
@@ -161,14 +181,6 @@ final readonly class WorkJson
             'created_at' => JsonValues::timestamp($comment->createdAt),
             'edited_at' => JsonValues::timestamp($comment->editedAt),
         ];
-    }
-
-    /**
-     * @return array{id: string, name: string, colour: string}
-     */
-    public static function label(LabelBadge $label): array
-    {
-        return ['id' => $label->id, 'name' => $label->name, 'colour' => $label->colour->value];
     }
 
     /**

@@ -42,6 +42,7 @@ final readonly class SalesApiController
     #[OA\Parameter(name: 'owner_user_id', description: 'Only the deals this owner or member works on.', in: 'query', schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Parameter(name: 'client_party_id', description: 'Only the deals of this client, a contact of the address book.', in: 'query', schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Parameter(name: 'q', description: 'Only the deals whose title holds this text, without regard to case.', in: 'query', schema: new OA\Schema(type: 'string', maxLength: DealReads::MAX_TEXT))]
+    #[OA\Parameter(name: 'tag', description: 'Tags, comma separated, each an id or a name whatever its case: a deal that carries any of them.', in: 'query', schema: new OA\Schema(type: 'string'))]
     #[OA\Response(response: 200, description: 'The deals not in the trash, the newest first.', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/SalesDealSummary'))], type: 'object'))]
     #[OA\Response(response: 400, description: 'The status is not open, won or lost.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     #[OA\Response(response: 401, description: 'No valid token.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
@@ -55,6 +56,7 @@ final readonly class SalesApiController
             $this->text($request, 'owner_user_id'),
             $this->text($request, 'client_party_id'),
             $this->text($request, 'q'),
+            DealReads::tagValues($this->text($request, 'tag')),
         );
 
         return new JsonResponse(['data' => $this->json->summaries($deals)]);

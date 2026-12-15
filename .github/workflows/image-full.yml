@@ -1,0 +1,199 @@
+name: Docker image (full)
+
+# The official image (Dockerfile) on both architectures, after every push to main and each
+# night (spec 36.15, section 4). For amd64 and for arm64, each on its own native runner, it
+# builds the image, checks that it starts, scans it with Trivy (it fails on a CRITICAL
+# vulnerability that has a fix) and runs the upgrade and downgrade test
+# (.github/scripts/image-upgrade-test.sh): the image of the previous release, seeded, is
+# replaced by this one on the same data volume and PostgreSQL database, app:upgrade must
+# bring the database to this release with the data intact, and the old image must then
+# refuse the migrated database.
+#
+# The image of the previous release is pulled from ghcr.io/foresi/foresi when the release
+# published it. Until releases publish the image, it is built here from the tag of that
+# release, with the same Dockerfile it was released with.
+#
+# The pull request job "Docker image" (image.yml) builds amd64 only; this workflow runs on a
+# pull request only when it changes its own files. No job here is a required check.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/image-full.yml
+      - .github/scripts/image-upgrade-test.sh
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  image:
+    name: Image ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      IMAGE: foresi:ci
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tags, to find the previous release.
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            FORESI_REVISION=${{ github.sha }}
+            FORESI_VERSION=ci-${{ github.sha }}
+          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          cache-to: type=gha,scope=image-${{ matrix.arch }},mode=max
+
+      - name: Runs as uid 33, with PHP, FrankenPHP and pg_dump
+        run: |
+          set -euo pipefail
+          uid=$(docker run --rm --entrypoint id "${IMAGE}" -u)
+          echo "uid: ${uid}"
+          [ "${uid}" = 33 ]
+          docker run --rm --entrypoint php "${IMAGE}" -v
+          docker run --rm --entrypoint frankenphp "${IMAGE}" version
+          docker run --rm --entrypoint pg_dump "${IMAGE}" --version
+          docker image inspect "${IMAGE}" --format 'Architecture: {{.Architecture}}, size: {{.Size}} bytes'
+          [ "$(docker image inspect "${IMAGE}" --format '{{.Architecture}}')" = "${ARCH}" ]
+
+      - name: Scan the image (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+      - name: Find the previous release
+        id: previous
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          tag=''
+          while IFS= read -r candidate; do
+            [ "$(git rev-list -n 1 "${candidate}")" != "${head}" ] || continue
+            tag=${candidate}
+            break
+          done < <(git tag --merged HEAD --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$')
+          [ -n "${tag}" ] || { echo "::error::No release before this commit."; exit 1; }
+          git cat-file -e "${tag}:Dockerfile" || { echo "::error::${tag} has no Dockerfile: it was released before the image."; exit 1; }
+          image="ghcr.io/foresi/foresi:${tag#v}"
+          if docker pull --platform "linux/${ARCH}" "${image}"; then
+            echo "The release published ${image}."
+            source=published
+          else
+            echo "::notice::${tag} published no image (releases publish it once plan 36.15 PR 4 is in): it is built from the tag."
+            image="foresi:${tag#v}"
+            source=built
+          fi
+          git worktree add --detach "${RUNNER_TEMP}/previous" "${tag}"
+          # A published image reports its release. One built here does too, when the Dockerfile
+          # of that release takes the version; an older one reports what its code had.
+          version=''
+          if [ "${source}" = published ] || grep -q '^ARG FORESI_VERSION' "${RUNNER_TEMP}/previous/Dockerfile"; then
+            version=${tag#v}
+          fi
+          {
+            echo "tag=${tag}"
+            echo "image=${image}"
+            echo "source=${source}"
+            echo "version=${version}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Previous release: ${tag}, image ${image} (${source})."
+
+      - name: Build the image of the previous release
+        if: ${{ steps.previous.outputs.source == 'built' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ runner.temp }}/previous
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          push: false
+          tags: ${{ steps.previous.outputs.image }}
+          build-args: FORESI_VERSION=${{ steps.previous.outputs.tag }}
+          cache-from: type=gha,scope=image-previous-${{ matrix.arch }}
+          cache-to: type=gha,scope=image-previous-${{ matrix.arch }},mode=max
+
+      # The seeder of the performance baseline runs from the previous release's sources, with
+      # its development dependencies, against the database its image migrated.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: ctype, dom, gd, iconv, intl, pdo_sqlite, pdo_pgsql, sodium, zip
+          coverage: none
+          tools: composer:v2
+          ini-values: memory_limit=-1
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-image-full-${{ matrix.arch }}-${{ steps.previous.outputs.tag }}
+          restore-keys: composer-image-full-${{ matrix.arch }}-
+
+      - name: Install the previous release's dependencies
+        working-directory: ${{ runner.temp }}/previous
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Upgrade from the previous release, then refuse the downgrade
+        env:
+          OLD_IMAGE: ${{ steps.previous.outputs.image }}
+          OLD_SOURCE: ${{ runner.temp }}/previous
+          OLD_VERSION: ${{ steps.previous.outputs.version }}
+          NEW_VERSION: ci-${{ github.sha }}
+        run: .github/scripts/image-upgrade-test.sh "${OLD_IMAGE}" "${IMAGE}" "${OLD_SOURCE}"
+
+      - name: Summary
+        if: ${{ always() }}
+        env:
+          TAG: ${{ steps.previous.outputs.tag }}
+          SOURCE: ${{ steps.previous.outputs.source }}
+        run: |
+          {
+            echo "### Image ${ARCH}"
+            echo
+            if [ -n "${TAG}" ]; then
+              if [ "${SOURCE}" = published ]; then
+                echo "The previous release, ${TAG}, was pulled from ghcr.io/foresi/foresi."
+              else
+                echo "The previous release, ${TAG}, published no image, so its image was built from the tag."
+              fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

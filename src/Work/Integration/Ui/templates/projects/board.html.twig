@@ -119,9 +119,9 @@
                                             <span class="num inline-flex items-center gap-1" data-card-subtasks>{{ ux_icon('lucide:square-check-big', {class: 'size-4 shrink-0', 'aria-hidden': 'true'}) }}<span aria-hidden="true">{{ card.subtasks.done }}/{{ card.subtasks.total }}</span><span class="sr-only">{{ 'work.board.subtasks'|trans({done: card.subtasks.done, total: card.subtasks.total}) }}</span></span>
                                         {% endif %}
                                     </div>
-                                    {% if card.labels is not empty %}
+                                    {% if card.tags is not empty %}
                                         <span class="flex flex-wrap items-center gap-1" data-badges>
-                                            {%- for label in card.labels %}<twig:Ui:Badge :tone="label.tone">{{ label.label }}</twig:Ui:Badge>{% endfor -%}
+                                            {%- for tag in card.tags %}<twig:Ui:Badge :tone="tag.tone">{{ tag.label }}</twig:Ui:Badge>{% endfor -%}
                                         </span>
                                     {% endif %}
                                 </li>

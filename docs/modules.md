@@ -695,6 +695,38 @@ In the document templates (since 1.9), each field with `template` on is a variab
 
 A module that adds an import target of its own for one of these records implements `Foresi\Import\Contract\FieldRecordTarget` instead of `ImportTarget` and returns the record kind from `fieldRecord()`, such as `ContactExtension::RECORD`; the import then adds the fields as above, and the target never sees their values. A document variable source may name a variable by a path, such as `custom.acme_fleet_industry`, and nest its value the same way.
 
+### Declare personal data
+
+Since module API 3.21, an entity says which of its columns hold personal data of a natural person ([ADR 0058](adr/0058-personal-data-and-requests.md)), so that Foresi can answer a person's request for access, portability or erasure from every module at once. Every column of text, JSON or a VAT id of an entity carries one of the attributes of `Foresi\Shared\Contract\Privacy`:
+
+```php
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
+
+#[ORM\Column(type: 'string', length: 255)]
+#[PersonalData]                              // a name, e-mail, phone, address, account or id number
+private string $driverName;
+
+#[ORM\Column(type: 'text')]
+#[PersonalData(PersonalDataKind::FreeText)]  // text people write, which may mention someone
+private string $note;
+
+#[ORM\Column(type: 'string', length: 255)]
+#[PersonalData(PersonalDataKind::File)]      // the storage key of a file about a person
+private string $photoKey;
+
+#[ORM\Column(type: 'string', length: 16)]
+#[NotPersonalData]                           // a plate, a code, a state, a setting
+private string $plate;
+```
+
+- A column of an embeddable takes the attribute of its own property, else the one of the property that embeds it, so `Address` declares its street once for every record.
+- A custom field (`CustomField`) needs none: a text, a long text, a URL, a contact and a user are personal data by default (`FieldKind::personalData()`), the other kinds not. An attribute on its property overrides the default.
+- A column that links a person by id, such as `driverContactId`, needs none: how a record links to a person is what the module's `PersonalDataSource` says.
+
+`Foresi\Shared\Contract\Privacy\PersonalDataSource` (tag `foresi.privacy.source`), one per module that keeps data about people, in `Integration/Privacy/`, finds the module's records about a `DataSubject` (by contact id, user id or e-mail address), writes them to a `PersonalDataExport`, and erases them, each record erased, deleted, or retained on a legal basis until a day (`RecordErasure`). The Privacy module that asks the sources comes in a later release; until then a source is not called.
+
 ### Run a job on a schedule
 
 Implement `Foresi\Instance\Contract\ScheduledJob`. `name()` is a stable name of at most 64 characters, starting with the module id. `period()` returns the period that now falls in, and the scheduler runs `run()` once per period. A daily job computes its period in the instance's zone, which `period()` receives.
@@ -765,7 +797,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.18.0), and `"provide": {"foresi/module-api": "3.18.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.22.0), and `"provide": {"foresi/module-api": "3.22.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -803,11 +835,15 @@ What each version brought:
 | 3.16 | Cash-flow scenarios ([ADR 0055](adr/0055-cash-flow-scenarios.md)): `Foresi\CashFlow\Contract\ForecastQuery::$scenario`, the id of the scenario whose planned items a `ForecastReader` counts, the main one when null, and the events `cash-flow.scenario.created`, `changed` and `deleted` in `Foresi\CashFlow\Contract\Event`. A module that reads another scenario or listens to these events requires `^3.16`. |
 | 3.17 | `RefusalKind::RateLimited`: a refusal because a budget of the person or the installation is spent for a while, such as the sends of invoices; REST answers `429` with the reason as the error, MCP the reason as the code. A module that refuses so requires `^3.17`. |
 | 3.18 | Tags ([tags](tags.md)): `Foresi\Tags\Contract\TagTarget` (tag `foresi.tags.target`), a module whose records carry the firm's tags, with `TagAuditRoot`, the record a change of its tags is audited under; the service `Tags`, the tags of a module's records (`of`), setting them (`set`, refused with `Refused`) and the `Relation` its lists filter by (`relation`), with `TagView`. The badge tones `blue`, `purple`, `teal` and `pink` of `Ui:Badge`, beside `green`, `amber`, `red` and `gray`. A module that uses them requires `^3.18`. |
+| 3.19 | Unbilled time in the cash flow ([ADR 0057](adr/0057-unbilled-time.md)): the certainty `FlowCertainty::Work` (`work`), billable time logged and not invoiced yet, between `document` and `schedule`. A source that gives it, or a module that reads the certainties, requires `^3.19`. |
+| 3.20 | `Tags::all()`, the firm's tags for a picker; `Tags::changed()`, the ids a record carries after a write of its tags by ids, by names or by adding and removing (`TagChange`, refused with `tags_conflict` or `tag_not_found`); `Tags::forget()`, the tags of a record deleted for good let go. Work's tasks carry tags. A module that uses them requires `^3.20`. |
+| 3.21 | Personal data ([ADR 0058](adr/0058-personal-data-and-requests.md), [Declare personal data](#declare-personal-data)): `Foresi\Shared\Contract\Privacy`, the attributes `PersonalData` (with `PersonalDataKind`) and `NotPersonalData` on the columns of an entity, and `PersonalDataSource` (tag `foresi.privacy.source`) with `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure` and `ErasureResult`; `FieldKind::personalData()`, the default of a custom field. A module that declares its personal data or provides a source requires `^3.21`. |
+| 3.22 | Tags on any record's page: `Tags::matching()`, the tags a filter names, by id or name; `Tags::historyChange()`, an audit entry of a tag link told by its tag's name; `Tags::RECORD_ROUTE`, `Tags::TOKEN`, `Tags::PICK_ROUTE` and the partial `@Tags/record_tags.html.twig`. `RecordHistory::of()` takes a `$linked` closure, and a `HistoryStep` holds what was `added` and `removed`. `ContactUpdated`, `DealUpdated`, `ProductUpdated` and `ProjectUpdated` carry `changed` (`tags`). A module that uses them requires `^3.22`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.18.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.22.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
@@ -870,6 +906,14 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `Fields` (service), `FieldDefinition`, `FieldExpression` | — | The fields of a record kind, their values read once a request and written in the caller's transaction, and the DQL that reads them. |
 | `FieldSource` | `foresi.shared.field_source` | A source of fields of its own, such as fields defined at runtime. The core's source reads the record extensions. |
 
+#### Personal data (`Foresi\Shared\Contract\Privacy`, since 3.21)
+
+| Extension point | Tag | What the core gives |
+| --- | --- | --- |
+| `PersonalData` (attribute), `PersonalDataKind`, `NotPersonalData` (attribute) | — | Whether a column of an entity or an embeddable holds personal data, and of which kind; Foresi's own tests fail on a column of text of its modules that says neither. See [Declare personal data](#declare-personal-data). |
+| `PersonalDataSource` | `foresi.privacy.source` | Asked to find, export and erase a module's records about a `DataSubject` when the firm answers a person's request. |
+| `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure`, `ErasureResult` | — | The person, the records found about them and why, the export a source writes to, and what an erasure did with each record. |
+
 #### Events (`Foresi\Shared\Contract\Event`)
 
 | Extension point | Tag | What the core gives |
@@ -928,7 +972,7 @@ Foresi's business modules have ports of their own in their `Contract\` namespace
 | Margin | `MarginCostSource` (`foresi.margin.cost_source`), `MarginRevenueSource` (`foresi.margin.revenue_source`) |
 | Party | `BankAccountUsage` (`foresi.party.bank_account_usage`); what another module keeps for each contact: `ContactDueDays` (`foresi.party.contact_due_days`, the due period of `PartySummary`); `ContactPages`, the page of a contact in the address book, null without it (inject it nullable; Twig `contact_url()`, `contact_edit_url()`, `contact_new_url()`) |
 | Received documents | `Reading\DocumentReader` (`foresi.received_documents.document_reader`) |
-| Tags | `TagTarget` (`foresi.tags.target`, since module API 3.18), a module whose records carry tags; the service `Tags` |
+| Tags | `TagTarget` (`foresi.tags.target`, since module API 3.18), a module whose records carry tags; the service `Tags`, with `TagChange` (3.20), `matching()`, `historyChange()` and the record's tags partial (3.22) |
 | Taxes and contributions | `ActualAmountSource`, `ForecastAmountSource`, `LevyPaymentSource`, `PlannedLevySource`, `Regime` (`foresi.taxes_and_contributions.*`) |
 | Timesheet | `ProjectRateSource` (`foresi.timesheet.project_rate_source`); the service `TimeTotals`, the minutes logged on a project |
 | VAT | `VatCountryRules`, `VatDocumentSource`, `VatPaymentSource`, `VatPlanSource`, `PlannedVatSource`, `VatScheduleSource` (`foresi.vat.*`) |

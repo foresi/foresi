@@ -28,23 +28,23 @@ test.describe('list columns', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await expect(columns.getByRole('button', { name: 'Posunout Stav nahoru' })).toBeFocused();
-    await expect(sheet.getByRole('status')).toHaveText('Stav je teď na pozici 5 z 7.');
+    await expect(sheet.getByRole('status')).toHaveText('Stav je teď na pozici 5 z 8.');
 
     await sheet.getByRole('button', { name: 'Použít' }).click();
 
-    await expect(page).toHaveURL(/cols=name%2Ckind%2Cregistration_number%2Cstatus%2Cvat_id%2Cemail/);
-    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'IČO', 'Stav', 'DIČ', 'E-mail']);
+    await expect(page).toHaveURL(/cols=name%2Ckind%2Cregistration_number%2Cstatus%2Cvat_id%2Cemail%2Ctags/);
+    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'IČO', 'Stav', 'DIČ', 'E-mail', 'Štítky']);
     await expect(page.getByRole('link', { name: /Všechny.*neuložené změny/ })).toBeVisible();
 
     // A sort keeps the changed columns.
     await page.getByRole('link', { name: /^Druh/ }).click();
     await expect(page).toHaveURL(/sort=kind.*cols=/);
-    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'IČO', 'Stav', 'DIČ', 'E-mail']);
+    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'IČO', 'Stav', 'DIČ', 'E-mail', 'Štítky']);
 
     await page.getByRole('button', { name: /^Nastavení seznamu/ }).click();
     await page.getByRole('dialog', { name: 'Nastavení seznamu' }).getByRole('link', { name: 'Obnovit výchozí' }).click();
     await expect(page).not.toHaveURL(/cols=/);
-    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'Role', 'IČO', 'DIČ', 'E-mail', 'Stav']);
+    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'Role', 'IČO', 'DIČ', 'E-mail', 'Stav', 'Štítky']);
   });
 
   test('adds a column from the attributes the list does not show', async ({ page }) => {
@@ -59,18 +59,18 @@ test.describe('list columns', () => {
     await add.getByRole('checkbox', { name: 'Telefon' }).check();
     await sheet.getByRole('button', { name: 'Použít' }).click();
 
-    await expect(page).toHaveURL(/cols=name%2Ckind%2Croles%2Cregistration_number%2Cvat_id%2Cemail%2Cstatus%2Cphone/);
-    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'Role', 'IČO', 'DIČ', 'E-mail', 'Stav', 'Telefon']);
+    await expect(page).toHaveURL(/cols=name%2Ckind%2Croles%2Cregistration_number%2Cvat_id%2Cemail%2Cstatus%2Ctags%2Cphone/);
+    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'Role', 'IČO', 'DIČ', 'E-mail', 'Stav', 'Štítky', 'Telefon']);
 
     // The list remembers the changed columns for the person (D-display-3): opened again without
     // any in the address, it still shows the added one, until Reset forgets them.
     await page.goto('/contacts');
-    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'Role', 'IČO', 'DIČ', 'E-mail', 'Stav', 'Telefon']);
+    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'Role', 'IČO', 'DIČ', 'E-mail', 'Stav', 'Štítky', 'Telefon']);
     await page.getByRole('button', { name: /^Nastavení seznamu/ }).click();
     await page.getByRole('dialog', { name: 'Nastavení seznamu' }).getByRole('link', { name: 'Obnovit výchozí' }).click();
     await expect(page).not.toHaveURL(/cols=/);
     await page.goto('/contacts');
-    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'Role', 'IČO', 'DIČ', 'E-mail', 'Stav']);
+    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'Druh', 'Role', 'IČO', 'DIČ', 'E-mail', 'Stav', 'Štítky']);
   });
 
   test('moves a column by dragging its handle', async ({ page }) => {
@@ -92,8 +92,8 @@ test.describe('list columns', () => {
     await page.mouse.down();
     await page.mouse.move(to.x + to.width / 2, to.y + 2, { steps: 8 });
     await page.mouse.up();
-    await expect(sheet.getByRole('status')).toHaveText('E-mail je teď na pozici 2 z 7.');
+    await expect(sheet.getByRole('status')).toHaveText('E-mail je teď na pozici 2 z 8.');
     await sheet.getByRole('button', { name: 'Použít' }).click();
-    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'E-mail', 'Druh', 'Role', 'IČO', 'DIČ', 'Stav']);
+    await expect(page.locator('thead th')).toHaveText(['', 'Název', 'E-mail', 'Druh', 'Role', 'IČO', 'DIČ', 'Stav', 'Štítky']);
   });
 });

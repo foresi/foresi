@@ -14,7 +14,7 @@ A person may belong to several organisations, with a different role in each.
 
 ## Profile
 
-Every person, guests included, has a **Profile** behind the avatar menu. It gathers their own account in one place: the profile itself (photo, name, e-mail and language), security (the password, the sign-in e-mail and two-factor sign-in), notifications, and connections (calendar feeds, inbox addresses, API tokens, or a guest's connected apps). The pages keep their addresses; each module adds its own to the profile's sidebar.
+Every person, guests included, has a **Profile** behind the avatar menu. It gathers their own account in one place: the profile itself (photo, name, e-mail and language), security (the password, the sign-in e-mail, passkeys and two-factor sign-in), notifications, and connections (calendar feeds, inbox addresses, API tokens, or a guest's connected apps). The pages keep their addresses; each module adds its own to the profile's sidebar.
 
 The name and the language are edited in a dialog. A photo is a JPEG, PNG or WebP of at most 5 MB, cropped to a square in the browser; the server draws it anew as a 512 px JPEG, which drops all metadata such as the location. A new photo replaces the old one and Remove photo deletes it. The photo is shown only to people signed in, at `/people/{id}/photo`, wherever the person appears with an avatar: the avatar menu, the people list, who is responsible for a task, its watchers and comments, board cards and sharing. Contacts who are not users keep their initials. The name and the language can also be changed with `PATCH /api/v1/me` or the MCP tool `foresi_update_profile` (see [the API](api.md)).
 
@@ -40,7 +40,7 @@ After the change:
 
 #### A breached password at sign-in
 
-After a successful sign-in with a password, Foresi checks that password against the known data breaches, once every 30 days and at the first sign-in after a change. When it appears in a breach, the person is asked to choose a new one before reaching any page (NIST SP 800-63B: a change is forced on evidence of compromise). Two-factor sign-in still asks for its code first. The page asks only for the new password, since the person has just given the current one, and refuses the breached one. After the change the person goes on to the page they first asked for, and everything listed above applies, the e-mail included. Signing out stays possible; the next sign-in asks again. When the breach list cannot be reached, the person is let in and the check is tried at the next sign-in.
+After a successful sign-in with a password, Foresi checks that password against the known data breaches, once every 30 days and at the first sign-in after a change. When it appears in a breach, the person is asked to choose a new one before reaching any page (NIST SP 800-63B: a change is forced on evidence of compromise). Two-factor sign-in still asks for its code first. The page asks only for the new password, since the person has just given the current one, and refuses the breached one. After the change the person goes on to the page they first asked for, and everything listed above applies, the e-mail included. Signing out stays possible; the next sign-in asks again. When the breach list cannot be reached or does not answer within a few seconds, the person is let in and the check is tried at the next sign-in.
 
 ### Sign-in e-mail
 
@@ -60,9 +60,19 @@ The old address is not asked to confirm too, so a person who lost that mailbox c
 
 The password, the e-mail and two-factor sign-in are changed only here, never through the API or MCP.
 
+### Passkeys
+
+A passkey signs the person in with their fingerprint, face or device PIN instead of the password and the code ([ADR 0059](adr/0059-sign-in-with-a-passkey.md)). It is kept by the device or the password manager, works only on this instance's address, and gives a fake sign-in page nothing it could use. The password stays as the other way in.
+
+**Profile > Passkeys** lists the person's passkeys: the name, whether it is synced to their devices or kept on one, when it was added and last used. **Add passkey** asks for a name, such as the device it is on, and then the browser asks the person to create the passkey with their device's lock or a security key. Each passkey's menu renames or removes it. A person has at most 10. Adding or removing one asks the person to confirm it is them and sends them an e-mail; renaming does not. A removed passkey stays on the device until the person deletes it there, but it no longer signs in. A passkey marked **Check this passkey** signed in with a counter that did not grow, which can mean it was copied; removing it and adding a new one is the safe answer.
+
+On the sign-in page the browser offers the person's passkeys in the e-mail field, and **Sign in with a passkey** asks for one in the browser's own dialog. A passkey sign-in asks for no two-factor code: the device and the person's fingerprint, face or PIN are already two factors. It counts as confirming it is them for the next 15 minutes, as a sign-in with the password does. Where two-factor sign-in is required (`APP_REQUIRE_2FA`), a person still sets up the authenticator app, since their password stays a way in.
+
+Passkeys follow the instance's address, `DEFAULT_URI` (see [operations](operations.md)): its host is the site the passkeys belong to, and only that address is accepted, so it must be the address people open, with `https` (plain `http` works only on `localhost`). When the address changes, the passkeys made for the old one no longer work and people add new ones. Passkeys are added and removed only here, never through the API or MCP.
+
 ### Confirm it's you
 
-Before the two-factor enrolment, a new API token and a change of the sign-in e-mail, Foresi asks the person to confirm it is them: with their password, or with a code from their authenticator app when two-factor sign-in is on. A code the sign-in has just used is refused until the next one. A confirmation, or a completed sign-in, holds for 15 minutes in that browser. The prompt says why it asks, and in a dialog it shows the page that asked once it is confirmed. Five failed attempts in five minutes block further attempts for a while, counted together with wrong current passwords of a password change.
+Before the two-factor enrolment, a new API token, adding or removing a passkey and a change of the sign-in e-mail, Foresi asks the person to confirm it is them: with their password, or with a code from their authenticator app when two-factor sign-in is on. A code the sign-in has just used is refused until the next one. A confirmation, or a completed sign-in, holds for 15 minutes in that browser. The prompt says why it asks, and in a dialog it shows the page that asked once it is confirmed. Five failed attempts in five minutes block further attempts for a while, counted together with wrong current passwords of a password change.
 
 ## Invitations
 

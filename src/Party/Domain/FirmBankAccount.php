@@ -11,6 +11,7 @@ namespace Foresi\Party\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Party\Contract\FirmBankAccountRef;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 
@@ -36,6 +37,7 @@ class FirmBankAccount implements Audited, FirmBankAccountRef
     private string $id;
 
     #[ORM\Column(type: 'string', length: 34)]
+    #[PersonalData]
     private string $iban;
 
     #[ORM\Column(type: 'string', length: self::MAX_LABEL_LENGTH)]

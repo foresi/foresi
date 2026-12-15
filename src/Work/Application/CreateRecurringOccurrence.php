@@ -15,18 +15,17 @@ use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Schedule\PeriodText;
 use Foresi\Work\Contract\Event\RecurringTaskEnded;
 use Foresi\Work\Contract\Event\TaskCreated;
 use Foresi\Work\Contract\Field\TaskExtension;
-use Foresi\Work\Domain\Label;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\RecurringTask;
 use Foresi\Work\Domain\RecurringTaskState;
 use Foresi\Work\Domain\StatusType;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskWatcher;
 use Foresi\Work\Domain\WorkShare;
 use Psr\Clock\ClockInterface;
@@ -38,11 +37,11 @@ use Psr\Clock\ClockInterface;
  * one of the project, at its end, in its first open status, in the name of
  * whoever set the recurring task up. It gets the title and description with the
  * period variables of its date, the section, responsible, priority, estimate,
- * private flag, labels, watchers and custom fields, and the subtasks as new open
+ * private flag, tags, watchers and custom fields, and the subtasks as new open
  * ones; due on its due date. Nothing of an earlier task is copied: no comments,
  * attachments or time.
  *
- * What no longer holds is left out rather than stopping the slot: a label in the
+ * What no longer holds is left out rather than stopping the slot: a tag in the
  * trash, a person no longer active or who would not see the task. A private task
  * is shared with whoever set it up, its responsible and its watchers, so they see
  * it. An archived project or custom field values its fields no longer take refuse
@@ -54,7 +53,6 @@ final readonly class CreateRecurringOccurrence
         private RecurringTasks $recurring,
         private Tasks $tasks,
         private Projects $projects,
-        private Labels $labels,
         private People $people,
         private WorkVisibility $visibility,
         private WorkShares $shares,
@@ -62,6 +60,7 @@ final readonly class CreateRecurringOccurrence
         private EventRecorder $events,
         private WorkUnit $unit,
         private ClockInterface $clock,
+        private ?TaskTags $tags = null,
     ) {
     }
 
@@ -123,13 +122,8 @@ final readonly class CreateRecurringOccurrence
         } catch (\InvalidArgumentException|\DateMalformedStringException) {
             throw new OccurrenceRefused(OccurrenceRefused::CUSTOM_FIELDS);
         }
-        foreach ($recurring->labelIds() as $labelId) {
-            $label = $this->labels->label($labelId);
-            if ($label instanceof Label && !$label->isDeleted()) {
-                $this->tasks->add(new TaskLabel($task, $label));
-            }
-        }
         $this->people($recurring, $task, $now);
+        $this->tag($recurring, $task);
         $this->events->record(new TaskCreated($task->id(), $project->id(), null));
         foreach ($recurring->subtasks() as $index => $title) {
             try {
@@ -148,6 +142,26 @@ final readonly class CreateRecurringOccurrence
      * The responsible and the watchers; whoever set it up follows too, as the
      * creator of a task does.
      */
+    /**
+     * The tags of the recurring task still in use; one in the trash is left out.
+     */
+    private function tag(RecurringTask $recurring, Task $task): void
+    {
+        if (!$this->tags instanceof TaskTags || [] === $recurring->tagIds()) {
+            return;
+        }
+        $live = array_map(static fn (TaskTag $tag): string => $tag->id, $this->tags->all());
+        $tagIds = array_values(array_intersect($recurring->tagIds(), $live));
+        if ([] === $tagIds) {
+            return;
+        }
+        try {
+            $this->tags->set($task->id(), $tagIds);
+        } catch (Refused) {
+            // a tag that no longer holds is left out, as a person who left is
+        }
+    }
+
     private function people(RecurringTask $recurring, Task $task, \DateTimeImmutable $now): void
     {
         $owner = $this->people->membershipOf($recurring->owner());

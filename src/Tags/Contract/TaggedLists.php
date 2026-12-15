@@ -11,7 +11,7 @@ namespace Foresi\Tags\Contract;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
- * The lists of records that carry tags (since module API 3.19): where Tags offers
+ * The lists of records that carry tags (since module API 4.0): where Tags offers
  * the filter by tags, on an instance with screens. The module that owns the
  * records implements this in Integration/Tags/, next to its TagTarget; its screens
  * never call Tags.

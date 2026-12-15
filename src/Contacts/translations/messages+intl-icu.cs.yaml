@@ -22,6 +22,12 @@ contacts:
     changed_after_import: 'Kontakty z importu souboru {name}, které někdo po importu změnil.'
     summary: Souhrn importu
   title: Adresář
+  tags:
+    kind: Kontakty
+  column:
+    tags: Štítky
+  field:
+    tags: Štítky
   primary: Hlavní
   new: Nový kontakt
   edit: Upravit
@@ -157,6 +163,8 @@ contacts:
       delete_text: Adresa zmizí z kontaktu. Doklady, na kterých už je, se nezmění.
       delete_accept: Smazat
   history:
+    tags_added: '{count, plural, one {Přidán štítek} other {Přidány štítky}}: {names}'
+    tags_removed: '{count, plural, one {Odebrán štítek} other {Odebrány štítky}}: {names}'
     empty: Zatím tu není žádná změna.
     entry: '{action}: {subject} ({fields})'
     action:

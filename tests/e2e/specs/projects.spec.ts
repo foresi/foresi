@@ -332,9 +332,9 @@ test.describe('projects', () => {
     await expect(added).toBeVisible();
     await expect(added.locator('[data-comment-internal]')).toHaveCount(0);
   });
-  test('labels are ticked by search and a new one is created from the picker on the task page', async ({ page }) => {
+  test('tags are ticked by search and a new one is created from the picker on the task page', async ({ page }) => {
     await openWebsite(page);
-    const title = 'Label the launch';
+    const title = 'Tag the launch';
     await page.getByRole('link', { name: 'Nový úkol' }).click();
     await page.getByRole('dialog').getByLabel('Název').fill(title);
     await page.getByRole('dialog').getByRole('button', { name: 'Přidat úkol' }).click();
@@ -342,7 +342,7 @@ test.describe('projects', () => {
     await page.getByRole('dialog').getByRole('link', { name: 'Otevřít jako stránku' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
 
-    const labels = page.locator('[data-task-labels]');
+    const labels = page.locator('[data-task-tags]');
     const trigger = labels.getByRole('button', { name: 'Vybrat štítky' });
     await trigger.click();
     const popup = page.getByRole('dialog', { name: 'Štítky' });
@@ -352,15 +352,15 @@ test.describe('projects', () => {
 
     // Typing filters; Enter ticks the active row and the popup stays open.
     await search.fill('des');
-    // Design matches; "des" is no label's name, so the last row offers to create it.
+    // Design matches; "des" is no tag's name, so the last row offers to create it.
     await expect(popup.getByRole('option')).toHaveText(['Design', 'Vytvořit štítek «des»']);
     await expect(popup.getByRole('listbox', { name: 'Štítky' })).toBeVisible();
-    await expect(search).toHaveAttribute('aria-activedescendant', /task-labels-option-/);
+    await expect(search).toHaveAttribute('aria-activedescendant', /task-tags-option-/);
     await search.press('Enter');
     await expect(popup.getByRole('option', { name: 'Design' })).toHaveAttribute('aria-selected', 'true');
     await expect(popup).toBeVisible();
 
-    // Nothing is named as typed: the last row creates the label and ticks it with the others.
+    // Nothing is named as typed: the last row creates the tag and ticks it with the others.
     await search.fill('Launch week');
     await expect(popup.getByRole('option', { name: 'Vytvořit štítek «Launch week»' })).toBeVisible();
     await search.press('Enter');
@@ -378,36 +378,5 @@ test.describe('projects', () => {
     await expect(popup).toBeHidden();
     await expect(trigger).toBeFocused();
     await expect(labels.locator('li')).toHaveText(['Design']);
-  });
-  test('a deleted label goes to the trash, comes back with Undo and is restored from the trash', async ({ page }) => {
-    const name = 'Bin me';
-    await page.goto('/settings/labels');
-    await page.getByRole('link', { name: 'Nový štítek' }).first().click();
-    await page.getByRole('dialog').getByLabel('Název').fill(name);
-    await page.getByRole('dialog').getByRole('button', { name: 'Uložit' }).click();
-    const row = page.locator('tbody tr').filter({ hasText: name });
-    await expect(row).toHaveCount(1);
-
-    // Delete asks nothing: the message says where it went and undoes it.
-    await row.getByRole('button', { name: /Další akce/ }).click();
-    await row.getByRole('menuitem', { name: 'Smazat' }).click();
-    const flash = page.locator('[data-task-trashed]');
-    await expect(flash).toContainText(`Štítek ${name} je v koši.`);
-    await expect(row).toHaveCount(0);
-    await flash.getByRole('button', { name: 'Vrátit zpět' }).click();
-    await expect(page.locator('main')).toContainText(`Štítek ${name} je obnovený.`);
-    await expect(row).toHaveCount(1);
-
-    await row.getByRole('button', { name: /Další akce/ }).click();
-    await row.getByRole('menuitem', { name: 'Smazat' }).click();
-    // The trash is the list's Trash view, its tab counting the labels in it.
-    await page.locator('[data-list-toolbar]').getByRole('link', { name: /^Koš\s*\d+$/ }).click();
-    await expect(page).toHaveURL(/[?&]view=trash/);
-    await expect(page.locator('[data-trash-purge]')).toHaveText('Štítky v koši se po 30 dnech smažou natrvalo.');
-    const trashed = page.locator('tbody tr').filter({ hasText: name });
-    await trashed.getByRole('button', { name: /Další akce/ }).click();
-    await trashed.getByRole('menuitem', { name: 'Obnovit' }).click();
-    await expect(page.locator('main')).toContainText(`Štítek ${name} je obnovený.`);
-    await expect(trashed).toHaveCount(0);
   });
 });

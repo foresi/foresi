@@ -11,6 +11,7 @@ namespace Foresi\ReceivedDocuments\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 
 /**
  * The supplier as the document names it, frozen on the document: editing the
@@ -26,10 +27,13 @@ final readonly class SupplierSnapshot
 
     public function __construct(
         #[ORM\Column(type: 'string', length: self::MAX_NAME)]
+        #[PersonalData]
         public string $name,
         #[ORM\Column(name: 'registration_number', type: 'string', length: self::MAX_REGISTRATION_NUMBER, nullable: true)]
+        #[PersonalData]
         public ?string $registrationNumber,
         #[ORM\Column(name: 'vat_id', type: 'string', length: self::MAX_VAT_ID, nullable: true)]
+        #[PersonalData]
         public ?string $vatId,
         #[ORM\Embedded(class: Address::class, columnPrefix: 'address_')]
         public Address $address,

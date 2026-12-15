@@ -12,6 +12,9 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
 use Foresi\Identity\Contract\MembershipRef;
+use Foresi\Identity\Domain\Membership;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -75,6 +78,7 @@ class TimeEntry implements Audited, AuditRooted
     private ?\DateTimeImmutable $endedAt = null;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $note;
 
     /** The membership whose timer this is while it runs, null otherwise. */

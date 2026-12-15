@@ -4,12 +4,23 @@ name: Release
 # which is breaking, is published as a release; see .github/scripts/release.sh.
 # A run publishes whatever is missing since the newest release, so a queued run
 # replaced by a newer one loses nothing.
+#
+# The newest release of a run is also published as the container image
+# ghcr.io/foresi/foresi (docs/docker.md, spec 36.15): built natively for amd64
+# and arm64 and pushed by digest only, smoke-tested from the registry on both
+# architectures, attested, and only then tagged X.Y.Z, X.Y and latest. Its
+# digest goes into the release notes, or a line that the image is missing. The
+# runs queue one after another, so a newer release never loses latest to an
+# older one.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions: {}
+
+env:
+  IMAGE: ghcr.io/foresi/foresi
 
 concurrency:
   group: ${{ github.workflow }}
@@ -20,6 +31,10 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      # The newest release this run published and its commit; empty when none.
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
     # Creating releases and tags needs write access; reading the notes from the
     # merged pull request needs read access to pull requests. The attestation of
     # the release files needs the OIDC token (keyless Sigstore signing) and
@@ -85,10 +100,308 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/release.sh publish dist
 
+      # The SBOM of the newest release, attested to its image as well.
+      - name: Keep the SBOM for the image
+        if: steps.release.outputs.version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-sbom
+          path: dist/${{ steps.release.outputs.version }}/foresi-${{ steps.release.outputs.version }}.cdx.json
+          retention-days: 7
+          if-no-files-found: error
+
       # Releases made with the workflow token start no other workflow, so the
       # website, whose release pages read them, is asked to rebuild here.
       - name: Rebuild the website
         if: steps.release.outputs.published != '0' && steps.release.outputs.published != ''
+        env:
+          DEPLOY_HOOK: ${{ secrets.WEBSITE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "WEBSITE_DEPLOY_HOOK is not set; nothing to do."
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 --max-time 30 -X POST "$DEPLOY_HOOK" > /dev/null
+
+  # The image of the newest release, one runner per architecture, each pushing
+  # its image by digest, with no tag. BuildKit adds the provenance (mode=max) and
+  # an SBOM of the image's files. No build cache: a release image is built from
+  # nothing a pull request could have written.
+  image-build:
+    name: Image ${{ matrix.arch }}
+    needs: release
+    if: github.repository == 'foresi/foresi' && needs.release.outputs.version != ''
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          # The version /health reports (app.version) comes from the build.
+          build-args: |
+            FORESI_REVISION=${{ needs.release.outputs.sha }}
+            FORESI_VERSION=${{ needs.release.outputs.version }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.release.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.release.outputs.sha }}
+          provenance: mode=max
+          sbom: true
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Record the digest
+        env:
+          ARCH: ${{ matrix.arch }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          echo "linux/${ARCH}: ${DIGEST}"
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          retention-days: 1
+          if-no-files-found: error
+
+  # One index of both architectures, pushed by its digest, still with no tag.
+  image-merge:
+    name: Image index
+    needs: [release, image-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    outputs:
+      digest: ${{ steps.merge.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-digest-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digests
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # imagetools pushes only to a reference, so the index is made first without
+      # pushing, and its digest, the SHA-256 of those bytes, is the reference.
+      - name: Push the index by digest
+        id: merge
+        run: |
+          set -euo pipefail
+          sources=()
+          for file in "$RUNNER_TEMP"/digests/*; do
+            sources+=("${IMAGE}@sha256:${file##*/}")
+          done
+          [ "${#sources[@]}" -eq 2 ] || { echo "::error::Expected two images, got ${#sources[@]}"; exit 1; }
+          docker buildx imagetools create --dry-run "${sources[@]}" > "$RUNNER_TEMP/index.json"
+          # --dry-run prints the index followed by a newline.
+          digest="sha256:$(head -c -1 "$RUNNER_TEMP/index.json" | sha256sum | cut -d' ' -f1)"
+          docker buildx imagetools create --tag "${IMAGE}@${digest}" "${sources[@]}"
+          docker buildx imagetools inspect --raw "${IMAGE}@${digest}" > "$RUNNER_TEMP/pushed.json"
+          [ "sha256:$(sha256sum < "$RUNNER_TEMP/pushed.json" | cut -d' ' -f1)" = "${digest}" ]
+          platforms=$(jq -r '[.manifests[].platform | select(.os != "unknown") | "\(.os)/\(.architecture)"] | sort | join(" ")' "$RUNNER_TEMP/pushed.json")
+          echo "${IMAGE}@${digest}: ${platforms}"
+          [ "${platforms}" = "linux/amd64 linux/arm64" ]
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+  # The smoke test of the index from the registry, on each architecture.
+  image-smoke:
+    name: Image smoke test ${{ matrix.arch }}
+    needs: [release, image-merge]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          persist-credentials: false
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Smoke test
+        env:
+          DIGEST: ${{ needs.image-merge.outputs.digest }}
+          SHA: ${{ needs.release.outputs.sha }}
+        run: .github/scripts/image-smoke.sh "${IMAGE}@${DIGEST}" "${SHA}"
+
+  # Only a digest that passed on both architectures is attested and tagged.
+  image-publish:
+    name: Image tags and attestations
+    needs: [release, image-merge, image-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Pushing the attestations and the tags needs write access to the package;
+    # signing them needs the OIDC token and write access to the attestations.
+    permissions:
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-sbom
+          path: ${{ runner.temp }}/sbom
+
+      # The same signed provenance as the release files, stored next to the image.
+      # Check it with gh attestation verify oci://ghcr.io/foresi/foresi:VERSION -R foresi/foresi.
+      - name: Attest the image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ needs.image-merge.outputs.digest }}
+          push-to-registry: true
+
+      # The SBOM of the release (Composer and importmap packages); BuildKit's own
+      # SBOM lists the image's system packages.
+      - name: Attest the SBOM of the release to the image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ needs.image-merge.outputs.digest }}
+          sbom-path: ${{ runner.temp }}/sbom/foresi-${{ needs.release.outputs.version }}.cdx.json
+          push-to-registry: true
+
+      - name: Tag the image
+        env:
+          DIGEST: ${{ needs.image-merge.outputs.digest }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          IFS=. read -r major minor _ <<<"${VERSION}"
+          tags=("${VERSION}" "${major}.${minor}" latest)
+          # From 1.0 on, the major version too.
+          [ "${major}" = 0 ] || tags+=("${major}")
+          args=()
+          for tag in "${tags[@]}"; do
+            args+=(--tag "${IMAGE}:${tag}")
+          done
+          docker buildx imagetools create "${args[@]}" "${IMAGE}@${DIGEST}"
+          for tag in "${tags[@]}"; do
+            got="sha256:$(docker buildx imagetools inspect --raw "${IMAGE}:${tag}" | sha256sum | cut -d' ' -f1)"
+            echo "${IMAGE}:${tag} -> ${got}"
+            [ "${got}" = "${DIGEST}" ]
+          done
+
+  # The release notes name the digest of the image, or say that there is none.
+  image-notes:
+    name: Image in the release notes
+    needs: [release, image-merge, image-publish]
+    if: always() && github.repository == 'foresi/foresi' && needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Add the image to the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.image-merge.outputs.digest }}
+          PUBLISHED: ${{ needs.image-publish.result }}
+          VERSION: ${{ needs.release.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          tagged=""
+          if [ "${PUBLISHED}" = success ] && [ -n "${DIGEST}" ] &&
+            docker buildx imagetools inspect --raw "${IMAGE}:${VERSION}" > tagged.json; then
+            tagged="sha256:$(sha256sum < tagged.json | cut -d' ' -f1)"
+          fi
+          gh release view "v${VERSION}" --repo "${GITHUB_REPOSITORY}" --json body --jq .body > notes.md
+          if grep -q '^## Container image' notes.md; then
+            echo "The notes of v${VERSION} name the image already."
+            exit 0
+          fi
+          if [ -n "${DIGEST}" ] && [ "${tagged}" = "${DIGEST}" ]; then
+            cat >> notes.md <<EOF
+
+          ## Container image
+
+          \`${IMAGE}:${VERSION}\`, digest \`${DIGEST}\`, for linux/amd64 and linux/arm64. See [docs/docker.md](https://github.com/foresi/foresi/blob/v${VERSION}/docs/docker.md).
+
+          \`\`\`bash
+          docker pull ${IMAGE}@${DIGEST}
+          gh attestation verify oci://${IMAGE}@${DIGEST} -R foresi/foresi
+          \`\`\`
+          EOF
+          else
+            cat >> notes.md <<EOF
+
+          ## Container image
+
+          This release has no container image: building, testing or tagging it failed in ${RUN_URL}. The next release publishes one.
+          EOF
+          fi
+          gh release edit "v${VERSION}" --repo "${GITHUB_REPOSITORY}" --notes-file notes.md
+
+      # The website's release pages read the notes.
+      - name: Rebuild the website
         env:
           DEPLOY_HOOK: ${{ secrets.WEBSITE_DEPLOY_HOOK }}
         run: |

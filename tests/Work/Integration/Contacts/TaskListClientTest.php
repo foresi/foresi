@@ -15,16 +15,16 @@ use Foresi\Party\Domain\PartyKind;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\WorkingFilter;
+use Foresi\Tags\Domain\Tag;
+use Foresi\Tags\Domain\TagColour;
+use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Work\Application\View\TaskLists;
-use Foresi\Work\Domain\Label;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\StatusType;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\WorkflowTemplate;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -96,7 +96,7 @@ final class TaskListClientTest extends WebTestCase
         $userId = $me->user()->id();
         $now = new \DateTimeImmutable('2026-11-01');
         $client = new Party(PartyKind::Person, 'Example Client', null, null, '');
-        $label = new Label('Design', LabelColour::Green);
+        $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
         $this->em->persist($client);
         $this->em->persist($label);
         $position = 0;
@@ -119,7 +119,7 @@ final class TaskListClientTest extends WebTestCase
                 $task->prioritise($priority);
                 $this->em->persist($task);
                 if ('Call the client' === $title) {
-                    $this->em->persist(new TaskLabel($task, $label));
+                    $this->em->persist(new TagLink($label, 'task', $task->id(), new \DateTimeImmutable(), null));
                 }
             }
             if ('Old' === $name) {

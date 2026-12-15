@@ -41,7 +41,7 @@ final readonly class GetProjectTool implements ReadTool
 
     public function description(): string
     {
-        return 'Returns one project the person sees by its id, an archived one too: what foresi_search_projects returns for it, with its description, its statuses [{id, name, type, position}] in order and the sections [{id, name, position}] the person sees, and its custom_fields by key (see foresi_list_fields). A task changes status by the id of one of these statuses: one of type done or closed completes it.';
+        return 'Returns one project the person sees by its id, an archived one too: what foresi_search_projects returns for it, with its description, its statuses [{id, name, type, position}] in order and the sections [{id, name, position}] the person sees, its tags ({id, name, colour}) and its custom_fields by key (see foresi_list_fields). A task changes status by the id of one of these statuses: one of type done or closed completes it.';
     }
 
     public function inputSchema(): array

@@ -43,8 +43,13 @@ final readonly class WorkProjectDirectory implements ProjectDirectory
         return array_map($this->summary(...), $rows);
     }
 
+    public function all(bool $archived = false): array
+    {
+        return array_map($this->summary(...), $this->queries->projects($archived));
+    }
+
     private function summary(ProjectRow $row): ProjectSummary
     {
-        return new ProjectSummary($row->id, $row->name, $row->clientId, $row->archived, $this->urls->of(WorkScreens::PROJECT, ['id' => $row->id]));
+        return new ProjectSummary($row->id, $row->name, $row->clientId, $row->archived, $this->urls->of(WorkScreens::PROJECT, ['id' => $row->id]), $row->clientName);
     }
 }

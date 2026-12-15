@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace Foresi\ReceivedDocuments\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 
 /**
  * One mail taken in by a capture address, and what came of it: the log of this
@@ -40,6 +42,7 @@ class MailIntake
 
     /** @var list<array{name: string, reason: string}> */
     #[ORM\Column(type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $skipped = [];
 
     #[ORM\Column(name: 'skipped_count', type: 'integer')]

@@ -95,6 +95,8 @@ log "building $DEPLOY_REF ($REVISION) in $RELEASE"
 mkdir -p "$RELEASE"
 git --git-dir="$MIRROR" archive --format=tar "$REVISION" | tar -x -C "$RELEASE"
 printf '%s\n' "$REVISION" > "$RELEASE/REVISION"
+# The version /health reports: the release's own tag, or the newest one with the commits since.
+git --git-dir="$MIRROR" describe --tags --always "$REVISION" | sed 's/^v//' > "$RELEASE/VERSION"
 
 log "linking shared files"
 for file in $SHARED_FILES; do

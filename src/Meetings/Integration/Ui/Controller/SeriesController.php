@@ -25,7 +25,7 @@ use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
 use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
-use Foresi\Work\Application\WorkQueries;
+use Foresi\Work\Contract\ProjectDirectory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,7 +51,7 @@ final class SeriesController extends AbstractController
         private readonly SeriesWrites $writes,
         private readonly MeetingVisibility $visibility,
         private readonly MeetingPeople $people,
-        private readonly WorkQueries $work,
+        private readonly ProjectDirectory $work,
         private readonly SeriesLists $lists,
         private readonly ListTables $listTable,
         private readonly FilterSheet $filterSheet,
@@ -215,7 +215,7 @@ final class SeriesController extends AbstractController
             $people[$member['id']] ??= $member['name'];
         }
         $projects = ['' => $this->translator->trans('meetings.series.no_project')];
-        foreach ($this->work->projects() as $project) {
+        foreach ($this->work->all() as $project) {
             $projects[$project->id] = $project->name;
         }
 

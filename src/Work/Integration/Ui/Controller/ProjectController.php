@@ -34,17 +34,18 @@ use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
 use Foresi\Work\Application\DueBucket;
-use Foresi\Work\Application\LabelBadge;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Application\ProjectOrder;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\ProjectSummary;
+use Foresi\Work\Application\ProjectTags;
 use Foresi\Work\Application\PurgeDeletedTasks;
 use Foresi\Work\Application\SectionTasks;
 use Foresi\Work\Application\StatusTasks;
 use Foresi\Work\Application\TaskFilter;
 use Foresi\Work\Application\TaskRow;
+use Foresi\Work\Application\TaskTag;
 use Foresi\Work\Application\View\ProjectLists;
 use Foresi\Work\Application\View\ProjectTaskLists;
 use Foresi\Work\Application\View\TaskConditions;
@@ -129,6 +130,7 @@ final class ProjectController extends AbstractController
         private readonly CustomFieldForms $customFields,
         private readonly ProjectHistory $history,
         private readonly ?ProjectClients $clients = null,
+        private readonly ?ProjectTags $tags = null,
     ) {
     }
 
@@ -663,7 +665,7 @@ final class ProjectController extends AbstractController
             ],
             'due' => $this->taskColumns->due($task),
             'priority' => TaskEdits::priorityBadge($task->priority, $this->translator->trans('work.priority.'.$task->priority->value)),
-            'labels' => array_map(static fn (LabelBadge $label): array => ['label' => $label->name, 'tone' => $label->colour->value], $task->labels),
+            'tags' => array_map(static fn (TaskTag $tag): array => $tag->badge(), $task->tags),
             'subtasks' => 0 === $task->subtaskCount ? null : ['done' => $done, 'total' => $task->subtaskCount],
             // Every status, its own hidden: a drop changes which one that is.
             'moveTo' => array_map(static fn (array $status): array => $status + ['current' => $status['id'] === $statusId], $statuses),
@@ -960,22 +962,30 @@ final class ProjectController extends AbstractController
     }
 
     /**
-     * The contacts a client condition picks from and names: any contact of the address
-     * book, as the client field of a project offers; none without the address book.
+     * The pickers of the index's reference fields, by source: the contacts a client condition
+     * picks from and names, any contact of the address book, as the client field of a project
+     * offers, and the tags of the firm; each only where its module is installed.
      *
      * @return array<string, array{url: string, name: \Closure(string): ?string}>
      */
     private function clientReferences(): array
     {
+        $references = [];
         $clients = $this->clients;
-        if (!$clients instanceof ProjectClients) {
-            return [];
+        if ($clients instanceof ProjectClients) {
+            $references[ProjectLists::CONTACT] = ['url' => $clients->pickerUrl(), 'name' => $clients->name(...)];
+        }
+        $tags = $this->tags;
+        if ($tags instanceof ProjectTags) {
+            $names = null;
+            $references[ProjectLists::SOURCE_TAG] = ['url' => $tags->pickerUrl(), 'name' => static function (string $id) use ($tags, &$names): ?string {
+                $names ??= array_column($tags->all(), 'name', 'id');
+
+                return $names[$id] ?? null;
+            }];
         }
 
-        return [ProjectLists::CONTACT => [
-            'url' => $clients->pickerUrl(),
-            'name' => $clients->name(...),
-        ]];
+        return $references;
     }
 
     /**
