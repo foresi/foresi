@@ -153,16 +153,24 @@ jobs:
           ops/binary/build.sh "$RUNNER_TEMP/out"
           cat "$RUNNER_TEMP"/out/build-time-*.json
 
-      - name: Check it with SQLite
+      # The binary carries the tag's version: its file name says so, and
+      # smoke.sh fails unless /health reports the version in the file name.
+      - name: Check the version
         env:
           ARCH: ${{ matrix.arch }}
-        run: ops/binary/smoke.sh "$RUNNER_TEMP"/out/foresi-*-linux-"$ARCH" 'sqlite:///{data}/foresi.db'
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          binary="$RUNNER_TEMP/out/foresi-${VERSION}-linux-${ARCH}"
+          [[ -x "$binary" ]] || { echo "No $binary:" >&2; ls -l "$RUNNER_TEMP/out" >&2; exit 1; }
+          echo "BINARY=$binary" >> "$GITHUB_ENV"
+
+      - name: Check it with SQLite
+        run: ops/binary/smoke.sh "$BINARY" 'sqlite:///{data}/foresi.db'
 
       - name: Check it with PostgreSQL
         env:
-          ARCH: ${{ matrix.arch }}
           PORT: '8081'
-        run: ops/binary/smoke.sh "$RUNNER_TEMP"/out/foresi-*-linux-"$ARCH" 'postgresql://app:app@127.0.0.1:5432/app?serverVersion=17&charset=utf8'
+        run: ops/binary/smoke.sh "$BINARY" 'postgresql://app:app@127.0.0.1:5432/app?serverVersion=17&charset=utf8'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

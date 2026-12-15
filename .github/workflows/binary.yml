@@ -8,7 +8,7 @@ name: Binary
 #
 # Every release carries the binary too, built by release.yml without this cache and
 # attested with the tarball. This nightly keeps measuring the warm build and checks the
-# systemd units. A pull request runs it only when it changes the binary's own files. No
+# systemd units; run by hand with cold, it measures the build a release does. A pull request runs it only when it changes the binary's own files. No
 # job here is a required check.
 
 on:
@@ -19,6 +19,11 @@ on:
   schedule:
     - cron: '0 4 * * *'
   workflow_dispatch:
+    inputs:
+      cold:
+        description: Build without the builder's cache, as a release does
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -85,6 +90,7 @@ jobs:
       # what changed. The key changes with builder.env, which pins the builder, the PHP
       # version and the extensions; one copy per architecture is kept, as it is large.
       - name: Restore the builder's cache
+        if: ${{ !inputs.cold }}
         id: builder-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -102,7 +108,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/binary"
 
       - name: Save the builder's cache
-        if: ${{ steps.builder-cache.outputs.cache-hit != 'true' }}
+        if: ${{ !inputs.cold && steps.builder-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/binary/dist
