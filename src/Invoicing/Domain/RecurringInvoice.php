@@ -12,7 +12,10 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoiceImports;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Invoicing\Contract\RecurringDelivery;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
@@ -48,7 +51,7 @@ use Foresi\Shared\Domain\Schedule\RecurringSchedule;
 class RecurringInvoice implements Audited
 {
     public const int MAX_DUE_DAYS = 365;
-    public const int MAX_NAME_LENGTH = 120;
+    public const int MAX_NAME_LENGTH = InvoiceImports::RECURRING_NAME_LENGTH;
     public const int MAX_IMPORTED_FROM_LENGTH = 64;
     public const int MAX_FAILURE_CODE_LENGTH = 64;
     /** The most skipped dates a resume names; a longer pause is not worth listing date by date. */

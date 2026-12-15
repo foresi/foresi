@@ -10,7 +10,7 @@ namespace Foresi\Tests\Invoicing\Infrastructure;
 
 use Doctrine\DBAL\Connection;
 use Foresi\Identity\Domain\Role;
-use Foresi\Invoicing\Application\MailSecrets;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;

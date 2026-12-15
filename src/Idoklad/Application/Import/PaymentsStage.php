@@ -11,10 +11,10 @@ namespace Foresi\Idoklad\Application\Import;
 use Foresi\Idoklad\Domain\IdokladRecord;
 use Foresi\Idoklad\Domain\IdokladResource;
 use Foresi\Idoklad\Domain\ImportOutcome;
-use Foresi\Invoicing\Application\ImportedPaymentInput;
-use Foresi\Invoicing\Application\ImportOutcome as PaymentOutcome;
-use Foresi\Invoicing\Application\ImportPayment;
-use Foresi\Invoicing\Application\InvoicingCountries;
+use Foresi\Invoicing\Contract\ImportedPaymentInput;
+use Foresi\Invoicing\Contract\ImportOutcome as PaymentOutcome;
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Shared\Domain\Money;
@@ -44,7 +44,7 @@ final readonly class PaymentsStage implements ImportStage
     private const array DOCUMENTS = [0 => IdokladResource::IssuedInvoices, 1 => IdokladResource::ProformaInvoices];
 
     public function __construct(
-        private ImportPayment $import,
+        private InvoiceImports $invoicing,
         private DocumentsStage $documents,
         private InvoicingCountries $countries,
         private InstanceFirm $firm,
@@ -101,7 +101,7 @@ final readonly class PaymentsStage implements ImportStage
 
             return;
         }
-        $result = $this->import->import($input);
+        $result = $this->invoicing->payment($input);
         if (null === $result->paymentId) {
             $context->report(self::KEY, $id, ImportOutcome::Refused, reasons: ['payment.refused.'.$result->reason], values: $values);
 

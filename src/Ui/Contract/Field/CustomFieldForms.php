@@ -13,6 +13,8 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * The custom fields of a record in a form of a screen: what the inputs start with, and
  * what a posted form holds.
+ *
+ * Since module API 4.0.
  */
 interface CustomFieldForms
 {

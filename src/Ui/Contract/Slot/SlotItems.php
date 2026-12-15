@@ -10,6 +10,8 @@ namespace Foresi\Ui\Contract\Slot;
 
 /**
  * What the providers of a screen slot put in it, for a screen that renders the slot itself.
+ *
+ * Since module API 4.0.
  */
 interface SlotItems
 {

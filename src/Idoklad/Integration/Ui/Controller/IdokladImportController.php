@@ -30,7 +30,7 @@ use Foresi\Idoklad\Domain\ImportOptions;
 use Foresi\Idoklad\Domain\InvalidIdokladConnection;
 use Foresi\Idoklad\Infrastructure\Controller\IdokladScreens;
 use Foresi\Instance\Application\InstanceClock;
-use Foresi\Invoicing\Application\UndoBlocker;
+use Foresi\Invoicing\Contract\UndoBlocker;
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Party\Application\NoFirmYet;
 use Foresi\Party\Domain\LegalEntity;

@@ -10,27 +10,25 @@ namespace Foresi\Idoklad\Application\Import;
 
 use Foresi\Idoklad\Domain\IdokladResource;
 use Foresi\Idoklad\Domain\ImportOutcome;
-use Foresi\Invoicing\Application\InvoicingCountries;
-use Foresi\Invoicing\Application\IssueProblem;
-use Foresi\Invoicing\Application\LineInput;
-use Foresi\Invoicing\Application\PreviewRow;
-use Foresi\Invoicing\Application\RecurringHistory;
-use Foresi\Invoicing\Application\RecurringInput;
-use Foresi\Invoicing\Application\RecurringPreview;
-use Foresi\Invoicing\Application\RecurringRefused;
-use Foresi\Invoicing\Application\SaveRecurringInvoice;
-use Foresi\Invoicing\Application\UnsupportedCountry;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
+use Foresi\Invoicing\Contract\PreviewRow;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
+use Foresi\Invoicing\Contract\RecurringDelivery;
+use Foresi\Invoicing\Contract\RecurringHistory;
+use Foresi\Invoicing\Contract\RecurringInput;
+use Foresi\Invoicing\Contract\RecurringRefused;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use Foresi\Invoicing\Contract\TaxTreatment;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Contract\VatRegime;
-use Foresi\Invoicing\Domain\RecurringDelivery;
-use Foresi\Invoicing\Domain\RecurringInvoice;
-use Foresi\Invoicing\Domain\TaxPointRule;
 use Foresi\Party\Application\FirmBankAccounts;
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Shared\Domain\Currency;
@@ -108,8 +106,7 @@ final readonly class RecurringStage implements ImportStage
     private const string SPACED_OFFSET = '~\{(day|month/year|month|year|quarter)\s*([+-])\s*(\d{1,4})\s*\}~';
 
     public function __construct(
-        private SaveRecurringInvoice $save,
-        private RecurringPreview $preview,
+        private InvoiceImports $invoicing,
         private InvoicingCountries $countries,
         private FirmBankAccounts $accounts,
         private InstanceFirm $firm,
@@ -164,7 +161,7 @@ final readonly class RecurringStage implements ImportStage
                 continue;
             }
 
-            $next = RecurringInvoice::occurrenceAfter($input->recurrence, $history->issuedCount, $history->lastOccurrence);
+            $next = $this->invoicing->occurrenceAfter($input->recurrence, $history->issuedCount, $history->lastOccurrence);
             $values['next_issue'] = $next?->format('Y-m-d');
             $values['issued_count'] = $history->issuedCount;
             $restart = $active && $values['next_issue'] !== $values['idoklad_next_issue'] ? $this->restart($input, $setting, $history, $values['idoklad_next_issue']) : null;
@@ -185,18 +182,18 @@ final readonly class RecurringStage implements ImportStage
             }
 
             try {
-                $saved = $this->save->import($input, $history);
+                $saved = $this->invoicing->recurring($input, $history);
             } catch (RecurringRefused $refused) {
                 $context->report(self::KEY, $id, ImportOutcome::Refused, reasons: array_values(array_unique(array_map(static fn (IssueProblem $problem): string => $problem->key, $refused->problems))), values: $values);
 
                 continue;
             }
-            $values['state'] = $saved->state()->value;
+            $values['state'] = $saved->state;
             if ($next instanceof \DateTimeImmutable) {
-                $values['next_issues'] = implode(',', array_map(static fn (PreviewRow $row): string => $row->issue->format('Y-m-d'), $this->preview->next($input, $history->issuedCount, $next)));
+                $values['next_issues'] = implode(',', array_map(static fn (PreviewRow $row): string => $row->issue->format('Y-m-d'), $this->invoicing->previewRecurring($input, $history->issuedCount, $next)));
             }
-            $context->link(IdokladResource::RecurringInvoices, $id, $saved->id());
-            $context->report(self::KEY, $id, ImportOutcome::Created, $saved->id(), $notes, $values);
+            $context->link(IdokladResource::RecurringInvoices, $id, $saved->id);
+            $context->report(self::KEY, $id, ImportOutcome::Created, $saved->id, $notes, $values);
         }
     }
 
@@ -307,7 +304,7 @@ final readonly class RecurringStage implements ImportStage
             $taxPoint,
             $this->int($template['InvoiceMaturity'] ?? null) ?? 0,
             true === ($setting['SendToPurchaser'] ?? null) ? RecurringDelivery::Send : RecurringDelivery::Review,
-            mb_substr(trim($this->text($setting['TemplateName'] ?? null)), 0, RecurringInvoice::MAX_NAME_LENGTH),
+            mb_substr(trim($this->text($setting['TemplateName'] ?? null)), 0, InvoiceImports::RECURRING_NAME_LENGTH),
             true === ($setting['SendToSupplier'] ?? null),
             true === ($setting['SendToOtherEmails'] ?? null),
         );
@@ -329,7 +326,7 @@ final readonly class RecurringStage implements ImportStage
         if (!$recurrence instanceof Recurrence) {
             return null;
         }
-        $next = RecurringInvoice::occurrenceAfter($recurrence, $history->issuedCount, $history->lastOccurrence, $restartedOn);
+        $next = $this->invoicing->occurrenceAfter($recurrence, $history->issuedCount, $history->lastOccurrence, $restartedOn);
         if ($next?->format('Y-m-d') !== $idokladNext) {
             return null;
         }

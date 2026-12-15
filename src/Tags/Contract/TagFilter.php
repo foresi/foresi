@@ -12,6 +12,8 @@ namespace Foresi\Tags\Contract;
  * How a query over records of one kind reaches their live tags (Tags::filter): the DQL
  * to add after an EXISTS (SELECT 1 FROM ...), and the expressions of the tag in it.
  * Tags in the trash count for no record.
+ *
+ * Since module API 4.0.
  */
 final readonly class TagFilter
 {

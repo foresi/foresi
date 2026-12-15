@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application\Api;
 
-use Foresi\Invoicing\Application\IssueProblem;
-use Foresi\Invoicing\Application\PreviewRow;
-use Foresi\Invoicing\Application\RecurringInput;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\PreviewRow;
+use Foresi\Invoicing\Contract\RecurringInput;
 
 /**
  * A recurring invoice as a create would save it, previewed: nothing is stored.

@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Tests\Invoicing\Domain;
 
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 

@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Infrastructure;
 
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\TaxTreatment;

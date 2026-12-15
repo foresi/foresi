@@ -15,6 +15,8 @@ use Foresi\Shared\Application\View\ViewFilter;
 
 /**
  * The bar of saved views above a list and the sheet to manage them, as a screen renders them.
+ *
+ * Since module API 4.0.
  */
 interface ViewBars
 {

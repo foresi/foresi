@@ -15,6 +15,8 @@ use Foresi\Shared\Application\View\ListDefinition;
  * the page pins its own by default, and its Settings sheet pins others in the address, as
  * pins=<names in order> (empty for none), as WorkingDisplay reads them for a list with views.
  * Nothing is stored; a link keeps them.
+ *
+ * Since module API 4.0.
  */
 final readonly class QuickPins
 {

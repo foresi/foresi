@@ -11,19 +11,19 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 use Foresi\Invoicing\Application\AdvanceDocuments;
 use Foresi\Invoicing\Application\AllocationRequest;
 use Foresi\Invoicing\Application\CorrectInvoice;
-use Foresi\Invoicing\Application\CorrectionInput;
 use Foresi\Invoicing\Application\CorrectionRules;
 use Foresi\Invoicing\Application\CorrectPaymentTaxDocument;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\PaymentRequest;
 use Foresi\Invoicing\Application\UncorrectedTaxDocument;
 use Foresi\Invoicing\Application\UncorrectedTaxDocuments;
+use Foresi\Invoicing\Contract\CorrectionInput;
+use Foresi\Invoicing\Contract\CorrectionType;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
 use Foresi\Invoicing\Contract\VatRateKind;
-use Foresi\Invoicing\Domain\CorrectionType;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\Payment;
 use Foresi\Invoicing\Domain\PaymentDirection;
@@ -441,7 +441,7 @@ final class TaxDocumentCorrectionTest extends AdvanceTestCase
         return self::getContainer()->get(UncorrectedTaxDocuments::class)->on(new \DateTimeImmutable('2026-11-20'));
     }
 
-    private function correctionInput(Invoice $document, string $gross): \Foresi\Invoicing\Application\InvoiceInput
+    private function correctionInput(Invoice $document, string $gross): \Foresi\Invoicing\Contract\InvoiceInput
     {
         $line = $this->line(ltrim($gross, '-'), PriceType::WithVat);
         $line = new LineInput($line->text, Quantity::fromString(str_starts_with($gross, '-') ? '-1' : '1'), $line->unit, $line->price, $line->priceType, $line->treatment, $line->rateKind, $line->supplyCode, $line->discount);

@@ -13,6 +13,8 @@ namespace Foresi\Ui\Contract\Format;
  * shows it: bytes below a kilobyte, else one decimal place in the number
  * format of the language ("1,2 MB" in Czech, "1.2 MB" in English). A
  * kilobyte is 1 024 bytes, as in the upload limit of 50 MB.
+ *
+ * Since module API 4.0.
  */
 final class FileSize
 {

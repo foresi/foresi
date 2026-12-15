@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure\Api;
 
 use Foresi\Invoicing\Application\Api\InvoiceWrites;
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRefused;
 use Foresi\Invoicing\Contract\BilledLine;
 use Foresi\Invoicing\Contract\BilledWork;
@@ -17,6 +16,7 @@ use Foresi\Invoicing\Contract\BilledWorkDraft;
 use Foresi\Invoicing\Contract\BilledWorkHeader;
 use Foresi\Invoicing\Contract\BilledWorkInvoices;
 use Foresi\Invoicing\Contract\BilledWorkRefused;
+use Foresi\Invoicing\Contract\IssueProblem;
 use Foresi\Invoicing\Infrastructure\Api\Operation\InvoiceAnswer;
 use Foresi\Invoicing\Infrastructure\BilledWorkIssueOrigin;
 use Foresi\Shared\Contract\Operation\OperationOutput;

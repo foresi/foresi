@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Mail;
 
-use Foresi\Invoicing\Application\MailSecrets;
-use Foresi\Invoicing\Application\MailSecretsUnavailable;
+use Foresi\Invoicing\Contract\MailSecrets;
+use Foresi\Invoicing\Contract\MailSecretsUnavailable;
 use Foresi\Shared\Application\SealerUnavailable;
 use Foresi\Shared\Infrastructure\Crypto\SodiumSealer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;

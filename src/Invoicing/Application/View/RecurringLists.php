@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application\View;
 
-use Foresi\Invoicing\Domain\RecurringDelivery;
+use Foresi\Invoicing\Contract\RecurringDelivery;
 use Foresi\Invoicing\Domain\RecurringState;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\DefaultView;

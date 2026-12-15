@@ -10,7 +10,7 @@ namespace Foresi\Idoklad\Integration\Ui\Column;
 
 use Foresi\Idoklad\Application\View\IdokladYearLists;
 use Foresi\Idoklad\Infrastructure\Column\IdokladYearRow;
-use Foresi\Invoicing\Application\DocumentFormat;
+use Foresi\Invoicing\Contract\DocumentFormat;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\View\AttributeType;
 use Foresi\Ui\Contract\Attribute;

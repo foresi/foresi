@@ -9,11 +9,11 @@ declare(strict_types=1);
 namespace Foresi\Tests\Invoicing\Application;
 
 use Foresi\Invoicing\Application\DocumentOutputs;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\ElectronicFile;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\InvoicingCountry;
 use Foresi\Invoicing\Contract\IssuedDocument;
 use Foresi\Invoicing\Contract\Output\PaymentCode;

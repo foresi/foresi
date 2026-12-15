@@ -10,13 +10,13 @@ namespace Foresi\Tests\Invoicing\Infrastructure;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Identity\Domain\Role;
-use Foresi\Invoicing\Application\MailSecrets;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\MailSecrets;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Domain\FirmMailServer;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\MailEncryption;
 use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\EmailPurpose;

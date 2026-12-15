@@ -29,19 +29,29 @@ use Foresi\Idoklad\Domain\ImportMode;
 use Foresi\Idoklad\Domain\ImportOptions;
 use Foresi\Idoklad\Domain\ImportOutcome;
 use Foresi\Idoklad\Domain\ImportReport;
+use Foresi\Invoicing\Application\DeductibleAdvances;
+use Foresi\Invoicing\Application\ImportIssuedDocument;
+use Foresi\Invoicing\Application\ImportPayment;
+use Foresi\Invoicing\Application\InvoiceStore;
+use Foresi\Invoicing\Application\InvoicingInvoiceImports;
+use Foresi\Invoicing\Application\NumberCounter;
 use Foresi\Invoicing\Application\RecurringFilter;
 use Foresi\Invoicing\Application\RecurringInvoices;
 use Foresi\Invoicing\Application\RecurringPage;
+use Foresi\Invoicing\Application\RecurringPreview;
+use Foresi\Invoicing\Application\ReminderSettings;
+use Foresi\Invoicing\Application\SaveRecurringInvoice;
+use Foresi\Invoicing\Application\SeriesCatalog;
 use Foresi\Invoicing\Application\UndoImportedDocuments;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Invoicing\Contract\RecurringDelivery;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use Foresi\Invoicing\Domain\FirmReminders;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\RecurringContent;
-use Foresi\Invoicing\Domain\RecurringDelivery;
 use Foresi\Invoicing\Domain\RecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringInvoiceLine;
-use Foresi\Invoicing\Domain\TaxPointRule;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;
@@ -550,7 +560,20 @@ final class IdokladImportControllerTest extends WebTestCase
                 return $this->real->inReview();
             }
         };
-        $undo = new UndoIdokladImport($container->get(UndoImportedDocuments::class), $container->get(IdokladLinks::class), $container->get(IdokladImportRuns::class), $failing, $container->get(ClockInterface::class));
+        $invoicing = new InvoicingInvoiceImports(
+            $container->get(ImportIssuedDocument::class),
+            $container->get(ImportPayment::class),
+            $container->get(UndoImportedDocuments::class),
+            $container->get(DeductibleAdvances::class),
+            $container->get(InvoiceStore::class),
+            $container->get(ReminderSettings::class),
+            $container->get(SeriesCatalog::class),
+            $container->get(NumberCounter::class),
+            $container->get(SaveRecurringInvoice::class),
+            $container->get(RecurringPreview::class),
+            $failing,
+        );
+        $undo = new UndoIdokladImport($invoicing, $container->get(IdokladLinks::class), $container->get(IdokladImportRuns::class), $container->get(ClockInterface::class));
 
         try {
             $this->fresh(fn (): array => $undo->undo($this->em()->find(IdokladImportRun::class, $run) ?? self::fail('The run is stored.')));

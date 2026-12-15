@@ -14,7 +14,6 @@ use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
-use Foresi\Shared\Domain\Money;
 
 /**
  * Links a user to the organisation with a role. Any membership may point at a
@@ -22,8 +21,8 @@ use Foresi\Shared\Domain\Money;
  * none is required (ADR 0049). A deactivated membership keeps its history but
  * no longer lets the person into the organisation.
  *
- * The person's hourly rate is what their time is billed at when neither the
- * project nor its client has a rate; only owners see it.
+ * The hourly rate of a person is kept by time tracking since module API 4.0
+ * (ADR 0060); the two columns stay mapped, unused, until a later release drops them.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'membership')]
@@ -73,25 +72,6 @@ class Membership implements Audited, MembershipRef
     public function reactivate(): void
     {
         $this->disabledAt = null;
-    }
-
-    /**
-     * Null for none. Zero is a rate, for work that is not charged.
-     *
-     * @throws \DomainException for a negative rate
-     */
-    public function changeHourlyRate(?Money $rate): void
-    {
-        if (true === $rate?->isNegative()) {
-            throw new \DomainException('An hourly rate is not negative.');
-        }
-        $this->hourlyRateMinor = $rate?->minor();
-        $this->hourlyRateCurrency = $rate?->currency();
-    }
-
-    public function hourlyRate(): ?Money
-    {
-        return null === $this->hourlyRateMinor || !$this->hourlyRateCurrency instanceof Currency ? null : Money::ofMinor($this->hourlyRateMinor, $this->hourlyRateCurrency);
     }
 
     public function isActive(): bool

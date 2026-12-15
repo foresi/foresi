@@ -20,6 +20,8 @@ use Foresi\Shared\Application\View\ViewFilter;
  * works with: Shared's port as Ui serves it.
  *
  * @extends SharedListTables<WorkingState>
+ *
+ * Since module API 4.0.
  */
 interface ListTables extends SharedListTables
 {

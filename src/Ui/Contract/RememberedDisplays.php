@@ -14,6 +14,8 @@ use Foresi\Shared\Application\View\ListView;
 /**
  * The display of a list as the person left it: the working display of the address, or
  * else the one remembered for the person and the view, or else the view's own.
+ *
+ * Since module API 4.0.
  */
 interface RememberedDisplays
 {

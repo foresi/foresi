@@ -10,15 +10,15 @@ namespace Foresi\Invoicing\Integration\Ui\Controller;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Foresi\Identity\Application\OwnerCheck;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\LinkedMailBody;
 use Foresi\Invoicing\Application\MailSamples;
 use Foresi\Invoicing\Application\MailTemplates;
 use Foresi\Invoicing\Application\MailText;
 use Foresi\Invoicing\Application\MailVariables;
 use Foresi\Invoicing\Application\UnknownMailVariables;
-use Foresi\Invoicing\Application\UnsupportedCountry;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\InvalidMailTemplate;
 use Foresi\Invoicing\Domain\MailTemplateKind;
 use Foresi\Invoicing\Infrastructure\Form\FirmMailSubmission;

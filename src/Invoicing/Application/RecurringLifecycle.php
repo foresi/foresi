@@ -11,6 +11,8 @@ namespace Foresi\Invoicing\Application;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Invoicing\Contract\Event\RecurringInvoiceDeleted;
 use Foresi\Invoicing\Contract\Event\RecurringInvoiceEnded;
+use Foresi\Invoicing\Contract\RecurringRefused;
+use Foresi\Invoicing\Contract\UnknownRecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringState;
 use Foresi\Shared\Application\TransactionalWork;

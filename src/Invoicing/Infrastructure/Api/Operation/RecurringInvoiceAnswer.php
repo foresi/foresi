@@ -10,8 +10,8 @@ namespace Foresi\Invoicing\Infrastructure\Api\Operation;
 
 use Foresi\Invoicing\Application\Api\InvoicingRefused;
 use Foresi\Invoicing\Application\Api\RecurringWrites;
-use Foresi\Invoicing\Application\IssueProblem;
-use Foresi\Invoicing\Application\RecurringRefused;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\RecurringRefused;
 use Foresi\Invoicing\Infrastructure\Api\RecurringInvoiceApiController;
 use Foresi\Invoicing\Infrastructure\Api\RecurringInvoiceJson;
 use Foresi\Shared\Contract\Operation\OperationOutput;

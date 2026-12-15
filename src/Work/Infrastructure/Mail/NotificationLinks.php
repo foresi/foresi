@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * e-mail names the person and the kind, and is signed with the secret of the
  * installation, so it works without signing in and cannot be changed to stop
  * someone else's. It does not expire, as an old e-mail should still stop the
- * next ones. An instance without screens has none of the links (plan 36.4).
+ * next ones. An instance without screens has none of the links (ADR 0060).
  */
 final readonly class NotificationLinks
 {

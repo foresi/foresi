@@ -10,6 +10,7 @@ namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\ElectronicFile;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\IssuedDocument;
 use Foresi\Invoicing\Contract\Output\ElectronicFileFormat;
 use Foresi\Invoicing\Contract\Output\PaymentCode;

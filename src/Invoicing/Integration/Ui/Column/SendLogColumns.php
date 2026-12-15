@@ -8,10 +8,10 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Integration\Ui\Column;
 
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\SendLogRow;
-use Foresi\Invoicing\Application\UnsupportedCountry;
 use Foresi\Invoicing\Application\View\SendLogLists;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\SendPurpose;
 use Foresi\Invoicing\Infrastructure\Form\SendFailureText;

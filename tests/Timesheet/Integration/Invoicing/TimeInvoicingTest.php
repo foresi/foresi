@@ -24,6 +24,7 @@ use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
+use Foresi\Timesheet\Domain\PersonRate;
 use Foresi\Timesheet\Integration\Invoicing\TimeCandidate;
 use Foresi\Timesheet\Integration\Invoicing\TimeInvoicing;
 use Foresi\Timesheet\Integration\Invoicing\TimeScope;
@@ -94,8 +95,8 @@ final class TimeInvoicingTest extends WorkTestCase
     public function testEachPersonsTimeHasTheirOwnRate(): void
     {
         self::getContainer()->get(ProjectTimeSettings::class)->setHourlyRate($this->website->id(), null);
-        $this->owner->changeHourlyRate(Money::of('1500', Currency::of('CZK')));
-        $this->member->changeHourlyRate(Money::of('800', Currency::of('CZK')));
+        $this->em->persist(new PersonRate($this->owner, Money::of('1500', Currency::of('CZK'))));
+        $this->em->persist(new PersonRate($this->member, Money::of('800', Currency::of('CZK'))));
         $this->em->flush();
         $this->logged($this->website, '2026-10-05');
         $this->signIn($this->member);

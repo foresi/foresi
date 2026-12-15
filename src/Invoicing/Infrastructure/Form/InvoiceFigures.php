@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Form;
 
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\LinePricing;
 use Foresi\Invoicing\Application\PricedLine;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\RateSummary;
 use Foresi\Shared\Domain\Money;

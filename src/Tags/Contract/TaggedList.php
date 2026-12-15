@@ -10,6 +10,8 @@ namespace Foresi\Tags\Contract;
 
 /**
  * A list whose rows are tagged records of one kind (TaggedLists).
+ *
+ * Since module API 4.0.
  */
 final readonly class TaggedList
 {

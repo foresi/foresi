@@ -8,8 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application;
 
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\NumberKey;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\Invoice;
-use Foresi\Invoicing\Domain\NumberKey;
 use Foresi\Invoicing\Domain\Series;
 use Foresi\Party\Application\InstanceFirm;
 

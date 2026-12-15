@@ -11,6 +11,8 @@ namespace Foresi\Ui\Contract\Field;
 /**
  * The custom fields of a posted form (CustomFieldForm::read()): what was typed, to show
  * the form again, the values parsed for the record's use case, and what is wrong.
+ *
+ * Since module API 4.0.
  */
 final readonly class CustomFieldSubmission
 {

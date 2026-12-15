@@ -10,6 +10,7 @@ namespace Foresi\Invoicing\Application;
 
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Identity\Application\UserRepository;
+use Foresi\Invoicing\Contract\DocumentFormat;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Domain\MailTemplateKind;
 use Foresi\Party\Application\InstanceFirm;

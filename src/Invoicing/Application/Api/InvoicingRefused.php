@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application\Api;
 
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRefused;
-use Foresi\Invoicing\Application\RecurringRefused;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\RecurringRefused;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Contract\Refused;
 

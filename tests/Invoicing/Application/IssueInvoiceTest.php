@@ -8,11 +8,12 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Application;
 
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRefused;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\IssueProblem;
 use Foresi\Invoicing\Domain\DocumentParties;
 use Foresi\Invoicing\Domain\Invoice;
+use Foresi\Invoicing\Domain\InvoiceChange;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
@@ -137,7 +138,7 @@ final class IssueInvoiceTest extends InvoiceTestCase
 
         foreach (['taxPointDate', 'dueDate'] as $date) {
             try {
-                $this->input(overrides: [$date => null])->change($this->customer, $copy, DocumentKind::Invoice);
+                InvoiceChange::of($this->input(overrides: [$date => null]), $this->customer, $copy, DocumentKind::Invoice);
                 self::fail('Expected the guard.');
             } catch (\LogicException $guard) {
                 self::assertStringContainsString('IssueRules refuses', $guard->getMessage());

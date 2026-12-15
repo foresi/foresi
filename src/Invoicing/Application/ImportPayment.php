@@ -9,6 +9,10 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Audit\Application\AuditActor;
+use Foresi\Invoicing\Contract\ImportedPaymentInput;
+use Foresi\Invoicing\Contract\ImportedPaymentResult;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\Payment;
 use Foresi\Invoicing\Domain\PaymentAllocation;
 use Foresi\Invoicing\Domain\PaymentSource;

@@ -14,9 +14,9 @@ use Foresi\Invoicing\Application\MissingTaxDocument;
 use Foresi\Invoicing\Application\MissingTaxDocuments;
 use Foresi\Invoicing\Application\RecordPayment;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\TaxOnReceiptChoice;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Domain\Invoice;
-use Foresi\Invoicing\Domain\TaxOnReceiptChoice;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\Party;
@@ -196,7 +196,7 @@ final class MissingTaxDocumentsTest extends AdvanceTestCase
         try {
             $issue();
         } catch (IssueRefused $refused) {
-            return array_map(static fn (\Foresi\Invoicing\Application\IssueProblem $problem): string => $problem->key, $refused->problems);
+            return array_map(static fn (\Foresi\Invoicing\Contract\IssueProblem $problem): string => $problem->key, $refused->problems);
         }
         self::fail('Expected a refusal.');
     }

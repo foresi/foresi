@@ -27,7 +27,7 @@ use Foresi\Idoklad\Domain\IdokladResource;
 use Foresi\Idoklad\Domain\InvalidIdokladConnection;
 use Foresi\Idoklad\Infrastructure\Http\HttpIdokladClient;
 use Foresi\Idoklad\Infrastructure\Http\HttpIdokladSession;
-use Foresi\Invoicing\Application\MailSecrets;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Shared\Application\TransactionalWork;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;

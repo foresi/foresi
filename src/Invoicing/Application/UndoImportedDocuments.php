@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application;
 
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\UndoBlocker;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\Payment;
 use Foresi\Shared\Application\ConflictRetry;
@@ -32,7 +34,7 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class UndoImportedDocuments
 {
-    public const int DAYS = 30;
+    public const int DAYS = InvoiceImports::UNDO_DAYS;
 
     public function __construct(
         private ImportedDocuments $imported,

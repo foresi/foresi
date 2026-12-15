@@ -9,13 +9,13 @@ declare(strict_types=1);
 namespace Foresi\Tests\Invoicing\Integration\Country;
 
 use Foresi\Invoicing\Application\AdvanceTaxation;
-use Foresi\Invoicing\Application\InvoiceInput;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\TaxOnReceipt;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\LineInput;
+use Foresi\Invoicing\Contract\TaxOnReceiptChoice;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Domain\Invoice;
-use Foresi\Invoicing\Domain\TaxOnReceiptChoice;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\Party;

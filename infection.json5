@@ -47,7 +47,7 @@
             "Foresi\\Instance\\Domain\\TenantId::generate",
             "Foresi\\Invoicing\\Contract\\Percent::fromString",
             "Foresi\\Invoicing\\Contract\\Quantity::fromString",
-            "Foresi\\Invoicing\\Domain\\SeriesFormat::beyondCounter",
+            "Foresi\\Invoicing\\Contract\\SeriesFormat::beyondCounter",
             "Foresi\\Country\\CzechRepublic\\Party\\CzechBankAccount::toIban",
             "Foresi\\Country\\CzechRepublic\\Party\\CzechRegistrationNumberValidator::validate",
             "Foresi\\Shared\\Domain\\Schedule\\RecurringSchedule::estimate",
@@ -229,7 +229,7 @@
             "Foresi\\Invoicing\\Application\\MailText::renderBody",
             "Foresi\\Invoicing\\Application\\MailMarkdown::escape",
             "Foresi\\Invoicing\\Application\\MailMarkdown::plain",
-            "Foresi\\Invoicing\\Application\\DocumentFormat::money::31",
+            "Foresi\\Invoicing\\Contract\\DocumentFormat::money::31",
             // The first group of the pattern always takes part in a match.
             "Foresi\\Invoicing\\Domain\\PeriodText::resolve::43",
             // preg_replace() without the u flag always returns a string.

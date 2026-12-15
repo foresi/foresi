@@ -10,7 +10,7 @@ namespace Foresi\Idoklad\Application;
 
 use Foresi\Idoklad\Domain\IdokladConnection;
 use Foresi\Idoklad\Domain\InvalidIdokladConnection;
-use Foresi\Invoicing\Application\MailSecrets;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Shared\Application\TransactionalWork;
 
 /**
@@ -29,7 +29,7 @@ final readonly class ConnectIdoklad
 
     /**
      * @throws InvalidIdokladConnection
-     * @throws \Foresi\Invoicing\Application\MailSecretsUnavailable when no key is configured
+     * @throws \Foresi\Invoicing\Contract\MailSecretsUnavailable when no key is configured
      */
     public function connect(string $clientId, #[\SensitiveParameter] string $clientSecret): IdokladConnection
     {

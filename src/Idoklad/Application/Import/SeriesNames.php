@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Idoklad\Application\Import;
 
-use Foresi\Invoicing\Application\SeriesCatalog;
-use Foresi\Invoicing\Domain\Series;
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\SeriesSummary;
 
 /**
  * A name for a series an import creates. Names are unique across the kinds
@@ -19,17 +19,17 @@ use Foresi\Invoicing\Domain\Series;
  */
 final readonly class SeriesNames
 {
-    public function __construct(private SeriesCatalog $catalog)
+    public function __construct(private InvoiceImports $invoicing)
     {
     }
 
     public function free(string $name): string
     {
-        $taken = array_map(static fn (Series $series): string => mb_strtolower($series->name()), $this->catalog->every());
-        $candidate = mb_substr($name, 0, Series::MAX_NAME_LENGTH);
+        $taken = array_map(static fn (SeriesSummary $series): string => mb_strtolower($series->name), $this->invoicing->everySeries());
+        $candidate = mb_substr($name, 0, InvoiceImports::SERIES_NAME_LENGTH);
         for ($number = 2; \in_array(mb_strtolower($candidate), $taken, true); ++$number) {
             $suffix = ' '.$number;
-            $candidate = mb_substr($name, 0, Series::MAX_NAME_LENGTH - \strlen($suffix)).$suffix;
+            $candidate = mb_substr($name, 0, InvoiceImports::SERIES_NAME_LENGTH - \strlen($suffix)).$suffix;
         }
 
         return $candidate;

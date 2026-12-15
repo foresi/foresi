@@ -10,6 +10,8 @@ namespace Foresi\Work\Contract;
 
 /**
  * A project a new task of the person can go in (TaskIntake::projects).
+ *
+ * Since module API 4.0.
  */
 final readonly class TaskProject
 {

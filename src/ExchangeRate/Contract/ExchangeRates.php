@@ -20,6 +20,8 @@ use Foresi\ExchangeRate\Application\RateSources;
  * it, and a date before the day's publication has the previous one. A date
  * not stored yet is fetched and stored; a date in the future has today's
  * rate. CZK is 1 CZK for 1 CZK.
+ *
+ * Since module API 4.0.
  */
 interface ExchangeRates
 {

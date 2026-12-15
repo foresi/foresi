@@ -15,6 +15,8 @@ namespace Foresi\ExchangeRate\Contract;
  * rate / amount). The rate is a decimal string, never a float. $validOn is the
  * date asked for; $publishedOn is the day the rate was published, which is
  * earlier on a weekend, a holiday and before the day's publication.
+ *
+ * Since module API 4.0.
  */
 final readonly class ExchangeRate
 {

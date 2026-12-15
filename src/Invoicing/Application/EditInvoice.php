@@ -8,6 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application;
 
+use Foresi\Invoicing\Contract\CorrectionInput;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceChange;
 use Foresi\Invoicing\Domain\InvoiceLine;
@@ -76,7 +81,7 @@ final readonly class EditInvoice
                 $party->addRole(PartyRole::Customer);
             }
             $this->renumber($invoice, $input, $series);
-            $this->save($invoice, $input, $input->change($party, $customer, $invoice->kind()));
+            $this->save($invoice, $input, InvoiceChange::of($input, $party, $customer, $invoice->kind()));
 
             return $invoice;
         }));

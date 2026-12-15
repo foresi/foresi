@@ -8,21 +8,21 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Form;
 
-use Foresi\Invoicing\Application\CorrectionInput;
-use Foresi\Invoicing\Application\InvoiceInput;
-use Foresi\Invoicing\Application\LineInput;
+use Foresi\Invoicing\Contract\CorrectionInput;
+use Foresi\Invoicing\Contract\CorrectionType;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
+use Foresi\Invoicing\Contract\TaxOnReceiptChoice;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
-use Foresi\Invoicing\Domain\CorrectionType;
 use Foresi\Invoicing\Domain\Invoice;
-use Foresi\Invoicing\Domain\TaxOnReceiptChoice;
 use Foresi\Invoicing\Domain\VariableSymbol;
 use Foresi\Party\Domain\Address;
 use Foresi\Shared\Domain\Countries;

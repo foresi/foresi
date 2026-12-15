@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Infrastructure\Mail;
 
-use Foresi\Invoicing\Application\MailSecretsUnavailable;
+use Foresi\Invoicing\Contract\MailSecretsUnavailable;
 use Foresi\Invoicing\Infrastructure\Mail\SodiumMailSecrets;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

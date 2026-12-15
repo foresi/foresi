@@ -12,6 +12,8 @@ namespace Foresi\Ui\Contract;
  * The columns of the lists, as the modules register them (DataSource): what a list
  * shows and how it sorts. A screen of a module reads them through this port; Ui keeps
  * the registry.
+ *
+ * Since module API 4.0.
  */
 interface ListColumns
 {

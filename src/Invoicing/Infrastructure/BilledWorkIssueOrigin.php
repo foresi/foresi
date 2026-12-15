@@ -9,10 +9,10 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure;
 
 use Foresi\Invoicing\Application\IssueOrigin;
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRefused;
 use Foresi\Invoicing\Contract\BilledWorkOrigin;
 use Foresi\Invoicing\Contract\BilledWorkRefused;
+use Foresi\Invoicing\Contract\IssueProblem;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceLine;
 

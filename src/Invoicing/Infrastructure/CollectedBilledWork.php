@@ -9,14 +9,14 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure;
 
 use Foresi\Invoicing\Application\BilledWork;
-use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\IssueOrigin;
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRefused;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Contract\BilledWork as ModuleBilledWork;
 use Foresi\Invoicing\Contract\BilledWorkDraft;
 use Foresi\Invoicing\Contract\BilledWorkRefused;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
