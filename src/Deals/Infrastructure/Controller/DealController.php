@@ -27,6 +27,7 @@ use Foresi\Deals\Application\DealDetail;
 use Foresi\Deals\Application\DealLinkView;
 use Foresi\Deals\Application\DealLinkWrites;
 use Foresi\Deals\Application\DealReads;
+use Foresi\Deals\Application\DealTags;
 use Foresi\Deals\Application\DealValue;
 use Foresi\Deals\Application\DealValues;
 use Foresi\Deals\Application\DealWrites;
@@ -160,6 +161,7 @@ final class DealController extends AbstractController
         private readonly DealHistory $history,
         private readonly ?ClientPersons $clientPersons = null,
         private readonly ?ContactPages $contactPages = null,
+        private readonly ?DealTags $tags = null,
     ) {
     }
 
@@ -375,6 +377,8 @@ final class DealController extends AbstractController
             ], $sections),
             'section' => array_values(array_filter($sections, static fn (array $section): bool => $section['key'] === $tab))[0] ?? null,
             'context' => $context,
+            // The tags and their picker, only where the Tags module is installed (spec 36.18).
+            'record_tags' => $this->tags?->panel($deal->id(), $return),
         ]);
     }
 
@@ -1289,15 +1293,29 @@ final class DealController extends AbstractController
     }
 
     /**
+     * The pickers of the list's reference fields, by source; the tags only where the Tags
+     * module is installed.
+     *
      * @return array<string, array{url: string, name: \Closure(string): ?string}>
      */
     private function references(): array
     {
-        return [
+        $references = [
             DealLists::STAGE_SOURCE => ['url' => $this->generateUrl('app_deal_stages'), 'name' => fn (string $stage): ?string => ($found = $this->store->stage($stage)) instanceof Stage ? $this->screen->stage($found) : null],
             DealLists::MEMBER => ['url' => $this->generateUrl('app_deal_owners'), 'name' => $this->screen->owner(...)],
             DealLists::CONTACT => ['url' => $this->generateUrl('app_deal_clients'), 'name' => fn (string $contact): ?string => $this->parties->find($contact)?->displayName],
         ];
+        $tags = $this->tags;
+        if ($tags instanceof DealTags) {
+            $names = null;
+            $references[DealLists::SOURCE_TAG] = ['url' => $tags->pickerUrl(), 'name' => static function (string $id) use ($tags, &$names): ?string {
+                $names ??= array_column($tags->all(), 'name', 'id');
+
+                return $names[$id] ?? null;
+            }];
+        }
+
+        return $references;
     }
 
     /**

@@ -98,6 +98,7 @@ final class SharedWorkController extends AbstractController
     private function projects(ListSlot $slot, array $projects): array
     {
         $list = $this->projectLists->list();
+        $this->projectColumns->prime($projects);
         $valueOf = fn (SharedProject $shared, string $field): mixed => match ($field) {
             SharedProjectLists::NAME => $shared->project->name,
             SharedProjectLists::SHARED => $this->projectColumns->shared($shared),

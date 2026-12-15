@@ -55,7 +55,8 @@
                 "work",
                 "inbox",
                 "contacts",
-                "meetings"
+                "meetings",
+                "tags"
             ],
             "scopes": [
                 "deals"

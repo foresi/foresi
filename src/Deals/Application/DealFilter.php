@@ -23,6 +23,14 @@ final readonly class DealFilter
         public ?string $ownerUserId = null,
         public ?string $clientPartyId = null,
         public ?string $text = null,
+        /**
+         * A deal that carries any of these tags (spec 36.18): the correlated rows of its tags
+         * ("<entity> <alias> WHERE <correlation>" of the deal as "d"), the expression of a
+         * tag's id in them, and the ids; null for any deal.
+         *
+         * @var array{string, string, list<string>}|null
+         */
+        public ?array $tagged = null,
     ) {
     }
 }

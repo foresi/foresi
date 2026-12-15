@@ -51,4 +51,17 @@ The module reads and writes the tags of its records through the service `Foresi\
 - `changed($current, TagChange)` the tag ids a record gets from the tag ids it has and a write of its API, without saving anything (module API 3.20): `TagChange` holds `ids` or `names`, which replace the tags, or `add` and `remove`, each names or ids, which change only those. A name is found whatever its case; a name of no tag creates the tag when the signed-in person is of the organisation, and is `tag_not_found` (`details.name`) for a guest. Replacing and adding or removing at once is `tags_conflict` (field `tags`); an id of no tag, or of one in the trash, `tag_not_found`; a name that cannot be one `name_required` or `name_too_long`. A name or id to remove that the record does not carry changes nothing. Pass the result to `set()`.
 - `forget($kind, $id)` takes every tag off a record deleted for good, each removal audited; the module is not told (module API 3.20).
 
+- `matching($values)` the ids of the live tags the values name, each an id or a name whatever its case, as a list filters by tags; it creates nothing, and a value that names no tag matches nothing (module API 3.22).
+- `historyChange($entityClass, $changes)` reads one entry of the audit log: for the link of a tag it answers the tag's `name` and whether it was `removed`, also of a tag deleted since; for anything else null. A module passes it to `RecordHistory` as its `$linked` closure, so the history of a record says "Tags added: VIP" (module API 3.22).
+
+### The tags of a record on its page
+
+The Tags module serves the tags of any record, so a module needs no screen of its own for them (module API 3.22):
+
+- `@Tags/record_tags.html.twig` shows the tags of a record as badges, with a picker to tick them and, for the staff, to create one. It takes `record_tags`: `kind`, `id`, `tags`, `options` (what `all()` gives), `canTag`, `canCreate` and `return`, the address to come back to.
+- The picker posts to the route `Tags::RECORD_ROUTE` (`/tags/{kind}/{id}`) with the CSRF token `Tags::TOKEN`. It answers 404 unless the record's target says `canTag`; a refused change is told in a message and changes nothing. The same address opened in the browser is a page with the same choice.
+- `Tags::PICK_ROUTE` (`/tags/pick`) is what the filter of a list looks the tags up in by a part of their name, for the staff.
+
 acme/fleet, the example module of another vendor in `tests/Fixtures/modules/acme-fleet`, tags its vehicles this way (`Integration/Tags/VehicleTags`). Work tags its tasks (kind `task`, `Integration/Tags/TaskTagTarget`): the picker on a task, the Tags column and filter of the task lists, `tags` and the writes above in the task API and MCP, the tags each task of a recurring task gets, and a task purged from the trash forgotten.
+
+Contacts (kind `contact`), deals (`deal`), projects (`project`) and products (`product`) carry tags the same way, each through its own `Integration/Tags/`: the tags on the page of the record, a Tags column and filter in its lists, `tags` and the writes above in its API and MCP with the `tag` filter of its search, and each change in its history and told by its `…Updated` event, whose `changed` holds `tags`.

@@ -22,6 +22,12 @@ contacts:
     changed_after_import: 'Contacts of the import of {name} that someone changed after the import.'
     summary: Import summary
   title: Address book
+  tags:
+    kind: Contacts
+  column:
+    tags: Tags
+  field:
+    tags: Tags
   primary: Primary
   new: New contact
   edit: Edit
@@ -157,6 +163,8 @@ contacts:
       delete_text: The address goes from the contact. Documents that already show it do not change.
       delete_accept: Delete
   history:
+    tags_added: '{count, plural, one {Tag added} other {Tags added}}: {names}'
+    tags_removed: '{count, plural, one {Tag removed} other {Tags removed}}: {names}'
     empty: There is no change yet.
     entry: '{action}: {subject} ({fields})'
     action:

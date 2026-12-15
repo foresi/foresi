@@ -9,9 +9,12 @@ declare(strict_types=1);
 namespace Foresi\Identity\Integration\Ui\Controller;
 
 use Foresi\Identity\Application\OpenToGuest;
+use Foresi\Identity\Integration\Ui\Security\PasskeyAuthenticator;
+use Foresi\Shared\Infrastructure\Security\PublicRoute;
 use Scheb\TwoFactorBundle\Controller\FormController;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -19,28 +22,56 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 /**
  * The sign-in pages of the session firewall, which exists only with Ui
- * (IdentityBundle): the password, signing out and the code step after the
- * password.
+ * (IdentityBundle): the password or a passkey, signing out and the code step
+ * after the password.
  */
 #[OpenToGuest]
 final class LoginController extends AbstractController
 {
+    public const string ROUTE = 'app_login';
+    public const string PASSKEY_ROUTE = 'app_login_passkey';
+    public const string PASSKEY_OPTIONS_ROUTE = 'app_login_passkey_options';
     public const string TWO_FACTOR_ROUTE = '2fa_login';
     public const string TWO_FACTOR_CHECK_ROUTE = '2fa_login_check';
 
     public function __construct(
         #[Autowire(service: 'scheb_two_factor.form_controller')]
         private readonly FormController $twoFactorForm,
+        private readonly PasskeyAuthenticator $passkeys,
     ) {
     }
 
-    #[Route('/login', name: 'app_login', methods: ['GET', 'POST'])]
+    #[Route('/login', name: self::ROUTE, methods: ['GET', 'POST'])]
     public function login(AuthenticationUtils $authentication): Response
     {
         return $this->render('@Identity/login.html.twig', [
             'lastUsername' => $authentication->getLastUsername(),
             'error' => $authentication->getLastAuthenticationError(),
         ]);
+    }
+
+    /**
+     * The options of a passkey sign-in (ADR 0059), asked by the sign-in page when it opens, for
+     * the browser's passkey autofill, and again when the person presses Sign in with a passkey.
+     * Each call begins a new ceremony; only the latest one of the session can finish. POST, so no
+     * cache keeps the challenge.
+     */
+    #[Route('/login/passkey/options', name: self::PASSKEY_OPTIONS_ROUTE, defaults: [PublicRoute::DEFAULT => true], methods: ['POST'])]
+    public function passkeyOptions(Request $request): JsonResponse
+    {
+        $response = JsonResponse::fromJsonString($this->passkeys->begin($request->getSession()));
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
+    /**
+     * The browser's answer; PasskeyAuthenticator signs the person in here.
+     */
+    #[Route('/login/passkey', name: self::PASSKEY_ROUTE, defaults: [PublicRoute::DEFAULT => true], methods: ['POST'])]
+    public function passkey(): never
+    {
+        throw new \LogicException('The firewall intercepts this route.');
     }
 
     /**

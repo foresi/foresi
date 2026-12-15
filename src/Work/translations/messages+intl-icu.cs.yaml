@@ -428,6 +428,7 @@ work:
       all: Vše
       archived: Archivované
     field:
+      tags: Štítky
       archived: Archivovaný
       visibility: Kdo projekt vidí
       open_tasks: Otevřené úkoly
@@ -435,6 +436,7 @@ work:
       unassigned_tasks: Úkoly bez řešitele
       next_due: Nejbližší termín
     column:
+      tags: Štítky
       name: Název
       client: Klient
       open: Otevřené úkoly
@@ -465,6 +467,8 @@ work:
       entry: '{who}: {what}'
       system: Systém
       fields: 'Změna: {fields}'
+      tags_added: '{count, plural, one {Přidán štítek} other {Přidány štítky}}: {names}'
+      tags_removed: '{count, plural, one {Odebrán štítek} other {Odebrány štítky}}: {names}'
       event:
         created: Projekt založen
         archived: Projekt archivován

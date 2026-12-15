@@ -58,6 +58,11 @@ final readonly class DoctrineSalesStore implements SalesStore
             $query->andWhere("LOWER(d.title) LIKE :text ESCAPE '!'")
                 ->setParameter('text', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($filter->text)).'%');
         }
+        if (null !== $filter->tagged) {
+            [$within, $tag, $ids] = $filter->tagged;
+            $query->andWhere('EXISTS (SELECT 1 FROM '.$within.' AND '.$tag.' IN (:tagIds))')
+                ->setParameter('tagIds', $ids);
+        }
         /** @var list<Deal> $deals */
         $deals = $query->getQuery()->getResult();
 

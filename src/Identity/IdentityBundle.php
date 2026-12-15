@@ -61,6 +61,10 @@ final class IdentityBundle extends ModuleBundle
                     'enable_csrf' => true,
                     'default_target_path' => 'app_dashboard',
                 ],
+                // A passkey signs in on its own (ADR 0059); a visitor is still sent to the sign-in form.
+                // By its service id (Integration/Ui/Security/PasskeyAuthenticator): the class is part of Ui.
+                'custom_authenticators' => ['foresi.passkey_authenticator'],
+                'entry_point' => 'form_login',
                 'logout' => ['path' => 'app_logout', 'target' => 'app_login', 'enable_csrf' => true],
                 'login_throttling' => [
                     'max_attempts' => 5,

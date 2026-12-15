@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tags\Application;
 
+use Foresi\Audit\Application\AuditTrail;
+use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditRootRef;
 use Foresi\Shared\Contract\UnitOfWork;
 use Foresi\Shared\Domain\Id;
@@ -38,6 +40,7 @@ final readonly class RecordTags implements Tags
         private UnitOfWork $unit,
         private ClockInterface $clock,
         private TagWrites $writes,
+        private AuditTrail $trail,
     ) {
     }
 
@@ -145,6 +148,33 @@ final readonly class RecordTags implements Tags
         return $ids;
     }
 
+    public function matching(array $values): array
+    {
+        $ids = [];
+        foreach ($values as $value) {
+            $tag = $this->found($value);
+            if ($tag instanceof Tag) {
+                $ids[] = $tag->id();
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    public function historyChange(string $entityClass, array $changes): ?array
+    {
+        if (TagLink::class !== $entityClass || !isset($changes['tag'])) {
+            return null;
+        }
+        $removed = null === ($changes['tag'][1] ?? null);
+        $id = $changes['tag'][$removed ? 0 : 1] ?? null;
+        if (!\is_string($id) || !Id::isValid($id)) {
+            return null;
+        }
+
+        return ['name' => $this->store->any($id)?->name() ?? $this->lastName($id), 'removed' => $removed];
+    }
+
     public function forget(string $kind, string $id): void
     {
         if (!Id::isValid($id)) {
@@ -198,6 +228,20 @@ final readonly class RecordTags implements Tags
         } catch (InvalidTagName) {
             return null;
         }
+    }
+
+    /**
+     * The last name of a tag deleted for good, from its own history.
+     */
+    private function lastName(string $tagId): string
+    {
+        $name = '';
+        foreach ($this->trail->rootHistory(Tag::class, $tagId) as $entry) {
+            $value = $entry->changes()['name'][AuditAction::Deleted === $entry->action() ? 0 : 1] ?? null;
+            $name = \is_string($value) ? $value : $name;
+        }
+
+        return $name;
     }
 
     private function link(Tag $tag, string $kind, string $id, ?AuditRootRef $root): TagLink

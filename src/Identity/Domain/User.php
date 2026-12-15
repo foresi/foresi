@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Identity\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
@@ -19,6 +20,7 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Entity]
 #[ORM\Table(name: 'app_user')]
 #[ORM\Index(name: 'idx_app_user_pending_email_token', columns: ['pending_email_token_hash'])]
+#[ORM\UniqueConstraint(name: 'uniq_app_user_webauthn_user_handle', columns: ['webauthn_user_handle'])]
 class User
 {
     /** How long the link that confirms a new sign-in address works (OWASP: a short-lived, single-use link). */
@@ -100,6 +102,15 @@ class User
     /** When the password was last found in no known breach at sign-in; null until then and after a change. */
     #[ORM\Column(name: 'password_checked_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $passwordCheckedAt = null;
+
+    /**
+     * The person as their passkeys know them (ADR 0059): 32 random bytes in base64url, made with
+     * the first passkey. Neither the e-mail nor the id, so an authenticator holds nothing that
+     * names the person (WebAuthn 14.6.1).
+     */
+    #[NotPersonalData]
+    #[ORM\Column(name: 'webauthn_user_handle', type: 'string', length: 43, nullable: true)]
+    private ?string $webauthnUserHandle = null;
 
     public function __construct(
         string $email,
@@ -259,6 +270,19 @@ class User
     public function passwordCheckedAt(): ?\DateTimeImmutable
     {
         return $this->passwordCheckedAt;
+    }
+
+    /**
+     * The handle the person's passkeys carry, made the first time one is added.
+     */
+    public function webauthnUserHandle(): string
+    {
+        return $this->webauthnUserHandle ??= rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+    }
+
+    public function hasWebauthnUserHandle(string $handle): bool
+    {
+        return null !== $this->webauthnUserHandle && hash_equals($this->webauthnUserHandle, $handle);
     }
 
     /**

@@ -91,6 +91,7 @@ final class ReauthenticationController extends AbstractController
                 RequiresReauthentication::TWO_FACTOR => ProfileController::ROUTE,
                 RequiresReauthentication::API_TOKEN => ApiTokenController::ROUTE,
                 RequiresReauthentication::EMAIL => EmailController::ROUTE,
+                RequiresReauthentication::PASSKEY => PasskeyController::ROUTE,
                 default => self::FALLBACK,
             }),
         ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));

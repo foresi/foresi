@@ -68,6 +68,7 @@ tags:
     name_required: Zadejte název štítku.
     colour: Vyberte barvu.
   refused:
+    tags_conflict: Štítky buď nahraďte, nebo některé přidejte a odeberte, ne obojí najednou.
     forbidden: Štítky firmy spravují jen její vlastníci a členové.
     not_found: Takový štítek neexistuje.
     tag_not_found: Některý ze štítků už neexistuje nebo je v koši.
@@ -78,6 +79,15 @@ tags:
     name_required: Zadejte název štítku.
     name_too_long: Název má nejvýš 60 znaků.
     colour_unknown: Vyberte barvu.
+  record:
+    title: 'Štítky – {name}'
+    none: Žádné štítky.
+    edit: Vybrat štítky
+    search: Hledat štítky
+    no_match: Žádný štítek neodpovídá.
+    create: 'Vytvořit štítek «{name}»'
+    new: Nový štítek
+    new_help: Vytvoří štítek v další volné barvě a přidá ho sem.
   relation:
     tags: Štítky
     name: Štítek

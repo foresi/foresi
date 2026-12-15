@@ -99,6 +99,7 @@
         "tecnickcom/tc-lib-barcode": "^2.17.2",
         "tecnickcom/tc-lib-pdf": "^8.90.1",
         "tempest/highlight": "^2.30",
+        "web-auth/webauthn-lib": "^5.3.19",
         "zbateson/mail-mime-parser": "^4.0.8"
     },
     "config": {

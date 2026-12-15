@@ -428,6 +428,7 @@ work:
       all: All
       archived: Archived
     field:
+      tags: Tags
       archived: Archived
       visibility: Who sees the project
       open_tasks: Open tasks
@@ -435,6 +436,7 @@ work:
       unassigned_tasks: Unassigned tasks
       next_due: Next due date
     column:
+      tags: Tags
       name: Name
       client: Client
       open: Open tasks
@@ -465,6 +467,8 @@ work:
       entry: '{who}: {what}'
       system: System
       fields: 'Changed {fields}'
+      tags_added: '{count, plural, one {Tag added} other {Tags added}}: {names}'
+      tags_removed: '{count, plural, one {Tag removed} other {Tags removed}}: {names}'
       event:
         created: Created the project
         archived: Archived the project

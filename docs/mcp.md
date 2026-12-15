@@ -36,7 +36,7 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_pause_recurring_invoice` | **Write.** Pauses a recurring invoice; the dates that pass meanwhile are skipped. |
 | `foresi_resume_recurring_invoice` | **Write.** Resumes it from the next date on or after today; the summary names the dates the pause skipped. |
 | `foresi_end_recurring_invoice` | **Write, destructive.** Ends a recurring invoice for good. |
-| `foresi_search_contacts` | Searches contacts by text, role, registration number or VAT id, through a saved view (`view_id`) or conditions (`filter`). |
+| `foresi_search_contacts` | Searches contacts by text, role, registration number, VAT id or `tag` (a list of ids or names), through a saved view (`view_id`) or conditions (`filter`). |
 | `foresi_get_contact` | One contact with its addresses, e-mails, bank accounts and contact persons. |
 | `foresi_search_payments` | Searches payments, newest first, with filters such as firm, invoice, direction and dates. |
 | `foresi_get_payment` | One payment with the invoices it pays. |
@@ -59,7 +59,7 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_remove_received_document_payment` | **Write, destructive.** Removes a payment (`payment_id`) of a received document (`document_id`) recorded by mistake. |
 | `foresi_mark_received_document_paid` | **Write.** Pays all that remains of a recorded received document, dated today in the organisation's time zone. |
 | `foresi_create_contact` | **Write.** Creates a person, sole trader or company with its billing address. Refused with `duplicate` and `existing_ids` when a contact has the registration number or VAT id already. |
-| `foresi_update_contact` | **Write.** Changes the fields given of a contact (`contact_id`); an optional field sent as `null` is cleared. |
+| `foresi_update_contact` | **Write.** Changes the fields given of a contact (`contact_id`); an optional field sent as `null` is cleared. A contact's tags are written with `tag_ids` or `tags`, and on update `add_tags` and `remove_tags`. |
 | `foresi_archive_contact` | **Write.** Archives a contact (`contact_id`); it keeps its data and only the lists hide it. |
 | `foresi_restore_contact` | **Write.** Restores an archived contact (`contact_id`). |
 | `foresi_link_contact_person` | **Write.** Links a person (`person_id`) to a company or sole trader (`contact_id`), with an optional `position` and `primary`. |
@@ -74,10 +74,10 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_rotate_webhook_secret` | **Write, destructive.** Makes a new secret and returns it with `previous_secret_expires_at`. The old secret keeps signing for `keep_previous_hours` (0 to 168, default 24). |
 | `foresi_redeliver_webhook` | **Write.** Sends a finished delivery (`endpoint_id`, `delivery_id`) once more, with the same `webhook-id` and a new signature. Queues one attempt and returns `delivery_id` and `attempt_id`. |
 | `foresi_cash_flow_forecast` | The cash-flow forecast of the firm in CZK: by weeks until the end of next month, then by months, 12 in all, with the balance, the items of each period from planned items, invoices, recurring invoices and received documents, the lowest point and the shortfall. Planned occurrences already invoiced or paid are left out; a module the token may not read shows totals only (`hidden_items`, `restricted_sources`). Takes `from`, `months`, `weeks_until`, `scenario` (the main one when left out), `compare` (other scenarios, each answered with its closings, lowest point, shortfall and end in `comparisons`) and `certainty`, a list of `document`, `schedule`, `plan` and `estimate` that keeps only those flows (the balance today is never filtered); each period's `inflows` and `outflows` hold `by_certainty`. An item still open before today is counted in the first period, flagged `overdue`, or `awaited` without `overdue` when it is past its date but not late, such as a tax estimate. |
-| `foresi_search_products` | The products of the catalog whose name or description holds `query`, all of them without it, in name order; archived ones only with `archived: true`. |
-| `foresi_get_product` | One product (`id`) with its unit, price per unit, billing kind and period. |
-| `foresi_create_product` | **Write.** Adds a product: name, unit, optional `unit_price`, and `billing_kind` `one_off`, `recurring` or `time_based` (billed by the hour: unit `h`, `unit_price` is the hourly rate, no recurrence) with, for a recurring one, `recurrence_unit`, `interval` and optional `cycles`. |
-| `foresi_update_product` | **Write.** Changes the fields given of a product (`product_id`); `null` clears an optional one. |
+| `foresi_search_products` | The products of the catalog whose name or description holds `query`, all of them without it, in name order; archived ones only with `archived: true`; `tag` (a list of ids or names, whatever their case) keeps those with any of these tags. |
+| `foresi_get_product` | One product (`id`) with its unit, price per unit, billing kind, period and tags. |
+| `foresi_create_product` | **Write.** Adds a product: name, unit, optional `unit_price`, and `billing_kind` `one_off`, `recurring` or `time_based` (billed by the hour: unit `h`, `unit_price` is the hourly rate, no recurrence) with, for a recurring one, `recurrence_unit`, `interval` and optional `cycles`, and its tags (`tag_ids` or `tags` by name). |
+| `foresi_update_product` | **Write.** Changes the fields given of a product (`product_id`); `null` clears an optional one. Its tags are replaced with `tag_ids` or `tags`, or changed one by one with `add_tags` and `remove_tags`. |
 | `foresi_archive_product` | **Write.** Archives a product (`product_id`): it is no longer offered. |
 | `foresi_list_meeting_series` | The meeting series you see, by name, with their members and default attendees, and `people`: the owners and members of the firm by id, for `member_ids` and `attendee_ids`; archived series only with `archived: true`. |
 | `foresi_create_meeting_series` | **Write.** Adds a series: `name`, `visibility` (`members` or `organisation`), optional `agenda_template`, `default_project_id`, `member_ids` and `default_attendee_ids`. |
@@ -97,11 +97,11 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_merge_tags` | **Write, destructive.** Puts the tag (`tag_id`) on every record of the tags in `merged_tag_ids` and deletes them for good. |
 | `foresi_trash_tag` | **Write, destructive.** Moves a tag (`tag_id`) to the trash, off its records until it is restored; it is removed for good after 30 days. |
 | `foresi_restore_tag` | **Write.** Brings a tag (`tag_id`) back from the trash, onto its records. |
-| `foresi_search_deals` | The deals not in the trash whose title holds `query`, all of them without it, the newest first; narrow them with `status`, `stage_id`, `owner_user_id` and `client_party_id` (the deals of a client). Staff only. |
+| `foresi_search_deals` | The deals not in the trash whose title holds `query`, all of them without it, the newest first; narrow them with `status`, `stage_id`, `owner_user_id`, `client_party_id` (the deals of a client) and `tag` (ids or names, whatever their case). Staff only. |
 | `foresi_get_deal` | One deal (`id`) with its client, owner, stage, status, contacts, lines, value (one-off and monthly per currency, never converted, `approximate` for weekly or daily lines, and `hourly`: the rate of each `time_based` line with its expected hours and amount, never added into the others) and links. Staff only. |
 | `foresi_list_deal_stages` | The stages and the lost reasons, each in its order; archived ones with `include_archived`. Staff only. |
-| `foresi_create_deal` | **Write.** Opens a deal: `title`, `client_party_id`, optional `stage_id`, `owner_user_id`, `description`, `contact_person_ids`. Staff only. |
-| `foresi_update_deal` | **Write.** Changes the fields given of a deal (`deal_id`): `title`, `description`, `owner_user_id`, `client_party_id`, `contact_person_ids`. Another client takes the contact persons of the same call or none; a linked deal keeps its client. Staff only. |
+| `foresi_create_deal` | **Write.** Opens a deal: `title`, `client_party_id`, optional `stage_id`, `owner_user_id`, `description`, `contact_person_ids`, and tags (`tag_ids` or `tags` by name). Staff only. |
+| `foresi_update_deal` | **Write.** Changes the fields given of a deal (`deal_id`): `title`, `description`, `owner_user_id`, `client_party_id`, `contact_person_ids`. Another client takes the contact persons of the same call or none; a linked deal keeps its client. Its tags as a product's. Staff only. |
 | `foresi_change_deal_stage` | **Write.** Moves an open deal (`deal_id`) to `stage_id`. Staff only. |
 | `foresi_win_deal` | **Write.** Marks an open deal (`deal_id`) won. Staff only. |
 | `foresi_lose_deal` | **Write.** Marks an open deal (`deal_id`) lost, with an optional `lost_reason_id` and `note`. Staff only. |
@@ -144,7 +144,7 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_record_balance_checkpoint` | **Write.** Records the balance of a firm bank account (`bank_account_id`, from `balance.accounts` of the forecast) at the end of a day. |
 | `foresi_set_expected_date` | **Write.** Sets the day a document is expected to be paid, which replaces its due date in the forecast. |
 | `foresi_clear_expected_date` | **Write.** Removes the expected day of a document. |
-| `foresi_search_projects` | Searches the projects you see, newest first, by `query`, `archived` and `client_id`, through a saved view of `work.projects` (`view_id`) or conditions (`filter`), the task counts among them (`open_tasks`, `overdue_tasks`, `unassigned_tasks`, `next_due`); each project says its counts and nearest due date. |
+| `foresi_search_projects` | Searches the projects you see, newest first, by `query`, `archived`, `client_id` and `tag` (a list of ids or names), through a saved view of `work.projects` (`view_id`) or conditions (`filter`), the task counts among them (`open_tasks`, `overdue_tasks`, `unassigned_tasks`, `next_due`); each project says its counts and nearest due date. |
 | `foresi_get_project` | One project with its statuses (id, name, type, position), the sections you see and its custom fields. A status of type `done` or `closed` completes a task. Its time budget is `foresi_get_project_budget`. |
 | `foresi_get_project_budget` | The time budget of a project (`project_id`): budget, used and left in hours and minutes, `counting` (`all` or `billable`), the sum of the task estimates, and the changes, the latest first, with their notes; `changes` is `null` for a guest. Over budget is a negative left, never a refusal. |
 | `foresi_get_project_hourly_rate` | The project's own hourly rate (`project_id`): `hourly_rate` as a money object, or `null` for none; never the rates of its people or its client. Needs `hourly_rates:read`; owners only. |
@@ -172,8 +172,8 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_resume_recurring_task` | **Write.** Resumes it from the first date on or after today. |
 | `foresi_skip_recurring_task_occurrence` | **Write.** Leaves out the task of one date (`on`) not created yet. |
 | `foresi_end_recurring_task` | **Write, destructive.** Ends a recurring task for good; the tasks it created stay. |
-| `foresi_create_project` | **Write.** Starts a project (`name`, optional `client_id`, `workflow` and `description`). |
-| `foresi_update_project` | **Write.** Changes the name, client or description of a project (`project_id`). |
+| `foresi_create_project` | **Write.** Starts a project (`name`, optional `client_id`, `workflow`, `description` and tags: `tag_ids` or `tags`). |
+| `foresi_update_project` | **Write.** Changes the name, client, description or tags (`tag_ids`, `tags`, `add_tags`, `remove_tags`) of a project (`project_id`). |
 | `foresi_archive_project` | **Write.** Archives a project (`project_id`). |
 | `foresi_restore_project` | **Write.** Restores an archived project (`project_id`). |
 | `foresi_add_project_budget_change` | **Write.** Adds a dated change to the time budget of a project (`project_id`, `hours` such as `"8"` or `"-2.5"`, or `minutes`; optional `effective_on`, `note`, `source_activity_id`). The budget never goes below zero (`budget_below_zero`). |
@@ -302,6 +302,8 @@ The catalog tools take the fields of the [REST catalog](api.md#catalog), with th
 The meeting tools take the fields of the [REST meetings](api.md#meetings), with the ids as `series_id` and `meeting_id`, and answer what the REST API answers; the reads need `meetings:read`, the writes `meetings:write`. They are hidden from a guest. They refuse with `invalid_argument` (it names the argument and the `reason`), `forbidden`, `not_found` and the codes of the rules, such as `stale_minutes`, `series_archived`, `name_taken`, `not_series_member` and `not_trasher`. See [meetings.md](meetings.md).
 
 The tag tools take the fields of the [REST tags](api.md#tags), with the id of a tag as `tag_id`, and answer what the REST API answers; the reads need `tags:read`, the writes `tags:write`. They are hidden from a guest. They refuse with `invalid_argument` (it names the argument and the `reason`), `forbidden`, `not_found` and the codes of the rules, such as `name_taken` (with `existing_id`), `trashed`, `merge_into_itself` and `tag_not_found`. See [tags.md](tags.md).
+
+The tools of tasks, contacts, deals, projects and products write and answer the tags of a record as [the REST API](api.md#the-tags-of-a-record) does, and their searches take `tag`; a write that cannot hold is `invalid_argument` with the `reason`, such as `tag_not_found` or `tags_conflict`.
 
 The deal tools take the fields of the [REST deals](api.md#deals), with the ids as `deal_id`, `line_id`, `link_id`, `stage_id` and `reason_id`, and answer what the REST API answers; the reads need `deals:read`, the writes `deals:write`. They are hidden from a guest. They refuse with `invalid_argument` (it names the argument and the `reason`), `forbidden`, `not_found` and the codes of the rules, such as `deal_not_open`, `link_other_client` and `stage_has_open_deals`. See [sales.md](sales.md).
 

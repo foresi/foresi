@@ -25,7 +25,7 @@ final class WorkToolsTest extends WorkApiTestCase
     public function testTheToolsDescribeTheirArgumentsAndScopes(): void
     {
         $tools = [
-            SearchProjectsTool::class => ['foresi_search_projects', 'projects:read', ['query', 'archived', 'client_id', 'view_id', 'filter', 'limit', 'cursor']],
+            SearchProjectsTool::class => ['foresi_search_projects', 'projects:read', ['query', 'archived', 'client_id', 'tag', 'view_id', 'filter', 'limit', 'cursor']],
             GetProjectTool::class => ['foresi_get_project', 'projects:read', ['project_id']],
             ListProjectPeopleTool::class => ['foresi_list_project_people', 'tasks:read', ['project_id', 'task_id']],
             SearchTasksTool::class => ['foresi_search_tasks', 'tasks:read', ['query', 'project_id', 'assignee', 'priority', 'tag', 'client_id', 'due_from', 'due_to', 'created_from', 'created_to', 'updated_from', 'updated_to', 'sort', 'status_type', 'finished', 'due', 'view_id', 'starred', 'filter', 'limit', 'cursor']],

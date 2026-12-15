@@ -183,3 +183,4 @@ its status says so.
 - [0056. Self-host packaging](adr/0056-self-host-packaging.md)
 - [0057. Unbilled time as money](adr/0057-unbilled-time.md)
 - [0058. Personal data and the requests of the people it is about](adr/0058-personal-data-and-requests.md)
+- [0059. Sign in with a passkey](adr/0059-sign-in-with-a-passkey.md)

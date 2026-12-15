@@ -145,7 +145,7 @@ The endpoints below are `GET`. The writes of invoices are under [Invoice writes]
 | `/api/v1/mail/addresses` | `mail_addresses:read` | Your inbound mail addresses, oldest first, revoked ones too, without their tokens; `purpose` filters them. See [Mail addresses](#mail-addresses). |
 | `/api/v1/inbox/items` | `inbox:read` | Your inbox items outside the trash, newest first, without their text; `state`, `unmatched` and `suggestions` filter them. See [Inbox](#inbox). |
 | `/api/v1/inbox/items/{itemId}` | `inbox:read` | One of your inbox items with the plain text of its mail. |
-| `/api/v1/catalog/products` | `catalog:read` | The products in name order, without paging; `q` finds a text in the name or description, `archived=true` includes the archived ones. See [Catalog](#catalog). |
+| `/api/v1/catalog/products` | `catalog:read` | The products in name order, without paging; `q` finds a text in the name or description, `archived=true` includes the archived ones, `tag` keeps those with any of [these tags](#the-tags-of-a-record). See [Catalog](#catalog). |
 | `/api/v1/catalog/products/{productId}` | `catalog:read` | One product. |
 | `/api/v1/meetings/series` | `meetings:read` | The meeting series you see, by name; `archived=true` includes the archived ones. See [Meetings](#meetings). |
 | `/api/v1/meetings/series/{seriesId}` | `meetings:read` | One series with its members. |
@@ -286,6 +286,7 @@ Query parameters of `GET /api/v1/contacts`:
 | `archived` | `true` lists archived contacts. Default `false`. |
 | `registration_number` | Company registration number. |
 | `vat_id` | VAT id. |
+| `tag` | Tags, comma separated, each its id or its name whatever its case: the contacts with any of them ([the tags of a record](#the-tags-of-a-record)). |
 | `view` | The id of a saved view of the list `party.contacts`, or the system key of one it ships, such as `party.contacts.suppliers`: only the contacts it holds. Needs `views:read` too. |
 | `filter` | Conditions as JSON in the format of [Saved views](#saved-views), such as `{"conditions": [{"field": "role", "op": "is", "value": "supplier"}]}`. A condition on `archived` decides it instead of the `archived` parameter. |
 | `limit`, `cursor` | Paging, as above. |
@@ -434,7 +435,7 @@ Query parameters of `GET /api/v1/tasks`:
 
 My priorities, the person's own shortlist (see [projects](projects.md)), is `GET /api/v1/tasks?starred=true&sort=my_order`; each task says `starred` for the token's person, and nobody else sees whose star it is. `PUT /api/v1/tasks/{id}/star` stars a task, at the end or before `before_task_id`, `DELETE /api/v1/tasks/{id}/star` takes the star off, and `POST /api/v1/tasks/starred/reorder` with `task_ids`, every task of the shortlist once, puts them in a new order. A finished task leaves the shortlist, so starring one is refused `409 star_finished`.
 
-Query parameters of `GET /api/v1/projects`: `q` (the name), `archived` (`true` lists the archived projects), `client_id`, `view` (a saved view of the list `work.projects`), `filter`, `limit` and `cursor`. Each project carries `open_tasks`, `overdue_tasks` and `unassigned_tasks`, counts of the unfinished tasks and subtasks the token's person sees, and `nearest_due_on`; `filter` and views take them as the fields `open_tasks`, `overdue_tasks`, `unassigned_tasks` (numbers) and `next_due` (a date), such as `{"conditions":[{"field":"overdue_tasks","op":"gt","value":0}]}`. `GET /api/v1/time-entries` takes `project_id`, `task_id`, `person` (`me` or the id of a person), `from` and `until` (`YYYY-MM-DD`, both included), `limit` and `cursor`; a running timer has `minutes` `null` and `running` `true`. Sharing stays on the screens.
+Query parameters of `GET /api/v1/projects`: `q` (the name), `archived` (`true` lists the archived projects), `client_id`, `tag` ([its tags](#the-tags-of-a-record), comma separated), `view` (a saved view of the list `work.projects`), `filter`, `limit` and `cursor`. Each project answers its `tags`. Each project carries `open_tasks`, `overdue_tasks` and `unassigned_tasks`, counts of the unfinished tasks and subtasks the token's person sees, and `nearest_due_on`; `filter` and views take them as the fields `open_tasks`, `overdue_tasks`, `unassigned_tasks` (numbers) and `next_due` (a date), such as `{"conditions":[{"field":"overdue_tasks","op":"gt","value":0}]}`. `GET /api/v1/time-entries` takes `project_id`, `task_id`, `person` (`me` or the id of a person), `from` and `until` (`YYYY-MM-DD`, both included), `limit` and `cursor`; a running timer has `minutes` `null` and `running` `true`. Sharing stays on the screens.
 
 A guest's agent reads the same answers over MCP, as the guest's screens show them: `estimate_minutes` of a task is `null` and the custom fields not open to guests, such as `timesheet_billable_by_default` of a project, are left out, and the people of a project are the organisation's own, not other guests.
 
@@ -490,7 +491,7 @@ These endpoints need the `contacts:write` scope. Each answers `{"data": {...}}` 
 
 | Method and path | Answer |
 | --- | --- |
-| `POST /api/v1/contacts` | `201` with the new contact and `Location`. |
+| `POST /api/v1/contacts` | `201` with the new contact and `Location`. Besides its fields, a contact takes its tags as [the tags of a record](#the-tags-of-a-record) are written, and answers its `tags`. |
 | `PATCH /api/v1/contacts/{contactId}` | The contact as it is now. |
 | `POST /api/v1/contacts/{contactId}/archive` | The archived contact. Archiving it again changes nothing. |
 | `POST /api/v1/contacts/{contactId}/restore` | The restored contact. Restoring it again changes nothing. |
@@ -717,7 +718,7 @@ curl -X PATCH -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: app
   "https://app.example.com/api/v1/tasks/0193a1b2-0000-7000-8000-000000000010"
 ```
 
-A comment takes `body` (Markdown, at most 20,000 characters) and `internal` (`true` keeps it to the people of the organisation). A project takes `name` (at most 200 characters), `client_id` (a contact), `description` and, on create, `workflow` (`simple` or `development`); its sharing and sections are kept on the screens. A budget change takes `hours` (a decimal number in a string, plus or minus, at most two decimal places, such as `"8"` or `"-2.5"`) or `minutes`, not both, `effective_on` (`YYYY-MM-DD`, today when left out), `note` (at most 500 characters) and `source_activity_id` (an activity linked to the project); the counting takes `counting` (`all` or `billable`). The hourly rate takes `amount`, zero or more as a decimal string with at most two decimal places such as `"1500.00"`, and `currency`, an ISO 4217 code required with an amount; `amount` `null` takes the project's own rate away, so the client's or the person's applies. Time already invoiced keeps its rate, and a currency other than the firm's is accepted here and refused when the time is invoiced. The rate of a deal line linked to the project comes before the project's, the client's and then the person's. Time takes `project_id`, `task_id`, `worked_on` (`YYYY-MM-DD`), `minutes` or `started_at` and `ended_at` (ISO 8601 with the offset) but not both, `note` (at most 2,000 characters) and `billable` (the default of the project when left out); a timer takes `project_id`, `task_id`, `note` and `billable`. `PATCH` of an entry changes only the fields sent of `task_id` (another task of its project, or `null` for none), `worked_on`, `minutes` or `started_at` and `ended_at`, `note` and `billable`; its project and person never change. Without `minutes`, `started_at` and `ended_at` its time stays as it is, a start and an end included. Only whoever logged the entry or an owner changes, trashes and restores it. Invoiced time and a running timer do not change, and time on a task in the trash comes back once the task does. A change locks the entry first, so it never lands on time an invoice billed meanwhile. Trashing an entry in the trash and restoring one that is not are `404 not_found`.
+A comment takes `body` (Markdown, at most 20,000 characters) and `internal` (`true` keeps it to the people of the organisation). A project takes `name` (at most 200 characters), `client_id` (a contact), `description`, its tags as [the tags of a record](#the-tags-of-a-record) are written, and, on create, `workflow` (`simple` or `development`); its sharing and sections are kept on the screens. A budget change takes `hours` (a decimal number in a string, plus or minus, at most two decimal places, such as `"8"` or `"-2.5"`) or `minutes`, not both, `effective_on` (`YYYY-MM-DD`, today when left out), `note` (at most 500 characters) and `source_activity_id` (an activity linked to the project); the counting takes `counting` (`all` or `billable`). The hourly rate takes `amount`, zero or more as a decimal string with at most two decimal places such as `"1500.00"`, and `currency`, an ISO 4217 code required with an amount; `amount` `null` takes the project's own rate away, so the client's or the person's applies. Time already invoiced keeps its rate, and a currency other than the firm's is accepted here and refused when the time is invoiced. The rate of a deal line linked to the project comes before the project's, the client's and then the person's. Time takes `project_id`, `task_id`, `worked_on` (`YYYY-MM-DD`), `minutes` or `started_at` and `ended_at` (ISO 8601 with the offset) but not both, `note` (at most 2,000 characters) and `billable` (the default of the project when left out); a timer takes `project_id`, `task_id`, `note` and `billable`. `PATCH` of an entry changes only the fields sent of `task_id` (another task of its project, or `null` for none), `worked_on`, `minutes` or `started_at` and `ended_at`, `note` and `billable`; its project and person never change. Without `minutes`, `started_at` and `ended_at` its time stays as it is, a start and an end included. Only whoever logged the entry or an owner changes, trashes and restores it. Invoiced time and a running timer do not change, and time on a task in the trash comes back once the task does. A change locks the entry first, so it never lands on time an invoice billed meanwhile. Trashing an entry in the trash and restoring one that is not are `404 not_found`.
 
 ### Recurring tasks
 
@@ -939,6 +940,7 @@ Fields of a product:
 | `interval` | 1 to 99, required for `recurring`: billed every `interval` units. Refused for `one_off` and `time_based`. |
 | `cycles` | 1 to 999 times, or `null` for no end. Refused for `one_off` and `time_based`. |
 | `description` | Up to 2,000 characters. |
+| `tag_ids`, `tags`, `add_tags`, `remove_tags` | Its tags, as [the tags of a record](#the-tags-of-a-record) are written; a product answers its `tags`. |
 
 A refused field is answered `400 invalid_parameter` with the `parameter` and a `reason`, such as `interval_required`, `one_off_recurrence`, `time_based_recurrence` or `cycles_invalid`.
 
@@ -976,6 +978,18 @@ The firm's tags. What each field means is in [tags.md](tags.md). The writes need
 | `POST /api/v1/tags/{tagId}/trash` | The tag in the trash, off its records until it is restored; it is removed for good after 30 days. Trashing it again changes nothing. |
 | `POST /api/v1/tags/{tagId}/restore` | The tag back on its records. While another tag has its name, `409 name_taken` with that tag's `existing_id`. |
 
+### The tags of a record
+
+Tasks, contacts, deals, projects and products carry tags with the Tags module installed, each with the scope of its own resource. Each answers its `tags`, `[{"id": "…", "name": "VIP", "colour": "amber"}]`, by name. Its create and `PATCH` take:
+
+| Field | Value |
+| --- | --- |
+| `tag_ids` | The ids of the tags, as `GET /api/v1/tags` lists them: the record carries exactly these. |
+| `tags` | The names of the tags, whatever their case: the record carries exactly these. A name of no tag creates it. |
+| `add_tags`, `remove_tags` | On `PATCH`: names or ids, which change only those. A tag to remove that the record does not carry changes nothing. |
+
+`tag_ids` or `tags` goes with neither `add_tags` nor `remove_tags`. A write that cannot hold is `400 invalid_parameter` with the `reason`: `tag_not_found` (an id of no tag, or of a tag in the trash), `tags_conflict` (replacing and adding or removing at once), `name_required`, `name_too_long`, or `tags_unavailable` when the Tags module is not installed. The list of each takes `tag`: tags, comma separated, each its id or its name whatever its case, for the records with any of them; a name of no tag matches nothing.
+
 ## Deals
 
 The deals of the firm with their stages, lines and links. What each field means is in [sales.md](sales.md). The reads need `deals:read`, the writes `deals:write`; only the owners and members of the organisation may use them, never a guest. Bodies are JSON with snake case fields.
@@ -984,7 +998,7 @@ Reads:
 
 | Method and path | Answer |
 | --- | --- |
-| `GET /api/v1/deals` | The deals not in the trash, newest first, each with its `status`, `client`, `owner_user_id`, `stage`, `won_at`, `lost_at` and `lost_reason`. Filters: `status` (`open`, `won`, `lost`), `stage_id`, `owner_user_id`, `client_party_id` (the deals of a client) and `q` (a text in the title). |
+| `GET /api/v1/deals` | The deals not in the trash, newest first, each with its `status`, `client`, `owner_user_id`, `stage`, `won_at`, `lost_at` and `lost_reason`. Filters: `status` (`open`, `won`, `lost`), `stage_id`, `owner_user_id`, `client_party_id` (the deals of a client), `q` (a text in the title) and `tag` ([its tags](#the-tags-of-a-record)). Each deal answers its `tags`. |
 | `GET /api/v1/deals/{dealId}` | One deal, also one in the trash, with its `contacts`, `lines`, `value`, `links` and `billing_plan`. `billing_plan` holds the `entries` (each with its `id`, `kind`, `line_id`, `amount` of one invoice, `expected_on` or `null`, `text`, `state` `planned`, `overdue` or `invoiced`, and `fulfilled_by` with the `type`, `id` and `label` of its document, or `null`), and per currency what is `not_planned` of the one-off value and `not_invoiced` of the plan. `value` holds `one_off`, `monthly`, `hourly` and `approximate`: the first two are one amount per currency and never converted, `approximate` is true when a weekly or daily line was put on a month's terms, and `hourly` lists each `time_based` line with its `rate`, `expected_hours` and `expected_amount` (the last two `null` without expected hours), never added into the others. A `follows_from` link is outgoing when this deal follows from the other. |
 | `GET /api/v1/deal-stages` | The stages in their order; archived ones with `include_archived=true`. |
 | `GET /api/v1/lost-reasons` | The lost reasons in their order; archived ones with `include_archived=true`. |
@@ -993,8 +1007,8 @@ Writes, each an operation that answers the deal as `GET /api/v1/deals/{dealId}` 
 
 | Method and path | Answer |
 | --- | --- |
-| `POST /api/v1/deals` | `201` with the new deal: `title`, `client_party_id`, and optionally `stage_id`, `owner_user_id`, `description` and `contact_person_ids`. The first stage and the caller are the defaults. |
-| `PATCH /api/v1/deals/{dealId}` | The deal with what was given changed: `title`, `description`, `owner_user_id`, `client_party_id`, `contact_person_ids` (the whole list; an empty list removes them all). Another client takes the `contact_person_ids` of the same call, checked against it, or none; an archived client is refused with `client_archived`, a deal linked to other deals with `client_has_links` (`409`) until its links are removed, and a deal whose line links a project of its client with `client_has_projects` (`409`) until the project is unlinked. |
+| `POST /api/v1/deals` | `201` with the new deal: `title`, `client_party_id`, and optionally `stage_id`, `owner_user_id`, `description`, `contact_person_ids`, and `tag_ids` or `tags` ([the tags of a record](#the-tags-of-a-record)). The first stage and the caller are the defaults. |
+| `PATCH /api/v1/deals/{dealId}` | The deal with what was given changed: `title`, `description`, `owner_user_id`, `client_party_id`, `contact_person_ids` (the whole list; an empty list removes them all), and its tags (`tag_ids`, `tags`, `add_tags`, `remove_tags`). Only a deal out of the trash changes its tags. Another client takes the `contact_person_ids` of the same call, checked against it, or none; an archived client is refused with `client_archived`, a deal linked to other deals with `client_has_links` (`409`) until its links are removed, and a deal whose line links a project of its client with `client_has_projects` (`409`) until the project is unlinked. |
 | `POST /api/v1/deals/{dealId}/stage` | An open deal moved to `stage_id`. A won or lost deal is refused with `deal_not_open`. |
 | `POST /api/v1/deals/{dealId}/win` | The open deal won. |
 | `POST /api/v1/deals/{dealId}/lose` | The open deal lost, with an optional `lost_reason_id` and `note`. |

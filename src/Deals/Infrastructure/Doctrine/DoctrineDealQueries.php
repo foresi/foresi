@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Deals\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Deals\Application\DealTags;
 use Foresi\Deals\Application\View\DealLists;
 use Foresi\Deals\Application\View\DealQueries;
 use Foresi\Deals\Contract\Field\DealExtension;
@@ -29,7 +30,7 @@ final readonly class DoctrineDealQueries implements DealQueries
         DealLists::STAGE => 'd.stageId',
     ];
 
-    public function __construct(private EntityManagerInterface $entityManager, private DealLists $lists, private InstanceClock $clock, private Fields $fields, private VisibleFields $visibleFields)
+    public function __construct(private EntityManagerInterface $entityManager, private DealLists $lists, private InstanceClock $clock, private Fields $fields, private VisibleFields $visibleFields, private ?DealTags $tags = null)
     {
     }
 
@@ -60,8 +61,12 @@ final readonly class DoctrineDealQueries implements DealQueries
         }
         /** @var list<Deal> $deals */
         $deals = $query->getResult();
-        // The custom fields of the rows, read once for their columns (ADR 0045).
-        $this->fields->values(DealExtension::RECORD, array_map(static fn (Deal $deal): string => $deal->id(), $deals));
+        // The custom fields and the tags of the rows, read once for their columns (ADR 0045, spec 36.18).
+        $ids = array_map(static fn (Deal $deal): string => $deal->id(), $deals);
+        $this->fields->values(DealExtension::RECORD, $ids);
+        if ([] !== $ids) {
+            $this->tags?->of($ids);
+        }
 
         return $deals;
     }

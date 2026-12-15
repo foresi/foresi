@@ -44,8 +44,8 @@ final readonly class SearchDealsTool implements ReadTool, StaffOnlyTool
 
     public function description(): string
     {
-        return 'Returns the deals not in the trash whose title holds the text, all of them without one, the newest first, narrowed by each filter given: {items} with the id, title, status (open, won or lost), client {id, name}, owner_user_id, stage {id, key, name}, won_at, lost_at, lost_reason and its custom_fields by key (see foresi_list_fields). '
-            .'The deals of a client: give client_party_id (from foresi_search_contacts). Stage ids come from foresi_list_deal_stages. Read the lines, value, links and contact persons of one with foresi_get_deal.';
+        return 'Returns the deals not in the trash whose title holds the text, all of them without one, the newest first, narrowed by each filter given: {items} with the id, title, status (open, won or lost), client {id, name}, owner_user_id, stage {id, key, name}, won_at, lost_at, lost_reason, its tags ({id, name, colour}) and its custom_fields by key (see foresi_list_fields). '
+            .'The deals of a client: give client_party_id (from foresi_search_contacts); tag keeps those that carry any of the tags given. Stage ids come from foresi_list_deal_stages. Read the lines, value, links and contact persons of one with foresi_get_deal.';
     }
 
     /**
@@ -66,6 +66,7 @@ final readonly class SearchDealsTool implements ReadTool, StaffOnlyTool
                 'stage_id' => ToolSchema::idSchema('Only the deals at this stage.'),
                 'owner_user_id' => ToolSchema::idSchema('Only the deals this owner or member works on.'),
                 'client_party_id' => ToolSchema::idSchema('Only the deals of this client.'),
+                'tag' => ['type' => 'array', 'items' => ['type' => 'string', 'description' => 'A tag: its id as foresi_list_tags gives it, or its name whatever its case.'], 'description' => 'Only the deals with any of these tags.'],
             ],
             'additionalProperties' => false,
         ];
@@ -80,6 +81,7 @@ final readonly class SearchDealsTool implements ReadTool, StaffOnlyTool
                 ToolSchema::text($arguments, 'owner_user_id'),
                 ToolSchema::text($arguments, 'client_party_id'),
                 ToolSchema::text($arguments, 'query'),
+                DealReads::tagValues(\is_array($arguments['tag'] ?? null) ? implode(',', array_filter($arguments['tag'], is_string(...))) : null),
             );
         } catch (SalesRefused $refused) {
             throw ToolRefusal::of($refused);

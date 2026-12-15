@@ -26,7 +26,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_update_deal',
     scope: 'deals:write',
     title: 'Update a deal',
-    description: 'Changes the fields given of a deal and keeps the rest: its title, description, owner, client or contact persons (the whole list, in order; an empty list removes them all). Changing the client replaces the contact persons with those given in the same call, each linked to the new client, or removes them all when none are given; an archived client is refused, and so is a deal linked to other deals until its links are removed. Its stage, status and lines change with their own tools.',
+    description: 'Changes the fields given of a deal and keeps the rest: its title, description, owner, client or contact persons (the whole list, in order; an empty list removes them all). Changing the client replaces the contact persons with those given in the same call, each linked to the new client, or removes them all when none are given; an archived client is refused, and so is a deal linked to other deals until its links are removed. Its stage, status and lines change with their own tools. tag_ids (by id) or tags (by name, a name of no tag creating it) replaces its tags; add_tags and remove_tags, each names or ids, change only those, and go with neither of the two.',
     response: 'SalesDeal',
     staffOnly: true,
 )]
@@ -35,6 +35,10 @@ final readonly class UpdateDealInput
     /**
      * @param list<mixed>|Omitted          $contactPersonIds
      * @param array<string, mixed>|Omitted $customFields
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
+     * @param list<string>|Omitted         $addTags
+     * @param list<string>|Omitted         $removeTags
      */
     public function __construct(
         #[Field('The id of the deal.', format: 'uuid')]
@@ -52,6 +56,14 @@ final readonly class UpdateDealInput
         #[Field('The custom fields to change, by key, as foresi_list_fields lists them for deals; null clears one, a field left out keeps its value.', items: Field::ONE_OBJECT)]
         #[CustomFieldsOf(DealExtension::RECORD)]
         public array|Omitted $customFields = new Omitted(),
+        #[Field('The tags of the deal, by id as foresi_list_tags gives them; replaces those it has.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of the deal, by name whatever its case; replaces those it has, a name of no tag creating it.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
+        #[Field('Tags to add, each a name or an id; a name of no tag creates it. Keeps the others.', items: 'string')]
+        public array|Omitted $addTags = new Omitted(),
+        #[Field('Tags to take away, each a name or an id; one the deal does not carry changes nothing.', items: 'string')]
+        public array|Omitted $removeTags = new Omitted(),
     ) {
     }
 }
