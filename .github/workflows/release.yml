@@ -12,6 +12,10 @@ name: Release
 # digest goes into the release notes, or a line that the image is missing. The
 # runs queue one after another, so a newer release never loses latest to an
 # older one.
+#
+# The newest release of a run also carries the standalone binary for linux
+# x86_64 and aarch64 (docs/binary.md), built before the release is published and
+# attested with the source archive.
 on:
   push:
     branches: [main]
@@ -27,24 +31,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Release
+  # The source archive and the SBOM of every missing release, in dist/VERSION/,
+  # handed to the release job as the artifact release-plan.
+  plan:
+    name: Plan the releases
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      # The newest release this run published and its commit; empty when none.
-      version: ${{ steps.release.outputs.version }}
-      sha: ${{ steps.release.outputs.sha }}
-    # Creating releases and tags needs write access; reading the notes from the
-    # merged pull request needs read access to pull requests. The attestation of
-    # the release files needs the OIDC token (keyless Sigstore signing) and
-    # write access to the attestations and artifact metadata.
+      planned: ${{ steps.plan.outputs.planned }}
+      # The newest planned release and its commit, which also gets the binary.
+      version: ${{ steps.newest.outputs.version }}
+      sha: ${{ steps.newest.outputs.sha }}
+    # Reading the notes from the merged pull request needs read access to pull
+    # requests.
     permissions:
-      contents: write
+      contents: read
       pull-requests: read
-      id-token: write
-      attestations: write
-      artifact-metadata: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,7 +56,7 @@ jobs:
           persist-credentials: false
 
       # The SBOM of a release is made by cyclonedx/cyclonedx-php-composer, a
-      # development requirement, so the release job installs them.
+      # development requirement, so the job installs them.
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
@@ -66,26 +68,184 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --no-scripts
 
-      # The source archive and the SBOM of every missing release, in dist/VERSION/.
       - name: Plan the releases
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/release.sh plan dist
 
+      - name: The newest planned release
+        id: newest
+        if: steps.plan.outputs.planned != '0'
+        run: |
+          read -r version sha < <(tail -n 1 dist/plan)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.planned != '0'
+        with:
+          name: release-plan
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  # The standalone binary of the newest planned release (docs/binary.md), one
+  # runner per architecture, built before the release is published: a published
+  # release takes no more files, and the binaries are attested with the tarball.
+  # It is a cold build of about 25 minutes. The builder's cache of the nightly
+  # (binary.yml) is not shared: any job that runs on main could write a cache key
+  # before the nightly does, and the cache holds compiled libraries that would go
+  # into a signed binary. Each binary is checked with SQLite and PostgreSQL. When
+  # a build fails, the release is published without the binaries and its notes
+  # say so.
+  binary:
+    name: Binary ${{ matrix.arch }}
+    needs: plan
+    if: github.repository == 'foresi/foresi' && needs.plan.outputs.planned != '0'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: ctype, dom, gd, iconv, intl, pdo_sqlite, sodium, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Build the binary
+        env:
+          FORESI_VERSION: ${{ needs.plan.outputs.version }}
+          WORK_DIR: ${{ runner.temp }}/binary
+          # The builder downloads sources from GitHub; a token lifts the rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ops/binary/build.sh "$RUNNER_TEMP/out"
+          cat "$RUNNER_TEMP"/out/build-time-*.json
+
+      - name: Check it with SQLite
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: ops/binary/smoke.sh "$RUNNER_TEMP"/out/foresi-*-linux-"$ARCH" 'sqlite:///{data}/foresi.db'
+
+      - name: Check it with PostgreSQL
+        env:
+          ARCH: ${{ matrix.arch }}
+          PORT: '8081'
+        run: ops/binary/smoke.sh "$RUNNER_TEMP"/out/foresi-*-linux-"$ARCH" 'postgresql://app:app@127.0.0.1:5432/app?serverVersion=17&charset=utf8'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-binary-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out/foresi-*
+          retention-days: 1
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: [plan, binary]
+    # The releases are published even when a binary failed.
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.planned != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      # The newest release this run published and its commit; empty when none.
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
+    # Creating releases and tags needs write access. The attestation of the
+    # release files needs the OIDC token (keyless Sigstore signing) and write
+    # access to the attestations and artifact metadata.
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          # gh authenticates with GH_TOKEN; git never pushes in this job.
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-plan
+          path: dist
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.binary.result == 'success'
+        with:
+          pattern: release-binary-*
+          merge-multiple: true
+          path: dist/${{ needs.plan.outputs.version }}
+
+      # The binaries, with their SHA-256 sums, in the notes of the newest release.
+      - name: Add the binaries to the release notes
+        env:
+          BINARY: ${{ needs.binary.result }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          notes="dist/${VERSION}/notes.md"
+          {
+            echo
+            echo "## Standalone binary (preview)"
+            echo
+            if [ "${BINARY}" = success ]; then
+              echo "Foresi as one executable for Linux (glibc 2.28 or newer), with FrankenPHP and PHP 8.4; see [docs/binary.md](https://github.com/foresi/foresi/blob/v${VERSION}/docs/binary.md). SHA-256:"
+              echo
+              echo '```'
+              cat "dist/${VERSION}"/foresi-*-linux-*.sha256
+              echo '```'
+            else
+              echo "This release has no binary: building or checking it failed in ${RUN_URL}."
+            fi
+          } >> "${notes}"
+          ls -l "dist/${VERSION}"
+
       # Signed build provenance (SLSA v1.0 Build Level 2) for the files of the
-      # releases, stored in the attestations of the repository and attached to
-      # each release as foresi-VERSION.sigstore.json. Check a file with
-      # gh attestation verify FILE --repo foresi/foresi.
+      # releases, the binaries included, stored in the attestations of the
+      # repository and attached to each release as foresi-VERSION.sigstore.json.
+      # Check a file with gh attestation verify FILE --repo foresi/foresi.
       - name: Attest the release files
         id: attest
-        if: steps.plan.outputs.planned != '0'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: 'dist/*/foresi-*'
 
       - name: Attach the attestation
-        if: steps.plan.outputs.planned != '0'
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
@@ -95,7 +255,6 @@ jobs:
 
       - name: Publish the releases
         id: release
-        if: steps.plan.outputs.planned != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/release.sh publish dist
@@ -130,7 +289,11 @@ jobs:
   image-build:
     name: Image ${{ matrix.arch }}
     needs: release
-    if: github.repository == 'foresi/foresi' && needs.release.outputs.version != ''
+    # A failed binary leaves the release, and its image, to go on: every job
+    # from here on states what it waits for, as success() looks at them all.
+    if: >-
+      !cancelled() && github.repository == 'foresi/foresi'
+      && needs.release.result == 'success' && needs.release.outputs.version != ''
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
@@ -195,6 +358,7 @@ jobs:
   image-merge:
     name: Image index
     needs: [release, image-build]
+    if: ${{ !cancelled() && needs.image-build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -242,6 +406,7 @@ jobs:
   image-smoke:
     name: Image smoke test ${{ matrix.arch }}
     needs: [release, image-merge]
+    if: ${{ !cancelled() && needs.image-merge.result == 'success' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     permissions:
@@ -277,6 +442,7 @@ jobs:
   image-publish:
     name: Image tags and attestations
     needs: [release, image-merge, image-smoke]
+    if: ${{ !cancelled() && needs.image-smoke.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Pushing the attestations and the tags needs write access to the package;
@@ -419,8 +585,11 @@ jobs:
   # SPLIT_SINCE on, the first lockstep tag.
   split:
     name: Split packages
-    needs: release
-    if: github.repository == 'foresi/foresi'
+    needs: [plan, release]
+    # Every push to main, with or without a release, but not after a failed one.
+    if: >-
+      !cancelled() && github.repository == 'foresi/foresi' && needs.plan.result == 'success'
+      && (needs.release.result == 'success' || needs.release.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -456,7 +625,7 @@ jobs:
   dispatch:
     name: Notify instances
     needs: split
-    if: github.repository == 'foresi/foresi'
+    if: ${{ !cancelled() && github.repository == 'foresi/foresi' && needs.split.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

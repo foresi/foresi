@@ -6,11 +6,10 @@ name: Binary
 # summary and in build-time-ARCH.json. Then it installs the binary with the systemd units
 # on the runner, as docs/binary.md tells an operator to, and checks them.
 #
-# The binary joins every release, attested with the tarball, once a pull request shows a
-# build with a warm cache under 20 minutes (plan 36.15). Until then it runs only here: at
-# several releases a day, a build that compiles PHP for two architectures would hold runners
-# from the 20 GitHub Free gives the organisation. A pull request runs it only when it
-# changes the binary's own files. No job here is a required check.
+# Every release carries the binary too, built by release.yml without this cache and
+# attested with the tarball. This nightly keeps measuring the warm build and checks the
+# systemd units. A pull request runs it only when it changes the binary's own files. No
+# job here is a required check.
 
 on:
   pull_request:
