@@ -11,11 +11,10 @@
 # builds the application on it, and `prod` copies the server, PHP, the extensions and the
 # libraries they load onto a slim Debian, as dunglas/symfony-docker does. The base images
 # are pinned by digest: the FrankenPHP tags are rebuilt whenever the PHP images change.
+# They are written in the FROM lines, not in build arguments, so that Dependabot (docker)
+# proposes the new digests.
 
-ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.14.1-php8.4-trixie@sha256:055ee96d7d3dc72e7017bdb0e538bb8f979420e166343528b11af6c53183dd2f
-ARG DEBIAN_IMAGE=debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
-
-FROM ${FRANKENPHP_IMAGE} AS php
+FROM dunglas/frankenphp:1.14.1-php8.4-trixie@sha256:055ee96d7d3dc72e7017bdb0e538bb8f979420e166343528b11af6c53183dd2f AS php
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
@@ -87,7 +86,7 @@ RUN <<-'EOF'
 EOF
 
 
-FROM ${DEBIAN_IMAGE} AS prod
+FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS prod
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

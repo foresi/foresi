@@ -7,14 +7,10 @@ comes from. The other way to run Foresi, building releases on the server, is in
 [environment variables](reference/environment.md), the [worker](operations.md#the-worker),
 [monitoring](operations.md#monitoring)) holds for the image too.
 
-> **Not published yet.** The release workflow does not push the image yet, so
-> `ghcr.io/foresi/foresi` does not exist. Until it does, build the image from a checkout of
-> the release you want and set `FORESI_IMAGE` to it:
->
-> ```bash
-> git clone --branch v0.13.57 https://github.com/foresi/foresi.git && cd foresi
-> docker build -t foresi:0.13.57 .
-> ```
+Every release publishes the image `ghcr.io/foresi/foresi` for linux/amd64 and linux/arm64,
+tagged with its version (`0.13.57`), its minor version (`0.13`) and `latest`. Its release
+notes name the digest. When one run of the release workflow publishes several releases at
+once, only the newest gets an image, and the notes of a release whose image failed say so.
 
 The examples use `/srv/foresi` as the directory of the compose file and
 `foresi.example.com` as the public address. Change them to yours.
@@ -263,14 +259,22 @@ Cloudflare), let it pass plain HTTP to the `web` container:
 ## Check where an image comes from
 
 Every published image is built by the release workflow of `foresi/foresi` from the release
-tag and carries a signed build provenance (Sigstore, SLSA Build Level 2) and the software
-bill of materials, as the release tarball does. With the GitHub CLI:
+commit, natively on an amd64 and an arm64 runner. Before it gets its tags, the same image,
+pulled from the registry by its digest, passes a smoke test on both architectures: it
+upgrades an empty database, serves the sign-in page, creates a user and runs the worker.
+It carries a signed build provenance (Sigstore, SLSA Build Level 2), as the release tarball
+does, and two software bills of materials: the release's own (CycloneDX, the Composer and
+JavaScript packages) and the one BuildKit makes of the image's files. With the GitHub CLI:
 
 ```bash
 gh attestation verify oci://ghcr.io/foresi/foresi:0.13.57 -R foresi/foresi
+gh attestation verify oci://ghcr.io/foresi/foresi:0.13.57 -R foresi/foresi \
+  --predicate-type https://cyclonedx.org/bom
 ```
 
-It checks that the image's digest was built by a workflow of the repository and prints the
-commit and the workflow. Each release note lists the digest of its image; compare it with
-`docker buildx imagetools inspect ghcr.io/foresi/foresi:0.13.57`. An image you built
-yourself has no attestation.
+The first checks that the image's digest was built by a workflow of the repository and
+prints the commit and the workflow; the second checks the release's SBOM. Each release note
+lists the digest of its image; compare it with
+`docker buildx imagetools inspect ghcr.io/foresi/foresi:0.13.57`. BuildKit's provenance and
+SBOM are in the registry too: `docker buildx imagetools inspect --format '{{json .SBOM}}'
+ghcr.io/foresi/foresi:0.13.57`. An image you built yourself has no attestation.
