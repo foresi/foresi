@@ -18,7 +18,7 @@ use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRegime;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -94,9 +94,9 @@ class Invoice implements Audited
     #[ORM\Column(name: 'number_key', type: 'string', length: self::MAX_NUMBER_LENGTH)]
     private string $numberKey;
 
-    #[ORM\ManyToOne(targetEntity: Party::class)]
+    #[ORM\ManyToOne(targetEntity: PartyRef::class)]
     #[ORM\JoinColumn(name: 'customer_id', nullable: false, onDelete: 'RESTRICT')]
-    private Party $customerParty;
+    private PartyRef $customerParty;
 
     #[ORM\Embedded(class: DocumentParty::class, columnPrefix: 'customer_')]
     private DocumentParty $customer;
@@ -657,7 +657,7 @@ class Invoice implements Audited
         return $this->exchangeRate;
     }
 
-    public function customerParty(): Party
+    public function customerParty(): PartyRef
     {
         return $this->customerParty;
     }

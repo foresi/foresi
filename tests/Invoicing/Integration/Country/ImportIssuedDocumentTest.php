@@ -44,6 +44,7 @@ use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\Series;
 use Foresi\Invoicing\Domain\SeriesFormat;
 use Foresi\Party\Application\PartyQuery;
+use Foresi\Party\Contract\PartyRoles;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\PartyRole;
 use Foresi\Shared\Application\ConflictRetry;
@@ -346,6 +347,7 @@ final class ImportIssuedDocumentTest extends AdvanceTestCase
             $container->get(AdvanceDeductions::class),
             $container->get(AdvanceDocuments::class),
             $container->get(InvoicePayments::class),
+            $container->get(PartyRoles::class),
         );
 
         try {

@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Infrastructure\Mail;
 
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Work\Contract\WorkScreens;
 use Symfony\Component\HttpFoundation\UriSigner;
@@ -45,12 +45,12 @@ final readonly class NotificationLinks
     /**
      * @param string $what the value of a kind, or the digest
      */
-    public function unsubscribe(Membership $membership, string $what): ?string
+    public function unsubscribe(MembershipRef $membership, string $what): ?string
     {
         $url = $this->urls->of(WorkScreens::UNSUBSCRIBE, [
             'membership' => $membership->id(),
             'what' => $what,
-            'lang' => $membership->user()->locale(),
+            'lang' => $membership->locale(),
         ], UrlGeneratorInterface::ABSOLUTE_URL);
 
         return null === $url ? null : $this->signer->sign($url);

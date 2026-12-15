@@ -56,7 +56,7 @@ final readonly class WorkTaskDirectory implements TaskDirectory
                 $status->name(),
                 $status->type()->value,
                 $responsible?->id(),
-                $responsible?->user()->displayName(),
+                $responsible?->displayName(),
                 $task->dueDate(),
                 $status->type()->isFinished(),
                 $task->isDeleted(),

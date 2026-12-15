@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Work\Application\NotificationPreferences;
 use Foresi\Work\Domain\NotificationPreference;
 
@@ -19,7 +19,7 @@ final readonly class DoctrineNotificationPreferences implements NotificationPref
     {
     }
 
-    public function of(Membership $membership): ?NotificationPreference
+    public function of(MembershipRef $membership): ?NotificationPreference
     {
         return $this->entityManager->getRepository(NotificationPreference::class)->findOneBy(['membership' => $membership]);
     }

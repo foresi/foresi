@@ -165,7 +165,7 @@ final class RecurringTaskController extends AbstractController
             'task' => [
                 ['label' => $this->translator->trans('work.task.field.title'), 'value' => $recurring->title()],
                 ['label' => $this->translator->trans('work.task.field.section'), 'value' => $recurring->section()?->name()],
-                ['label' => $this->translator->trans('work.task.field.responsible'), 'value' => $recurring->responsible()?->user()->displayName()],
+                ['label' => $this->translator->trans('work.task.field.responsible'), 'value' => $recurring->responsible()?->displayName()],
                 ['label' => $this->translator->trans('work.recurring.field.priority'), 'value' => $this->translator->trans('work.priority.'.$recurring->priority()->value)],
                 ['label' => $this->translator->trans('work.recurring.field.estimate'), 'value' => null === $recurring->estimateMinutes() ? null : $this->duration->shown($recurring->estimateMinutes())],
                 ['label' => $this->translator->trans('work.recurring.field.due'), 'value' => null === $template->dueDaysAfter ? $this->translator->trans('work.recurring.due.period') : $this->translator->trans('work.recurring.due.days_text', ['days' => $template->dueDaysAfter])],

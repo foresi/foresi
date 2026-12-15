@@ -11,7 +11,7 @@ namespace Foresi\Identity\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -52,9 +52,9 @@ class Invitation implements Audited
         string $displayName,
         #[ORM\Column(type: 'string', length: 32, enumType: Role::class)]
         private Role $role,
-        #[ORM\ManyToOne(targetEntity: Party::class)]
+        #[ORM\ManyToOne(targetEntity: PartyRef::class)]
         #[ORM\JoinColumn(name: 'party_id', nullable: true)]
-        private ?Party $party,
+        private ?PartyRef $party,
         #[ORM\Column(name: 'invited_by', type: 'guid')]
         private string $invitedBy,
         #[ORM\Column(type: 'string', length: 2)]
@@ -147,7 +147,7 @@ class Invitation implements Audited
         return $this->role;
     }
 
-    public function party(): ?Party
+    public function party(): ?PartyRef
     {
         return $this->party;
     }

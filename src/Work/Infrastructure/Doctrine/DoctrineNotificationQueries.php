@@ -64,7 +64,7 @@ final readonly class DoctrineNotificationQueries implements NotificationQueries
             $notification->task()->title(),
             $notification->task()->project()->name(),
             $notification->kind(),
-            $notification->actor()->user()->displayName(),
+            $notification->actor()->displayName(),
             $notification->createdAt()->setTimezone($zone),
             $notification->isRead(),
             $notification->events(),

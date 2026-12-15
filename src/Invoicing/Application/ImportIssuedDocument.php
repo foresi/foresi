@@ -19,6 +19,7 @@ use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Invoicing\Domain\Series;
 use Foresi\Party\Application\NoFirmYet;
 use Foresi\Party\Application\PartyQuery;
+use Foresi\Party\Contract\PartyRoles;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyRole;
 use Foresi\Shared\Application\ConflictRetry;
@@ -65,6 +66,7 @@ final readonly class ImportIssuedDocument
         private AdvanceDeductions $deductions,
         private AdvanceDocuments $advances,
         private InvoicePayments $payments,
+        private PartyRoles $roles,
     ) {
     }
 
@@ -162,7 +164,7 @@ final readonly class ImportIssuedDocument
                 if (null !== $import->originalPdf) {
                     $invoice->keepOriginal($this->originals->store($invoice->id(), $import->originalPdf), hash('sha256', $import->originalPdf));
                 }
-                $content->customerParty->addRole(PartyRole::Customer);
+                $this->roles->markCustomer($content->customerParty);
 
                 return $invoice->id();
             });

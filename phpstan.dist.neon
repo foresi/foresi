@@ -23,3 +23,11 @@ parameters:
         containerXmlPath: var/cache/dev/Foresi_KernelDevDebugContainer.xml
     doctrine:
         objectManagerLoader: tests/object-manager.php
+    ignoreErrors:
+        # An association to another module's entity names the interface of that module's contract,
+        # which its bundle resolves to the entity (resolve_target_entities, plan 36.10). The
+        # extension compares the property with the resolved entity, the interface's only
+        # implementation, so it reports every such association.
+        -
+            identifier: doctrine.associationType
+            message: '#property can contain Foresi\\[A-Za-z]+\\Contract\\[A-Za-z]+Ref(\|null)? but database expects#'

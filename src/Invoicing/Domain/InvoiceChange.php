@@ -11,7 +11,7 @@ namespace Foresi\Invoicing\Domain;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\PaymentMethod;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 
 /**
  * What can change on an invoice after it is issued. A tax point only on a tax
@@ -20,7 +20,7 @@ use Foresi\Party\Domain\Party;
 final readonly class InvoiceChange
 {
     public function __construct(
-        public Party $customerParty,
+        public PartyRef $customerParty,
         public DocumentParty $customer,
         public \DateTimeImmutable $issueDate,
         public ?\DateTimeImmutable $taxPointDate,

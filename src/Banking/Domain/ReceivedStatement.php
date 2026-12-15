@@ -15,7 +15,7 @@ use Foresi\Banking\Contract\MovementChannel;
 use Foresi\Banking\Contract\MovementProvenance;
 use Foresi\Banking\Contract\MovementTrust;
 use Foresi\Banking\Contract\StatementSequence;
-use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Party\Contract\FirmBankAccountRef;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -91,9 +91,9 @@ class ReceivedStatement implements Audited
      * @param string|null $fileName   the name of that file
      */
     public function __construct(
-        #[ORM\ManyToOne(targetEntity: FirmBankAccount::class)]
+        #[ORM\ManyToOne(targetEntity: FirmBankAccountRef::class)]
         #[ORM\JoinColumn(name: 'firm_bank_account_id', nullable: false, onDelete: 'RESTRICT')]
-        private FirmBankAccount $account,
+        private FirmBankAccountRef $account,
         BankStatement $statement,
         MovementProvenance $provenance,
         #[ORM\Column(name: 'file_sha256', type: 'string', length: 64, nullable: true, options: ['fixed' => true])]
@@ -136,7 +136,7 @@ class ReceivedStatement implements Audited
         return $this->id;
     }
 
-    public function account(): FirmBankAccount
+    public function account(): FirmBankAccountRef
     {
         return $this->account;
     }

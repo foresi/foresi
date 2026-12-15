@@ -13,6 +13,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
@@ -81,9 +82,9 @@ class ReceivedDocument implements Audited
     #[ORM\Column(name: 'evidence_number', type: 'string', length: self::MAX_EVIDENCE_NUMBER_LENGTH, nullable: true)]
     private ?string $evidenceNumber = null;
 
-    #[ORM\ManyToOne(targetEntity: Party::class)]
+    #[ORM\ManyToOne(targetEntity: PartyRef::class)]
     #[ORM\JoinColumn(name: 'supplier_id', nullable: true, onDelete: 'RESTRICT')]
-    private ?Party $supplierParty;
+    private ?PartyRef $supplierParty;
 
     #[ORM\Embedded(class: SupplierSnapshot::class, columnPrefix: 'supplier_')]
     private SupplierSnapshot $supplier;
@@ -381,7 +382,7 @@ class ReceivedDocument implements Audited
         return $this->evidenceNumber;
     }
 
-    public function supplierParty(): ?Party
+    public function supplierParty(): ?PartyRef
     {
         return $this->supplierParty;
     }

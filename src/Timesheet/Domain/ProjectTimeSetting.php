@@ -14,7 +14,7 @@ use Foresi\Audit\Domain\AuditRooted;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
-use Foresi\Work\Domain\Project;
+use Foresi\Work\Contract\ProjectRef;
 
 /**
  * How the time of a project is billed and budgeted, kept beside the project
@@ -43,14 +43,14 @@ class ProjectTimeSetting implements Audited, AuditRooted
     private BudgetCounting $budgetCounting = BudgetCounting::All;
 
     public function __construct(
-        #[ORM\OneToOne(targetEntity: Project::class)]
+        #[ORM\OneToOne(targetEntity: ProjectRef::class)]
         #[ORM\JoinColumn(name: 'project_id', unique: true, nullable: false, onDelete: 'CASCADE')]
-        private readonly Project $project,
+        private readonly ProjectRef $project,
     ) {
         $this->id = Id::generate();
     }
 
-    public function project(): Project
+    public function project(): ProjectRef
     {
         return $this->project;
     }

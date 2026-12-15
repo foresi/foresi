@@ -14,8 +14,8 @@ use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Domain\InvoiceChange;
 use Foresi\Invoicing\Domain\TaxOnReceiptChoice;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Party\Domain\Iban;
-use Foresi\Party\Domain\Party;
 
 /**
  * What a save asks for, on a new invoice and on an edit alike. Dates are calendar
@@ -85,7 +85,7 @@ final readonly class InvoiceInput
      *
      * @param DocumentKind $kind what the document is: on an edit, what it was issued as
      */
-    public function change(Party $customerParty, DocumentParty $customer, DocumentKind $kind): InvoiceChange
+    public function change(PartyRef $customerParty, DocumentParty $customer, DocumentKind $kind): InvoiceChange
     {
         return new InvoiceChange(
             $customerParty,

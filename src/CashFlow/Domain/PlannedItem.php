@@ -13,7 +13,7 @@ use Foresi\Audit\Domain\Audited;
 use Foresi\CashFlow\Contract\FlowCategory;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\PlannedVatMode;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -55,9 +55,9 @@ class PlannedItem implements Audited
     #[ORM\Column(type: 'currency', length: 3)]
     private Currency $currency;
 
-    #[ORM\ManyToOne(targetEntity: Party::class)]
+    #[ORM\ManyToOne(targetEntity: PartyRef::class)]
     #[ORM\JoinColumn(name: 'counterparty_id', nullable: true, onDelete: 'RESTRICT')]
-    private ?Party $counterparty;
+    private ?PartyRef $counterparty;
 
     /** The day of a one-off item, or the first day of a recurring one. */
     #[ORM\Column(name: 'first_on', type: 'date_immutable')]
@@ -200,7 +200,7 @@ class PlannedItem implements Audited
         return PlannedItemVat::of($this->amount(), $this->vatMode, $this->vatRate);
     }
 
-    public function counterparty(): ?Party
+    public function counterparty(): ?PartyRef
     {
         return $this->counterparty;
     }

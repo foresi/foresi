@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Application;
 
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Work\Domain\NotificationPreference;
 
 /**
@@ -16,7 +16,7 @@ use Foresi\Work\Domain\NotificationPreference;
  */
 interface NotificationPreferences
 {
-    public function of(Membership $membership): ?NotificationPreference;
+    public function of(MembershipRef $membership): ?NotificationPreference;
 
     /**
      * @return list<NotificationPreference>

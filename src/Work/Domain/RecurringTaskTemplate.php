@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Domain;
 
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 
@@ -30,7 +31,7 @@ final readonly class RecurringTaskTemplate
         public string $title,
         public string $description,
         public ?Section $section,
-        public ?Membership $responsible,
+        public ?MembershipRef $responsible,
         public Priority $priority,
         public bool $private,
         public ?int $estimateMinutes,

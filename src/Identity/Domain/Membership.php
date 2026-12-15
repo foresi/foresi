@@ -10,7 +10,8 @@ namespace Foresi\Identity\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
-use Foresi\Party\Domain\Party;
+use Foresi\Identity\Contract\MembershipRef;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -27,7 +28,7 @@ use Foresi\Shared\Domain\Money;
 #[ORM\Entity]
 #[ORM\Table(name: 'membership')]
 #[ORM\UniqueConstraint(name: 'uniq_membership_user', columns: ['user_id'])]
-class Membership implements Audited
+class Membership implements Audited, MembershipRef
 {
     #[ORM\Id]
     #[ORM\Column(type: 'guid')]
@@ -48,9 +49,9 @@ class Membership implements Audited
         private readonly User $user,
         #[ORM\Column(type: 'string', length: 32, enumType: Role::class)]
         private Role $role,
-        #[ORM\ManyToOne(targetEntity: Party::class)]
+        #[ORM\ManyToOne(targetEntity: PartyRef::class)]
         #[ORM\JoinColumn(name: 'party_id', nullable: true)]
-        private ?Party $party = null,
+        private ?PartyRef $party = null,
     ) {
         $this->id = Id::generate();
     }
@@ -58,7 +59,7 @@ class Membership implements Audited
     /**
      * A new role, with the contact the person represents in it, or none.
      */
-    public function changeRole(Role $role, ?Party $party): void
+    public function changeRole(Role $role, ?PartyRef $party): void
     {
         $this->role = $role;
         $this->party = $party;
@@ -103,6 +104,36 @@ class Membership implements Audited
         return $this->id;
     }
 
+    public function isOwner(): bool
+    {
+        return Role::Owner === $this->role;
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->role->isStaff();
+    }
+
+    public function userId(): string
+    {
+        return $this->user->id();
+    }
+
+    public function displayName(): string
+    {
+        return $this->user->displayName();
+    }
+
+    public function email(): string
+    {
+        return $this->user->email();
+    }
+
+    public function locale(): string
+    {
+        return $this->user->locale();
+    }
+
     public function user(): User
     {
         return $this->user;
@@ -113,7 +144,7 @@ class Membership implements Audited
         return $this->role;
     }
 
-    public function party(): ?Party
+    public function party(): ?PartyRef
     {
         return $this->party;
     }

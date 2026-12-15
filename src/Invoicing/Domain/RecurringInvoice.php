@@ -13,7 +13,7 @@ use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\PaymentMethod;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Schedule\Recurrence;
@@ -66,9 +66,9 @@ class RecurringInvoice implements Audited
     #[ORM\JoinColumn(name: 'series_id', nullable: true, onDelete: 'RESTRICT')]
     private ?Series $series;
 
-    #[ORM\ManyToOne(targetEntity: Party::class)]
+    #[ORM\ManyToOne(targetEntity: PartyRef::class)]
     #[ORM\JoinColumn(name: 'customer_id', nullable: false, onDelete: 'RESTRICT')]
-    private Party $customer;
+    private PartyRef $customer;
 
     #[ORM\Column(name: 'payment_method', type: 'string', length: 32, enumType: PaymentMethod::class)]
     private PaymentMethod $paymentMethod;
@@ -503,7 +503,7 @@ class RecurringInvoice implements Audited
         return $this->series;
     }
 
-    public function customer(): Party
+    public function customer(): PartyRef
     {
         return $this->customer;
     }

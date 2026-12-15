@@ -10,6 +10,7 @@ namespace Foresi\Work\Application;
 
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Identity\Application\People;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Work\Domain\Notification;
 use Foresi\Work\Domain\NotificationKind;
@@ -104,13 +105,13 @@ final readonly class Notifier
         $this->tell($membership, $task, NotificationKind::Shared, false, false);
     }
 
-    private function tell(Membership $recipient, Task $task, NotificationKind $kind, bool $internal = false, bool $checkSight = true, ?TaskComment $comment = null): void
+    private function tell(MembershipRef $recipient, Task $task, NotificationKind $kind, bool $internal = false, bool $checkSight = true, ?TaskComment $comment = null): void
     {
         $actor = $this->actor();
         if (!$actor instanceof Membership || $actor->id() === $recipient->id()) {
             return;
         }
-        if ($internal && !$recipient->role()->isStaff()) {
+        if ($internal && !$recipient->isStaff()) {
             return;
         }
         if ($checkSight && !$this->visibility->canMembershipSeeTask($recipient, $task)) {

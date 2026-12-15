@@ -449,7 +449,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         return array_map(static fn (TimeEntry $entry): TrashedTime => new TrashedTime(
             $entry->id(),
             $entry->workedOn(),
-            $entry->membership()->user()->displayName(),
+            $entry->membership()->displayName(),
             $entry->minutes() ?? 0,
             $entry->task()?->title(),
             null === $entry->deletedBy() ? null : ($names[$entry->deletedBy()] ?? null),
@@ -523,7 +523,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             $entry->task()?->id(),
             $entry->task()?->title(),
             $entry->membership()->id(),
-            $entry->membership()->user()->displayName(),
+            $entry->membership()->displayName(),
             $entry->workedOn(),
             $entry->minutes(),
             $entry->startedAt(),
