@@ -114,7 +114,7 @@ final class ContactTagsImportTest extends ContactTagsTestCase
             [new RowError('tags', 'import.error.too_long', ['value' => $long, 'max' => 60])],
             array_values(array_filter($this->target->validate(['display_name' => 'Example Client', 'tags' => 'VIP, '.$long]), static fn (RowError $error): bool => 'tags' === $error->field)),
         );
-        self::assertSame([], array_values(array_filter($this->target->validate(['display_name' => 'Example Client', 'tags' => str_repeat('a', 60)]), static fn (RowError $error): bool => 'tags' === $error->field)));
+        self::assertSame([], array_values(array_filter($this->target->validate(['display_name' => 'Example Client', 'tags' => str_repeat('č', 60)]), static fn (RowError $error): bool => 'tags' === $error->field)));
     }
 
     public function testTheExportWritesTheNamesTheImportReadsBack(): void
