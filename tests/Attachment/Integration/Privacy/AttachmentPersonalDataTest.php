@@ -1,0 +1,206 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Tests\Attachment\Integration\Privacy;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Attachment\Domain\Attachment;
+use Foresi\Attachment\Infrastructure\Storage\DiskAttachmentFiles;
+use Foresi\Attachment\Integration\Privacy\AttachmentPersonalData;
+use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Shared\Contract\Privacy\DataSubject;
+use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\FoundBy;
+use Foresi\Shared\Contract\Privacy\FoundRecord;
+use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Domain\Id;
+use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\NativeClock;
+use Symfony\Component\Filesystem\Filesystem;
+
+final class AttachmentPersonalDataTest extends KernelTestCase
+{
+    private const string USER = '01900000-0000-7000-8000-00000000a001';
+    private const string OTHER_USER = '01900000-0000-7000-8000-00000000a002';
+    private const string TASK = '01900000-0000-7000-8000-00000000b001';
+
+    private EntityManagerInterface $em;
+    private MockClock $clock;
+    private string $root;
+    private DiskAttachmentFiles $files;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->em = self::getContainer()->get('doctrine.orm.entity_manager');
+        $tool = new SchemaTool($this->em);
+        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
+        $tool->dropSchema($metadata);
+        $tool->createSchema($metadata);
+        $this->clock = new MockClock('2026-12-14 09:00:00', 'UTC');
+        Clock::set($this->clock);
+        $this->root = sys_get_temp_dir().'/foresi-privacy-attachments-'.bin2hex(random_bytes(4));
+        $this->files = new DiskAttachmentFiles($this->root);
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->root);
+        Clock::set(new NativeClock());
+        parent::tearDown();
+    }
+
+    public function testFindsTheAttachmentsTheUserUploadedOrDeleted(): void
+    {
+        $uploaded = $this->attachment('report.pdf', self::USER);
+        $deleted = $this->attachment('plan.pdf', self::OTHER_USER);
+        $deleted->delete(self::USER, $this->clock->now());
+        $this->attachment('other.pdf', self::OTHER_USER)->delete(self::OTHER_USER, $this->clock->now());
+        $this->em->flush();
+
+        self::assertSame([
+            'attachment '.$uploaded->id().' user',
+            'attachment '.$deleted->id().' user',
+        ], $this->found(new DataSubject([], [self::USER])));
+    }
+
+    public function testFindsTheAttachmentsWhoseFileNameMentionsThePerson(): void
+    {
+        $byName = $this->attachment('Contract JANA EXAMPLE.pdf', self::OTHER_USER);
+        $byAddress = $this->attachment('mail from jana@example.com.eml', self::OTHER_USER);
+        $this->attachment('Contract Jana.pdf', self::OTHER_USER);
+        $this->em->flush();
+
+        self::assertSame([
+            'attachment '.$byName->id().' mention',
+            'attachment '.$byAddress->id().' mention',
+        ], $this->found(new DataSubject(['01900000-0000-7000-8000-00000000c001'], [], ['jana@example.com'], ['Jana Example'])));
+    }
+
+    public function testAnUploadThatMentionsThePersonIsFoundOnceByTheUser(): void
+    {
+        $upload = $this->attachment('Jana Example.pdf', self::USER);
+        $this->em->flush();
+
+        self::assertSame(['attachment '.$upload->id().' user'], $this->found(new DataSubject([], [self::USER], [], ['Jana Example'])));
+    }
+
+    public function testFindsNothingOfAContactWithoutAUserOrName(): void
+    {
+        $this->attachment('Jana Example.pdf', self::USER);
+        $this->em->flush();
+
+        self::assertSame([], $this->found(new DataSubject(['01900000-0000-7000-8000-00000000c001'], [])));
+    }
+
+    public function testExportsTheAttachmentsWithTheirFiles(): void
+    {
+        $report = $this->attachment('report.pdf', self::USER, 'the report');
+        $notes = $this->attachment('notes.txt', self::USER, 'the notes');
+        $this->em->flush();
+        $this->em->clear();
+        $subject = new DataSubject([], [self::USER]);
+        $export = new InMemoryPersonalDataExport();
+
+        $this->source()->export($subject, $this->source()->find($subject), $export);
+
+        self::assertSame(['attachment' => [$report->id(), $notes->id()]], array_map(array_keys(...), $export->records));
+        $values = $export->valuesOf('attachment', $report->id());
+        self::assertNotNull($values);
+        self::assertSame('report.pdf', $values['file_name']);
+        self::assertSame('task', $values['owner_kind']);
+        self::assertSame(self::TASK, $values['owner_id']);
+        self::assertSame(self::USER, $values['uploaded_by']);
+        self::assertSame('2026-12-14T09:00:00.000000+00:00', $values['created_at']);
+        self::assertSame([
+            ['record' => 'attachment', 'id' => $report->id(), 'name' => 'report.pdf', 'path' => $this->root.'/'.$report->id()],
+            ['record' => 'attachment', 'id' => $notes->id(), 'name' => 'notes.txt', 'path' => $this->root.'/'.$notes->id()],
+        ], $export->files);
+        self::assertSame('the notes', file_get_contents($export->files[1]['path']));
+    }
+
+    public function testLeavesOutAFileThatIsMissingOrChanged(): void
+    {
+        $missing = $this->attachment('missing.pdf', self::USER);
+        $changed = $this->attachment('changed.pdf', self::USER);
+        $kept = $this->attachment('kept.pdf', self::USER);
+        $this->em->flush();
+        unlink($this->root.'/'.$missing->id());
+        file_put_contents($this->root.'/'.$changed->id(), 'changed');
+        $subject = new DataSubject([], [self::USER]);
+        $export = new InMemoryPersonalDataExport();
+
+        $this->source()->export($subject, $this->source()->find($subject), $export);
+
+        self::assertCount(3, $export->records['attachment']);
+        self::assertSame([$kept->id()], array_column($export->files, 'id'));
+    }
+
+    public function testExportsNothingForNothingFound(): void
+    {
+        $this->attachment('report.pdf', self::USER);
+        $this->em->flush();
+        $export = new InMemoryPersonalDataExport();
+
+        $this->source()->export(new DataSubject([], [self::USER]), new FoundRecords(), $export);
+
+        self::assertSame([], $export->records);
+        self::assertSame([], $export->files);
+    }
+
+    public function testExportsOnlyTheRecordsItIsGiven(): void
+    {
+        $given = $this->attachment('report.pdf', self::USER);
+        $this->attachment('notes.txt', self::USER);
+        $this->em->flush();
+        $export = new InMemoryPersonalDataExport();
+
+        $this->source()->export(new DataSubject([], [self::USER]), new FoundRecords(new FoundRecord('attachment', $given->id(), FoundBy::User)), $export);
+
+        self::assertSame(['attachment' => [$given->id()]], array_map(array_keys(...), $export->records));
+        self::assertSame([$given->id()], array_column($export->files, 'id'));
+    }
+
+    public function testErasureIsNotThereYet(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+
+        $this->source()->erase(new DataSubject([], [self::USER]), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+    }
+
+    /**
+     * @return list<string> each found record as "kind id reason"
+     */
+    private function found(DataSubject $subject): array
+    {
+        return array_map(static fn (FoundRecord $found): string => $found->record.' '.$found->id.' '.$found->by->value, $this->source()->find($subject)->all());
+    }
+
+    private function source(): AttachmentPersonalData
+    {
+        return new AttachmentPersonalData($this->em, self::getContainer()->get(RecordValues::class), $this->files);
+    }
+
+    private function attachment(string $fileName, string $uploadedBy, string $content = 'content'): Attachment
+    {
+        $id = Id::generate();
+        $source = (string) tempnam(sys_get_temp_dir(), 'upload');
+        file_put_contents($source, $content);
+        $key = $this->files->store($id, $source);
+        unlink($source);
+        $attachment = new Attachment($id, 'task', self::TASK, $fileName, 'application/octet-stream', \strlen($content), hash('sha256', $content), $key, $uploadedBy, $this->clock->now());
+        $this->em->persist($attachment);
+
+        return $attachment;
+    }
+}
