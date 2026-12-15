@@ -38,7 +38,7 @@ old_source=$(cd "$3" && pwd)
 
 work=$(mktemp -d)
 project=foresi-upgrade
-base=http://127.0.0.1
+base=http://127.0.0.1:8080
 
 log() { printf '\n==> %s\n' "$*"; }
 fail() {
@@ -57,9 +57,13 @@ openssl rand -hex 32 >secrets/app_secret
 echo "k1:$(openssl rand -base64 32)" >secrets/mail_secret_keys
 echo "k1:$(openssl rand -base64 32)" >secrets/webhook_secret_keys
 printf 'FORESI_HOST=localhost\nSERVER_NAME=:80\n' >ci-upgrade.env
-# PostgreSQL on the runner's loopback, for the seeder.
+# PostgreSQL on the runner's loopback, for the seeder. The web service publishes only a
+# loopback port instead of 80 and 443, which a runner may already use.
 cat >"$work/compose.ci.yaml" <<'YAML'
 services:
+  web:
+    ports: !override
+      - "127.0.0.1:8080:80"
   postgres:
     ports:
       - "127.0.0.1:5432:5432"
