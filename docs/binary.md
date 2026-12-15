@@ -196,7 +196,9 @@ release is published. It checks each binary with `ops/binary/smoke.sh`
 (app:upgrade, `/health`, the sign-in page and the worker, on SQLite and on
 PostgreSQL 17) and attests the binaries together with the source archive. It
 compiles PHP from scratch each time, which takes 20 to 35 minutes: it does not
-reuse a cache another workflow could have written into a signed binary.
+reuse a cache another workflow could have written into a signed binary. So each
+release appears 20 to 35 minutes after its merge, later than a release without
+the binary. The build must fit the release's 60-minute job limit.
 
 The [Binary workflow](https://github.com/foresi/foresi/blob/main/.github/workflows/binary.yml)
 builds `main` every night with a warm cache, records the build time in the job
