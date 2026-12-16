@@ -74,11 +74,13 @@ Passkeys follow the instance's address, `DEFAULT_URI` (see [operations](operatio
 
 Where the firm's owner set up a sign-in provider, such as Google or Microsoft, a person can sign in with their account there ([ADR 0060](adr/0060-sign-in-with-an-identity-provider.md)). They link it first under **Profile > Linked accounts**: **Link an account** asks them to confirm it is them, lists the providers, and sends them to sign in at the one they pick; they come back with the account linked. Each provider links one account of a person, and an account links to one person. The account's e-mail address does not matter: an account signs in only the person who linked it, never someone whose e-mail matches. Linking and unlinking send the person an e-mail. Accounts are linked and unlinked only here, never through the API or MCP.
 
-On the sign-in page each provider has its own button, **Continue with** and its name. A person with an authenticator app still enters its code after the provider, and where two-factor sign-in is required (`APP_REQUIRE_2FA`) they set up the app as after a password. Like a sign-in with the password, it counts as confirming it is them for the next 15 minutes. The password and passkeys keep working beside a linked account.
+On the sign-in page each provider has its own button, **Continue with** and its name. A person with an authenticator app still enters its code after the provider, and where two-factor sign-in is required (`APP_REQUIRE_2FA`) they set up the app as after a password; unless the owner trusts the provider's multi-factor sign-in (below) and the person used it there. Like a sign-in with the password, it counts as confirming it is them for the next 15 minutes. The password and passkeys keep working beside a linked account.
 
 #### Sign-in providers
 
 An owner sets up the providers under **Settings > Sign-in providers**, at most 10: **Google**, **Microsoft** for the work accounts of one Entra ID directory, or **Other OpenID Connect provider**, such as Okta or Keycloak, named by its issuer address. The page shows the redirect URI to register at the provider; the owner enters the client ID and secret the provider gives them, and Foresi reads the provider's configuration to check it. The secret is kept sealed and never shown again. **Show on the sign-in page** turns a provider off without unlinking anyone. Removing a provider unlinks every account linked through it.
+
+**Trust the provider's multi-factor sign-in** is off by default. When it is on and the provider says the person signed in there with more than one factor (the `amr` of its ID token lists `mfa`, `otp`, `hwk` or `swk`), Foresi asks for no code of its own after the provider, and does not send the person to set up an authenticator app where two-factor sign-in is required. Without that, it asks as when the switch is off. Microsoft Entra ID says so after its own multi-factor sign-in; Google seldom does. Turn it on only for a provider whose sign-in policy the firm controls.
 
 ### Confirm it's you
 
@@ -89,11 +91,13 @@ Before the two-factor enrolment, a new API token, adding or removing a passkey, 
 The owner clicks **Invite** and enters the e-mail address, the name, the role (team member or guest) and the language of the e-mail. With the address book installed the form also offers the contact the person represents, for a guest or a team member alike; it may stay empty.
 
 - The invitation is sent by the installation's system mail (`SYSTEM_MAILER_DSN`, `SYSTEM_MAIL_FROM`; see [operations](operations.md)). Without system mail the owner sees the link instead, to pass on themselves.
+- A new person may also choose **Continue with** a sign-in provider the owner turned on. Back from the provider, they choose only a password, with the name the provider gave filled in, and their account at the provider is linked to the new account, which keeps the invited address: from then on they sign in with either. An account at the provider that is linked to someone else is refused. **Use a password only** goes back to the plain form.
 - The link works **once** and for **seven days**. Only a SHA-256 hash of its token is stored, so the link cannot be read back from the database.
 - Inviting an address again replaces its pending invitation; the old link stops working. Someone who already belongs to the organisation (even deactivated) is not invited again: reactivate them instead.
 - The **Invitations** tab lists the pending invitations with their expiry. **Send again** issues a new link for another seven days; **Revoke** stops the link at once.
 - The link page is rate limited per client address.
 - The owner can also invite, list, send again and revoke over the API (`/api/v1/invitations`) and MCP (`foresi_invite_person` and the others), with the `people:write` scope; see [Invitations](api.md#invitations).
+- The page that accepts an invitation is a screen (the Ui module). An installation without it, run only through the API and MCP, refuses to invite or to send an invitation again (`no_accept_page`), since nobody could accept it or sign in afterwards. Its operator adds the person with `bin/console app:user:create` and gives them a token with `app:api-token:issue`.
 
 Following the link:
 

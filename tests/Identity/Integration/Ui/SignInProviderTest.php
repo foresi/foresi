@@ -88,6 +88,7 @@ final class SignInProviderTest extends WebTestCase
         $provider = $this->provider();
         self::assertSame(self::ISSUER, $provider->issuer());
         self::assertSame('secret-1', self::getContainer()->get(Sealer::class)->open($provider->clientSecretSealed()));
+        self::assertFalse($provider->trustsProviderMfa(), 'The provider\'s multi-factor sign-in is not trusted unless the owner says so.');
         self::assertSelectorTextContains('[data-providers] tbody', 'Google');
 
         // The issuer of another kind is read from its own address.
@@ -102,13 +103,19 @@ final class SignInProviderTest extends WebTestCase
         $enabled = $form['enabled'];
         self::assertInstanceOf(ChoiceFormField::class, $enabled);
         $enabled->untick();
+        $trusted = $form['trusts_mfa'];
+        self::assertInstanceOf(ChoiceFormField::class, $trusted);
+        self::assertNull($trusted->getValue());
+        $trusted->tick();
         $this->client->submit($form);
         self::assertResponseRedirects('/settings/sign-in-providers');
         $provider = $this->provider();
         self::assertSame('Work Google', $provider->name());
         self::assertSame('client-2', $provider->clientId());
         self::assertFalse($provider->isEnabled());
+        self::assertTrue($provider->trustsProviderMfa());
         self::assertSame('secret-1', self::getContainer()->get(Sealer::class)->open($provider->clientSecretSealed()));
+        self::assertNotNull($this->client->request('GET', '/settings/sign-in-providers/'.$provider->id().'/edit')->filter('#provider-trusts-mfa')->attr('checked'));
 
         $crawler = $this->client->request('GET', '/settings/sign-in-providers/'.$provider->id().'/remove');
         self::assertResponseIsSuccessful();
@@ -303,7 +310,7 @@ final class SignInProviderTest extends WebTestCase
     {
         $provider = new SignInProvider($name, self::ISSUER === $issuer ? SignInProviderKind::Google : SignInProviderKind::Oidc, $issuer, $issuer, 'client-1', self::getContainer()->get(Sealer::class)->seal('secret-1'), new \DateTimeImmutable());
         if (!$enabled) {
-            $provider->change($name, 'client-1', false);
+            $provider->change($name, 'client-1', false, false);
         }
         self::getContainer()->get(SignInProviders::class)->save($provider);
 

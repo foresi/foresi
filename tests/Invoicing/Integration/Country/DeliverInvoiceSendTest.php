@@ -11,6 +11,7 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Foresi\Invoicing\Application\InvoiceBalances;
 use Foresi\Invoicing\Application\InvoiceSendQueue;
+use Foresi\Invoicing\Application\MailAttachment;
 use Foresi\Invoicing\Application\MailMessage;
 use Foresi\Invoicing\Application\MailRefused;
 use Foresi\Invoicing\Application\RequeueStuckSends;
@@ -103,6 +104,72 @@ final class DeliverInvoiceSendTest extends SendingTestCase
         $link = $this->linkOf($send->id());
         self::assertSame("Dear customer, here is invoice 20260001.\n\n".$link, $message->text);
         self::assertSame(1, substr_count($message->html, 'href="'.$link.'"'));
+    }
+
+    public function testWithoutTheScreensThePdfGoesAttachedAndTheLinkNamesIt(): void
+    {
+        $this->withoutScreens();
+        $invoice = $this->issue->issue($this->input());
+        $send = $this->sent($invoice, ['body' => "Dear customer,\nthe invoice: {link}\n\n[Open the invoice]({link})"]);
+
+        $this->worker->run();
+
+        $message = $this->onlyMessage();
+        $name = MailAttachment::documentFileName($send->documentNumber());
+        self::assertCount(1, $message->attachments);
+        self::assertSame($name, $message->attachments[0]->name);
+        self::assertSame('application/pdf', $message->attachments[0]->contentType);
+        self::assertStringStartsWith('%PDF', $message->attachments[0]->bytes);
+        self::assertSame($send->pdfSha256(), hash('sha256', $message->attachments[0]->bytes));
+        self::assertSame("Dear customer,\nthe invoice: {$name} (v příloze)\n\nOpen the invoice", $message->text);
+        self::assertStringNotContainsString('href=', $message->html);
+        self::assertStringContainsString('Open the invoice', $message->html);
+        self::assertSame('sent', $this->row($send->id())['status']);
+
+        $raw = new SymfonyMailGateway(self::getContainer()->get(\Foresi\Invoicing\Contract\MailSecrets::class), self::getContainer()->get(\Foresi\Invoicing\Application\MailHostPolicy::class))->email($message)->toString();
+        self::assertStringContainsString('filename='.$name, $raw);
+    }
+
+    public function testWithoutTheScreensABodyWithoutTheLinkGetsNothingAppended(): void
+    {
+        $this->withoutScreens();
+        $invoice = $this->issue->issue($this->input());
+        $this->sent($invoice, ['body' => 'Dear customer, here is invoice 20260001.']);
+
+        $this->worker->run();
+
+        $message = $this->onlyMessage();
+        self::assertSame('Dear customer, here is invoice 20260001.', $message->text);
+        self::assertCount(1, $message->attachments);
+    }
+
+    public function testWithoutTheScreensTheCopyCarriesThePdfToo(): void
+    {
+        $this->withoutScreens();
+        $this->contactEmail('office@example.com');
+        $invoice = $this->issue->issue($this->input());
+        $this->sent($invoice, ['copyToMe' => true]);
+
+        $this->worker->run();
+
+        $messages = $this->gateway->messages();
+        self::assertCount(2, $messages);
+        self::assertSame(['office@example.com'], $messages[1]->to);
+        self::assertEquals($messages[0]->attachments, $messages[1]->attachments);
+    }
+
+    public function testWithoutTheScreensAPdfThatCannotBeReadFailsTheSend(): void
+    {
+        $this->withoutScreens();
+        $invoice = $this->issue->issue($this->input());
+        $send = $this->sent($invoice);
+        file_put_contents($this->sentDocumentsDir().'/'.$send->pdfKey(), 'changed');
+
+        $failure = $this->deliveryFailure();
+
+        self::assertInstanceOf(UnrecoverableMessageHandlingException::class, $failure);
+        self::assertSame('failed', $this->row($send->id())['status']);
+        self::assertSame([], $this->gateway->messages());
     }
 
     public function testMarkupInBodyIsEscapedInHtml(): void

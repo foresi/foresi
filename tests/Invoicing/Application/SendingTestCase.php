@@ -212,6 +212,15 @@ abstract class SendingTestCase extends InvoiceTestCase
         return substr(self::text($row, $column), 0, 19);
     }
 
+    /**
+     * An installation without the screens, which have the page a link opens: its mails carry the PDF instead.
+     * Call it before the first send, which builds what depends on it.
+     */
+    protected function withoutScreens(): void
+    {
+        self::getContainer()->set(\Foresi\Invoicing\Application\DocumentLinks::class, new \Foresi\Invoicing\Infrastructure\Mail\RouterDocumentLinks(new \Symfony\Component\Routing\Generator\UrlGenerator(new \Symfony\Component\Routing\RouteCollection(), new \Symfony\Component\Routing\RequestContext()), 'http://localhost', false));
+    }
+
     protected function linkOf(string $sendId, \Foresi\Invoicing\Domain\LinkAudience $audience = \Foresi\Invoicing\Domain\LinkAudience::Customer): string
     {
         return 'http://localhost/d/'.$this->tokens->token($sendId, $audience);

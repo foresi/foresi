@@ -113,6 +113,7 @@ invoice:
       title: Příliš mnoho požadavků
       text: Zkuste to prosím znovu za minutu.
   mail:
+    attached: '{file} (v příloze)'
     default:
       subject: 'Faktura {number} od {firm_name}'
       body: |-
@@ -245,7 +246,6 @@ invoice:
       bad_body: Text e-mailu je příliš dlouhý.
       trashed: Faktura je mezitím v koši.
       no_server: Firma mezitím přišla o poštovní server.
-      no_link_page: Tato instalace nemá stránku, na které by si zákazník doklad otevřel.
       local_link_base: Odkaz by vedl na tento počítač. Správce nastaví veřejnou adresu instalace v DEFAULT_URI.
       insecure_link_base: Odkaz by vedl přes nešifrované http. Správce nastaví v DEFAULT_URI adresu s https.
       rate_limited: Příliš mnoho odeslání za krátkou dobu. Zkuste to za chvíli.

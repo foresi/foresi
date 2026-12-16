@@ -46,7 +46,17 @@ The single redirect URI is `DEFAULT_URI` followed by `/login/provider/callback`,
 
 A person links an account under **Profile > Linked accounts**: they confirm it is them (`RequiresReauthentication`), sign in at the provider, and come back with the account linked. A link keeps the issuer and the subject (`sub`), and for Microsoft the tenant (`tid`), plus the e-mail address the token named at the time, only to show it. A link is found by issuer and subject alone; the e-mail address never finds or makes one. One account links to one person, and a person links one account per provider. Linking and unlinking send the person a notice by e-mail, like a passkey.
 
-An invitation accepted by signing in at a provider comes in a later change, as does trusting the provider's own two-factor sign-in (`amr`).
+### Invitations
+
+An invited person without an account may choose **Continue with** a provider on the invitation's page instead of only a password. The trip is the same, with the invitation's token kept in the attempt; the invitation must still be open, for an address without an account, both when the person leaves and when the provider answers. The provider's answer must name an account linked to no one. That account is then kept in the person's session for this invitation, for at most 10 minutes, and the page asks only for a password, with the name the provider gave filled in. Accepting makes the account, its membership and the link in one transaction, and signs the person in as the provider would.
+
+The new account has the invited address, never the provider's, and a password: an account without one is the same question as an account with passkeys only, which waits for a recovery flow. No just-in-time accounts are made: a provider's account never makes a person that was not invited.
+
+### The provider's multi-factor sign-in
+
+Each provider has a switch, **Trust the provider's multi-factor sign-in**, off by default. Off, a person with an authenticator app enters its code after the provider, and `APP_REQUIRE_2FA` sends a person without one to set it up, as after a password. On, a sign-in whose ID token lists `mfa`, `otp`, `hwk` or `swk` among its authentication methods (`amr`, RFC 8176) is a session token that the two-factor bundle does not list (`ProviderMfaToken`), like a passkey's: no code is asked, and the enrolment `APP_REQUIRE_2FA` asks for is not either. Without those methods, Foresi asks for its own second factor as when the switch is off. Google seldom sends `amr`, so there the switch mostly changes nothing. Microsoft Entra ID sends `mfa` after its own multi-factor sign-in.
+
+The switch trusts what the provider says about itself: one weak policy at the provider then decides the second factor here, so it is for providers the firm runs, and it is off until the owner turns it on.
 
 ### The flow
 
@@ -56,7 +66,7 @@ An invitation accepted by signing in at a provider comes in a later change, as d
 * The code is exchanged at the token endpoint with the PKCE verifier and `client_secret_basic`. The ID token's signature is checked against the provider's published keys, then its issuer, audience, expiry and issue time. The nonce must be the attempt's and present: the library checks it only when the token carries one. When the token names several audiences, `azp` must be this client. An unsigned token (`alg: none`) is refused.
 * The issuer of the token must be the provider's. The link is then found by issuer and subject, through that provider, and for Microsoft in the same tenant.
 
-The sign-in is an authenticator of the session firewall `main` beside the password and passkeys, under its login throttle. Its token is the default one, which the two-factor bundle lists, so a person with an authenticator app enters its code after the provider, and `APP_REQUIRE_2FA` applies as after a password. Once complete, it counts as confirming it is them for the next 15 minutes, as a sign-in with the password does.
+The sign-in is an authenticator of the session firewall `main` beside the password and passkeys, under its login throttle. Its token is the default one, which the two-factor bundle lists, so a person with an authenticator app enters its code after the provider, and `APP_REQUIRE_2FA` applies as after a password; unless the provider's multi-factor sign-in is trusted and was used (see above). Once complete, it counts as confirming it is them for the next 15 minutes, as a sign-in with the password does.
 
 ### Network
 
@@ -64,7 +74,7 @@ Every request to a provider is sent without following redirects, within 5 second
 
 ### Data
 
-* `sign_in_provider`: `id`, `name`, `kind`, `discovery_url`, `issuer` (unique), `client_id`, `client_secret_sealed`, `enabled`, `created_at`.
+* `sign_in_provider`: `id`, `name`, `kind`, `discovery_url`, `issuer` (unique), `client_id`, `client_secret_sealed`, `enabled`, `trusts_provider_mfa` (false by default), `created_at`.
 * `external_identity`: `id`, `user_id`, `provider_id`, `issuer`, `subject` (unique with the issuer), `tenant_id`, `email_at_link`, `linked_at`, `last_used_at`. Like `passkey`, it has no foreign key to `app_user`, since a person is never deleted.
 
 The audit records both with the actor, except the sealed secret and the time a link was last used. The subject and the e-mail address are personal data (ADR 0058).
@@ -92,7 +102,8 @@ The audit records both with the actor, except the sealed secret and the time a l
 * Good: OAuth and MCP sign-ins get providers without change.
 * Bad: a dependency with its own dependencies, used only in Identity's infrastructure.
 * Bad: the redirect URI follows `DEFAULT_URI`; an instance that changes its address registers the new one at each provider.
-* Bad: until invitations can be accepted at a provider, a person signs in once with a password to link their account.
+* Bad: an account made through an invitation at a provider still gets a password, as the way in when the provider is gone.
+* Bad: a trusted provider's word decides the second factor for its sign-ins.
 
 ## Pros and cons of the other options
 

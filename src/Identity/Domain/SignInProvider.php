@@ -22,6 +22,11 @@ use Foresi\Shared\Domain\Id;
  * configuration names, and it is the first half of every identity linked
  * through the provider. A provider that is off shows no button and signs no one
  * in, and its links stay.
+ *
+ * Whether the provider's word counts for a second factor is the owner's
+ * choice, off by default: on, a sign-in whose ID token says the person used
+ * more than one factor there (amr) asks for no code here; off, or without
+ * that, Foresi asks for its own second factor as after a password.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'sign_in_provider')]
@@ -56,6 +61,9 @@ class SignInProvider implements Audited
     #[ORM\Column(type: 'boolean')]
     private bool $enabled = true;
 
+    #[ORM\Column(name: 'trusts_provider_mfa', type: 'boolean', options: ['default' => false])]
+    private bool $trustsProviderMfa = false;
+
     /**
      * @param string $discoveryUrl where the provider's configuration is read (OpenID Connect Discovery)
      * @param string $issuer       the issuer that configuration names, which its ID tokens carry
@@ -86,11 +94,12 @@ class SignInProvider implements Audited
     /**
      * @throws \InvalidArgumentException when a value is not usable
      */
-    public function change(string $name, string $clientId, bool $enabled): void
+    public function change(string $name, string $clientId, bool $enabled, bool $trustsProviderMfa): void
     {
         $this->name = self::usableName($name);
         $this->clientId = $this->usableClientId($clientId);
         $this->enabled = $enabled;
+        $this->trustsProviderMfa = $trustsProviderMfa;
     }
 
     public function replaceSecret(#[\SensitiveParameter] string $clientSecretSealed): void
@@ -194,6 +203,14 @@ class SignInProvider implements Audited
     public function isEnabled(): bool
     {
         return $this->enabled;
+    }
+
+    /**
+     * Whether a sign-in the provider says took more than one factor needs no second factor here.
+     */
+    public function trustsProviderMfa(): bool
+    {
+        return $this->trustsProviderMfa;
     }
 
     public function createdAt(): \DateTimeImmutable

@@ -39,13 +39,19 @@ final class SignInProviderTest extends TestCase
     {
         $provider = $this->provider();
 
-        $provider->change(' Work ', ' client-2 ', false);
+        self::assertFalse($provider->trustsProviderMfa(), 'The provider\'s multi-factor sign-in is not trusted at first.');
+
+        $provider->change(' Work ', ' client-2 ', false, true);
         $provider->replaceSecret('sealed:other');
 
         self::assertSame('Work', $provider->name());
         self::assertSame('client-2', $provider->clientId());
         self::assertFalse($provider->isEnabled());
+        self::assertTrue($provider->trustsProviderMfa());
         self::assertSame('sealed:other', $provider->clientSecretSealed());
+
+        $provider->change('Work', 'client-2', true, false);
+        self::assertFalse($provider->trustsProviderMfa());
     }
 
     /**

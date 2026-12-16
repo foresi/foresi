@@ -281,15 +281,16 @@ final class SendInvoiceApiTest extends ApiTestCase
         $this->assertProblem(409, 'no_mail_server', ['detail' => 'The firm has no mail server, so Foresi sends no e-mail; an owner sets one up in Foresi among the e-mail settings of the firm. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent.']);
     }
 
-    public function testAnInstallationWithoutItsScreensSendsNothing(): void
+    public function testAnInstallationWithoutItsScreensSendsThePdfWhateverItsAddress(): void
     {
         $container = self::getContainer();
-        $container->set(DocumentLinks::class, new RouterDocumentLinks(new UrlGenerator(new RouteCollection(), new RequestContext()), 'https://invoices.example.com', false));
+        // A local address would refuse a link; without the screens there is none to refuse.
+        $container->set(DocumentLinks::class, new RouterDocumentLinks(new UrlGenerator(new RouteCollection(), new RequestContext()), 'http://localhost', false));
 
         $this->sendInvoice($this->invoice(), []);
 
-        $this->assertProblem(409, 'no_link_page', ['detail' => 'This installation runs without its screens, so it has no page where the customer would open the document, and nothing is e-mailed. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent.']);
-        self::assertSame(0, $this->sends());
+        self::assertResponseStatusCodeSame(202, (string) $this->client->getResponse()->getContent());
+        self::assertSame(1, $this->sends());
     }
 
     public function testAnInstallationTheCustomerCouldNotOpenSendsNothing(): void

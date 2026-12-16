@@ -91,8 +91,8 @@ final readonly class ManageSignInProviders
             throw ProviderRefused::issuerTaken();
         }
         $provider = new SignInProvider($name, $input->kind, $discoveryUrl, $issuer, $clientId, $sealed, $this->clock->now());
-        if (!$input->enabled) {
-            $provider->change($name, $clientId, false);
+        if (!$input->enabled || $input->trustsProviderMfa) {
+            $provider->change($name, $clientId, $input->enabled, $input->trustsProviderMfa);
         }
         $this->providers->save($provider);
 
@@ -100,7 +100,8 @@ final readonly class ManageSignInProviders
     }
 
     /**
-     * Changes the name, the client ID and whether the provider is on; a secret given replaces the saved one.
+     * Changes the name, the client ID, whether the provider is on and whether its multi-factor
+     * sign-in is trusted; a secret given replaces the saved one.
      *
      * @throws ProviderRefused
      */
@@ -109,7 +110,7 @@ final readonly class ManageSignInProviders
         $provider = $this->get($id);
         $name = $this->name($input->name);
         try {
-            $provider->change($name, $input->clientId, $input->enabled);
+            $provider->change($name, $input->clientId, $input->enabled, $input->trustsProviderMfa);
         } catch (\InvalidArgumentException $invalid) {
             throw ProviderRefused::invalid(ProviderRefused::CLIENT_ID, $invalid->getMessage());
         }

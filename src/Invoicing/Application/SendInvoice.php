@@ -35,6 +35,9 @@ use Psr\Clock\ClockInterface;
  * where the worker puts the link; braces in a customer's name or a description
  * stay as they are. The worker only delivers.
  *
+ * Without the screens there is no page for a link to open, so the worker attaches
+ * the PDF kept here instead, and {link} names the attachment.
+ *
  * The PDF of a reminder asks for what is still owed, so a part-paid invoice is
  * reminded of what is left, in the QR code too.
  *
@@ -87,13 +90,11 @@ final readonly class SendInvoice
             $this->checkContact($request->invoiceId, [...$to, ...$cc]);
         }
         $this->checkText($request);
-        if (!$this->links->served()) {
-            throw new SendRefused(SendRefused::NO_LINK_PAGE);
-        }
-        if (!$this->links->allowed()) {
+        // Without the screens the document goes attached, with no link to check (ADR 0061).
+        if ($this->links->served() && !$this->links->allowed()) {
             throw new SendRefused(SendRefused::LOCAL_LINK_BASE);
         }
-        if (!$this->links->secure()) {
+        if ($this->links->served() && !$this->links->secure()) {
             throw new SendRefused(SendRefused::INSECURE_LINK_BASE);
         }
         $userId = $this->actor->userId();

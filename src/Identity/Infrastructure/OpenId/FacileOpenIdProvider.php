@@ -147,7 +147,9 @@ final readonly class FacileOpenIdProvider implements OpenIdProvider
             throw ProviderRefused::failed('The ID token was issued to another client.');
         }
 
-        return new ProviderIdentity($issuer, $subject, $string('tid'), $string('email'));
+        $methods = \is_array($claims['amr'] ?? null) ? array_values(array_filter($claims['amr'], \is_string(...))) : [];
+
+        return new ProviderIdentity($issuer, $subject, $string('tid'), $string('email'), $string('name'), $methods);
     }
 
     /**

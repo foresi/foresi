@@ -318,6 +318,11 @@ invitation:
   new_account:
     intro: 'Choose a password for {email}. You sign in with this address.'
     submit: Create account and join
+  or: or
+  provider: 'Continue with {name}'
+  provider_account:
+    intro: 'Your {provider} account {account} will be linked to the new account. Choose a password for {email} too: you can sign in with either.'
+    without: Use a password only
   sign_in:
     text: '{email} has an account already. Sign in, and you come back here to accept.'
     submit: Sign in
@@ -610,8 +615,8 @@ nav:
     dashboard: Dashboard
 providers:
   title: Sign-in providers
-  intro: People can sign in with an account at Google, Microsoft or another OpenID Connect provider your firm uses. Each person links their account under Profile > Linked accounts first; an account is never matched by its e-mail.
-  note: People with an authenticator app still enter its code after the provider. Removing a provider unlinks every account linked through it.
+  intro: People can sign in with an account at Google, Microsoft or another OpenID Connect provider your firm uses. Each person links their account under Profile > Linked accounts, or accepts their invitation with it; an account is never matched by its e-mail.
+  note: People with an authenticator app still enter its code after the provider, unless you trust the provider's multi-factor sign-in. Removing a provider unlinks every account linked through it.
   views: Views of sign-in providers
   search: Search sign-in providers
   new: Add provider
@@ -662,6 +667,8 @@ providers:
     client_secret_keep: Leave empty to keep the saved secret.
     enabled: Show on the sign-in page
     enabled_help: When off, it signs no one in; links stay.
+    trusts_mfa: Trust the provider's multi-factor sign-in
+    trusts_mfa_help: Skip the code here when the provider used MFA.
   action:
     edit: Edit
     remove: Remove
@@ -694,7 +701,7 @@ providers:
 linked_accounts:
   title: Linked accounts
   intro: Sign in with your account at a provider your firm set up, such as Google or Microsoft. Link it here first; your password and passkeys keep working.
-  note: People with an authenticator app still enter its code after the provider. You are told by e-mail whenever an account is linked or unlinked.
+  note: People with an authenticator app still enter its code after the provider, unless your firm trusts the provider's multi-factor sign-in. You are told by e-mail whenever an account is linked or unlinked.
   views: Views of linked accounts
   search: Search linked accounts
   new: Link an account

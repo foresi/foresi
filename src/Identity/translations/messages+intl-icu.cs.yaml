@@ -318,6 +318,11 @@ invitation:
   new_account:
     intro: 'Zvolte heslo pro {email}. Touto adresou se budete přihlašovat.'
     submit: Vytvořit účet a připojit se
+  or: nebo
+  provider: 'Pokračovat přes {name}'
+  provider_account:
+    intro: 'Váš účet {account} u {provider} se propojí s novým účtem. Zvolte ještě heslo pro {email}: přihlásíte se kterýmkoli z nich.'
+    without: Použít jen heslo
   sign_in:
     text: '{email} už má účet. Přihlaste se a vrátíte se sem pozvánku přijmout.'
     submit: Přihlásit se
@@ -610,8 +615,8 @@ nav:
     dashboard: Přehled
 providers:
   title: Poskytovatelé přihlášení
-  intro: Lidé se mohou přihlašovat účtem u Googlu, Microsoftu nebo jiného poskytovatele OpenID Connect, kterého vaše firma používá. Každý si nejdřív propojí svůj účet v Profil > Propojené účty; účet se nikdy nepáruje podle e-mailu.
-  note: Kdo má aplikaci pro ověřování, zadá po poskytovateli ještě její kód. Odebráním poskytovatele se zruší propojení všech účtů, které přes něj vznikla.
+  intro: Lidé se mohou přihlašovat účtem u Googlu, Microsoftu nebo jiného poskytovatele OpenID Connect, kterého vaše firma používá. Každý si svůj účet propojí v Profil > Propojené účty, nebo s ním přijme pozvánku; účet se nikdy nepáruje podle e-mailu.
+  note: Kdo má aplikaci pro ověřování, zadá po poskytovateli ještě její kód, pokud nedůvěřujete vícefázovému přihlášení poskytovatele. Odebráním poskytovatele se zruší propojení všech účtů, které přes něj vznikla.
   views: Pohledy na poskytovatele přihlášení
   search: Hledat poskytovatele
   new: Přidat poskytovatele
@@ -662,6 +667,8 @@ providers:
     client_secret_keep: Nechte prázdné, chcete-li ponechat uložený klíč.
     enabled: Zobrazit na přihlašovací stránce
     enabled_help: Vypnutý nikoho nepřihlásí; propojení zůstanou.
+    trusts_mfa: Důvěřovat vícefázovému přihlášení poskytovatele
+    trusts_mfa_help: Bez kódu zde, když poskytovatel ohlásí vícefázové.
   action:
     edit: Upravit
     remove: Odebrat
@@ -694,7 +701,7 @@ providers:
 linked_accounts:
   title: Propojené účty
   intro: Přihlašujte se účtem u poskytovatele, kterého vaše firma nastavila, třeba Googlu nebo Microsoftu. Nejdřív ho tu propojte; heslo a přístupové klíče fungují dál.
-  note: Kdo má aplikaci pro ověřování, zadá po poskytovateli ještě její kód. O každém propojení i odpojení účtu vám přijde e-mail.
+  note: Kdo má aplikaci pro ověřování, zadá po poskytovateli ještě její kód, pokud vaše firma nedůvěřuje vícefázovému přihlášení poskytovatele. O každém propojení i odpojení účtu vám přijde e-mail.
   views: Pohledy na propojené účty
   search: Hledat propojené účty
   new: Propojit účet
