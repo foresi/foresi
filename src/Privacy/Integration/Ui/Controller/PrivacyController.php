@@ -14,6 +14,7 @@ use Foresi\Identity\Contract\PersonContactPicker;
 use Foresi\Privacy\Application\Api\CloseRequestInput;
 use Foresi\Privacy\Application\Api\ExtendRequestInput;
 use Foresi\Privacy\Application\Api\RecordRequestInput;
+use Foresi\Privacy\Application\Api\ShareExportInput;
 use Foresi\Privacy\Application\Api\StartExportInput;
 use Foresi\Privacy\Application\Erasure\Erasures;
 use Foresi\Privacy\Application\Export\ExportStore;
@@ -133,6 +134,7 @@ final class PrivacyController extends AbstractController
             'details' => $this->details($view),
             'generating' => ExportState::Generating === $view->request->exportState(),
             'ready' => ExportState::Ready === $view->request->exportState(),
+            'shareable' => ExportState::Ready === $view->request->exportState() && null !== $view->request->userId() && !$view->request->isExportShared(),
             'extendable' => $view->request->isOpen() && $view->request->extensionMonths() < Deadline::MAX_EXTENSION,
             'exportDays' => PrivacyRequest::EXPORT_DAYS,
             'erasable' => $view->request->isOpen() && RequestKind::Erasure === $view->request->kind() && !$view->request->erasedAt() instanceof \DateTimeImmutable,
@@ -197,6 +199,25 @@ final class PrivacyController extends AbstractController
         try {
             $this->writes->startExport(new StartExportInput($id));
             $this->addFlash('success', $this->translator->trans('privacy.flash.export_started'));
+        } catch (PrivacyRefused $refused) {
+            $this->notFoundIfUnknown($refused);
+            $this->addFlash('error', $this->translator->trans('privacy.refused.'.$refused->reason()));
+        }
+
+        return $this->redirectToRoute('privacy_request', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Lets the person download the ready export from their profile, once the owner has reviewed it (GDPR Art. 15(4)).
+     */
+    #[Route('/settings/privacy/{id}/export/share', name: 'privacy_request_share', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function share(string $id, Request $request): RedirectResponse
+    {
+        $this->denyUnlessOwner();
+        $this->checkToken($request);
+        try {
+            $this->writes->shareExport(new ShareExportInput($id));
+            $this->addFlash('success', $this->translator->trans('privacy.flash.shared'));
         } catch (PrivacyRefused $refused) {
             $this->notFoundIfUnknown($refused);
             $this->addFlash('error', $this->translator->trans('privacy.refused.'.$refused->reason()));
@@ -335,6 +356,9 @@ final class PrivacyController extends AbstractController
         ];
         if ($request->extensionMonths() > 0) {
             $details[] = ['label' => $this->translator->trans('privacy.field.extension'), 'value' => $this->translator->trans('privacy.extension', ['count' => $request->extensionMonths()]), 'note' => $request->extensionReason()];
+        }
+        if ($request->isFiledByPerson()) {
+            $details[] = ['label' => $this->translator->trans('privacy.field.filed'), 'value' => $this->translator->trans('privacy.filed_by_person')];
         }
         $details[] = ['label' => $this->translator->trans('privacy.field.handled_by'), 'value' => $view->handlerName];
         if (!$request->isOpen()) {

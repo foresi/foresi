@@ -6,6 +6,11 @@ privacy:
     access: access to their data
     portability: a portable copy of their data
     erasure: erasure of their data
+  filed_mail:
+    subject: 'A person asked for {kind}'
+    intro: 'A person asked the firm for {kind} from their profile in Foresi. The request is in Settings → Privacy.'
+    due: 'Answer it by {due}: the firm has one month from the day it came in.'
+    action: Open the request
   readme:
     title: Your personal data
     intro: 'This export answers your request for {kind}, received on {received}. It was generated on {generated} and holds every record the firm keeps about you in Foresi, its business system.'

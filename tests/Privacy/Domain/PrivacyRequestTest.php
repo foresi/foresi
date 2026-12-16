@@ -25,6 +25,7 @@ final class PrivacyRequestTest extends TestCase
 {
     private const string PARTY = '0193a000-0000-7000-8000-000000000001';
     private const string OWNER = '0193a000-0000-7000-8000-0000000000aa';
+    private const string USER = '0193a000-0000-7000-8000-0000000000bb';
 
     /**
      * @return iterable<string, array{string, int, string}>
@@ -183,6 +184,63 @@ final class PrivacyRequestTest extends TestCase
         $unknown->erased(null, new \DateTimeImmutable('2026-12-03'));
         self::assertSame(self::OWNER, $unknown->handledBy(), 'Without an owner, the one who recorded it stays.');
         self::assertNull($unknown->erasedBy());
+    }
+
+    public function testAPersonFilesARequestFromTheirProfileThatNoOwnerHandledYet(): void
+    {
+        $request = PrivacyRequest::filedBy(RequestKind::Access, self::PARTY, self::USER, new \DateTimeImmutable('2026-12-15 10:30'));
+
+        self::assertTrue($request->isFiledByPerson());
+        self::assertSame(self::USER, $request->userId());
+        self::assertSame(self::PARTY, $request->partyId());
+        self::assertNull($request->handledBy());
+        self::assertSame('2026-12-15 00:00', $request->receivedOn()->format('Y-m-d H:i'));
+        self::assertSame('2027-01-15', $request->dueOn()->format('Y-m-d'));
+        self::assertFalse($this->request('2026-12-01', '2026-12-02')->isFiledByPerson(), 'An owner records the others.');
+    }
+
+    public function testAnOwnerSharesTheReadyExportUntilAnotherReplacesItOrItExpires(): void
+    {
+        $request = PrivacyRequest::filedBy(RequestKind::Access, null, self::USER, new \DateTimeImmutable('2026-12-15 10:30'));
+        $this->expectBroken('export_not_ready', null, static fn () => $request->shareExport(self::OWNER, new \DateTimeImmutable('2026-12-15 11:00')));
+        $request->startExport(new \DateTimeImmutable('2026-12-15 10:40'));
+        $this->expectBroken('export_not_ready', null, static fn () => $request->shareExport(self::OWNER, new \DateTimeImmutable('2026-12-15 11:00')));
+        $request->exportReady('first.zip', new \DateTimeImmutable('2026-12-15 10:45'));
+        self::assertFalse($request->isExportShared());
+        self::assertNull($request->sharedAt());
+
+        $request->shareExport(self::OWNER, new \DateTimeImmutable('2026-12-15 11:00'));
+        self::assertTrue($request->isExportShared());
+        self::assertSame('2026-12-15 11:00', $request->sharedAt()?->format('Y-m-d H:i'));
+        self::assertSame(self::OWNER, $request->sharedBy());
+
+        $request->startExport(new \DateTimeImmutable('2026-12-16 09:00'));
+        $request->exportFailed();
+        self::assertTrue($request->isExportShared(), 'A failed new export leaves the shared one.');
+        $request->startExport(new \DateTimeImmutable('2026-12-16 10:00'));
+        $request->exportReady('first.zip', new \DateTimeImmutable('2026-12-16 10:05'));
+        self::assertTrue($request->isExportShared(), 'The same file stays shared.');
+        $request->startExport(new \DateTimeImmutable('2026-12-16 11:00'));
+        $request->exportReady('second.zip', new \DateTimeImmutable('2026-12-16 11:05'));
+        self::assertFalse($request->isExportShared(), 'A new export waits for the owner to review it.');
+        self::assertNull($request->sharedBy());
+
+        $request->shareExport(self::OWNER, new \DateTimeImmutable('2026-12-16 12:00'));
+        $request->exportExpired();
+        self::assertFalse($request->isExportShared());
+        $request->startExport(new \DateTimeImmutable('2026-12-24 09:00'));
+        $request->exportReady('second.zip', new \DateTimeImmutable('2026-12-24 09:05'));
+        self::assertFalse($request->isExportShared(), 'An expired share does not come back with a file of the same name.');
+    }
+
+    public function testAnExportIsSharedOnlyWithAPersonWhoHasAUser(): void
+    {
+        $request = $this->request('2026-12-01', '2026-12-02');
+        $request->startExport(new \DateTimeImmutable('2026-12-02 10:00'));
+        $request->exportReady('export.zip', new \DateTimeImmutable('2026-12-02 10:05'));
+
+        $this->expectBroken('no_user', 'userId', static fn () => $request->shareExport(self::OWNER, new \DateTimeImmutable('2026-12-02 11:00')));
+        self::assertFalse($request->isExportShared());
     }
 
     private function request(string $received, string $now): PrivacyRequest

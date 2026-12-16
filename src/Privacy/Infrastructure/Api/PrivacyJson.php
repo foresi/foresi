@@ -40,6 +40,7 @@ final class PrivacyJson
             'due_on' => $request->dueOn()->format('Y-m-d'),
             'overdue' => $view->overdue,
             'extension' => 0 === $request->extensionMonths() ? null : ['months' => $request->extensionMonths(), 'reason' => $request->extensionReason()],
+            'filed_by_person' => $request->isFiledByPerson(),
             'handled_by' => null === $request->handledBy() ? null : ['user_id' => $request->handledBy(), 'name' => $view->handlerName],
             'closing_note' => $request->closingNote(),
             'closed_at' => $request->closedAt()?->format(\DATE_ATOM),
@@ -50,6 +51,7 @@ final class PrivacyJson
                 'ready_at' => $ready ? $request->exportReadyAt()?->format(\DATE_ATOM) : null,
                 'expires_at' => $ready ? $request->exportExpiresAt()?->format(\DATE_ATOM) : null,
                 'download' => $ready ? $download : null,
+                'shared_at' => $request->sharedAt()?->format(\DATE_ATOM),
             ],
         ];
         if (null !== $view->found) {

@@ -1,0 +1,58 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The person's own data: what they may ask the firm for, and each request they made with its state,
+    due day and, once an owner has shared it, the export to download. Asking opens a dialog from the
+    header: a copy of their data first, erasure in the menu.
+    Variables: requests (list of {id, kind, state, tone, received, due, closed, note, download, expires}).
+#}
+{% extends '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: 'privacy.account.title'|trans}] %}
+
+{% block title %}{{ 'privacy.account.title'|trans }}{% endblock %}
+
+{% block actions %}
+    <twig:Ui:MoreActions menuId="account-privacy-actions">
+        <twig:block name="primary">
+            <twig:Ui:Button variant="primary" icon="archive" :href="path('app_account_privacy_new', {kind: 'access'})" data-dialog aria-haspopup="dialog" data-account-privacy-access>{{ 'privacy.account.access.action'|trans }}</twig:Ui:Button>
+        </twig:block>
+        <twig:block name="last">
+            <twig:Ui:MenuItem icon="trash-2" :href="path('app_account_privacy_new', {kind: 'erasure'})" data-dialog aria-haspopup="dialog" data-account-privacy-erasure>{{ 'privacy.account.erasure.action'|trans }}</twig:Ui:MenuItem>
+        </twig:block>
+    </twig:Ui:MoreActions>
+{% endblock %}
+
+{% block content %}
+    {% for tone in ['success', 'error'] %}
+        {% for message in app.flashes(tone) %}
+            <twig:Ui:Alert :tone="tone" class="mb-4">{{ message }}</twig:Ui:Alert>
+        {% endfor %}
+    {% endfor %}
+    <div class="grid max-w-4xl gap-4">
+        <p class="m-0 text-text">{{ 'privacy.account.intro'|trans }}</p>
+        {% if requests is empty %}
+            <div data-account-privacy-empty>
+                <twig:Ui:EmptyState icon="lock" :title="'privacy.account.empty.title'|trans">
+                    <p class="m-0">{{ 'privacy.account.empty.text'|trans }}</p>
+                </twig:Ui:EmptyState>
+            </div>
+        {% endif %}
+        {% for item in requests %}
+            <twig:Ui:Card :title="('privacy.account.kind.' ~ item.kind)|trans" icon="lock" data-account-privacy-request="{{ item.id }}" data-state="{{ item.state }}">
+                {% set details = [
+                    {label: 'privacy.field.state'|trans, value: {label: ('privacy.account.state.' ~ item.state)|trans, tone: item.tone}},
+                    {label: 'privacy.column.received'|trans, value: item.received},
+                ] %}
+                {% if item.due %}{% set details = details|merge([{label: 'privacy.column.due'|trans, value: item.due}]) %}{% endif %}
+                {% if item.closed %}{% set details = details|merge([{label: 'privacy.column.closed'|trans, value: item.closed, note: item.note}]) %}{% endif %}
+                <twig:Ui:DescriptionList :items="details" />
+                {% if item.download %}
+                    <div class="mt-3 flex flex-wrap items-center gap-3">
+                        <twig:Ui:Button variant="primary" icon="download" :href="item.download" data-turbo="false" data-account-privacy-download>{{ 'privacy.export.download'|trans }}</twig:Ui:Button>
+                        <small class="text-small text-muted">{{ 'privacy.account.expires'|trans({expires: item.expires}) }}</small>
+                    </div>
+                {% endif %}
+            </twig:Ui:Card>
+        {% endfor %}
+    </div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Asking the firm for a copy of one's data, or for its erasure: what happens next and the button that
+    files it. A dialog over the person's data; the same URL is a page.
+    Variables: kind (access or erasure), error.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = ('privacy.account.' ~ kind ~ '.title')|trans %}
+{% set crumbs = [{label: 'privacy.account.title'|trans, href: path('app_account_privacy')}, {label: title}] %}
+{% set form_invalid = error is not null %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="account-privacy-form" action="{{ path('app_account_privacy_new', {kind: kind}) }}" class="grid gap-3" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Privacy\\Integration\\Ui\\Controller\\AccountPrivacyController::TOKEN')) }}">
+        {% if error %}<twig:Ui:Alert tone="error">{{ error }}</twig:Ui:Alert>{% endif %}
+        <p class="m-0">{{ ('privacy.account.' ~ kind ~ '.intro')|trans }}</p>
+        <p class="m-0 text-small text-muted">{{ ('privacy.account.' ~ kind ~ '.next')|trans }}</p>
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="account-privacy-form" variant="primary">{{ ('privacy.account.' ~ kind ~ '.submit')|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="lock" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_account_privacy')">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="account-privacy-form" variant="primary">{{ ('privacy.account.' ~ kind ~ '.submit')|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

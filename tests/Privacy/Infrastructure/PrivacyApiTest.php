@@ -73,7 +73,8 @@ final class PrivacyApiTest extends ApiTestCase
         self::assertSame(['erasure', 'open', '2026-11-30', '2026-12-30', false, null], [$this->at('data', 'kind'), $this->at('data', 'state'), $this->at('data', 'received_on'), $this->at('data', 'due_on'), $this->at('data', 'overdue'), $this->at('data', 'extension')]);
         self::assertSame(['party_id' => $this->jana, 'user_id' => null, 'name' => 'Jana Example'], $this->at('data', 'subject'));
         self::assertSame(['user_id' => $this->owner->id(), 'name' => $this->owner->displayName()], $this->at('data', 'handled_by'));
-        self::assertSame(['state' => 'none', 'ready_at' => null, 'expires_at' => null, 'download' => null], $this->at('data', 'export'));
+        self::assertSame(['state' => 'none', 'ready_at' => null, 'expires_at' => null, 'download' => null, 'shared_at' => null], $this->at('data', 'export'));
+        self::assertFalse($this->at('data', 'filed_by_person'));
 
         $this->send('POST', '/api/v1/privacy/requests/'.$id.'/extend', ['months' => 3, 'reason' => 'Many records.']);
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'months']);
@@ -176,6 +177,33 @@ final class PrivacyApiTest extends ApiTestCase
         self::assertSame(['[erased]', '2026-12-15T10:00:00+00:00', 'open'], [$this->at('data', 'subject', 'name'), $this->at('data', 'erased_at'), $this->at('data', 'state')]);
         $this->send('POST', '/api/v1/privacy/requests/'.$id.'/erasure');
         $this->assertProblem(409, 'already_erased');
+    }
+
+    public function testAnOwnerSharesAReviewedExportWithThePersonOverRestOnly(): void
+    {
+        $person = $this->flushed(fn (): User => $this->fixtures->user('person@example.com'));
+        $this->fixtures->join($person, Role::Member);
+        $this->send('POST', '/api/v1/privacy/requests', ['kind' => 'access', 'user_id' => $person->id()]);
+        $id = $this->at('data', 'id');
+        self::assertIsString($id);
+        $this->send('POST', '/api/v1/privacy/requests/'.$id.'/export/share');
+        $this->assertProblem(409, 'export_not_ready');
+
+        $this->send('POST', '/api/v1/privacy/requests/'.$id.'/export');
+        self::getContainer()->get(ExportGeneration::class)->generate(new GenerateExport($id, 'en'));
+        $this->send('POST', '/api/v1/privacy/requests/'.$id.'/export/share', [], $this->issued([ApiScope::from('privacy:write')]));
+        $this->assertProblem(403, 'forbidden');
+        $this->send('POST', '/api/v1/privacy/requests/'.$id.'/export/share');
+        self::assertResponseIsSuccessful();
+        self::assertSame('2026-12-15T10:00:00+00:00', $this->at('data', 'export', 'shared_at'));
+
+        $this->send('POST', '/api/v1/privacy/requests', ['kind' => 'access', 'party_id' => $this->jana]);
+        $contact = $this->at('data', 'id');
+        self::assertIsString($contact);
+        $this->send('POST', '/api/v1/privacy/requests/'.$contact.'/export');
+        self::getContainer()->get(ExportGeneration::class)->generate(new GenerateExport($contact, 'en'));
+        $this->send('POST', '/api/v1/privacy/requests/'.$contact.'/export/share');
+        $this->assertProblem(409, 'no_user');
     }
 
     public function testMcpReadsTheRequestsAndStartsAnExportButChangesNothingElse(): void

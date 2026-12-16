@@ -284,6 +284,7 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/privacy/requests/{requestId}/erasure' => ['get' => '200', 'post' => '200'],
                 '/api/v1/privacy/requests/{requestId}/extend' => ['post' => '200'],
                 '/api/v1/privacy/requests/{requestId}/export' => ['get' => '200', 'post' => '202'],
+                '/api/v1/privacy/requests/{requestId}/export/share' => ['post' => '200'],
             ],
             'received-documents' => [
                 '/api/v1/received-documents' => ['get' => '200', 'post' => '201'],

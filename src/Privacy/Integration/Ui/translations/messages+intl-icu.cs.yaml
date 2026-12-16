@@ -2,6 +2,7 @@ nav:
   item:
     privacy: Ochrana údajů
 privacy:
+  filed_by_person: Sám člověk, ze svého profilu
   title: Žádosti o osobní údaje
   intro: 'Člověk může firmu požádat o kopii svých údajů, o jejich přenositelnou podobu nebo o jejich výmaz. Každou žádost zapište v den, kdy přišla: firma má na odpověď jeden měsíc.'
   new: Nová žádost
@@ -37,6 +38,7 @@ privacy:
     closed_title: Žádné uzavřené žádosti
     closed: Žádost se tu uzavře, jakmile na ni firma odpoví.
   field:
+    filed: Podáno
     kind: O co žádá
     kind_help: 'Přístup: kopie jeho údajů. Přenositelnost: údaje, které poskytl, strojově čitelné. Výmaz: výmaz jeho údajů.'
     contact: Kontakt
@@ -58,6 +60,40 @@ privacy:
     reason_help: Člověku je třeba do prvního měsíce sdělit, proč odpověď trvá déle.
     note: Poznámka
     note_help: 'Jak byla žádost vyřízena, například kdy byl export odeslán.'
+  account:
+    title: Vaše údaje
+    user_menu: Vaše údaje
+    intro: 'Firma o vás ve Foresi vede údaje. Můžete ji požádat o jejich kopii nebo o jejich výmaz. Firma odpoví do jednoho měsíce a s udáním důvodu může lhůtu prodloužit o další dva měsíce. Záznamy, které musí ze zákona uchovávat, například daňové doklady, si ponechá do konce jejich lhůty a mezitím je k ničemu jinému nepoužije.'
+    expires: 'Stáhnout si ji můžete do {expires}.'
+    kind:
+      access: Kopie vašich údajů
+      erasure: Výmaz vašich údajů
+    state:
+      open: Čeká na firmu
+      shared: Vaše kopie je připravená
+      erased: Vymazáno
+      closed: Vyřízeno
+    empty:
+      title: Zatím jste o své údaje nežádali
+      text: O kopii svých údajů nebo o jejich výmaz požádáte tlačítky nahoře.
+    access:
+      action: Požádat o kopii svých údajů
+      title: Požádat o kopii svých údajů
+      intro: 'Firma připraví jeden archiv se všemi záznamy, které o vás ve Foresi vede, s jejich historií, vašimi soubory a čitelným přehledem.'
+      next: 'Než se k vám dostane, projde ho vlastník firmy, protože obsahuje i to, co o vás napsali jiní. Pak si ho tady stáhnete, a to do jednoho měsíce ode dneška.'
+      submit: Požádat o kopii
+    erasure:
+      action: Požádat o výmaz
+      title: Požádat o výmaz svých údajů
+      intro: 'Firma vymaže údaje, které o vás ve Foresi vede, kromě záznamů, které musí ze zákona uchovávat, například daňových dokladů: ty si ponechá nepoužívané do konce jejich lhůty a pak je vymaže také.'
+      next: 'Vlastník firmy žádost vyřídí do jednoho měsíce ode dneška. Pokud ve Foresi stále pracujete, výmazem k němu ztratíte přístup.'
+      submit: Požádat o výmaz
+    flash:
+      access: 'Firma má vaši žádost o kopii vašich údajů a odpoví na ni do {due}.'
+      erasure: 'Firma má vaši žádost o výmaz vašich údajů a odpoví na ni do {due}.'
+    refused:
+      already_filed: O tohle už jste požádali. Firma odpoví do lhůty uvedené níže.
+      kind_unknown: Můžete požádat o kopii svých údajů nebo o jejich výmaz.
   extend:
     title: Prodloužit termín
     intro: 'Když je žádost složitá nebo je jich mnoho, lze termín prodloužit nejvýše o další dva měsíce (GDPR čl. 12 odst. 3).'
@@ -68,6 +104,9 @@ privacy:
     intro: Žádost uzavřete, jakmile na ni firma odpověděla. Uzavřenou žádost už nelze měnit.
     submit: Uzavřít
   export:
+    share: Zpřístupnit člověku
+    share_about: 'Export si nejdřív projděte: obsahuje i to, co o člověku napsali kolegové. Po zpřístupnění si ho člověk stáhne ze svého profilu.'
+    shared: 'Zpřístupněno člověku {at}: stáhne si ho ze svého profilu.'
     title: Export
     generate: Vytvořit export
     again: Vytvořit znovu
@@ -121,12 +160,16 @@ privacy:
     confirm: 'Rozumím, že údaje osoby budou vymazány natrvalo.'
     submit: Vymazat
   flash:
+    shared: Člověk si teď může export stáhnout ze svého profilu.
     erased: Údaje osoby jsou vymazány. Odpovězte osobě a žádost uzavřete.
     recorded: Žádost je zapsána.
     export_started: Export se vytváří.
     extended: Termín je prodloužen.
     closed: Žádost je uzavřena.
   refused:
+    export_not_ready: Zpřístupnit lze jen hotový export.
+    no_user: Člověk nemá uživatele, kterým by si export stáhl. Předejte mu ho jinak.
+    already_filed: Žádost tohoto druhu už je otevřená.
     forbidden: Tyto žádosti vyřizují jen majitelé firmy.
     not_found: Taková žádost neexistuje.
     kind_unknown: Vyberte, o co osoba žádá.
