@@ -52,6 +52,7 @@ final class RetentionEndTest extends PrivacyTestCase
     protected function tearDown(): void
     {
         $this->letters()->byCountry = false;
+        $this->letters()->keepingAfterEnd = false;
         new Filesystem()->remove($this->copies);
         parent::tearDown();
     }
@@ -133,6 +134,8 @@ final class RetentionEndTest extends PrivacyTestCase
         } catch (ContactRestricted $refused) {
             self::assertSame(['contact_restricted', ['party_id' => $this->jana->id()]], [$refused->reason(), $refused->details()]);
             self::assertNull($refused->field());
+            self::assertSame(\Foresi\Shared\Contract\RefusalKind::Conflict, $refused->kind());
+            self::assertStringContainsString('cannot be restored', $refused->getMessage());
         }
         self::assertTrue($this->restricted()->isArchived());
     }
@@ -167,14 +170,54 @@ final class RetentionEndTest extends PrivacyTestCase
         self::assertSame(['privacy-retention-end', '2037-01-01'], [$job->name(), $job->period(new \DateTimeImmutable('2037-01-01 04:00'), new \DateTimeZone('UTC'))]);
     }
 
+    public function testTheJobErasesRequestByRequestUnderEachErasuresCorrelationAndCountsWhatItErased(): void
+    {
+        $this->firm('CZ');
+        $janas = $this->sent();
+        $jana = $this->request('erasure');
+        $this->erasures()->erase($jana->id());
+        $members = $this->letter('Sent by Morgan.', null, $this->member->user()->id());
+        $members->state = FixtureLetterState::Sent;
+        $this->em->flush();
+        $member = $this->request('erasure', false, $this->member->user()->id());
+        $this->erasures()->erase($member->id());
+        $this->clock->modify('2037-01-01 03:00');
+
+        self::assertSame(2, $this->erasures()->eraseEndedRetention(new \DateTimeImmutable('2037-01-01')));
+
+        foreach ([[$janas, $jana], [$members->id, $member]] as [$letter, $request]) {
+            $updated = $this->em->getRepository(AuditEntry::class)->findOneBy(['entityId' => $letter, 'action' => 'updated'], ['occurredAt' => 'DESC']);
+            self::assertInstanceOf(AuditEntry::class, $updated);
+            self::assertSame(Erasures::CORRELATION.$request->id(), $updated->correlationId());
+        }
+    }
+
+    public function testARecordAModuleStillKeepsWhenItsPeriodEndsIsNotCountedAndStaysKept(): void
+    {
+        $this->firm('CZ');
+        $sent = $this->sent();
+        $request = $this->request('erasure');
+        $this->erasures()->erase($request->id());
+        $this->letters()->keepingAfterEnd = true;
+
+        self::assertSame(0, $this->erasures()->eraseEndedRetention(new \DateTimeImmutable('2037-01-01')));
+
+        self::assertSame([ErasureResult::Retained, ErasureResult::Retained], array_map(static fn (ErasedRecord $record): ErasureResult => $record->result(), $this->em->getRepository(ErasedRecord::class)->findBy(['recordId' => $sent])));
+        self::assertSame('Jana Example', $this->letterOf($sent)->sender->displayName);
+    }
+
     public function testARecordOfAModuleNoLongerInstalledIsLeftAsTheLedgerHasIt(): void
     {
+        $this->firm('CZ');
+        $sent = $this->sent();
         $request = $this->request('erasure');
+        $this->erasures()->erase($request->id());
         $this->em->persist(ErasedRecord::of($request->id(), 'gone', RecordErasure::retained('thing', 't1', 'A law', new \DateTimeImmutable('2026-01-01')), new \DateTimeImmutable('2016-01-01')));
         $this->em->flush();
 
-        self::assertSame(0, $this->erasures()->eraseEndedRetention(new \DateTimeImmutable('2026-12-15')));
+        self::assertSame(1, $this->erasures()->eraseEndedRetention(new \DateTimeImmutable('2037-01-01')), 'The records of the modules still installed are erased.');
         self::assertCount(1, $this->em->getRepository(ErasedRecord::class)->findBy(['recordId' => 't1']));
+        self::assertSame('[erased]', $this->letterOf($sent)->sender->displayName);
     }
 
     public function testARetentionPeriodEndsOnTheLastDayOfItsYearsAfterTheYearOfTheRecord(): void

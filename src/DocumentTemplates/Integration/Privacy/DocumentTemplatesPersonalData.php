@@ -186,18 +186,16 @@ final readonly class DocumentTemplatesPersonalData implements PersonalDataSource
      */
     private function eraseEnded(DataSubject $subject, FoundRecords $found, array $signers, array $documents, ErasureContext $context): ErasureOutcome
     {
+        // Retained signers were never erased, so each still holds the person's name as written.
         $names = $subject->names;
         $addresses = $subject->emailAddresses;
-        $about = [];
+        $about = $this->linkedToContact($subject);
         foreach ($signers as $signer) {
             $names[] = $signer->name();
-            $addresses[] = (string) $signer->email();
-            $about[$signer->documentId()] = true;
+            $addresses[] = $signer->email() ?? '';
+            $about[] = $signer->documentId();
         }
-        foreach ($this->linkedToContact($subject, array_keys($documents)) as $id) {
-            $about[$id] = true;
-        }
-        $named = new DataSubject($subject->partyIds, $subject->userIds, $addresses, array_values(array_diff($names, [PersonalData::ERASED])));
+        $named = new DataSubject($subject->partyIds, $subject->userIds, $addresses, $names);
 
         $erased = [];
         foreach ($found->of(self::DOCUMENT) as $record) {
@@ -207,7 +205,7 @@ final readonly class DocumentTemplatesPersonalData implements PersonalDataSource
 
                 continue;
             }
-            if (isset($about[$document->id()])) {
+            if (\in_array($document->id(), $about, true)) {
                 $this->eraseDocument($document, $named, $context);
             } else {
                 $this->personalValues->eraseMentions($document, $named);
@@ -229,23 +227,13 @@ final readonly class DocumentTemplatesPersonalData implements PersonalDataSource
     }
 
     /**
-     * Of these documents, those linked to the subject's contact.
-     *
-     * @param list<string> $documentIds
+     * The documents linked to the subject's contact.
      *
      * @return list<string>
      */
-    private function linkedToContact(DataSubject $subject, array $documentIds): array
+    private function linkedToContact(DataSubject $subject): array
     {
-        if ([] === $subject->partyIds) {
-            return [];
-        }
-        $linked = [];
-        foreach (array_chunk($documentIds, self::BATCH) as $batch) {
-            array_push($linked, ...$this->ids('SELECT IDENTITY(l.document) FROM '.DocumentLink::class." l WHERE l.kind = '".self::CONTACT."' AND l.targetId IN (:parties) AND IDENTITY(l.document) IN (:documents)", ['parties' => $subject->partyIds, 'documents' => $batch]));
-        }
-
-        return $linked;
+        return $this->ids('SELECT IDENTITY(l.document) FROM '.DocumentLink::class." l WHERE l.kind = '".self::CONTACT."' AND l.targetId IN (:parties)", ['parties' => $subject->partyIds]);
     }
 
     /**

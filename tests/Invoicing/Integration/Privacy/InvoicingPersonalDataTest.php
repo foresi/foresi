@@ -640,9 +640,29 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         self::assertCount(1, $context->workAfterwards());
     }
 
+    public function testTextsAreKeptWholeByCharactersAndOnlyTheFoundPaymentChanges(): void
+    {
+        $long = str_repeat('č', 300);
+        $invoice = $this->issued($this->person, ['Work']);
+        $send = $this->send($invoice, [self::EMAIL], subject: str_repeat('č', 200).' Jana Example', body: str_repeat('č', 6000)."\n{link} Jana Example");
+        $this->update('invoice_send', $send->id(), ['last_error' => $long]);
+        $payment = $this->payment($invoice, note: $long.' Jana Example');
+        $other = $this->payment($this->issued($this->customer, ['Work']), note: 'Cash');
+        $contact = \Foresi\Shared\Contract\Privacy\FoundBy::Contact;
+        $this->em->clear();
+
+        $this->erase(new DataSubject([$this->person->id()], []), new FoundRecords(new FoundRecord('invoice', $invoice->id(), $contact), new FoundRecord('invoice_send', $send->id(), $contact), new FoundRecord('payment', $payment->id(), $contact)), retentionEnded: true);
+
+        $row = $this->sendRow($send->id());
+        self::assertSame([str_repeat('č', 200).' [erased]', str_repeat('č', 6000)."\n{link} [erased]", $long], [$row['subject'], $row['body'], $row['last_error']]);
+        self::assertSame($long.' [erased]', $this->connection()->fetchOne('SELECT note FROM payment WHERE id = ?', [$payment->id()]));
+        self::assertSame('Cash', $this->connection()->fetchOne('SELECT note FROM payment WHERE id = ?', [$other->id()]), 'A payment not found is left alone.');
+    }
+
     public function testAnInvoiceWithoutAnOriginalLeavesNothingForAfterwards(): void
     {
         $invoice = $this->issued($this->person, ['Work']);
+        $this->update('invoice', $invoice->id(), ['customer_register_entry' => 'Trade register of Example City', 'customer_web' => 'https://jana.example.com']);
         $this->em->clear();
 
         [$outcome, $context] = $this->erase(new DataSubject([$this->person->id()], []), new FoundRecords(new FoundRecord('invoice', $invoice->id(), \Foresi\Shared\Contract\Privacy\FoundBy::Contact)), retentionEnded: true);
@@ -650,6 +670,7 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         self::assertSame([['invoice', $invoice->id(), 'erased']], $this->results($outcome));
         $row = $this->invoiceRow($invoice->id());
         self::assertSame(['[erased]', null, null, null], [$row['customer_name'], $row['customer_email'], $row['customer_registration_number'], $row['customer_vat_id']], 'What the copy did not hold stays empty.');
+        self::assertSame(['[erased]', '[erased]'], [$row['customer_register_entry'], $row['customer_web']]);
         self::assertSame([], $context->workAfterwards());
     }
 

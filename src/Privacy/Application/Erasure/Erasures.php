@@ -282,11 +282,9 @@ final readonly class Erasures
     private function done(PrivacyRequest $request): ErasurePlan
     {
         $modules = [];
-        // The ledger is appended to: a record retained, then erased when its period ended, shows as erased.
         foreach ($this->requests->erasedOf($request->id()) as $record) {
-            $modules[$record->module()][$record->record()."\0".$record->recordId()] = $record->toErasure();
+            $modules[$record->module()][] = $record->toErasure();
         }
-        $modules = array_map(array_values(...), $modules);
 
         return new ErasurePlan(
             $request->id(),

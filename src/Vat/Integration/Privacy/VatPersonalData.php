@@ -115,10 +115,8 @@ final readonly class VatPersonalData implements PersonalDataSource
      */
     private function periodEnd(?string $key): ?\DateTimeImmutable
     {
-        if (null !== $key && 1 === preg_match('/^(\d{4})-Q([1-4])$/D', $key, $quarter)) {
-            $key = \sprintf('%s-%02d', $quarter[1], 3 * (int) $quarter[2]);
-        }
-        $month = null === $key ? false : \DateTimeImmutable::createFromFormat('!Y-m', $key);
+        // A quarter ends with its third month: "2026-Q4" is "2026-12".
+        $month = null === $key ? false : \DateTimeImmutable::createFromFormat('!Y-m', str_replace(['Q1', 'Q2', 'Q3', 'Q4'], ['03', '06', '09', '12'], $key));
 
         return false === $month ? null : $month->modify('last day of this month');
     }

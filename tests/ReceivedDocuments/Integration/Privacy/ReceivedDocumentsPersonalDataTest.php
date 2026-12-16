@@ -356,16 +356,20 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
         $otherFile = $this->attach($other, 'Training.pdf');
         $payment = new ReceivedDocumentPayment($other, $this->clock->now(), Money::of('100', Currency::of('CZK')), PaymentMethod::Card, null, $this->janaUser, $this->clock->now());
         $this->em->persist($payment);
+        $nobodys = $this->document(null, 'Someone Example', $this->otherUser, ['Course of Jana Nováková']);
         $this->em->flush();
-        $this->em->getConnection()->executeStatement("UPDATE received_document SET supplier_registration_number = '12345679', supplier_vat_id = 'CZ12345679' WHERE id = ?", [$theirs->id()]);
+        $this->em->getConnection()->executeStatement("UPDATE received_document SET supplier_registration_number = '12345679', supplier_vat_id = 'CZ12345679', deleted_reason = 'Paid twice to Jana Nováková' WHERE id = ?", [$theirs->id()]);
         $this->record($theirs);
         $this->record($other);
+        $this->record($nobodys);
         $before = $this->em->getConnection()->fetchAllAssociative('SELECT * FROM received_document_payment');
         $gone = Id::generate();
         $context = new ErasureContext(Id::generate(), $this->clock->now(), retentionEnded: true);
 
-        $outcome = $this->em->wrapInTransaction(function () use ($theirs, $other, $payment, $gone, $context): ErasureOutcome {
+        $outcome = $this->em->wrapInTransaction(function () use ($theirs, $other, $nobodys, $payment, $gone, $context): ErasureOutcome {
             $outcome = $this->source->erase(new DataSubject([$this->jana->id()], [$this->janaUser]), new FoundRecords(
+                new FoundRecord('received_document', $nobodys->id(), FoundBy::Contact),
+                new FoundRecord('received_document_line', $nobodys->lines()[0]->id(), FoundBy::Contact),
                 new FoundRecord('received_document', $theirs->id(), FoundBy::Contact),
                 new FoundRecord('received_document_line', $theirs->lines()[0]->id(), FoundBy::Contact),
                 new FoundRecord('received_document_line', $theirs->lines()[1]->id(), FoundBy::Contact),
@@ -383,6 +387,8 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
         $this->em->clear();
 
         self::assertSame([
+            ['received_document', $nobodys->id(), 'erased'],
+            ['received_document_line', $nobodys->lines()[0]->id(), 'erased'],
             ['received_document', $theirs->id(), 'erased'],
             ['received_document_line', $theirs->lines()[0]->id(), 'erased'],
             ['received_document_line', $theirs->lines()[1]->id(), 'erased'],
@@ -395,9 +401,10 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
         ], $this->results($outcome));
         $connection = $this->em->getConnection();
         self::assertSame(
-            ['supplier_name' => '[erased]', 'supplier_registration_number' => null, 'supplier_vat_id' => null, 'supplier_address_street' => '[erased]', 'supplier_address_city' => '[erased]', 'supplier_address_postal_code' => '[erased]', 'supplier_address_country_code' => 'CZ', 'original_attachment_id' => null, 'state' => 'recorded'],
-            $connection->fetchAssociative('SELECT supplier_name, supplier_registration_number, supplier_vat_id, supplier_address_street, supplier_address_city, supplier_address_postal_code, supplier_address_country_code, original_attachment_id, state FROM received_document WHERE id = ?', [$theirs->id()]),
+            ['supplier_name' => '[erased]', 'supplier_registration_number' => null, 'supplier_vat_id' => null, 'supplier_address_street' => '[erased]', 'supplier_address_city' => '[erased]', 'supplier_address_postal_code' => '[erased]', 'supplier_address_country_code' => 'CZ', 'deleted_reason' => 'Paid twice to [erased]', 'original_attachment_id' => null, 'state' => 'recorded'],
+            $connection->fetchAssociative('SELECT supplier_name, supplier_registration_number, supplier_vat_id, supplier_address_street, supplier_address_city, supplier_address_postal_code, supplier_address_country_code, deleted_reason, original_attachment_id, state FROM received_document WHERE id = ?', [$theirs->id()]),
         );
+        self::assertSame(['Someone Example', 'Course of [erased]'], [$connection->fetchOne('SELECT supplier_name FROM received_document WHERE id = ?', [$nobodys->id()]), $connection->fetchOne('SELECT text FROM received_document_line WHERE document_id = ?', [$nobodys->id()])]);
         self::assertSame(['Consulting by [erased]', 'Travel'], $connection->fetchFirstColumn('SELECT text FROM received_document_line WHERE document_id = ? ORDER BY position', [$theirs->id()]));
         $values = $connection->fetchOne('SELECT read_values FROM received_document_reading WHERE document_id = ?', [$theirs->id()]);
         self::assertIsString($values);

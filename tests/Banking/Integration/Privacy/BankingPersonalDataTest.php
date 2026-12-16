@@ -203,25 +203,25 @@ final class BankingPersonalDataTest extends BankingTestCase
         $this->em->clear();
         $gone = Id::generate();
         $found = new FoundRecords(
+            new FoundRecord('bank_movement', $gone, FoundBy::Contact),
             new FoundRecord('bank_movement', $movement->id(), FoundBy::Contact),
             new FoundRecord('bank_movement', $silent->id(), FoundBy::Contact),
             new FoundRecord('bank_statement', $statement->id(), FoundBy::Contact),
             new FoundRecord('inbound_message', $failed->id(), FoundBy::Contact),
             new FoundRecord('inbound_message', $sent->id(), FoundBy::Contact),
-            new FoundRecord('bank_movement', $gone, FoundBy::Contact),
         );
         $context = new ErasureContext(Id::generate(), new \DateTimeImmutable('2036-01-01 03:00:00'), retentionEnded: true);
 
         $outcome = $this->erase(new DataSubject([Id::generate()], [$this->janaUser]), $found, $context);
 
         self::assertEquals([
+            RecordErasure::deleted('bank_movement', $gone),
             RecordErasure::erased('bank_movement', $movement->id()),
             RecordErasure::erased('bank_movement', $silent->id()),
             RecordErasure::erased('bank_statement', $statement->id()),
             RecordErasure::erased('inbound_message', $failed->id()),
             RecordErasure::erased('inbound_message', $sent->id()),
-            RecordErasure::deleted('bank_movement', $gone),
-        ], $outcome->records);
+        ], $outcome->records, 'A record no longer there does not stop the erasure of the others.');
         self::assertSame([], $this->retainedAs);
         $after = $this->rows();
         $erased = $this->row($after, 'bank_movement', $movement->id());

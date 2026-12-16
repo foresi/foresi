@@ -127,6 +127,8 @@ final class VatPersonalDataTest extends VatTestCase
         $this->entry('2026-10', $userId, 'Filed by Jana Example');
         $this->entry('2025-Q4', $userId, 'Filed');
         $this->entry('2025-Q1', $userId, 'Filed');
+        $this->entry('2025-Q2', $userId, 'Filed');
+        $this->entry('2025-Q3', $userId, 'Filed');
         $this->entry('2026-09', $this->owner->user()->id(), 'Sent to jana@example.com');
         $this->em->persist(new PaymentAssignment('movement-1', '2025-12', $this->clock->now(), $userId));
         $this->em->persist(new PaymentAssignment('movement-2', null, new \DateTimeImmutable('2025-12-31 23:00:00'), $userId));
@@ -146,17 +148,21 @@ final class VatPersonalDataTest extends VatTestCase
             ['vat_payment_assignment', 'movement-1', $basis, '2035-12-31'],
             ['vat_payment_assignment', 'movement-2', $basis, '2035-12-31'],
             ['vat_period_entry', '2025-Q1', $basis, '2035-12-31'],
+            ['vat_period_entry', '2025-Q2', $basis, '2035-12-31'],
+            ['vat_period_entry', '2025-Q3', $basis, '2035-12-31'],
             ['vat_period_entry', '2025-Q4', $basis, '2035-12-31'],
             ['vat_period_entry', '2026-09', $basis, '2036-12-31'],
             ['vat_period_entry', '2026-10', $basis, '2036-12-31'],
         ], $retained);
-        self::assertCount(6, $outcome->records);
+        self::assertCount(8, $outcome->records);
         $dated = array_map(static fn (array $call): array => [$call[0], $call[1], $call[2], $call[3]?->format('Y-m-d H:i')], $this->retainedAs);
         sort($dated);
         self::assertSame([
             ['vat_payment_assignment', 'movement-1', RetainedDocument::TaxRecord, '2025-12-31 00:00'],
             ['vat_payment_assignment', 'movement-2', RetainedDocument::TaxRecord, '2025-12-31 23:00'],
             ['vat_period_entry', '2025-Q1', RetainedDocument::TaxRecord, '2025-03-31 00:00'],
+            ['vat_period_entry', '2025-Q2', RetainedDocument::TaxRecord, '2025-06-30 00:00'],
+            ['vat_period_entry', '2025-Q3', RetainedDocument::TaxRecord, '2025-09-30 00:00'],
             ['vat_period_entry', '2025-Q4', RetainedDocument::TaxRecord, '2025-12-31 00:00'],
             ['vat_period_entry', '2026-09', RetainedDocument::TaxRecord, '2026-09-30 00:00'],
             ['vat_period_entry', '2026-10', RetainedDocument::TaxRecord, '2026-10-31 00:00'],

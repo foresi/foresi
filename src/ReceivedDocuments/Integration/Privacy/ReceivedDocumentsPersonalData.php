@@ -279,9 +279,8 @@ final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
      */
     private function dated(ReceivedDocument $document): ?\DateTimeImmutable
     {
-        $dates = array_filter([$document->issueDate(), $document->taxPointDate()]);
-
-        return [] === $dates ? null : max($dates);
+        // Null orders before any day, so it is the later day, or null without either.
+        return max($document->issueDate(), $document->taxPointDate());
     }
 
     /**
@@ -313,6 +312,7 @@ final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
      */
     private function eraseEnded(DataSubject $subject, FoundRecords $found, array $documents, array $lines, array $readings, array $payments, ErasureContext $context): ErasureOutcome
     {
+        // Retained documents were never erased, so each still names its supplier as written.
         $theirs = [];
         $names = $subject->names;
         foreach ($documents as $id => $document) {
@@ -321,7 +321,7 @@ final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
                 $names[] = $document->supplier()->name;
             }
         }
-        $named = new DataSubject($subject->partyIds, $subject->userIds, $subject->emailAddresses, array_values(array_diff($names, [PersonalData::ERASED])));
+        $named = new DataSubject($subject->partyIds, $subject->userIds, $subject->emailAddresses, $names);
 
         $erasures = [];
         foreach ($found->all() as $record) {
@@ -340,8 +340,9 @@ final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
                 continue;
             }
             if ($entity instanceof ReceivedDocument && isset($theirs[$record->id])) {
+                // The supplier first: what PersonalValues erases next finds it erased already.
                 $this->eraseSupplier($entity);
-                $this->personal->erase($entity, $named, ['supplier']);
+                $this->personal->erase($entity, $named);
             } elseif (isset($theirs[$this->documentId($record, $lines)])) {
                 $this->personal->erase($entity, $named);
             } else {
@@ -363,7 +364,7 @@ final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
     {
         $country = $document->supplier()->address->countryCode;
         $erased = new SupplierSnapshot(PersonalData::ERASED, null, null, new Address(PersonalData::ERASED, PersonalData::ERASED, PersonalData::ERASED, $country));
-        $this->em->getClassMetadata(ReceivedDocument::class)->getReflectionProperty('supplier')?->setValue($document, $erased);
+        new \ReflectionProperty(ReceivedDocument::class, 'supplier')->setValue($document, $erased);
     }
 
     /**

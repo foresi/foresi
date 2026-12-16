@@ -306,15 +306,15 @@ class Party implements Audited, PartyRef
     public function restrict(\DateTimeImmutable $at, ?\DateTimeImmutable $until): void
     {
         $this->archive($at);
-        $this->restrictedAt ??= $at;
-        $this->restrictedUntil = $until?->setTime(0, 0);
+        $this->restrictedAt = $at;
+        $this->restrictedUntil = $until;
     }
 
     /** Whether the contact is restricted on this day: from its restriction to its last day, which counts. */
     public function isRestricted(\DateTimeImmutable $today): bool
     {
         return $this->restrictedAt instanceof \DateTimeImmutable
-            && (!$this->restrictedUntil instanceof \DateTimeImmutable || $this->restrictedUntil >= $today->setTime(0, 0));
+            && (!$this->restrictedUntil instanceof \DateTimeImmutable || $this->restrictedUntil->format('Y-m-d') >= $today->format('Y-m-d'));
     }
 
     public function restrictedUntil(): ?\DateTimeImmutable

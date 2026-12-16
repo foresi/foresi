@@ -202,6 +202,26 @@ final class DocumentTemplatesPersonalDataTest extends DocumentsTestCase
         self::assertSame($this->janaId, $this->em->find(Signer::class, $one->id())?->partyPersonId());
     }
 
+    public function testErasureTellsEachDocumentSignedOrNotWhateverTheOneBefore(): void
+    {
+        $unsigned = $this->draft(null, $this->janaId);
+        $signed = $this->draft(null, $this->janaId);
+        $this->documents()->generate(new GenerateDocumentInput($signed->id()));
+        $this->documents()->attachSignedCopy(new AttachSignedCopyInput($signed->id(), 'signed.pdf', base64_encode(self::PDF)));
+        $this->em->flush();
+        $this->em->clear();
+
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(
+            new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $unsigned->id(), FoundBy::Contact),
+            new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $signed->id(), FoundBy::Contact),
+        ), $this->context());
+
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::erased(DocumentTemplatesPersonalData::DOCUMENT, $unsigned->id()),
+            RecordErasure::retained(DocumentTemplatesPersonalData::DOCUMENT, $signed->id(), CzechRetentionRules::LEGAL_BASIS, new \DateTimeImmutable('2036-12-31')),
+        ), $outcome);
+    }
+
     public function testErasureKeepsASignedDocumentFromItsLatestSignatureOrItsCompletion(): void
     {
         $twice = $this->draft(null, $this->janaId);
@@ -297,18 +317,18 @@ final class DocumentTemplatesPersonalDataTest extends DocumentsTestCase
         $context = $this->ended();
 
         $outcome = $this->source()->erase(new DataSubject([$this->janaId], []), new FoundRecords(
-            new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $titled->id(), FoundBy::Contact),
             new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $gone, FoundBy::Contact),
-            new FoundRecord(DocumentTemplatesPersonalData::SIGNER, $signer->id(), FoundBy::Contact),
+            new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $titled->id(), FoundBy::Contact),
             new FoundRecord(DocumentTemplatesPersonalData::SIGNER, $gone, FoundBy::Contact),
+            new FoundRecord(DocumentTemplatesPersonalData::SIGNER, $signer->id(), FoundBy::Contact),
         ), $context);
         $this->em->flush();
 
         self::assertEquals(new ErasureOutcome(
-            RecordErasure::erased(DocumentTemplatesPersonalData::DOCUMENT, $titled->id()),
             RecordErasure::deleted(DocumentTemplatesPersonalData::DOCUMENT, $gone),
-            RecordErasure::erased(DocumentTemplatesPersonalData::SIGNER, $signer->id()),
+            RecordErasure::erased(DocumentTemplatesPersonalData::DOCUMENT, $titled->id()),
             RecordErasure::deleted(DocumentTemplatesPersonalData::SIGNER, $gone),
+            RecordErasure::erased(DocumentTemplatesPersonalData::SIGNER, $signer->id()),
         ), $outcome);
         $fresh = $this->reload($titled);
         self::assertSame('NDA with [erased], [erased]', $fresh->title());
@@ -317,22 +337,34 @@ final class DocumentTemplatesPersonalDataTest extends DocumentsTestCase
         self::assertSame([], $context->workAfterwards());
     }
 
-    public function testWhenItsPeriodEndsADocumentLinkedToTheContactIsErasedWhole(): void
+    public function testWhenItsPeriodEndsEveryDocumentLinkedToTheContactIsErasedWhole(): void
     {
         $document = $this->draft(null, $this->janaId);
         $this->documents()->generate(new GenerateDocumentInput($document->id()));
+        $another = $this->draft(null, $this->janaId);
+        $this->documents()->generate(new GenerateDocumentInput($another->id()));
+        $unaddressed = $this->addSigner($this->draft(), 'Jana Nováková', null);
         $this->em->flush();
         $context = $this->ended();
 
         $outcome = $this->source()->erase(new DataSubject([$this->janaId], []), new FoundRecords(
             new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $document->id(), FoundBy::Contact),
+            new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $another->id(), FoundBy::Contact),
+            new FoundRecord(DocumentTemplatesPersonalData::SIGNER, $unaddressed->id(), FoundBy::Contact),
         ), $context);
         $this->em->flush();
 
-        self::assertEquals(new ErasureOutcome(RecordErasure::erased(DocumentTemplatesPersonalData::DOCUMENT, $document->id())), $outcome);
-        self::assertNull($this->reload($document)->pdfAttachmentId());
-        self::assertSame([], $this->em->getRepository(DocumentLink::class)->findBy(['document' => $document->id()]));
-        self::assertCount(1, $context->workAfterwards());
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::erased(DocumentTemplatesPersonalData::DOCUMENT, $document->id()),
+            RecordErasure::erased(DocumentTemplatesPersonalData::DOCUMENT, $another->id()),
+            RecordErasure::erased(DocumentTemplatesPersonalData::SIGNER, $unaddressed->id()),
+        ), $outcome);
+        foreach ([$document, $another] as $one) {
+            self::assertNull($this->reload($one)->pdfAttachmentId());
+            self::assertSame([], $this->em->getRepository(DocumentLink::class)->findBy(['document' => $one->id()]));
+        }
+        self::assertSame('[erased]', $this->em->find(Signer::class, $unaddressed->id())?->name());
+        self::assertCount(2, $context->workAfterwards());
     }
 
     public function testWhenItsPeriodEndsForAUserWithoutAContactTheirDocumentsLoseOnlyTheirNames(): void

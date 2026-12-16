@@ -18,6 +18,10 @@ use Foresi\Shared\Contract\Privacy\ErasureResult;
 
 final readonly class DoctrinePrivacyRequests implements PrivacyRequests
 {
+    /** A row of the ledger no later row of the same record follows: what was done with it last. */
+    private const string LATEST = 'NOT EXISTS (SELECT l.id FROM '.ErasedRecord::class.' l WHERE l.requestId = e.requestId'
+        .' AND l.module = e.module AND l.record = e.record AND l.recordId = e.recordId AND l.erasedAt > e.erasedAt)';
+
     public function __construct(private EntityManagerInterface $em)
     {
     }
@@ -66,7 +70,7 @@ final readonly class DoctrinePrivacyRequests implements PrivacyRequests
     {
         /* @var list<ErasedRecord> */
         return $this->em
-            ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.requestId = :request ORDER BY e.module ASC, e.record ASC, e.recordId ASC, e.erasedAt ASC')
+            ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.requestId = :request AND '.self::LATEST.' ORDER BY e.module ASC, e.record ASC, e.recordId ASC')
             ->setParameter('request', $requestId)
             ->getResult();
     }
@@ -75,9 +79,7 @@ final readonly class DoctrinePrivacyRequests implements PrivacyRequests
     {
         /* @var list<ErasedRecord> */
         return $this->em
-            ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.result = :retained AND e.retainedUntil < :today'
-                .' AND NOT EXISTS (SELECT l.id FROM '.ErasedRecord::class.' l WHERE l.requestId = e.requestId AND l.module = e.module'
-                .' AND l.record = e.record AND l.recordId = e.recordId AND l.erasedAt > e.erasedAt)'
+            ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.result = :retained AND e.retainedUntil < :today AND '.self::LATEST
                 .' ORDER BY e.requestId ASC, e.module ASC, e.record ASC, e.recordId ASC')
             ->setParameter('retained', ErasureResult::Retained)
             ->setParameter('today', $today->setTime(0, 0), 'date_immutable')

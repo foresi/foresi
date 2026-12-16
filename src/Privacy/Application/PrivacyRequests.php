@@ -35,7 +35,7 @@ interface PrivacyRequests
     public function addErased(ErasedRecord $record): void;
 
     /**
-     * @return list<ErasedRecord> what the erasure of the request did, by module, record and id
+     * @return list<ErasedRecord> what the erasure of the request did last with each record, by module, record and id
      */
     public function erasedOf(string $requestId): array;
 

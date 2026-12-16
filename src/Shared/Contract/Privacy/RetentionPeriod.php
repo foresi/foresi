@@ -33,6 +33,6 @@ final readonly class RetentionPeriod
      */
     public function until(\DateTimeImmutable $dated): \DateTimeImmutable
     {
-        return $dated->setDate((int) $dated->format('Y') + $this->years, 12, 31)->setTime(0, 0);
+        return $dated->modify(\sprintf('last day of december this year +%d years', $this->years))->setTime(0, 0);
     }
 }

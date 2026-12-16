@@ -47,6 +47,9 @@ final class FixtureLetterSource implements PersonalDataSource
     /** Whether a sent letter is kept for its country's period from the day it was sent, else on KEPT_ON with no end. */
     public bool $byCountry = false;
 
+    /** Whether a sent letter is still kept when its period has ended, as a module may keep it on another duty. */
+    public bool $keepingAfterEnd = false;
+
     public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal, private readonly Retention $retention)
     {
     }
@@ -99,7 +102,7 @@ final class FixtureLetterSource implements PersonalDataSource
             if (!$letter instanceof FixtureLetter) {
                 continue;
             }
-            if (FixtureLetterState::Sent === $letter->state && !$context->retentionEnded) {
+            if (FixtureLetterState::Sent === $letter->state && (!$context->retentionEnded || $this->keepingAfterEnd)) {
                 $erased[] = $this->byCountry
                     ? $this->retention->retained(self::RECORD, $letter->id, RetainedDocument::IssuedInvoice, $letter->sentOn)
                     : RecordErasure::retained(self::RECORD, $letter->id, self::KEPT_ON, null);

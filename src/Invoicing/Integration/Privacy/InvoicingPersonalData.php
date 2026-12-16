@@ -180,7 +180,7 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
             $erasures[] = match (true) {
                 null === $document => null === $entity ? RecordErasure::deleted($record->record, $record->id) : $this->eraseOne($subject, $record, $entity, $context),
                 $context->retentionEnded => null === $entity ? RecordErasure::deleted($record->record, $record->id) : $this->eraseRetained($named, $record, $entity, $context),
-                default => $this->retention->retained($record->record, $record->id, $document, null === $entity ? null : $this->dated($entity)),
+                default => $this->retention->retained($record->record, $record->id, $document, $this->dated($entity)),
             };
         }
 
@@ -188,15 +188,17 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
     }
 
     /**
-     * The day a retained record's period counts from.
+     * The day a retained record's period counts from; none for a record gone
+     * meanwhile, whose end is then not known.
      */
-    private function dated(object $entity): ?\DateTimeImmutable
+    private function dated(?object $entity): ?\DateTimeImmutable
     {
         return match (true) {
             // A country counts the period from the taxable supply, from the accounting period of the
             // document, or from the day a correction is decisive for: the latest of them keeps the
             // document as long as any of them asks.
-            $entity instanceof Invoice => max(array_filter([$entity->issueDate(), $entity->taxPointDate(), $entity->decisiveDate()])),
+            // A date the document lacks is null, which max() ranks below any date.
+            $entity instanceof Invoice => max([$entity->issueDate(), $entity->taxPointDate(), $entity->decisiveDate()]),
             $entity instanceof InvoiceLine => $this->dated($entity->invoice()),
             // Delivered when it left; one that never left is a record of the try, made when it was asked for.
             $entity instanceof InvoiceSend => $entity->sentAt() ?? $entity->createdAt(),

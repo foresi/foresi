@@ -130,14 +130,14 @@ final readonly class TaxesAndContributionsPersonalData implements PersonalDataSo
      */
     private function statusEnd(StatusPeriod $status, array $statuses): ?\DateTimeImmutable
     {
-        $next = null;
+        $later = [];
         foreach ($statuses as $other) {
-            if ($other->kind() === $status->kind() && $other->validFrom() > $status->validFrom() && (null === $next || $other->validFrom() < $next)) {
-                $next = $other->validFrom();
+            if ($other->kind() === $status->kind() && $other->validFrom() > $status->validFrom()) {
+                $later[] = $other->validFrom();
             }
         }
 
-        return $next?->modify('-1 day');
+        return [] === $later ? null : min($later)->modify('-1 day');
     }
 
     /**
