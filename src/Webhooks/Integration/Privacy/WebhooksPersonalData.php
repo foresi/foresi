@@ -130,7 +130,7 @@ final readonly class WebhooksPersonalData implements PersonalDataSource
             $rows = $db->fetchAllAssociative(\sprintf('SELECT %s, %s FROM %s WHERE %s IN (?)', T::ID, T::BODY, T::DELIVERY, T::ID), [$chunk], [ArrayParameterType::STRING]);
             foreach ($rows as $row) {
                 $id = self::text($row[T::ID]);
-                $stored[$id] = true;
+                $stored[$id] = $id;
                 $body = json_decode(self::text($row[T::BODY]), true);
                 if (null === $body) {
                     continue;

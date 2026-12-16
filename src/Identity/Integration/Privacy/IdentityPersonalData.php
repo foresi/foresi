@@ -155,14 +155,12 @@ final readonly class IdentityPersonalData implements PersonalDataSource
         }
 
         // The accounts first: what hangs on them is revoked or deleted whether it was found or not.
-        $erased = [];
         foreach ($entities[self::USER] ?? [] as $user) {
             if (!$user instanceof User) {
                 continue;
             }
             if (\in_array($user->id(), $subject->userIds, true) || $subject->hasEmailAddress($user->email())) {
                 $this->eraseUser($user, $context);
-                $erased[$user->id()] = true;
             } else {
                 // Found by the address it asked to move to: the account is someone else's, the request is not.
                 $user->cancelEmailChange();
@@ -174,27 +172,19 @@ final readonly class IdentityPersonalData implements PersonalDataSource
             $entity = $entities[$record->record][$record->id] ?? null;
             $outcome[] = null === $entity
                 ? RecordErasure::deleted($record->record, $record->id)
-                : $this->eraseRecord($record, $entity, $subject, $erased, $context->at);
+                : $this->eraseRecord($record, $entity, $subject, $context->at);
         }
 
         return new ErasureOutcome(...$outcome);
     }
 
-    /**
-     * @param array<string, true> $erased the users erased by this erasure, by id
-     */
-    private function eraseRecord(FoundRecord $record, object $entity, DataSubject $subject, array $erased, \DateTimeImmutable $at): RecordErasure
+    private function eraseRecord(FoundRecord $record, object $entity, DataSubject $subject, \DateTimeImmutable $at): RecordErasure
     {
         switch (true) {
             case $entity instanceof User:
-                return RecordErasure::erased($record->record, $record->id);
             case $entity instanceof Membership:
-                // The membership of an erased user was deactivated with it. A membership found by
-                // the contact alone belongs to a user the request does not name: it keeps working.
-                if (isset($erased[$entity->userId()])) {
-                    $entity->deactivate($at);
-                }
-
+                // The user and their membership were erased first (eraseUser()). A membership found
+                // by the contact alone belongs to a user the request does not name: it keeps working.
                 return RecordErasure::erased($record->record, $record->id);
             case $entity instanceof Invitation:
                 if ($this->invites($entity, $subject)) {

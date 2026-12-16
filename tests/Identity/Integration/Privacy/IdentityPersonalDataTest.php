@@ -282,7 +282,9 @@ final class IdentityPersonalDataTest extends KernelTestCase
         $jana->webauthnUserHandle();
         $jana->changePhoto();
         $sessions = $jana->sessionVersion();
+        $devices = $jana->trustedDeviceVersion();
         $other = $this->fixtures->user('other@example.com');
+        $other->requestEmailChange('other.new@example.com', $this->uniqueHash(), $this->clock->now()->modify('+1 day'));
         $this->fixtures->join($jana, Role::Member);
         $this->fixtures->join($other);
         $token = $this->token($jana);
@@ -290,16 +292,28 @@ final class IdentityPersonalDataTest extends KernelTestCase
         $passkey = $this->passkey($jana);
         $othersPasskey = $this->passkey($other, 'other-credential');
         $code = $this->code($jana);
+        $othersCode = $this->code($other);
         $refresh = new RefreshToken($this->uniqueHash(), $token->id(), $this->clock->now());
         $this->em->persist($refresh);
+        $othersRefresh = new RefreshToken($this->uniqueHash(), $othersToken->id(), $this->clock->now());
+        $this->em->persist($othersRefresh);
         $identity = new ExternalIdentity($jana->id(), '01900000-0000-7000-8000-0000000000f1', 'https://login.example.com', 'subject-of-jana', null, 'jana@example.com', $this->clock->now());
         $this->em->persist($identity);
+        $othersIdentity = new ExternalIdentity($other->id(), '01900000-0000-7000-8000-0000000000f1', 'https://login.example.com', 'subject-of-other', null, 'other@example.com', $this->clock->now());
+        $this->em->persist($othersIdentity);
         $private = SavedView::made('contacts', $jana->id(), 'My clients', Visibility::Private, ['match' => 'all', 'conditions' => []], [], null, true, Placement::Primary, 0, $this->clock->now());
         $shared = SavedView::made('contacts', $jana->id(), 'Everyone', Visibility::Shared, ['match' => 'all', 'conditions' => []], [], null, true, Placement::Primary, 1, $this->clock->now());
+        $othersView = SavedView::made('contacts', $other->id(), 'Their clients', Visibility::Shared, ['match' => 'all', 'conditions' => []], [], null, true, Placement::Primary, 2, $this->clock->now());
         $this->em->persist($private);
         $this->em->persist($shared);
+        $this->em->persist($othersView);
         $this->em->persist(new SavedViewUserState($private->id(), $jana->id(), ['columns' => ['name']], $this->clock->now()));
-        $this->em->persist(new SavedViewUserState($shared->id(), $other->id(), ['columns' => ['name']], $this->clock->now()));
+        // Another person's display of the person's own view goes with the view.
+        $this->em->persist(new SavedViewUserState($private->id(), $other->id(), ['columns' => ['name']], $this->clock->now()));
+        // The person's display of another person's view goes alone.
+        $this->em->persist(new SavedViewUserState($othersView->id(), $jana->id(), ['columns' => ['name']], $this->clock->now()));
+        $kept = new SavedViewUserState($shared->id(), $other->id(), ['columns' => ['name']], $this->clock->now());
+        $this->em->persist($kept);
         $sent = $this->invitation('newcomer@example.com', $jana->id());
         $this->em->flush();
         mkdir($this->photoDir, 0o700, true);
@@ -324,6 +338,7 @@ final class IdentityPersonalDataTest extends KernelTestCase
             'saved_view '.$private->id().' deleted',
             'saved_view '.$shared->id().' erased',
             'saved_view_user_state '.$private->id().'-'.$jana->id().' deleted',
+            'saved_view_user_state '.$othersView->id().'-'.$jana->id().' deleted',
         ], $this->results($outcome));
         $erased = $this->em->find(User::class, $jana->id());
         self::assertInstanceOf(User::class, $erased);
@@ -339,17 +354,21 @@ final class IdentityPersonalDataTest extends KernelTestCase
         self::assertNull($erased->photoVersion());
         self::assertFalse($erased->hasWebauthnUserHandle(''));
         self::assertGreaterThan($sessions, $erased->sessionVersion());
+        self::assertGreaterThan($devices, $erased->trustedDeviceVersion());
         $membership = $this->em->find(Membership::class, $this->membershipOf($jana));
         self::assertInstanceOf(Membership::class, $membership);
         self::assertFalse($membership->isActive());
+        self::assertTrue($this->em->find(Membership::class, $this->membershipOf($other))?->isActive());
         self::assertNotNull($this->em->find(ApiToken::class, $token->id())?->revokedAt());
         self::assertNull($this->em->find(ApiToken::class, $othersToken->id())?->revokedAt());
         foreach ([Passkey::class => $passkey->id(), ExternalIdentity::class => $identity->id(), AuthorizationCode::class => $code->id(), RefreshToken::class => $refresh->id(), SavedView::class => $private->id()] as $class => $id) {
             self::assertNull($this->em->find($class, $id), $class);
         }
-        self::assertNotNull($this->em->find(Passkey::class, $othersPasskey->id()));
-        self::assertNotNull($this->em->find(SavedView::class, $shared->id()));
-        self::assertCount(1, $this->em->getRepository(SavedViewUserState::class)->findAll());
+        foreach ([Passkey::class => $othersPasskey->id(), ExternalIdentity::class => $othersIdentity->id(), AuthorizationCode::class => $othersCode->id(), RefreshToken::class => $othersRefresh->id(), SavedView::class => $shared->id()] as $class => $id) {
+            self::assertNotNull($this->em->find($class, $id), $class);
+        }
+        self::assertNotNull($this->em->find(SavedView::class, $othersView->id()));
+        self::assertEquals([[$kept->viewId(), $kept->userId()]], array_map(static fn (SavedViewUserState $state): array => [$state->viewId(), $state->userId()], $this->em->getRepository(SavedViewUserState::class)->findAll()));
         // The invitation the person sent is the firm's: it stays as it was.
         $invitation = $this->em->find(Invitation::class, $sent->id());
         self::assertInstanceOf(Invitation::class, $invitation);
@@ -358,6 +377,7 @@ final class IdentityPersonalDataTest extends KernelTestCase
         $untouched = $this->em->find(User::class, $other->id());
         self::assertInstanceOf(User::class, $untouched);
         self::assertSame('other@example.com', $untouched->email());
+        self::assertSame('other.new@example.com', $untouched->pendingEmail($this->clock->now()));
         self::assertFalse($untouched->isErased());
 
         // The photo goes only once the erasure is stored.
@@ -385,6 +405,43 @@ final class IdentityPersonalDataTest extends KernelTestCase
         self::assertNotNull($this->em->find(ApiToken::class, $token->id())?->revokedAt());
         self::assertNull($this->em->find(Passkey::class, $passkey->id()));
         self::assertFalse($this->em->find(Membership::class, $this->membershipOf($jana))?->isActive());
+    }
+
+    public function testEndsEverythingThatSignsTheUserInWhenOnlyTheAccountWasFound(): void
+    {
+        $jana = $this->fixtures->user('jana@example.com');
+        $token = $this->token($jana);
+        $refresh = new RefreshToken($this->uniqueHash(), $token->id(), $this->clock->now());
+        $this->em->persist($refresh);
+        $identity = new ExternalIdentity($jana->id(), '01900000-0000-7000-8000-0000000000f1', 'https://login.example.com', 'subject-of-jana', null, 'jana@example.com', $this->clock->now());
+        $this->em->persist($identity);
+        $passkey = $this->passkey($jana);
+        $code = $this->code($jana);
+        $this->em->flush();
+
+        $outcome = $this->source->erase(new DataSubject([], [$jana->id()]), new FoundRecords(new FoundRecord('user', $jana->id(), FoundBy::User)), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['user '.$jana->id().' erased'], $this->results($outcome));
+        self::assertEquals($this->clock->now(), $this->em->find(ApiToken::class, $token->id())?->revokedAt());
+        foreach ([Passkey::class => $passkey->id(), ExternalIdentity::class => $identity->id(), AuthorizationCode::class => $code->id(), RefreshToken::class => $refresh->id()] as $class => $id) {
+            self::assertNull($this->em->find($class, $id), $class);
+        }
+    }
+
+    public function testRevokesATokenFoundWithoutItsAccount(): void
+    {
+        $jana = $this->fixtures->user('jana@example.com');
+        $token = $this->token($jana);
+
+        $outcome = $this->source->erase(new DataSubject([], [$jana->id()]), new FoundRecords(new FoundRecord('api_token', $token->id(), FoundBy::User)), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['api_token '.$token->id().' erased'], $this->results($outcome));
+        self::assertEquals($this->clock->now(), $this->em->find(ApiToken::class, $token->id())?->revokedAt());
+        self::assertFalse($this->em->find(User::class, $jana->id())?->isErased());
     }
 
     public function testErasesTwoUsersWithoutBreakingTheUniqueAddress(): void

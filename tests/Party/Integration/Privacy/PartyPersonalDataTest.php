@@ -274,6 +274,68 @@ final class PartyPersonalDataTest extends KernelTestCase
         self::assertSame([], $context->workAfterwards());
     }
 
+    public function testErasingTheContactDeletesItsPartsAndErasesItsCustomFieldsWhetherFoundOrNot(): void
+    {
+        $address = $this->persisted(new PartyAddress($this->jana, AddressType::Billing, new Address('Example Street 1', 'Example City', '100 00', 'CZ')));
+        $email = $this->persisted(new PartyEmail($this->jana, 'jana@example.com', EmailPurpose::General));
+        $account = $this->persisted(new PartyBankAccount($this->jana, Iban::fromString('CZ6508000000192000145399')));
+        $asPerson = $this->persisted(new ContactLink($this->company, $this->jana, 'Buyer'));
+        $trader = $this->persisted(new Party(PartyKind::SoleTrader, 'Jana Example Trading', new RegistrationNumber('CZ', '12345679'), null, ''));
+        $asCompany = $this->persisted(new ContactLink($trader, $this->other, 'Assistant'));
+        $kept = $this->persisted(new PartyAddress($this->company, AddressType::Billing, new Address('Company Street 2', 'Example City', '100 00', 'CZ')));
+        $withFields = class_exists(ContactPeppolAddress::class);
+        if ($withFields) {
+            self::getContainer()->get(Fields::class)->write(ContactExtension::RECORD, $this->jana->id(), [ContactPeppolAddress::SCHEME => '0088', ContactPeppolAddress::ID => '1548079098355']);
+        }
+        $this->em->flush();
+        $subject = new DataSubject([$this->jana->id(), $trader->id()], []);
+
+        $outcome = $this->source()->erase($subject, new FoundRecords(
+            new FoundRecord('contact', $this->jana->id(), FoundBy::Contact),
+            new FoundRecord('contact', $trader->id(), FoundBy::Contact),
+        ), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame([
+            'contact '.$this->jana->id().' erased',
+            'contact '.$trader->id().' erased',
+        ], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        foreach ([PartyAddress::class => $address, PartyEmail::class => $email, PartyBankAccount::class => $account, ContactLink::class => $asPerson] as $class => $part) {
+            self::assertNull($this->em->find($class, $part->id()), $class);
+        }
+        self::assertNull($this->em->find(ContactLink::class, $asCompany->id()));
+        self::assertNotNull($this->em->find(PartyAddress::class, $kept->id()));
+        if ($withFields) {
+            self::assertSame('[erased]', $this->em->getConnection()->fetchOne('SELECT peppol_id FROM country_contact_peppol_address WHERE id = ?', [$this->jana->id()]));
+        }
+    }
+
+    public function testErasesTheCustomFieldsFoundWithoutTheirContactAndGoesOn(): void
+    {
+        if (!class_exists(ContactPeppolAddress::class)) {
+            self::markTestSkipped('The custom fields of contacts come from the country module.');
+        }
+        self::getContainer()->get(Fields::class)->write(ContactExtension::RECORD, $this->jana->id(), [ContactPeppolAddress::SCHEME => '0088', ContactPeppolAddress::ID => '1548079098355']);
+        $email = $this->persisted(new PartyEmail($this->jana, 'jana@example.com', EmailPurpose::General));
+        $this->em->flush();
+
+        $outcome = $this->source()->erase(new DataSubject([$this->jana->id()], []), new FoundRecords(
+            new FoundRecord('contact_custom_fields', $this->jana->id(), FoundBy::Contact),
+            new FoundRecord('contact_email', $email->id(), FoundBy::Contact),
+        ), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame([
+            'contact_custom_fields '.$this->jana->id().' erased',
+            'contact_email '.$email->id().' deleted',
+        ], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        self::assertSame('[erased]', $this->em->getConnection()->fetchOne('SELECT peppol_id FROM country_contact_peppol_address WHERE id = ?', [$this->jana->id()]));
+        self::assertNull($this->em->find(PartyEmail::class, $email->id()));
+        self::assertSame('Jana Example', $this->em->find(Party::class, $this->jana->id())?->displayName());
+    }
+
     public function testErasesTheCustomFieldsOfTheContact(): void
     {
         if (!class_exists(ContactPeppolAddress::class)) {

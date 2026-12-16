@@ -226,6 +226,19 @@ final class WebhooksPersonalDataTest extends KernelTestCase
         self::assertTrue($this->em->find(WebhookEndpoint::class, $other)?->isActive());
     }
 
+    public function testErasureCutsALongerDescriptionToItsLengthInLetters(): void
+    {
+        $tail = str_repeat('ž', WebhookEndpoint::DESCRIPTION_MAX_LENGTH - 7);
+        $own = $this->endpoint(self::USER, 'Eva Li '.$tail);
+        $subject = new DataSubject([], [self::USER], [], ['Eva Li']);
+
+        $this->source->erase($subject, new FoundRecords(new FoundRecord('webhook_endpoint', $own, FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame('[erased] '.str_repeat('ž', WebhookEndpoint::DESCRIPTION_MAX_LENGTH - 9), $this->em->find(WebhookEndpoint::class, $own)?->description());
+    }
+
     public function testErasureOfARecordThatIsGoneSaysItIsDeleted(): void
     {
         $gone = Id::generate();

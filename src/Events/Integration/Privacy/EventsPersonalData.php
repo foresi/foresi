@@ -92,7 +92,7 @@ final readonly class EventsPersonalData implements PersonalDataSource
             $rows = $this->db->fetchAllAssociative(\sprintf('SELECT %s, %s FROM %s WHERE %s IN (?)', T::ID, T::DATA, T::LOG, T::ID), [$chunk], [ArrayParameterType::STRING]);
             foreach ($rows as $row) {
                 $id = $this->text($row[T::ID]);
-                $stored[$id] = true;
+                $stored[$id] = $id;
                 $data = $json->convertToPHPValue($row[T::DATA], $platform);
                 $erased = Mentions::replaceIn($subject, $data);
                 if ($erased !== $data) {
