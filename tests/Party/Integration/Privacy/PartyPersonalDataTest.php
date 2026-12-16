@@ -105,6 +105,9 @@ final class PartyPersonalDataTest extends KernelTestCase
 
     public function testFindsTheCustomFieldsOfTheContactWithAValue(): void
     {
+        if (!class_exists(ContactPeppolAddress::class)) {
+            self::markTestSkipped('The custom fields of contacts come from the country module.');
+        }
         $fields = self::getContainer()->get(Fields::class);
         $fields->write(ContactExtension::RECORD, $this->jana->id(), [ContactPeppolAddress::ID => '1548079098355']);
         $fields->write(ContactExtension::RECORD, $this->other->id(), [ContactPeppolAddress::ID => '9999999999999']);
@@ -160,7 +163,10 @@ final class PartyPersonalDataTest extends KernelTestCase
         $account = $this->persisted(new PartyBankAccount($this->jana, Iban::fromString('CZ6508000000192000145399'), null, 'Salary'));
         $link = $this->persisted(new ContactLink($this->company, $this->jana, 'Buyer'));
         $this->jana->changePrivateNote('Prefers mornings.');
-        self::getContainer()->get(Fields::class)->write(ContactExtension::RECORD, $this->jana->id(), [ContactPeppolAddress::SCHEME => '0088', ContactPeppolAddress::ID => '1548079098355']);
+        $withFields = class_exists(ContactPeppolAddress::class);
+        if ($withFields) {
+            self::getContainer()->get(Fields::class)->write(ContactExtension::RECORD, $this->jana->id(), [ContactPeppolAddress::SCHEME => '0088', ContactPeppolAddress::ID => '1548079098355']);
+        }
         $this->em->flush();
         $this->em->clear();
         $subject = new DataSubject([$this->jana->id()], []);
@@ -169,7 +175,7 @@ final class PartyPersonalDataTest extends KernelTestCase
 
         $source->export($subject, $source->find($subject), $export);
 
-        self::assertSame(['contact', 'contact_address', 'contact_email', 'contact_bank_account', 'contact_person_link', 'contact_custom_fields'], array_keys($export->records));
+        self::assertSame(['contact', 'contact_address', 'contact_email', 'contact_bank_account', 'contact_person_link', ...($withFields ? ['contact_custom_fields'] : [])], array_keys($export->records));
         $contact = $export->valuesOf('contact', $this->jana->id());
         self::assertNotNull($contact);
         self::assertSame('Jana Example', $contact['display_name']);
@@ -182,7 +188,9 @@ final class PartyPersonalDataTest extends KernelTestCase
         self::assertSame('CZ6508000000192000145399', $export->valuesOf('contact_bank_account', $account->id())['iban'] ?? null);
         self::assertSame('Buyer', $export->valuesOf('contact_person_link', $link->id())['position'] ?? null);
         self::assertSame($this->company->id(), $export->valuesOf('contact_person_link', $link->id())['company_id'] ?? null);
-        self::assertSame([ContactPeppolAddress::SCHEME => '0088', ContactPeppolAddress::ID => '1548079098355'], $export->valuesOf('contact_custom_fields', $this->jana->id()));
+        if ($withFields) {
+            self::assertSame([ContactPeppolAddress::SCHEME => '0088', ContactPeppolAddress::ID => '1548079098355'], $export->valuesOf('contact_custom_fields', $this->jana->id()));
+        }
         self::assertCount(1, $export->records['contact']);
         self::assertSame([], $export->files);
     }

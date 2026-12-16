@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Invoicing\Integration\Privacy;
 
 use Doctrine\DBAL\Connection;
+use Foresi\Country\CountryBundle;
 use Foresi\Invoicing\Application\OriginalDocuments;
 use Foresi\Invoicing\Application\SentFiles;
 use Foresi\Invoicing\Contract\PaymentMethod;
@@ -54,6 +55,9 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
 
     protected function setUp(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('Invoices are issued only in a country a country module supports.');
+        }
         parent::setUp();
         $this->person = new Party(PartyKind::Person, self::NAME, null, null, '');
         $this->em->persist($this->person);
