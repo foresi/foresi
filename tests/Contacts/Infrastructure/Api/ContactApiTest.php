@@ -278,7 +278,7 @@ final class ContactApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
-        if (\in_array($this->dataName(), ['an unknown role'], true)) {
+        if ('an unknown role' === $this->dataName()) {
             // Its pins or its filter name a field of the data sources of the screens.
             ScreenAddress::listFieldsNeeded();
         }

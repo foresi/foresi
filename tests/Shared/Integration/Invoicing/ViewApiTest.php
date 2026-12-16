@@ -164,6 +164,10 @@ final class ViewApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
+        if (\in_array($this->dataName(), ['an operator the type lacks', 'an unknown relative date'], true)) {
+            // Its filter names the due date, a field of the data sources of the screens.
+            ScreenAddress::listFieldsNeeded();
+        }
         $this->get('/api/v1/invoices', $query);
 
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => $parameter]);

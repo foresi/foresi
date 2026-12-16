@@ -34,7 +34,7 @@ final class ListQuickFiltersTest extends KernelTestCase
     #[DataProvider('lists')]
     public function testEachListPinsItsQuickFiltersInOrder(string $list, array $pinned): void
     {
-        if (\in_array($this->dataName(), ['contacts'], true)) {
+        if ('contacts' === $this->dataName()) {
             // Its pins or its filter name a field of the data sources of the screens.
             ScreenAddress::listFieldsNeeded();
         }

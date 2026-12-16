@@ -356,7 +356,7 @@ final class ReceivedDocumentApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
-        if (\in_array($this->dataName(), ['a view of another list'], true)) {
+        if ('a view of another list' === $this->dataName()) {
             // Its pins or its filter name a field of the data sources of the screens.
             ScreenAddress::listFieldsNeeded();
         }
