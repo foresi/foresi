@@ -42,10 +42,11 @@ final class RefusalTest extends TestCase
             'email' => RefusalKind::Invalid, 'name' => RefusalKind::Invalid, 'role' => RefusalKind::Invalid, 'contact' => RefusalKind::Invalid,
             'member' => RefusalKind::Conflict, 'unknown' => RefusalKind::NotFound, 'not_pending' => RefusalKind::Conflict,
             'user_exists' => RefusalKind::Conflict, 'other_user' => RefusalKind::Forbidden, 'owner_only' => RefusalKind::Forbidden,
+            'no_accept_page' => RefusalKind::Conflict,
         ], $kinds);
         self::assertSame([
             'email' => 'email', 'name' => 'name', 'role' => 'role', 'contact' => 'contactId', 'member' => 'email',
-            'unknown' => null, 'not_pending' => null, 'user_exists' => null, 'other_user' => null, 'owner_only' => null,
+            'unknown' => null, 'not_pending' => null, 'user_exists' => null, 'other_user' => null, 'owner_only' => null, 'no_accept_page' => null,
         ], $fields);
     }
 
