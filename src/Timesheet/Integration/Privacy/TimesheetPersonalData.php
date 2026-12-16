@@ -11,6 +11,7 @@ namespace Foresi\Timesheet\Integration\Privacy;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -20,6 +21,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Timesheet\Domain\ProjectBudgetChange;
 use Foresi\Timesheet\Domain\TimeEntry;
 
@@ -29,6 +31,9 @@ use Foresi\Timesheet\Domain\TimeEntry;
  * contact a membership points at, and the notes by a mention of the person's
  * names or e-mail addresses. The time fields of a project come with the
  * project from Work.
+ *
+ * Erasure keeps the time and the budget with the firm, with who worked and who
+ * changed it: only the mentions of the person in the notes are replaced.
  */
 final readonly class TimesheetPersonalData implements PersonalDataSource
 {
@@ -44,6 +49,7 @@ final readonly class TimesheetPersonalData implements PersonalDataSource
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -75,7 +81,21 @@ final readonly class TimesheetPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            $class = self::ENTITIES[$record->record] ?? throw new \LogicException(\sprintf('Timesheet has no record of the kind "%s".', $record->record));
+            $entity = $this->em->find($class, $record->id);
+            if (null === $entity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            // The time worked is the firm's, whoever is found by it: only the mentions go.
+            $this->personal->eraseMentions($entity, $subject);
+            $erasures[] = RecordErasure::erased($record->record, $record->id);
+        }
+
+        return new ErasureOutcome(...$erasures);
     }
 
     /**
