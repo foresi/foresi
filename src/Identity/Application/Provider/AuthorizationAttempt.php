@@ -28,16 +28,18 @@ final readonly class AuthorizationAttempt
         public string $nonce,
         public string $codeVerifier,
         public \DateTimeImmutable $startedAt,
+        /** The token of the invitation being accepted; null unless that is the purpose. */
+        public ?string $invitationToken = null,
     ) {
     }
 
-    public static function start(string $providerId, AttemptPurpose $purpose, ?string $userId, \DateTimeImmutable $now): self
+    public static function start(string $providerId, AttemptPurpose $purpose, ?string $userId, \DateTimeImmutable $now, ?string $invitationToken = null): self
     {
-        if ((AttemptPurpose::Link === $purpose) !== (null !== $userId)) {
-            throw new \InvalidArgumentException('Only a link names the person who makes it.');
+        if (!self::consistent($purpose, $userId, $invitationToken)) {
+            throw new \InvalidArgumentException('Only a link names the person who makes it, and only an invitation its token.');
         }
 
-        return new self($providerId, $purpose, $userId, self::random(), self::random(), self::random(), $now);
+        return new self($providerId, $purpose, $userId, self::random(), self::random(), self::random(), $now, $invitationToken);
     }
 
     /**
@@ -56,16 +58,18 @@ final readonly class AuthorizationAttempt
             }
         }
         $userId = $stored['user'] ?? null;
+        $invitation = $stored['invitation'] ?? null;
         $startedAt = \DateTimeImmutable::createFromFormat(\DATE_ATOM, $stored['started']);
-        if (null === $purpose || (null !== $userId && !\is_string($userId)) || !$startedAt instanceof \DateTimeImmutable || (AttemptPurpose::Link === $purpose) !== (null !== $userId)) {
+        if (null === $purpose || (null !== $userId && !\is_string($userId)) || (null !== $invitation && !\is_string($invitation))
+            || !$startedAt instanceof \DateTimeImmutable || !self::consistent($purpose, $userId, $invitation)) {
             return null;
         }
 
-        return new self($stored['provider'], $purpose, $userId, $stored['state'], $stored['nonce'], $stored['verifier'], $startedAt);
+        return new self($stored['provider'], $purpose, $userId, $stored['state'], $stored['nonce'], $stored['verifier'], $startedAt, $invitation);
     }
 
     /**
-     * @return array{provider: string, purpose: string, user: ?string, state: string, nonce: string, verifier: string, started: string}
+     * @return array{provider: string, purpose: string, user: ?string, invitation: ?string, state: string, nonce: string, verifier: string, started: string}
      */
     public function toArray(): array
     {
@@ -73,6 +77,7 @@ final readonly class AuthorizationAttempt
             'provider' => $this->providerId,
             'purpose' => $this->purpose->value,
             'user' => $this->userId,
+            'invitation' => $this->invitationToken,
             'state' => $this->state,
             'nonce' => $this->nonce,
             'verifier' => $this->codeVerifier,
@@ -99,6 +104,12 @@ final readonly class AuthorizationAttempt
     public function answers(string $state): bool
     {
         return hash_equals($this->state, $state);
+    }
+
+    private static function consistent(AttemptPurpose $purpose, ?string $userId, ?string $invitationToken): bool
+    {
+        return (AttemptPurpose::Link === $purpose) === (null !== $userId)
+            && (AttemptPurpose::Invitation === $purpose) === (null !== $invitationToken && '' !== $invitationToken);
     }
 
     private static function random(): string

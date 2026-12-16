@@ -70,7 +70,7 @@ final class SignInProviderColumnsTest extends TestCase
 
     public function testAProviderThatIsOffIsFlagged(): void
     {
-        $this->google->change('Google', 'client-1', false);
+        $this->google->change('Google', 'client-1', false, false);
         $attributes = [...$this->columns()->attributes(SignInProviderLists::KEY)];
 
         self::assertSame('Google', ColumnTestSupport::find($attributes, 'name')->value($this->google));

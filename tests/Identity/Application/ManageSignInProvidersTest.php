@@ -155,6 +155,22 @@ final class ManageSignInProvidersTest extends TestCase
         self::assertSame(ProviderRefused::SEALING_UNAVAILABLE, $this->refused(fn (): SignInProvider => $this->service()->add($this->google()))->reason());
     }
 
+    public function testTheOwnerChoosesWhetherTheProvidersMultiFactorSignInIsTrusted(): void
+    {
+        $provider = $this->service()->add($this->google());
+        self::assertFalse($provider->trustsProviderMfa());
+        self::assertTrue($provider->isEnabled());
+
+        $trusted = $this->service()->add(new SignInProviderInput(SignInProviderKind::Microsoft, 'Microsoft', 'example.onmicrosoft.com', 'client-1', 'secret-1', trustsProviderMfa: true));
+        self::assertTrue($trusted->trustsProviderMfa());
+        self::assertTrue($trusted->isEnabled());
+
+        $this->service()->change($provider->id(), new SignInProviderInput(SignInProviderKind::Google, 'Google', '', 'client-1', '', trustsProviderMfa: true));
+        self::assertTrue($provider->trustsProviderMfa());
+        $this->service()->change($provider->id(), new SignInProviderInput(SignInProviderKind::Google, 'Google', '', 'client-1', ''));
+        self::assertFalse($provider->trustsProviderMfa());
+    }
+
     public function testAChangeKeepsTheSecretUnlessANewOneIsGiven(): void
     {
         $provider = $this->service()->add($this->google());
