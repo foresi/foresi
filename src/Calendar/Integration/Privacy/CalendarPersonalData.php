@@ -19,10 +19,14 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The calendar feeds of the person's users, revoked ones too. The hash of a
  * feed's token is not exported: the history leaves it out as well.
+ *
+ * Erasure deletes the feeds: each is the person's own link to their calendar,
+ * and no link of an erased person may still open it.
  */
 final readonly class CalendarPersonalData implements PersonalDataSource
 {
@@ -60,6 +64,11 @@ final readonly class CalendarPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $ids = array_map(static fn (FoundRecord $one): string => $one->id, $found->of(self::FEED));
+        foreach ([] === $ids ? [] : $this->em->getRepository(CalendarFeed::class)->findBy(['id' => $ids]) as $feed) {
+            $this->em->remove($feed);
+        }
+
+        return new ErasureOutcome(...array_map(static fn (FoundRecord $one): RecordErasure => RecordErasure::deleted($one->record, $one->id), $found->all()));
     }
 }

@@ -485,6 +485,24 @@ class RecurringTask implements Audited
     }
 
     /**
+     * Takes the people off the watchers of each new task, as the erasure of a
+     * person does (ADR 0058); whether one of them was a watcher.
+     *
+     * @param list<string> $membershipIds
+     */
+    public function stopWatching(array $membershipIds): bool
+    {
+        $watchers = array_values(array_diff($this->watcherIds, $membershipIds));
+        if ($watchers === $this->watcherIds) {
+            return false;
+        }
+        $this->watcherIds = $watchers;
+        ++$this->version;
+
+        return true;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function customFields(): array

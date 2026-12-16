@@ -14,6 +14,7 @@ use Foresi\Attachment\Application\AttachmentFiles;
 use Foresi\Attachment\Application\AttachmentFileUnreadable;
 use Foresi\Attachment\Application\Attachments;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\ReceivedDocuments\Domain\DocumentReading;
 use Foresi\ReceivedDocuments\Domain\MailIntake;
@@ -28,6 +29,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -36,6 +38,12 @@ use Foresi\Shared\Domain\Id;
  * whose reason, lines or reading mention them. Each comes with its lines, its
  * reading and its files. Also the payments a person recorded and the mails a
  * person sent or owned the capture address of.
+ *
+ * Erasure keeps a recorded document, with its lines, reading and files, and
+ * every payment unchanged: they are accounting and tax records. A draft the
+ * person supplied, as the contact or by their very name, is deleted with its
+ * files; another draft only loses the mentions of them. A mail they sent has
+ * its personal values erased, and another one only the mentions.
  */
 final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
 {
@@ -51,11 +59,15 @@ final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
     /** The JSON columns of a reading, read as their text the same in SQLite and PostgreSQL. */
     private const array READING_TEXT = ['CAST(read_values AS TEXT)', 'CAST(applied AS TEXT)', 'CAST(suggested AS TEXT)', 'CAST(warnings AS TEXT)'];
 
+    /** What keeps a recorded document and a payment unchanged. */
+    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
+
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
         private Attachments $attachments,
         private AttachmentFiles $files,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -133,7 +145,148 @@ final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $documents = [];
+        foreach ($this->load(ReceivedDocument::class, 'id', $this->idsOf($found, self::DOCUMENT)) as $document) {
+            $documents[$document->id()] = $document;
+        }
+        $lines = [];
+        foreach ($this->load(ReceivedDocumentLine::class, 'id', $this->idsOf($found, self::LINE)) as $line) {
+            $lines[$line->id()] = $line;
+            $documents[$line->document()->id()] ??= $line->document();
+        }
+        $readings = [];
+        foreach ($this->load(DocumentReading::class, 'document', [...$this->idsOf($found, self::READING), ...array_keys($documents)]) as $reading) {
+            $readings[$reading->documentId()] = $reading;
+            $documents[$reading->documentId()] ??= $this->em->find(ReceivedDocument::class, $reading->documentId());
+        }
+        $intakes = [];
+        foreach ($this->load(MailIntake::class, 'id', $this->idsOf($found, self::MAIL_INTAKE)) as $intake) {
+            $intakes[$intake->id()] = $intake;
+        }
+
+        // What becomes of each document: kept, deleted as the person's own draft, or rid of the mentions.
+        $fates = [];
+        $deleted = [];
+        foreach ($documents as $id => $document) {
+            if (!$document instanceof ReceivedDocument) {
+                continue;
+            }
+            if ($document->isRecorded()) {
+                $fates[$id] = 'retained';
+            } elseif ($this->supplied($subject, $document)) {
+                $fates[$id] = 'deleted';
+                $deleted[] = $id;
+            } else {
+                $fates[$id] = 'erased';
+            }
+        }
+
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            $erasures[] = match ($record->record) {
+                self::DOCUMENT, self::READING => $this->document($subject, $record, $fates[$record->id] ?? null, $documents, $lines, $readings),
+                self::LINE => $this->document($subject, $record, $fates[($lines[$record->id] ?? null)?->document()->id() ?? ''] ?? null, $documents, $lines, $readings),
+                self::PAYMENT => RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null),
+                self::MAIL_INTAKE => $this->intake($subject, $record, $intakes[$record->id] ?? null),
+                default => throw new \LogicException(\sprintf('Received documents keep no record "%s".', $record->record)),
+            };
+        }
+
+        $this->deleteDrafts($deleted, $documents, $readings, $context);
+
+        return new ErasureOutcome(...$erasures);
+    }
+
+    /**
+     * Whether the draft is the person's own: they are its contact, or its
+     * supplier is named exactly as they are, as a document read from a file
+     * names them before it has a contact.
+     */
+    private function supplied(DataSubject $subject, ReceivedDocument $document): bool
+    {
+        $supplier = $document->supplierParty()?->id();
+        if (null !== $supplier && \in_array($supplier, $subject->partyIds, true)) {
+            return true;
+        }
+        $name = mb_strtolower(trim($document->supplier()->name));
+
+        return '' !== $name && \in_array($name, array_map(mb_strtolower(...), $subject->names), true);
+    }
+
+    /**
+     * @param array<string, ReceivedDocument|null> $documents
+     * @param array<string, ReceivedDocumentLine>  $lines
+     * @param array<string, DocumentReading>       $readings
+     */
+    private function document(DataSubject $subject, FoundRecord $record, ?string $fate, array $documents, array $lines, array $readings): RecordErasure
+    {
+        if ('retained' === $fate) {
+            return RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null);
+        }
+        if ('erased' === $fate) {
+            $entity = match ($record->record) {
+                self::DOCUMENT => $documents[$record->id] ?? null,
+                self::LINE => $lines[$record->id] ?? null,
+                default => $readings[$record->id] ?? null,
+            };
+            if (null !== $entity) {
+                $this->personal->eraseMentions($entity, $subject);
+
+                return RecordErasure::erased($record->record, $record->id);
+            }
+        }
+
+        // Deleted with the person's draft, or gone already.
+        return RecordErasure::deleted($record->record, $record->id);
+    }
+
+    private function intake(DataSubject $subject, FoundRecord $record, ?MailIntake $intake): RecordErasure
+    {
+        if (!$intake instanceof MailIntake) {
+            return RecordErasure::deleted($record->record, $record->id);
+        }
+        if (FoundBy::EmailAddress === $record->by) {
+            $this->personal->erase($intake, $subject);
+        } else {
+            $this->personal->eraseMentions($intake, $subject);
+        }
+
+        return RecordErasure::erased($record->record, $record->id);
+    }
+
+    /**
+     * Deletes the drafts with their lines, readings and original files; the
+     * files once the erasure is stored.
+     *
+     * @param list<string>                         $ids
+     * @param array<string, ReceivedDocument|null> $documents
+     * @param array<string, DocumentReading>       $readings
+     */
+    private function deleteDrafts(array $ids, array $documents, array $readings, ErasureContext $context): void
+    {
+        $keys = [];
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            foreach ($this->attachments->allOf(ReceivedDocument::ATTACHMENT_KIND, $chunk) as $attachment) {
+                $this->attachments->remove($attachment);
+                $keys[] = $attachment->storageKey();
+            }
+        }
+        foreach ($ids as $id) {
+            if (isset($readings[$id])) {
+                $this->em->remove($readings[$id]);
+            }
+            if (($documents[$id] ?? null) instanceof ReceivedDocument) {
+                $this->em->remove($documents[$id]);
+            }
+        }
+        if ([] !== $keys) {
+            $files = $this->files;
+            $context->afterwards(static function () use ($files, $keys): void {
+                foreach ($keys as $key) {
+                    $files->remove($key);
+                }
+            });
+        }
     }
 
     /**

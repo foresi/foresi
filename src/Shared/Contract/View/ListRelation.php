@@ -22,7 +22,7 @@ namespace Foresi\Shared\Contract\View;
  * empty" / "is empty"), and, given the expression of a related record's name, a text field
  * that holds when one of them is so named and its negation when none is.
  *
- * @since module API 4.1
+ * @since module API 4.2
  */
 final readonly class ListRelation
 {

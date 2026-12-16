@@ -14,8 +14,11 @@ use Foresi\Attachment\Application\AttachmentFileUnreadable;
 use Foresi\Attachment\Application\Attachments;
 use Foresi\DocumentTemplates\Domain\Document;
 use Foresi\DocumentTemplates\Domain\DocumentLink;
+use Foresi\DocumentTemplates\Domain\DocumentStatus;
 use Foresi\DocumentTemplates\Domain\Signer;
+use Foresi\DocumentTemplates\Domain\SignerStatus;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -23,14 +26,24 @@ use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The documents about a person: linked to their contact, signed by them,
  * created by their user, or whose title or filled-in values mention them,
  * with their files (the generated PDF, the signed copy and its certificate);
  * and the person's own signers.
+ *
+ * Erasure keeps a signed document unchanged, with its signers and files: a
+ * contract the law requires to keep. Of an unsigned document about the
+ * person, linked to their contact or signed by them, it erases every
+ * filled-in value of a group that names them, such as the client's, and
+ * their names elsewhere, removes the generated PDF once the erasure is stored,
+ * and unlinks their contact; their signers lose their name, address and
+ * contact. Of any other document, only their names and addresses go.
  */
 final readonly class DocumentTemplatesPersonalData implements PersonalDataSource
 {
@@ -40,12 +53,14 @@ final readonly class DocumentTemplatesPersonalData implements PersonalDataSource
     /** The kind of a document's link to a contact, as Contacts names it. */
     private const string CONTACT = 'contact';
     private const int BATCH = 500;
+    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
 
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
         private Attachments $attachments,
         private AttachmentFiles $files,
+        private PersonalValues $personalValues,
     ) {
     }
 
@@ -111,7 +126,159 @@ final readonly class DocumentTemplatesPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $signers = $this->byId($this->loaded(Signer::class, $this->idsOf($found, self::SIGNER)));
+        $documentIds = array_values(array_unique([...$this->idsOf($found, self::DOCUMENT), ...array_map(static fn (Signer $signer): string => $signer->documentId(), $signers)]));
+        $documents = $this->byId($this->loaded(Document::class, $documentIds));
+        $signed = $this->signed($documents);
+
+        $erased = [];
+        foreach ($found->of(self::DOCUMENT) as $record) {
+            $document = $documents[$record->id] ?? null;
+            if (!$document instanceof Document) {
+                $erased[] = RecordErasure::deleted(self::DOCUMENT, $record->id);
+            } elseif (isset($signed[$document->id()])) {
+                $erased[] = RecordErasure::retained(self::DOCUMENT, $document->id(), self::LEGAL_BASIS, null);
+            } elseif (FoundBy::Contact === $record->by || FoundBy::EmailAddress === $record->by) {
+                $this->eraseDocument($document, $subject, $context);
+                $erased[] = RecordErasure::erased(self::DOCUMENT, $document->id());
+            } else {
+                // Created by the person as staff, or naming them: the document stays the firm's.
+                $this->personalValues->eraseMentions($document, $subject);
+                $erased[] = RecordErasure::erased(self::DOCUMENT, $document->id());
+            }
+        }
+        foreach ($found->of(self::SIGNER) as $record) {
+            $signer = $signers[$record->id] ?? null;
+            if (!$signer instanceof Signer) {
+                $erased[] = RecordErasure::deleted(self::SIGNER, $record->id);
+            } elseif (isset($signed[$signer->documentId()])) {
+                $erased[] = RecordErasure::retained(self::SIGNER, $signer->id(), self::LEGAL_BASIS, null);
+            } else {
+                $this->personalValues->erase($signer, $subject);
+                $metadata = $this->em->getClassMetadata(Signer::class);
+                $metadata->setFieldValue($signer, 'email', null);
+                $metadata->setFieldValue($signer, 'partyPersonId', null);
+                $erased[] = RecordErasure::erased(self::SIGNER, $signer->id());
+            }
+        }
+
+        return new ErasureOutcome(...$erased);
+    }
+
+    /**
+     * An unsigned document about the person: the groups of filled-in values
+     * that name them, such as the client's, erased whole, their names taken
+     * out of the rest and of the title, its files removed and their contact
+     * unlinked.
+     */
+    private function eraseDocument(Document $document, DataSubject $subject, ErasureContext $context): void
+    {
+        $metadata = $this->em->getClassMetadata(Document::class);
+        $values = $document->resolvedValues();
+        if (null !== $values) {
+            foreach ($values as $group => $value) {
+                if (\is_array($value) && Mentions::matches($subject, json_encode($value, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR))) {
+                    $values[$group] = self::erasedStrings($value);
+                }
+            }
+            $metadata->setFieldValue($document, 'resolvedValues', $values);
+        }
+        $this->personalValues->erase($document, $subject);
+
+        foreach ($this->attachments->allOf(Document::ATTACHMENT_KIND, [$document->id()]) as $attachment) {
+            $key = $attachment->storageKey();
+            $this->attachments->remove($attachment);
+            $context->afterwards(fn () => $this->files->remove($key));
+        }
+        $metadata->setFieldValue($document, 'pdfAttachmentId', null);
+        $metadata->setFieldValue($document, 'pdfSha256', null);
+
+        if ([] !== $subject->partyIds) {
+            $this->em->createQuery('DELETE FROM '.DocumentLink::class." l WHERE IDENTITY(l.document) = :document AND l.kind = '".self::CONTACT."' AND l.targetId IN (:parties)")
+                ->setParameter('document', $document->id())
+                ->setParameter('parties', $subject->partyIds)
+                ->execute();
+        }
+    }
+
+    /**
+     * The values with every text in them, at any depth, erased.
+     *
+     * @param array<mixed> $values
+     *
+     * @return array<mixed>
+     */
+    private static function erasedStrings(array $values): array
+    {
+        return array_map(static fn (mixed $value): mixed => match (true) {
+            \is_array($value) => self::erasedStrings($value),
+            \is_string($value) && '' !== $value => PersonalData::ERASED,
+            default => $value,
+        }, $values);
+    }
+
+    /**
+     * The documents that are signed: completed, with a signed copy, or signed
+     * by one of their signers.
+     *
+     * @param array<string, Document> $documents
+     *
+     * @return array<string, true>
+     */
+    private function signed(array $documents): array
+    {
+        $signed = [];
+        foreach ($documents as $id => $document) {
+            if (DocumentStatus::Completed === $document->status() || null !== $document->signedAttachmentId()) {
+                $signed[$id] = true;
+            }
+        }
+        foreach (array_chunk(array_keys($documents), self::BATCH) as $batch) {
+            $ids = $this->em->createQuery('SELECT DISTINCT IDENTITY(s.document) FROM '.Signer::class.' s WHERE IDENTITY(s.document) IN (:documents) AND s.status = :signed')
+                ->setParameter('documents', $batch)
+                ->setParameter('signed', SignerStatus::Signed)
+                ->getSingleColumnResult();
+            foreach ($ids as $id) {
+                $signed[$this->id($id)] = true;
+            }
+        }
+
+        return $signed;
+    }
+
+    /**
+     * @template T of Document|Signer
+     *
+     * @param class-string<T> $class
+     * @param list<string>    $ids
+     *
+     * @return list<T>
+     */
+    private function loaded(string $class, array $ids): array
+    {
+        $entities = [];
+        foreach (array_chunk($ids, self::BATCH) as $batch) {
+            $entities = [...$entities, ...$this->em->getRepository($class)->findBy(['id' => $batch])];
+        }
+
+        return $entities;
+    }
+
+    /**
+     * @template T of Document|Signer
+     *
+     * @param list<T> $entities
+     *
+     * @return array<string, T>
+     */
+    private function byId(array $entities): array
+    {
+        $byId = [];
+        foreach ($entities as $entity) {
+            $byId[$entity->id()] = $entity;
+        }
+
+        return $byId;
     }
 
     /**

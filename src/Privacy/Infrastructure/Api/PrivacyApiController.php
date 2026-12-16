@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Privacy\Infrastructure\Api;
 
+use Foresi\Privacy\Application\Erasure\Erasures;
 use Foresi\Privacy\Application\Export\ExportStore;
 use Foresi\Privacy\Application\PrivacyRefused;
 use Foresi\Privacy\Application\RequestReads;
@@ -37,8 +38,9 @@ final readonly class PrivacyApiController
     public const string REQUESTS = 'api_v1_privacy_requests';
     public const string REQUEST = 'api_v1_privacy_request';
     public const string EXPORT = 'api_v1_privacy_request_export';
+    public const string ERASURE = 'api_v1_privacy_request_erasure';
 
-    public function __construct(private ScopeGuard $scope, private RequestReads $reads, private ExportStore $store, private UrlGeneratorInterface $urls)
+    public function __construct(private ScopeGuard $scope, private RequestReads $reads, private Erasures $erasures, private ExportStore $store, private UrlGeneratorInterface $urls)
     {
     }
 
@@ -69,6 +71,20 @@ final readonly class PrivacyApiController
         $this->scope->require(self::READ_SCOPE);
 
         return new JsonResponse(['data' => $this->json($this->reads->one($requestId, true))]);
+    }
+
+    #[Route('/api/v1/privacy/requests/{requestId}/erasure', name: self::ERASURE, requirements: ['requestId' => Requirement::UUID], methods: ['GET'])]
+    #[OA\Tag(name: 'Privacy')]
+    #[OA\Response(response: 200, description: 'What erasing the person does, rehearsed and rolled back so nothing changes; once erased, what it did.', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', ref: '#/components/schemas/PrivacyErasure')], type: 'object'))]
+    #[OA\Response(response: 401, description: 'No valid token.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
+    #[OA\Response(response: 403, description: 'The token lacks the privacy:read scope, or its person is no owner.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
+    #[OA\Response(response: 404, description: 'There is no request with this id.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
+    #[OA\Response(response: 409, description: 'The request is closed, or it is no request for erasure.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
+    public function erasure(string $requestId): JsonResponse
+    {
+        $this->scope->require(self::READ_SCOPE);
+
+        return new JsonResponse(['data' => PrivacyJson::erasure($this->erasures->plan($requestId))]);
     }
 
     #[Route('/api/v1/privacy/requests/{requestId}/export', name: self::EXPORT, requirements: ['requestId' => Requirement::UUID], methods: ['GET'])]

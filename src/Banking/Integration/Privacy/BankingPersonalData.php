@@ -23,6 +23,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -31,12 +32,18 @@ use Foresi\Shared\Domain\Id;
  * sent or whose failure mentions them. A movement names its counterparty by
  * name and account only, and Party shares no contact's accounts, so the name
  * is what finds it.
+ *
+ * Erasure keeps them all unchanged: a movement, a statement and the bank mail
+ * it came from are accounting records.
  */
 final readonly class BankingPersonalData implements PersonalDataSource
 {
     public const string MOVEMENT = 'bank_movement';
     public const string STATEMENT = 'bank_statement';
     public const string INBOUND_MESSAGE = 'inbound_message';
+
+    /** What keeps the movements, the statements and the bank mails unchanged. */
+    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
 
     /** Ids per query at most, well below the parameter limits of the databases. */
     private const int CHUNK = 500;
@@ -82,7 +89,10 @@ final readonly class BankingPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        return new ErasureOutcome(...array_map(
+            static fn (FoundRecord $record): RecordErasure => RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null),
+            $found->all(),
+        ));
     }
 
     /**

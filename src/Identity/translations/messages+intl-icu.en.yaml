@@ -8,6 +8,7 @@ login:
   or: or
   passkey: Sign in with a passkey
   remember: Keep me signed in on this device for 30 days
+  forgot: Forgot password?
 auth:
   logout: Sign out
 two_factor:
@@ -37,6 +38,7 @@ two_factor:
     continue: Continue
 people:
   title: People
+  former_user: Former user
   tab:
     people: People
     invitations: Invitations
@@ -459,6 +461,31 @@ password:
     changed: 'The password of your {product} account {email} was changed on {time}.'
     signed_out: Every other device where you were signed in has been signed out, and browsers you had marked as trusted will ask for a code again.
     not_you: If you did not change it, contact your firm's administrator right away.
+  forgot:
+    title: Reset your password
+    intro: Enter the e-mail you sign in with, and we send you a link to set a new password.
+    submit: Send the link
+    back: Back to sign-in
+    sent_title: Check your e-mail
+    sent: 'If an account signs in with {email}, a link to set a new password is on its way there. It works once, for {minutes} minutes.'
+    not_arrived: Nothing came? Look in the spam folder, or ask again in a few minutes.
+    invalid: Enter the e-mail address you sign in with.
+    throttled: '{minutes, plural, one {Too many requests from this network. Try again in # minute.} other {Too many requests from this network. Try again in # minutes.}}'
+    mail_unavailable: This installation cannot send e-mail. Ask your firm's administrator to help you sign in.
+  reset:
+    title: Set a new password
+    intro: 'Choose a new password for {email}. Every device where you are signed in will be signed out. Then you sign in with the new password, and with your code if you use one.'
+    submit: Set the password
+    unknown_title: This link no longer works
+    unknown: 'It was used already, a newer link replaced it, or it expired after {minutes} minutes.'
+    again: Ask for a new link
+    flash: Your password is set. Sign in with it.
+  reset_mail:
+    subject: 'Set a new {product} password'
+    intro: 'Hello {name}, someone asked to set a new password for your {product} account {email}.'
+    action: Set a new password
+    validity: 'The link works once, for {minutes} minutes.'
+    ignore: If you did not ask for this, ignore this e-mail. Your password stays as it is.
 passkeys:
   title: Passkeys
   intro: A passkey signs you in with your fingerprint, face or device PIN instead of your password and code. It works only on this site, so a fake sign-in page cannot steal it. Your password stays as the other way in.

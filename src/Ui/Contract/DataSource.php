@@ -17,7 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * passes its rows, and a contributed attribute reads its value from the row it is given, so the
  * list never links to the contributing module.
  *
- * A list attribute (Foresi\Shared\Contract\View\ListAttributeSource, since module API 4.1)
+ * A list attribute (Foresi\Shared\Contract\View\ListAttributeSource, since module API 4.2)
  * keeps the list's fields and its API columns without the screens too: declare new attributes
  * there, and how their columns look as a ColumnPresentation.
  */

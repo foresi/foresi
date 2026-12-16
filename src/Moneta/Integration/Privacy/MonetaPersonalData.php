@@ -13,6 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Moneta\Domain\MonetaAccount;
 use Foresi\Moneta\Domain\MonetaConnection;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -22,10 +23,14 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The MONETA records about a person: the connections they made and the
  * accounts whose owner they are by name. The sealed token never leaves.
+ *
+ * Erasure keeps a connection with who made it, which is the firm's work, and
+ * replaces the person's name in the holder of an account.
  */
 final readonly class MonetaPersonalData implements PersonalDataSource
 {
@@ -38,6 +43,7 @@ final readonly class MonetaPersonalData implements PersonalDataSource
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -66,7 +72,30 @@ final readonly class MonetaPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $entities = [];
+        foreach ([...$this->load(MonetaConnection::class, $found, self::CONNECTION), ...$this->load(MonetaAccount::class, $found, self::ACCOUNT)] as $entity) {
+            $entities[($entity instanceof MonetaConnection ? self::CONNECTION : self::ACCOUNT)."\0".$entity->id()] = $entity;
+        }
+
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            $entity = $entities[$record->record."\0".$record->id] ?? null;
+            if (null === $entity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+                continue;
+            }
+            $this->personal->eraseMentions($entity, $subject);
+            if ($entity instanceof MonetaAccount) {
+                // The holder's name is a value of its own, not free text, so only the person's name goes.
+                $owner = Mentions::replace($subject, $entity->owner());
+                if ($owner !== $entity->owner()) {
+                    $entity->renameOwner($owner);
+                }
+            }
+            $erasures[] = RecordErasure::erased($record->record, $record->id);
+        }
+
+        return new ErasureOutcome(...$erasures);
     }
 
     /**

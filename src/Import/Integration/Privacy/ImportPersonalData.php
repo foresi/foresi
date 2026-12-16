@@ -15,6 +15,7 @@ use Foresi\Import\Domain\Import;
 use Foresi\Import\Domain\ImportMissingRecord;
 use Foresi\Import\Domain\ImportRow;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -24,6 +25,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The imports a person uploaded and the rows that mention them (ADR 0058):
@@ -31,6 +33,12 @@ use Foresi\Shared\Contract\Privacy\PersonalDataSource;
  * missing record by a mention of the person's names or e-mail addresses in
  * the cells it read or the values it replaced. Imports are purged after 30
  * days, so this finds only the recent ones.
+ *
+ * Erasure removes a row or a missing record that mentions the person, a copy
+ * of what was read, and with it the uploaded file of its import once the
+ * erasure is stored, as the purge would; that import can no longer be undone.
+ * The import itself stays the firm's: only the person's names and addresses
+ * are taken out of its file name.
  */
 final readonly class ImportPersonalData implements PersonalDataSource
 {
@@ -45,10 +53,14 @@ final readonly class ImportPersonalData implements PersonalDataSource
         self::IMPORT_MISSING_RECORD => ImportMissingRecord::class,
     ];
 
+    /** Ids per query at most, well below the parameter limits of the databases. */
+    private const int CHUNK = 500;
+
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
         private ImportFiles $files,
+        private PersonalValues $personalValues,
     ) {
     }
 
@@ -77,7 +89,63 @@ final readonly class ImportPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $erased = [];
+        $copied = [];
+        foreach ([self::IMPORT_ROW => 'import_row', self::IMPORT_MISSING_RECORD => 'import_missing_record'] as $record => $table) {
+            $ids = array_map(static fn (FoundRecord $one): string => $one->id, $found->of($record));
+            foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+                $copied = [...$copied, ...$this->column(\sprintf('SELECT DISTINCT import_id FROM %s WHERE id IN (?)', $table), $chunk)];
+                $this->em->getConnection()->executeStatement(\sprintf('DELETE FROM %s WHERE id IN (?)', $table), [$chunk], [ArrayParameterType::STRING]);
+            }
+            foreach ($ids as $id) {
+                $erased[] = RecordErasure::deleted($record, $id);
+            }
+        }
+
+        $ids = array_map(static fn (FoundRecord $one): string => $one->id, $found->of(self::IMPORT));
+        $imports = [];
+        foreach (array_chunk(array_unique([...$ids, ...$copied]), self::CHUNK) as $chunk) {
+            foreach ($this->em->getRepository(Import::class)->findBy(['id' => $chunk]) as $import) {
+                $imports[$import->id()] = $import;
+            }
+        }
+        foreach (array_unique($copied) as $id) {
+            $import = $imports[$id] ?? null;
+            $key = $import?->fileKey();
+            if ($import instanceof Import && null !== $key) {
+                // The uploaded file holds the rows the person was in.
+                $this->em->getClassMetadata(Import::class)->setFieldValue($import, 'fileKey', null);
+                $context->afterwards(fn () => $this->files->delete($key));
+            }
+        }
+        foreach ($ids as $id) {
+            $import = $imports[$id] ?? null;
+            if (!$import instanceof Import) {
+                $erased[] = RecordErasure::deleted(self::IMPORT, $id);
+
+                continue;
+            }
+            // Uploaded by the person as staff, or naming them in its file name: the import stays the firm's.
+            $this->personalValues->eraseMentions($import, $subject);
+            $erased[] = RecordErasure::erased(self::IMPORT, $id);
+        }
+
+        return new ErasureOutcome(...$erased);
+    }
+
+    /**
+     * The first column of a query whose one parameter is a list of ids.
+     *
+     * @param list<string> $ids
+     *
+     * @return list<string>
+     */
+    private function column(string $sql, array $ids): array
+    {
+        /** @var list<string> $values */
+        $values = $this->em->getConnection()->fetchFirstColumn($sql, [$ids], [ArrayParameterType::STRING]);
+
+        return $values;
     }
 
     /**

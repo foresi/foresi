@@ -11,18 +11,23 @@ namespace Foresi\Tests\Deals\Integration\Privacy;
 use Foresi\Deals\Contract\Field\DealExtension;
 use Foresi\Deals\Domain\BillingPlanEntry;
 use Foresi\Deals\Domain\Deal;
+use Foresi\Deals\Domain\DealContact;
 use Foresi\Deals\Integration\Privacy\DealsPersonalData;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
+use Foresi\Shared\Contract\Privacy\ErasureResult;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -179,19 +184,125 @@ final class DealsPersonalDataTest extends SalesTestCase
         self::assertSame([DealsPersonalData::DEAL], array_keys($export->records));
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureOfADealAboutThePersonReplacesTheMentionsAndTakesThemOffItsContactPersons(): void
+    {
+        $asClient = $this->deal('Kitchen for Jana Nováková', $this->jana);
+        $asClient->describe('Kitchen for Jana Nováková', 'Call jana.novakova@example.com first.', $this->clock->now());
+        $asContactPerson = $this->deal('Roof audit', contactPersonIds: [$this->petra->id(), $this->janaAtClient->id()]);
+        $entry = $this->entry($asClient, 'Deposit from Jana Nováková');
+        $this->fields->write(DealExtension::RECORD, $asClient->id(), [
+            'test_fields_code' => 'K-17',
+            'test_fields_long_note' => 'Jana Nováková prefers oak.',
+            'test_fields_seats' => 4,
+            'test_fields_contact' => $this->petra->id(),
+            'test_fields_site' => 'https://example.com/kitchens',
+        ]);
+        $this->em->flush();
+
+        $outcome = $this->erase();
+
+        self::assertEqualsCanonicalizing([
+            [DealsPersonalData::DEAL, $asClient->id(), ErasureResult::Erased],
+            [DealsPersonalData::DEAL, $asContactPerson->id(), ErasureResult::Erased],
+            [DealsPersonalData::BILLING_ENTRY, $entry->id(), ErasureResult::Erased],
+            [DealsPersonalData::CUSTOM_FIELDS, $asClient->id(), ErasureResult::Erased],
+        ], $this->results($outcome));
+        $kitchen = $this->em->find(Deal::class, $asClient->id());
+        self::assertSame('Kitchen for [erased]', $kitchen?->title());
+        self::assertSame('Call [erased] first.', $kitchen->description());
+        self::assertSame($this->jana->id(), $kitchen->clientPartyId());
+        self::assertSame('Deposit from [erased]', $this->em->find(BillingPlanEntry::class, $entry->id())?->text());
+        $people = $this->em->createQuery('SELECT c.personId FROM '.DealContact::class.' c WHERE c.dealId = :id')->setParameter('id', $asContactPerson->id())->getSingleColumnResult();
+        self::assertSame([$this->petra->id()], $people);
+        $fields = $this->fields->values(DealExtension::RECORD, [$asClient->id()])[$asClient->id()] ?? [];
+        self::assertSame('K-17', $fields['test_fields_code'] ?? null);
+        self::assertSame('[erased] prefers oak.', $fields['test_fields_long_note'] ?? null);
+        self::assertSame(4, $fields['test_fields_seats'] ?? null);
+        self::assertArrayNotHasKey('test_fields_contact', $fields, 'A contact field identifies, so a deal about the person loses it.');
+        self::assertSame('https://example.com/kitchens', $fields['test_fields_site'] ?? null, 'A URL field its property declares no personal data keeps its value.');
+    }
+
+    public function testErasureOfADealOfTheUserOrMentioningThePersonReplacesOnlyTheMentions(): void
+    {
+        $owned = $this->deal('Garden', contactPersonIds: [$this->petra->id()]);
+        $owned->assignTo($this->janaUser->user()->id(), $this->clock->now());
+        $mentioning = $this->deal('Doors');
+        $mentioning->lose(null, 'jana.novakova@example.com chose another firm.', $this->clock->now());
+        $other = $this->deal('Fence');
+        $entry = $this->entry($other, 'Second half, as agreed with Jana Nováková');
+        $this->fields->write(DealExtension::RECORD, $owned->id(), ['test_fields_code' => 'For Jana Nováková', 'test_fields_contact' => $this->petra->id()]);
+        $this->em->flush();
+
+        $outcome = $this->erase();
+
+        self::assertEqualsCanonicalizing([
+            [DealsPersonalData::DEAL, $owned->id(), ErasureResult::Erased],
+            [DealsPersonalData::DEAL, $mentioning->id(), ErasureResult::Erased],
+            [DealsPersonalData::CUSTOM_FIELDS, $owned->id(), ErasureResult::Erased],
+            [DealsPersonalData::BILLING_ENTRY, $entry->id(), ErasureResult::Erased],
+        ], $this->results($outcome));
+        self::assertSame($this->janaUser->user()->id(), $this->em->find(Deal::class, $owned->id())?->ownerUserId());
+        self::assertSame('[erased] chose another firm.', $this->em->find(Deal::class, $mentioning->id())?->lostNote());
+        self::assertSame('Second half, as agreed with [erased]', $this->em->find(BillingPlanEntry::class, $entry->id())?->text());
+        $fields = $this->fields->values(DealExtension::RECORD, [$owned->id()])[$owned->id()] ?? [];
+        self::assertSame('For [erased]', $fields['test_fields_code'] ?? null);
+        self::assertSame($this->petra->id(), $fields['test_fields_contact'] ?? null);
+        $people = $this->em->createQuery('SELECT c.personId FROM '.DealContact::class.' c WHERE c.dealId = :id')->setParameter('id', $owned->id())->getSingleColumnResult();
+        self::assertSame([$this->petra->id()], $people);
+    }
+
+    public function testErasureOfADealGoneSinceItWasFoundSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+        $mentioning = $this->deal('Doors');
+        $mentioning->lose(null, 'jana.novakova@example.com chose another firm.', $this->clock->now());
+        $this->em->flush();
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
+
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(
+            new FoundRecord(DealsPersonalData::DEAL, $gone, FoundBy::Contact),
+            new FoundRecord(DealsPersonalData::DEAL, $mentioning->id(), FoundBy::Mention),
+        ), $context);
+
+        self::assertEquals([RecordErasure::deleted(DealsPersonalData::DEAL, $gone), RecordErasure::erased(DealsPersonalData::DEAL, $mentioning->id())], $outcome->records);
+        self::assertSame('[erased] chose another firm.', $mentioning->lostNote(), 'A record gone does not stop the erasure of the next.');
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testErasureRefusesARecordOfAKindDealsDoesNotHave(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $this->expectExceptionMessageIsOrContains('Deals has no record of the kind "invoice".');
 
-        $this->source()->erase($this->subject(), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
+    }
+
+    /**
+     * Finds and erases Jana's deals, stores the erasure and forgets the
+     * entities, so that what follows reads the database.
+     */
+    private function erase(): ErasureOutcome
+    {
+        $outcome = $this->source()->erase($this->subject(), $this->source()->find($this->subject()), new ErasureContext(Id::generate(), $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        return $outcome;
+    }
+
+    /**
+     * @return list<array{string, string, ErasureResult}>
+     */
+    private function results(ErasureOutcome $outcome): array
+    {
+        return array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->result], $outcome->records);
     }
 
     private function source(): DealsPersonalData
     {
         $container = self::getContainer();
 
-        return new DealsPersonalData($this->em, $container->get(RecordValues::class), $this->fields);
+        return new DealsPersonalData($this->em, $container->get(RecordValues::class), $this->fields, $container->get(PersonalValues::class));
     }
 
     private function subject(): DataSubject

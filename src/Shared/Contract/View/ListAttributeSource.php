@@ -18,7 +18,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * attribute reads its value from the row it is given, so the list never links to the
  * contributing module.
  *
- * @since module API 4.1
+ * @since module API 4.2
  */
 #[AutoconfigureTag(self::TAG)]
 interface ListAttributeSource

@@ -14,7 +14,6 @@ use Foresi\Shared\Application\View\ListDefinitionSource;
 use Foresi\Shared\Infrastructure\View\Api\ViewJson;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DependencyInjection\Kernel\BundleInterface;
 
 /**
  * Every list keeps its fields, its columns and its default views while the data of its
@@ -120,7 +119,12 @@ final class ListFieldsParityTest extends WebTestCase
      */
     private function installedModules(): array
     {
-        return array_values(array_map(static fn (BundleInterface $bundle): string => $bundle->getNamespace(), self::$kernel?->getBundles() ?? []));
+        $namespaces = [];
+        foreach (self::$kernel?->getBundles() ?? [] as $bundle) {
+            $namespaces[] = $bundle->getNamespace();
+        }
+
+        return $namespaces;
     }
 
     private function module(string $class): string

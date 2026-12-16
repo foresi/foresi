@@ -16,7 +16,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * badge, a width or the tones of an enum. The data of an attribute is Shared's, so a list keeps
  * its fields and its columns without the screens; only how they look is the screens'.
  *
- * @since module API 4.1
+ * @since module API 4.2
  */
 #[AutoconfigureTag(self::TAG)]
 interface ColumnPresentation

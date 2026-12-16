@@ -15,7 +15,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * invoice's customer, or another module's, such as the invoices of a contact, which the
  * contributing module reads in, so the list's module never links to it.
  *
- * @since module API 4.1
+ * @since module API 4.2
  */
 #[AutoconfigureTag(self::TAG)]
 interface ListRelationSource

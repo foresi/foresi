@@ -12,4 +12,7 @@ enum FixtureLetterState: string
 {
     case Draft = 'draft';
     case Sent = 'sent';
+
+    /** A letter the firm still uses, such as a template: the owner chooses whether it goes. */
+    case InUse = 'in_use';
 }

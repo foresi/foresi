@@ -82,6 +82,13 @@ class PrivacyRequest implements Audited
     #[ORM\Column(name: 'export_expires_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $exportExpiresAt = null;
 
+    #[ORM\Column(name: 'erased_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $erasedAt = null;
+
+    // The owner who confirmed the erasure.
+    #[ORM\Column(name: 'erased_by', type: 'guid', nullable: true)]
+    private ?string $erasedBy = null;
+
     /**
      * @throws RequestRuleBroken subject_required, received_in_future
      */
@@ -207,6 +214,47 @@ class PrivacyRequest implements Audited
         $this->exportFileKey = null;
         $this->exportReadyAt = null;
         $this->exportExpiresAt = null;
+    }
+
+    /**
+     * Whether the person's data may be erased now: an open request for
+     * erasure that has not been carried out.
+     *
+     * @throws RequestRuleBroken closed, not_an_erasure, already_erased
+     */
+    public function assertErasable(): void
+    {
+        $this->assertOpen();
+        if (RequestKind::Erasure !== $this->kind) {
+            throw new RequestRuleBroken('not_an_erasure', null, 'Only a request for erasure erases the person\'s data.');
+        }
+        if ($this->erasedAt instanceof \DateTimeImmutable) {
+            throw new RequestRuleBroken('already_erased', null, 'The person\'s data was erased already.');
+        }
+    }
+
+    /**
+     * The person's data was erased, as the owner confirmed. The request stays
+     * open until the owner closes it with the answer to the person.
+     *
+     * @throws RequestRuleBroken closed, not_an_erasure, already_erased
+     */
+    public function erased(?string $by, \DateTimeImmutable $now): void
+    {
+        $this->assertErasable();
+        $this->erasedAt = $now;
+        $this->erasedBy = $by;
+        $this->handledBy = $by ?? $this->handledBy;
+    }
+
+    public function erasedAt(): ?\DateTimeImmutable
+    {
+        return $this->erasedAt;
+    }
+
+    public function erasedBy(): ?string
+    {
+        return $this->erasedBy;
     }
 
     public function isOverdue(\DateTimeImmutable $today): bool

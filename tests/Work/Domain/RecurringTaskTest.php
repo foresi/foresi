@@ -343,6 +343,21 @@ final class RecurringTaskTest extends TestCase
         self::assertSame(['x', 'y', 'z'], $recurring->template()->watcherIds);
     }
 
+    public function testStoppingWatchingTakesThePeopleOffTheWatchersOnceAndRaisesTheVersion(): void
+    {
+        $template = new RecurringTaskTemplate('Slot', '', null, null, Priority::None, false, null, [], ['x', 'y', 'z'], [], [], $this->weekly('2026-11-30'));
+        $recurring = new RecurringTask($this->project, $template, Id::generate(), new \DateTimeImmutable('2026-11-27 10:00'));
+        $version = $recurring->version();
+
+        self::assertTrue($recurring->stopWatching(['x', 'q']));
+        self::assertSame(['y', 'z'], $recurring->watcherIds());
+        self::assertSame($version + 1, $recurring->version());
+
+        self::assertFalse($recurring->stopWatching(['x', 'q']), 'No one of them watches any more.');
+        self::assertSame(['y', 'z'], $recurring->watcherIds());
+        self::assertSame($version + 1, $recurring->version());
+    }
+
     public function testAChangeToTheSameDaysKeepsTheStoredDates(): void
     {
         $recurrence = new Recurrence(new \DateTimeImmutable('2026-11-30'), RecurrenceUnit::Week, 1, false, RecurrenceEnd::OnDate, new \DateTimeImmutable('2027-01-04'), null);

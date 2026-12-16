@@ -18,7 +18,7 @@ use Foresi\Shared\Contract\Refused;
 final class PrivacyRefused extends \DomainException implements Refused
 {
     /** The rules of a request that conflict with its state rather than with the input. */
-    private const array CONFLICTS = ['closed', 'export_generating'];
+    private const array CONFLICTS = ['closed', 'export_generating', 'not_an_erasure', 'already_erased'];
 
     private function __construct(private readonly string $reason, private readonly RefusalKind $kind, private readonly ?string $field, string $message)
     {

@@ -14,10 +14,15 @@ use Foresi\Identity\Application\Person;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Shared\Domain\Id;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * The people of the organisation; an erased user (ADR 0058) is listed as a
+ * former user, without the address that stands in for theirs.
+ */
 final readonly class DoctrinePeople implements People
 {
-    public function __construct(private EntityManagerInterface $entityManager)
+    public function __construct(private EntityManagerInterface $entityManager, private TranslatorInterface $translator)
     {
     }
 
@@ -25,11 +30,11 @@ final readonly class DoctrinePeople implements People
     {
         /** @var list<Membership> $memberships */
         $memberships = $this->entityManager->createQuery('SELECT m, u, p FROM '.Membership::class.' m JOIN m.user u LEFT JOIN m.party p ORDER BY u.displayName ASC, m.id ASC')->getResult();
-        $people = array_map(static fn (Membership $membership): Person => new Person(
+        $people = array_map(fn (Membership $membership): Person => new Person(
             $membership->id(),
             $membership->user()->id(),
-            $membership->user()->displayName(),
-            $membership->user()->email(),
+            $membership->user()->isErased() ? $this->translator->trans('people.former_user') : $membership->user()->displayName(),
+            $membership->user()->isErased() ? '' : $membership->user()->email(),
             $membership->role(),
             $membership->party()?->id(),
             $membership->party()?->displayName(),

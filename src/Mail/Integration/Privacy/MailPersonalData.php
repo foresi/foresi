@@ -9,9 +9,11 @@ declare(strict_types=1);
 namespace Foresi\Mail\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Mail\Contract\RetainedMessages;
 use Foresi\Mail\Domain\InboundAddress;
 use Foresi\Mail\Domain\MailMessage;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -21,12 +23,21 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * The mail Foresi received about a person: a message they sent or whose
  * subject names them, with its raw file, and the inbound addresses that
  * belong to them.
+ *
+ * Erasure keeps unchanged a message a record the law requires to keep holds
+ * (RetainedMessages), such as the mail a bank statement came in. It removes a
+ * message the person sent, with its raw file once the erasure is stored, and
+ * replaces the person's name in the subject of a message that only mentions
+ * them. Their own addresses are revoked, and their name taken out of the
+ * label.
  */
 final readonly class MailPersonalData implements PersonalDataSource
 {
@@ -35,12 +46,17 @@ final readonly class MailPersonalData implements PersonalDataSource
 
     private const int BATCH = 500;
     private const string RAW_KEY = '/^(?:[0-9a-f-]{36}\/)?[0-9a-f-]{36}\.eml$/D';
+    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
 
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personalValues,
         #[Autowire(param: 'app.inbound_mail_dir')]
         private string $directory,
+        /** @var iterable<RetainedMessages> */
+        #[AutowireIterator(RetainedMessages::TAG)]
+        private iterable $retainedMessages = [],
     ) {
     }
 
@@ -84,7 +100,109 @@ final readonly class MailPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $erased = [];
+        $addresses = $this->byId($this->load(InboundAddress::class, $found->of(self::ADDRESS)));
+        foreach ($found->of(self::ADDRESS) as $record) {
+            $address = $addresses[$record->id] ?? null;
+            if (!$address instanceof InboundAddress) {
+                $erased[] = RecordErasure::deleted(self::ADDRESS, $record->id);
+
+                continue;
+            }
+            // The address takes in mail for the person no more, as their other credentials (D7).
+            $address->revoke($context->at);
+            $label = mb_substr((string) Mentions::replace($subject, $address->label()), 0, InboundAddress::MAX_LABEL);
+            if ($label !== $address->label()) {
+                $address->rename($label);
+            }
+            $erased[] = RecordErasure::erased(self::ADDRESS, $address->id());
+        }
+
+        $messages = $this->byId($this->load(MailMessage::class, $found->of(self::MESSAGE)));
+        $retained = $this->retained(array_keys($messages));
+        foreach ($found->of(self::MESSAGE) as $record) {
+            $message = $messages[$record->id] ?? null;
+            if (!$message instanceof MailMessage) {
+                $erased[] = RecordErasure::deleted(self::MESSAGE, $record->id);
+
+                continue;
+            }
+            if (isset($retained[$message->id()])) {
+                $erased[] = RecordErasure::retained(self::MESSAGE, $message->id(), self::LEGAL_BASIS, null);
+
+                continue;
+            }
+            if (FoundBy::Mention === $record->by) {
+                // A message of someone else that names the person: its subject only; its raw file is the sender's.
+                $this->personalValues->eraseMentions($message, $subject);
+                $erased[] = RecordErasure::erased(self::MESSAGE, $message->id());
+
+                continue;
+            }
+            $this->em->remove($message);
+            $path = $this->rawPath($message);
+            if (null !== $path) {
+                $context->afterwards(static function () use ($path): void {
+                    if (is_file($path)) {
+                        unlink($path);
+                    }
+                });
+            }
+            $erased[] = RecordErasure::deleted(self::MESSAGE, $message->id());
+        }
+
+        return new ErasureOutcome(...$erased);
+    }
+
+    /**
+     * The messages a record the law requires to keep holds, by id.
+     *
+     * @param list<string> $ids
+     *
+     * @return array<string, string>
+     */
+    private function retained(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+        $retained = [];
+        foreach ($this->retainedMessages as $consumer) {
+            foreach ($consumer->retained($ids) as $id) {
+                $retained[$id] = $id;
+            }
+        }
+
+        return $retained;
+    }
+
+    /**
+     * The path of the raw file of the message, when its key names the message's own file.
+     */
+    private function rawPath(MailMessage $message): ?string
+    {
+        if (1 !== preg_match(self::RAW_KEY, $message->rawKey()) || !str_ends_with($message->rawKey(), $message->id().'.eml')) {
+            return null;
+        }
+
+        return $this->directory.'/'.$message->rawKey();
+    }
+
+    /**
+     * @template T of InboundAddress|MailMessage
+     *
+     * @param list<T> $entities
+     *
+     * @return array<string, T>
+     */
+    private function byId(array $entities): array
+    {
+        $byId = [];
+        foreach ($entities as $entity) {
+            $byId[$entity->id()] = $entity;
+        }
+
+        return $byId;
     }
 
     /**

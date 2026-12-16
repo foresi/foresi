@@ -13,7 +13,7 @@ namespace Foresi\Ui\Contract;
  * its width, a cell of its own, where it shows, the tones of an enum's values and what the
  * list's context calls it. An attribute without one is formatted by its type (spec DS4).
  *
- * @since module API 4.1
+ * @since module API 4.2
  */
 final readonly class ColumnLook
 {

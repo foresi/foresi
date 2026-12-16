@@ -6,7 +6,7 @@ The module is optional. It requires Party, Identity, the exchange rates, Ui and 
 
 ## Owner only
 
-The profile holds personal data: children, their birth dates, the spouse and amounts. So only the **owner** role reads or changes it, on the screens and with a token alike. A member, even with a token of `taxes:read` or `read`, is refused with `403 owner_only`, and does not see the menu item. A guest never sees the tools.
+The profile holds personal data: children, their birth dates, the spouse and amounts. So only the **owner** role reads or changes it, on the screens and with a token alike. A member, even with a token of `taxes:read` or `read`, is refused with `403 owner_only`, and does not see the menu item. A guest never sees the tools. When the owner's data is erased, the profile and its statuses are kept unchanged as tax records.
 
 ## The owner profile
 

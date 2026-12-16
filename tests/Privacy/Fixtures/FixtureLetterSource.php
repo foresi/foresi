@@ -10,6 +10,7 @@ namespace Foresi\Tests\Privacy\Fixtures;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -19,6 +20,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The personal data source of the letters, only in the tests: a letter is
@@ -31,7 +33,13 @@ final class FixtureLetterSource implements PersonalDataSource
 
     public bool $failing = false;
 
-    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values)
+    /** The erasure says nothing of the first letter it found, as a faulty source might. */
+    public bool $forgetting = false;
+
+    /** The erasure also erases a part of a letter it did not find, as a source may. */
+    public bool $erasingParts = false;
+
+    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal)
     {
     }
 
@@ -49,7 +57,9 @@ final class FixtureLetterSource implements PersonalDataSource
                 default => null,
             };
             if (null !== $by) {
-                $found[] = new FoundRecord(self::RECORD, $letter->id, $by);
+                $found[] = FixtureLetterState::InUse === $letter->state && FoundBy::Mention !== $by
+                    ? new FoundRecord(self::RECORD, $letter->id, $by, 'Letter in use', true)
+                    : new FoundRecord(self::RECORD, $letter->id, $by);
             }
         }
 
@@ -70,8 +80,52 @@ final class FixtureLetterSource implements PersonalDataSource
         }
     }
 
+    /** A sent letter is kept, as an issued document would be. */
+    public const string KEPT_ON = 'A test of letters sent';
+
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        return new ErasureOutcome();
+        $erased = [];
+        foreach ($found->of(self::RECORD) as $record) {
+            $letter = $this->em->find(FixtureLetter::class, $record->id);
+            if (!$letter instanceof FixtureLetter) {
+                continue;
+            }
+            if (FixtureLetterState::Sent === $letter->state) {
+                $erased[] = RecordErasure::retained(self::RECORD, $letter->id, self::KEPT_ON, null);
+                continue;
+            }
+            if (FixtureLetterState::InUse === $letter->state) {
+                if ($context->deletes(self::RECORD, $letter->id)) {
+                    $this->em->remove($letter);
+                    $erased[] = RecordErasure::deleted(self::RECORD, $letter->id);
+                } else {
+                    $erased[] = RecordErasure::kept(self::RECORD, $letter->id);
+                }
+                continue;
+            }
+            if (FoundBy::Mention === $record->by) {
+                $this->personal->eraseMentions($letter, $subject);
+            } else {
+                foreach ($this->personal->erase($letter, $subject) as $path) {
+                    $context->afterwards(static function () use ($path): void {
+                        if (is_file($path)) {
+                            unlink($path);
+                        }
+                    });
+                }
+                $letter->copyPath = null;
+            }
+            $erased[] = RecordErasure::erased(self::RECORD, $letter->id);
+        }
+
+        if ($this->forgetting) {
+            array_shift($erased);
+        }
+        if ($this->erasingParts && [] !== $erased) {
+            $erased[] = RecordErasure::deleted('letter_part', $erased[0]->id);
+        }
+
+        return new ErasureOutcome(...$erased);
     }
 }

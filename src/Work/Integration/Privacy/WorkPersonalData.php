@@ -14,6 +14,7 @@ use Foresi\Attachment\Application\AttachmentFiles;
 use Foresi\Attachment\Application\AttachmentFileUnreadable;
 use Foresi\Attachment\Application\Attachments;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -23,6 +24,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Work\Contract\Field\ProjectExtension;
 use Foresi\Work\Contract\Field\TaskExtension;
 use Foresi\Work\Domain\CommentMention;
@@ -42,6 +44,15 @@ use Foresi\Work\Infrastructure\Attachment\TaskAttachmentAccess;
  * record of free text by a mention of the person's names or e-mail addresses.
  * The custom fields other modules add to a found task or project come with it,
  * and the files attached to a found task or comment.
+ *
+ * Erasure keeps the work with the firm: a task, comment or recurring task of
+ * the person, and every record that mentions them, keeps its people and has
+ * the mentions replaced. A project for the person as its client is about
+ * them, and has its custom fields erased too. A row that only links the
+ * person to a task, a comment or an item they were shared (a watcher, a
+ * mention, a share, their notification) is deleted, and the person stops
+ * watching the tasks of a recurring task. The files of tasks and comments
+ * are the firm's work and stay.
  */
 final readonly class WorkPersonalData implements PersonalDataSource
 {
@@ -53,6 +64,9 @@ final readonly class WorkPersonalData implements PersonalDataSource
     public const string WORK_SHARE = 'work_share';
     public const string NOTIFICATION = 'notification';
     public const string RECURRING_TASK = 'recurring_task';
+
+    /** The rows that only link the person to a record, deleted by erasure. */
+    private const array LINKS = [self::COMMENT_MENTION, self::TASK_WATCHER, self::WORK_SHARE, self::NOTIFICATION];
 
     /** The entity of each record kind. */
     private const array ENTITIES = [
@@ -71,6 +85,7 @@ final readonly class WorkPersonalData implements PersonalDataSource
         private RecordValues $values,
         private Attachments $attachments,
         private AttachmentFiles $files,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -123,7 +138,38 @@ final readonly class WorkPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $projectExtensions = $this->extensionClasses(ProjectExtension::class);
+        $classes = [...self::ENTITIES, ...$this->extensionClasses(TaskExtension::class), ...$projectExtensions];
+        // Only a project, and its custom fields, is about the person when it is found by a contact: its client.
+        $about = [self::PROJECT, ...array_keys($projectExtensions)];
+        $memberships = array_keys($this->memberships($subject));
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            $class = $classes[$record->record] ?? throw new \LogicException(\sprintf('Work has no record of the kind "%s".', $record->record));
+            $entity = $this->em->find($class, $record->id);
+            if (null === $entity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            if (\in_array($record->record, self::LINKS, true)) {
+                $this->em->remove($entity);
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            if (\in_array($record->record, $about, true) && \in_array($record->by, [FoundBy::Contact, FoundBy::EmailAddress], true)) {
+                $this->personal->erase($entity, $subject);
+            } else {
+                $this->personal->eraseMentions($entity, $subject);
+            }
+            if ($entity instanceof RecurringTask) {
+                $entity->stopWatching($memberships);
+            }
+            $erasures[] = RecordErasure::erased($record->record, $record->id);
+        }
+
+        return new ErasureOutcome(...$erasures);
     }
 
     /**

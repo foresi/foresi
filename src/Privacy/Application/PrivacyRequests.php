@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Privacy\Application;
 
+use Foresi\Privacy\Domain\ErasedRecord;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestState;
 
@@ -29,4 +30,11 @@ interface PrivacyRequests
      * @return list<PrivacyRequest> those whose stored export expired by then
      */
     public function exportsExpiredBy(\DateTimeImmutable $now): array;
+
+    public function addErased(ErasedRecord $record): void;
+
+    /**
+     * @return list<ErasedRecord> what the erasure of the request did, by module, record and id
+     */
+    public function erasedOf(string $requestId): array;
 }

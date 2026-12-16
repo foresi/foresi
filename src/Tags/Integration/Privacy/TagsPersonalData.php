@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tags\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -18,6 +19,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagLink;
 
@@ -25,6 +27,9 @@ use Foresi\Tags\Domain\TagLink;
  * The tags on the person's contacts, and the tags and tag links the person's
  * users created or put in the trash. A link is exported with its tag's name,
  * which its values only name by id.
+ *
+ * Erasure deletes the tags on the person's contacts: what the firm noted about
+ * them. The tags and links the person's users made are the firm's and stay.
  */
 final readonly class TagsPersonalData implements PersonalDataSource
 {
@@ -37,6 +42,7 @@ final readonly class TagsPersonalData implements PersonalDataSource
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -83,7 +89,29 @@ final readonly class TagsPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $entities = [];
+        foreach ([self::TAG => Tag::class, self::LINK => TagLink::class] as $record => $class) {
+            $ids = $this->idsOf($found, $record);
+            foreach ([] === $ids ? [] : $this->em->getRepository($class)->findBy(['id' => $ids]) as $entity) {
+                $entities[$record][$entity->id()] = $entity;
+            }
+        }
+        $outcome = [];
+        foreach ($found->all() as $record) {
+            $entity = $entities[$record->record][$record->id] ?? null;
+            if (null === $entity) {
+                $outcome[] = RecordErasure::deleted($record->record, $record->id);
+            } elseif ($entity instanceof TagLink && self::CONTACT_KIND === $entity->kind() && \in_array($entity->recordId(), $subject->partyIds, true)) {
+                $this->em->remove($entity);
+                $outcome[] = RecordErasure::deleted($record->record, $record->id);
+            } else {
+                // The person's work as a user: it stays with the firm.
+                $this->personal->eraseMentions($entity, $subject);
+                $outcome[] = RecordErasure::erased($record->record, $record->id);
+            }
+        }
+
+        return new ErasureOutcome(...$outcome);
     }
 
     /**
