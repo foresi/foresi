@@ -19,6 +19,7 @@ use Foresi\Idoklad\Application\Import\IdokladLinks;
 use Foresi\Idoklad\Application\Import\ImportStage;
 use Foresi\Idoklad\Application\Import\ImportTransaction;
 use Foresi\Idoklad\Application\Import\RunIdokladImport;
+use Foresi\Idoklad\Application\VerifyIdokladConnection;
 use Foresi\Idoklad\Infrastructure\Doctrine\DoctrineContactNames;
 use Foresi\Idoklad\Infrastructure\Doctrine\DoctrineIdokladConnections;
 use Foresi\Idoklad\Infrastructure\Doctrine\DoctrineIdokladImportRuns;
@@ -73,6 +74,10 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias('test.idoklad_import', RunIdokladImport::class);
 
     if ('test' === $container->env()) {
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([VerifyIdokladConnection::class] as $service) {
+            $services->set($service)->public();
+        }
         // The PDFs inside the test cache, so a test never writes to the real share directory.
         $container->parameters()->set('app.idoklad_files_dir', '%kernel.cache_dir%/idoklad-documents');
 

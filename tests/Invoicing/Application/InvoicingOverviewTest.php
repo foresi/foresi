@@ -10,6 +10,7 @@ namespace Foresi\Tests\Invoicing\Application;
 
 use Foresi\Invoicing\Application\InvoicingOverview;
 use Foresi\Invoicing\Application\MonthInvoiced;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 
 /**
  * Today is 20 November 2026, so the last month is October.
@@ -26,6 +27,7 @@ final class InvoicingOverviewTest extends AdvanceTestCase
 
     public function testNothingIssuedGivesZeros(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $summary = $this->overview->summary();
 
         self::assertFalse($this->overview->hasDocuments());

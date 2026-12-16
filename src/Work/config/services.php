@@ -9,6 +9,8 @@ declare(strict_types=1);
 use Foresi\Identity\Contract\GuestHome;
 use Foresi\Work\Application\CreateRecurringTasks;
 use Foresi\Work\Application\ManageComments;
+use Foresi\Work\Application\ManageNotificationPreferences;
+use Foresi\Work\Application\ManageNotifications;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageRecurringTasks;
 use Foresi\Work\Application\ManageSections;
@@ -16,6 +18,7 @@ use Foresi\Work\Application\ManageSharing;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Application\ManageTaskStars;
 use Foresi\Work\Application\ManageWorkflow;
+use Foresi\Work\Application\NotificationQueries;
 use Foresi\Work\Application\PurgeDeletedComments;
 use Foresi\Work\Application\PurgeDeletedTasks;
 use Foresi\Work\Application\RecurringTasks;
@@ -30,6 +33,7 @@ use Foresi\Work\Contract\TaskIntake;
 use Foresi\Work\Contract\TaskPurge;
 use Foresi\Work\Infrastructure\Directory\WorkProjectDirectory;
 use Foresi\Work\Infrastructure\Directory\WorkTaskDirectory;
+use Foresi\Work\Infrastructure\Doctrine\DoctrineNotificationQueries;
 use Foresi\Work\Infrastructure\Doctrine\DoctrineRecurringTasks;
 use Foresi\Work\Infrastructure\Doctrine\DoctrineWorkQueries;
 use Foresi\Work\Infrastructure\Identity\SharedWorkGuestHome;
@@ -58,6 +62,11 @@ return static function (ContainerConfigurator $container): void {
     $services->alias(GuestHome::class, SharedWorkGuestHome::class);
 
     if ('test' === $container->env()) {
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([ManageNotifications::class, ManageNotificationPreferences::class] as $service) {
+            $services->set($service)->public();
+        }
+        $services->alias(NotificationQueries::class, DoctrineNotificationQueries::class)->public();
         // The tests drive the work services directly; the screens come next.
         foreach ([
             ManageProjects::class, ManageSections::class, ManageWorkflow::class, ManageTasks::class,

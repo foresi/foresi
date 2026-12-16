@@ -27,6 +27,7 @@ use Foresi\CashFlow\Contract\PlannedItemDirectory;
 use Foresi\CashFlow\Contract\PlannedPairings;
 use Foresi\CashFlow\Infrastructure\Directory\PlannedItemsDirectory;
 use Foresi\CashFlow\Infrastructure\Screen\DocumentPairingsScreen;
+use Foresi\CashFlow\Infrastructure\Screen\ForecastScreen;
 use Foresi\Tests\CashFlow\Integration\Ui\Support\ExamplePlannedItemSection;
 use Foresi\Ui\Contract\Slot\SlotProvider;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -71,6 +72,10 @@ return static function (ContainerConfigurator $container): void {
         $services->alias('e2e.planned_item_writes', PlannedItemWrites::class)->public();
     }
     if ('test' === $container->env()) {
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([ForecastScreen::class] as $service) {
+            $services->set($service)->public();
+        }
         // A slot of the screens: only with Ui installed.
         if (interface_exists(SlotProvider::class)) {
             // Lets a test add a module's section to the page of a planned item.

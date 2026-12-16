@@ -26,6 +26,7 @@ use Foresi\Party\Domain\VatId;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\Api\Cursor;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Support\InstalledFields;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -38,6 +39,7 @@ final class ContactApiTest extends ApiTestCase
 {
     public function testARowOfTheListIsWrittenAsTheAddressBookHoldsIt(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $contact = $this->flushed(fn (): Party => $this->contact('Alpha Example s.r.o.', vatId: 'CZ12345679', email: 'alpha@example.com'));
 
         $this->get('/api/v1/contacts', ['limit' => '1']);
@@ -66,6 +68,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testARowWithoutAddressOrNumbersHasNulls(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $person = $this->flushed(function (): Party {
             $person = new Party(PartyKind::Person, 'Petra Example', null, null, '');
             $this->em()->persist($person);
@@ -157,6 +160,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testTheFiltersNarrowTheList(): void
     {
+        ScreenAddress::listFieldsNeeded();
         [$alpha, $beta, $archived] = $this->flushed(fn (): array => [
             $this->contact('Alpha Example s.r.o.', roles: [PartyRole::Supplier], number: '12345679', vatId: 'CZ12345679'),
             $this->contact('Beta Example a.s.', roles: [PartyRole::Partner], number: '25596641'),
@@ -179,6 +183,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testASavedViewAndAFilterNarrowTheListLikeItsTabs(): void
     {
+        ScreenAddress::listFieldsNeeded();
         [$alpha, $beta, $archived] = $this->flushed(fn (): array => [
             $this->contact('Alpha Example s.r.o.', roles: [PartyRole::Supplier], number: '12345679'),
             $this->contact('Beta Example a.s.', roles: [PartyRole::Partner], number: '25596641'),
@@ -202,6 +207,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testEveryAttributeOfTheCatalogueFiltersTheList(): void
     {
+        ScreenAddress::listFieldsNeeded();
         [$alpha, $beta, $gamma] = $this->flushed(fn (): array => [
             $this->contact('Alpha Example s.r.o.', roles: [PartyRole::Supplier], number: '12345679', email: 'billing@alpha.example.com'),
             $this->contact('Beta Example a.s.', roles: [PartyRole::Partner, PartyRole::Customer], number: '25596641', vatId: 'CZ25596641'),
@@ -233,6 +239,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testTheRelationsOfAContactFilterTheList(): void
     {
+        ScreenAddress::listFieldsNeeded();
         // Relations to many (spec DS6): has some, has none, or one so named; read in the related rows.
         [$alpha, $beta] = $this->flushed(function (): array {
             $alpha = $this->contact('Alpha Example s.r.o.');
@@ -274,6 +281,7 @@ final class ContactApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
+        ScreenAddress::listFieldsNeeded();
         $this->get('/api/v1/contacts', $query);
 
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => $parameter]);
@@ -281,6 +289,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testAViewNeedsTheViewsScopeAndARefusalSaysWhatToSend(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $this->get('/api/v1/contacts', ['view' => 'party.contacts.suppliers'], $this->issued([ApiScope::from('contacts:read')]));
         $this->assertProblem(403, 'insufficient_scope');
 
@@ -295,6 +304,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testTheCursorPagesThroughTheListWithoutOverlap(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $ids = $this->flushed(fn (): array => array_map(fn (string $name): string => $this->contact($name)->id(), ['First Example', 'Second Example']));
 
         self::assertSame([[$ids[1], $ids[0]], [$this->customerId]], $this->pages('/api/v1/contacts', 2));
@@ -320,6 +330,7 @@ final class ContactApiTest extends ApiTestCase
     #[DataProvider('invalidParameters')]
     public function testAParameterThatCannotBeUsedIsNamed(array $query, string $parameter): void
     {
+        ScreenAddress::listFieldsNeeded();
         $this->get('/api/v1/contacts', $query);
 
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => $parameter]);

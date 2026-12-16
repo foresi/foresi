@@ -19,6 +19,7 @@ use Foresi\Shared\Application\SystemMail;
 use Foresi\Shared\Application\SystemMailer;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Webhooks\Support\DeliveryRows;
 use Foresi\Webhooks\Application\AttemptTrigger;
 use Foresi\Webhooks\Application\SendWebhook;
@@ -457,7 +458,9 @@ final class SendWebhookHandlerTest extends KernelTestCase
         self::assertSame($this->owner->email(), $mail->to);
         self::assertStringContainsString('hooks.example.com', $mail->subject);
         self::assertStringContainsString($reason, $mail->text);
-        self::assertStringContainsString('/settings/webhooks/', $mail->text);
+        if (ScreenAddress::installed()) {
+            self::assertStringContainsString('/settings/webhooks/', $mail->text);
+        }
         self::assertStringNotContainsString('/receive', $mail->text, 'The mail names the host, not the whole address.');
         foreach ([$mail->text, (string) $mail->html, $mail->subject] as $part) {
             self::assertStringNotContainsString('whsec_', $part);

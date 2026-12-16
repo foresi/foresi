@@ -15,6 +15,7 @@ use Foresi\ReceivedDocuments\Domain\DocumentReading;
 use Foresi\ReceivedDocuments\Domain\DocumentSource;
 use Foresi\Tests\ReceivedDocuments\Support\ReceivedDocumentApiTestCase;
 use Foresi\Tests\ReceivedDocuments\Support\StoredMessages;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 
 /**
  * The reading of a received document over REST: where the draft came from, what the readers
@@ -95,6 +96,7 @@ final class ReceivedDocumentReadingApiTest extends ReceivedDocumentApiTestCase
 
     public function testTheListIsNarrowedByReadingSourceAndTheToReviewView(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $read = $this->draft(found: [ReadField::Total->value => [100, 'isdoc']], applied: [ReadField::Total]);
         $failed = $this->draft(DocumentSource::Api, failure: DocumentReading::READER_FAILED);
         $running = $this->draft();

@@ -10,6 +10,7 @@ namespace Foresi\Tests\Work\Infrastructure\Api;
 
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Shared\Infrastructure\Api\Cursor;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
@@ -48,7 +49,7 @@ final class WorkReadApiTest extends WorkApiTestCase
                 'done' => false,
                 'private' => false,
                 'starred' => false,
-                'url' => 'http://localhost/tasks/'.$id,
+                'url' => ScreenAddress::of('http://localhost/tasks/'.$id),
                 'custom_fields' => [],
             ]],
             'next_cursor' => null,
@@ -81,6 +82,7 @@ final class WorkReadApiTest extends WorkApiTestCase
 
     public function testAssigneeMeAndTheAssignedViewListTheTasksOfThePerson(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $project = $this->project();
         $mine = $this->task($project, 'Mine', $this->membershipOf($this->user)->id());
         $this->task($project, 'Not mine');
@@ -101,6 +103,7 @@ final class WorkReadApiTest extends WorkApiTestCase
 
     public function testTasksAreNarrowedAndSortedAsTheListOfAllTasksDoes(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $project = $this->project();
         $me = $this->membershipOf($this->user)->id();
         $create = fn (string $title, Priority $priority, ?string $responsible = null): string => $this->as(fn (): string => $this->service(ManageTasks::class)->create($project->id(), $title, responsibleId: $responsible, priority: $priority)->id());

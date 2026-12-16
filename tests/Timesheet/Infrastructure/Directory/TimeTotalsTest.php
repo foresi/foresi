@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Timesheet\Infrastructure\Directory;
 
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Contract\TimeTotals;
@@ -57,7 +58,7 @@ final class TimeTotalsTest extends WorkTestCase
         self::assertSame(['Apps', 'Zoo'], array_map(static fn (ProjectSummary $project): string => $project->name, $directory->ofClient($client, false)));
         $found = $directory->find($zoo->id());
         self::assertNotNull($found);
-        self::assertSame([$zoo->id(), 'Zoo', $client, false, '/projects/'.$zoo->id()], [$found->id, $found->name, $found->clientId, $found->archived, $found->url]);
+        self::assertSame([$zoo->id(), 'Zoo', $client, false, ScreenAddress::of('/projects/'.$zoo->id())], [$found->id, $found->name, $found->clientId, $found->archived, $found->url]);
         self::assertTrue($directory->find($apps->id())?->archived);
         self::assertNull($directory->find('not an id'));
     }

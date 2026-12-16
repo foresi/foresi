@@ -11,6 +11,7 @@ namespace Foresi\Tests\Invoicing\Application\View;
 use Foresi\Invoicing\Application\View\SendLogLists;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class SendLogListsTest extends KernelTestCase
@@ -36,6 +37,7 @@ final class SendLogListsTest extends KernelTestCase
 
     public function testTheFieldsAreTheStateAndTheType(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = $this->lists()->list()->fields;
 
         self::assertSame(['status', 'purpose', 'number', 'when', 'customer'], array_keys($fields));
