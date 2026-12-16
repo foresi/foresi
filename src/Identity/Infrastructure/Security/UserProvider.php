@@ -28,7 +28,8 @@ final readonly class UserProvider implements UserProviderInterface
     public function loadUserByIdentifier(string $identifier): SecurityUser
     {
         $user = $this->users->findByEmail($identifier);
-        if (!$user instanceof User) {
+        // An erased account (ADR 0058) signs nobody in, whatever is tried with its address.
+        if (!$user instanceof User || $user->isErased()) {
             throw new UserNotFoundException();
         }
 

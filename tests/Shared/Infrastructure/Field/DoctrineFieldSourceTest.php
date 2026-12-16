@@ -15,6 +15,7 @@ use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Shared\Application\Field\FieldRecords;
 use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Infrastructure\Field\DoctrineFieldSource;
 use Foresi\Shared\Infrastructure\Module\InstalledModules;
 use Foresi\Tests\Shared\Fixtures\Field\FixtureModules;
@@ -61,6 +62,11 @@ final class DoctrineFieldSourceTest extends KernelTestCase
         self::assertSame(['small' => 'test.size.small', 'large' => 'test.size.large'], $definitions['test_fields_size']->options);
         self::assertTrue($definitions['test_fields_size']->guests);
         self::assertSame([FieldKind::Money, 'EUR', null], [$definitions['test_fields_price']->kind, $definitions['test_fields_price']->currency, $code->currency]);
+        self::assertSame(
+            ['test_fields_code' => PersonalDataKind::FreeText, 'test_fields_seats' => null, 'test_fields_site' => null, 'test_fields_contact' => PersonalDataKind::Identifying],
+            array_map(static fn (FieldDefinition $field): ?PersonalDataKind => $field->personalData(), array_intersect_key($definitions, array_flip(['test_fields_code', 'test_fields_site', 'test_fields_contact', 'test_fields_seats']))),
+            'A field is personal data as its property declares, else as its kind says: the site says it is not.',
+        );
         self::assertNotContains(FixtureModules::ID, array_column($this->source->definitions('contact'), 'module'), 'The fields of the test-only record are no fields of a contact.');
     }
 

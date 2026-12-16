@@ -153,6 +153,38 @@ final class PrivacyRequestTest extends TestCase
         self::assertSame(ExportState::Failed, $request->exportState());
     }
 
+    public function testARequestForErasureErasesOnceAndStaysOpen(): void
+    {
+        $request = $this->request('2026-12-01', '2026-12-02');
+        $eraser = '0193a000-0000-7000-8000-0000000000cc';
+
+        $request->assertErasable();
+        $request->erased($eraser, new \DateTimeImmutable('2026-12-03 10:00'));
+
+        self::assertSame('2026-12-03 10:00', $request->erasedAt()?->format('Y-m-d H:i'));
+        self::assertSame($eraser, $request->erasedBy());
+        self::assertSame($eraser, $request->handledBy());
+        self::assertTrue($request->isOpen());
+        $this->expectBroken('already_erased', null, static fn () => $request->erased($eraser, new \DateTimeImmutable('2026-12-04')));
+    }
+
+    public function testOnlyAnOpenRequestForErasureErases(): void
+    {
+        $access = new PrivacyRequest(RequestKind::Access, self::PARTY, null, new \DateTimeImmutable('2026-12-01'), self::OWNER, new \DateTimeImmutable('2026-12-02'));
+        $this->expectBroken('not_an_erasure', null, $access->assertErasable(...));
+        $this->expectBroken('not_an_erasure', null, static fn () => $access->erased(null, new \DateTimeImmutable('2026-12-03')));
+        self::assertNull($access->erasedAt());
+
+        $closed = $this->request('2026-12-01', '2026-12-02');
+        $closed->close(null, null, new \DateTimeImmutable('2026-12-03'));
+        $this->expectBroken('closed', null, $closed->assertErasable(...));
+
+        $unknown = $this->request('2026-12-01', '2026-12-02');
+        $unknown->erased(null, new \DateTimeImmutable('2026-12-03'));
+        self::assertSame(self::OWNER, $unknown->handledBy(), 'Without an owner, the one who recorded it stays.');
+        self::assertNull($unknown->erasedBy());
+    }
+
     private function request(string $received, string $now): PrivacyRequest
     {
         return new PrivacyRequest(RequestKind::Erasure, self::PARTY, null, new \DateTimeImmutable($received), self::OWNER, new \DateTimeImmutable($now));

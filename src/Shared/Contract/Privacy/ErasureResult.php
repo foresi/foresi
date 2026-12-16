@@ -23,4 +23,12 @@ enum ErasureResult: string
 
     /** The record is kept unchanged, as the law requires, and erased when that ends. */
     case Retained = 'retained';
+
+    /**
+     * The record is kept unchanged because the owner chose to keep it, such as a
+     * mail server the firm signs in to with the person's address.
+     *
+     * @since module API 4.1
+     */
+    case Kept = 'kept';
 }

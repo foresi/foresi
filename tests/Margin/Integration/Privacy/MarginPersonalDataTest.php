@@ -23,6 +23,7 @@ use Foresi\Margin\Domain\RebillPairing;
 use Foresi\Margin\Domain\Recipient;
 use Foresi\Margin\Domain\SupplierDefault;
 use Foresi\Margin\Integration\Privacy\MarginPersonalData;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -59,7 +60,7 @@ final class MarginPersonalDataTest extends KernelTestCase
         $tool->dropSchema($metadata);
         $tool->createSchema($metadata);
         $this->clock = new MockClock('2026-12-10 09:00:00', 'UTC');
-        $this->source = new MarginPersonalData($this->em, $container->get(RecordValues::class));
+        $this->source = new MarginPersonalData($this->em, $container->get(RecordValues::class), $container->get(PersonalValues::class));
     }
 
     public function testFindsWhatIsAssignedToTheContact(): void
@@ -161,12 +162,93 @@ final class MarginPersonalDataTest extends KernelTestCase
         self::assertSame([], $export->files);
     }
 
-    public function testErasureComesLater(): void
+    public function testKeepsTheMarginsOfTheFirmPointingToTheErasedContact(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $document = $this->documentAllocation(self::PARTY, self::OTHER_USER);
+        $line = $this->lineAllocation(self::OTHER_PARTY, self::PARTY, self::OTHER_USER);
+        $planned = $this->plannedAllocation(null, self::USER);
+        $asSupplier = $this->supplierDefault(self::PARTY, null);
+        $pairing = $this->pairing(self::PARTY);
+        $share = $this->costShare(self::PARTY);
+        $this->em->flush();
+        $subject = new DataSubject([self::PARTY], [self::USER], ['jana@example.com'], ['Jana Example']);
+        $found = $this->source->find($subject);
+        $before = new InMemoryPersonalDataExport();
+        $this->source->export($subject, $found, $before);
+        $context = new ErasureContext('request', $this->clock->now());
 
-        $this->source->erase(new DataSubject([self::PARTY], []), new FoundRecords(), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->source->erase($subject, $found, $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEqualsCanonicalizing([
+            'margin_document_allocation '.$document.' erased',
+            'margin_line_allocation '.$line.' erased',
+            'margin_planned_allocation '.$planned.' erased',
+            'margin_supplier_default '.$asSupplier.' erased',
+            'margin_rebill_pairing '.$pairing.' erased',
+            'margin_cost_share '.$share.' erased',
+        ], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        $after = new InMemoryPersonalDataExport();
+        $this->source->export($subject, $this->source->find($subject), $after);
+        self::assertEquals($before->records, $after->records);
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testARecordGoneSinceItWasFoundIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source->erase(new DataSubject([self::PARTY], []), new FoundRecords(new FoundRecord('margin_cost_share', $gone, FoundBy::Contact)), new ErasureContext('request', $this->clock->now()));
+
+        self::assertSame(['margin_cost_share '.$gone.' deleted'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+    }
+
+    public function testAGoneRecordDoesNotStopTheErasureOfTheNext(): void
+    {
+        $gone = Id::generate();
+        $share = $this->costShare(self::PARTY);
+        $this->em->flush();
+
+        $outcome = $this->source->erase(new DataSubject([self::PARTY], []), new FoundRecords(
+            new FoundRecord('margin_cost_share', $gone, FoundBy::Contact),
+            new FoundRecord('margin_cost_share', $share, FoundBy::Contact),
+        ), new ErasureContext('request', $this->clock->now()));
+
+        self::assertSame(['margin_cost_share '.$gone.' deleted', 'margin_cost_share '.$share.' erased'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+    }
+
+    public function testErasesThePersonalValuesOfWhatIsAssignedToTheContactAndOnlyTheMentionsInTheAssignmentsTheUserMade(): void
+    {
+        $document = $this->documentAllocation(self::PARTY, self::OTHER_USER);
+        $planned = $this->plannedAllocation(null, self::USER);
+        $this->em->flush();
+        $personal = new class implements PersonalValues {
+            /** @var list<array{string, string}> */
+            public array $calls = [];
+
+            public function erase(object $entity, DataSubject $subject, array $keep = []): array
+            {
+                $this->calls[] = ['erase', $entity::class];
+
+                return [];
+            }
+
+            public function eraseMentions(object $entity, DataSubject $subject): bool
+            {
+                $this->calls[] = ['eraseMentions', $entity::class];
+
+                return false;
+            }
+        };
+        $source = new MarginPersonalData($this->em, self::getContainer()->get(RecordValues::class), $personal);
+
+        $source->erase(new DataSubject([self::PARTY], [self::USER]), new FoundRecords(
+            new FoundRecord('margin_document_allocation', $document, FoundBy::Contact),
+            new FoundRecord('margin_planned_allocation', $planned, FoundBy::User),
+        ), new ErasureContext('request', $this->clock->now()));
+
+        self::assertSame([['erase', DocumentAllocation::class], ['eraseMentions', PlannedAllocation::class]], $personal->calls);
     }
 
     private function documentAllocation(string $recipient, string $by): string

@@ -10,15 +10,18 @@ namespace Foresi\Tests\Attachment\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Attachment\Application\Attachments;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Attachment\Infrastructure\Storage\DiskAttachmentFiles;
 use Foresi\Attachment\Integration\Privacy\AttachmentPersonalData;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -73,6 +76,19 @@ final class AttachmentPersonalDataTest extends KernelTestCase
         ], $this->found(new DataSubject([], [self::USER])));
     }
 
+    public function testFindsTheAttachmentsInTheOrderOfTheirIdsWhateverOrderTheyWereStoredIn(): void
+    {
+        $firstId = Id::generate();
+        $second = $this->attachment('plan.pdf', self::USER);
+        $first = $this->attachment('report.pdf', self::USER, id: $firstId);
+        $this->em->flush();
+
+        self::assertSame([
+            'attachment '.$first->id().' user',
+            'attachment '.$second->id().' user',
+        ], $this->found(new DataSubject([], [self::USER])));
+    }
+
     public function testFindsTheAttachmentsWhoseFileNameMentionsThePerson(): void
     {
         $byName = $this->attachment('Contract JANA EXAMPLE.pdf', self::OTHER_USER);
@@ -86,12 +102,37 @@ final class AttachmentPersonalDataTest extends KernelTestCase
         ], $this->found(new DataSubject(['01900000-0000-7000-8000-00000000c001'], [], ['jana@example.com'], ['Jana Example'])));
     }
 
-    public function testAnUploadThatMentionsThePersonIsFoundOnceByTheUser(): void
+    public function testAnUploadThatMentionsThePersonIsFoundOnceAsAFileTheOwnerMayDelete(): void
     {
         $upload = $this->attachment('Jana Example.pdf', self::USER);
         $this->em->flush();
 
-        self::assertSame(['attachment '.$upload->id().' user'], $this->found(new DataSubject([], [self::USER], [], ['Jana Example'])));
+        self::assertSame(['attachment '.$upload->id().' mention'], $this->found(new DataSubject([], [self::USER], [], ['Jana Example'])));
+        $found = $this->source()->find(new DataSubject([], [self::USER], [], ['Jana Example']))->all()[0];
+        self::assertSame(['Jana Example.pdf', true], [$found->label, $found->deletable]);
+    }
+
+    public function testErasureDeletesAFileNamedAfterThePersonWhenTheOwnerChoseTo(): void
+    {
+        $chosen = $this->attachment('CV of Jana Nováková.pdf', self::OTHER_USER, 'cv');
+        $kept = $this->attachment('Offer for Jana Nováková.pdf', self::OTHER_USER, 'offer');
+        $this->em->flush();
+        $path = $this->files->locate($chosen->id(), $chosen->storageKey());
+        $subject = new DataSubject(['01900000-0000-7000-8000-00000000c001'], [], [], ['Jana Nováková']);
+        $context = new ErasureContext(Id::generate(), $this->clock->now(), [['attachment', $chosen->id()], ['attachment', $kept->id().'-not']]);
+
+        $outcome = $this->source()->erase($subject, $this->source()->find($subject), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEqualsCanonicalizing(['attachment '.$chosen->id().' deleted', 'attachment '.$kept->id().' erased'], array_map(static fn (RecordErasure $record): string => $record->record.' '.$record->id.' '.$record->result->value, $outcome->records));
+        self::assertNull($this->em->find(Attachment::class, $chosen->id()));
+        self::assertSame('Offer for [erased].pdf', $this->em->find(Attachment::class, $kept->id())?->fileName());
+        self::assertFileExists($path, 'The file goes only once the erasure is stored.');
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+        self::assertFileDoesNotExist($path);
     }
 
     public function testFindsNothingOfAContactWithoutAUserOrName(): void
@@ -170,12 +211,51 @@ final class AttachmentPersonalDataTest extends KernelTestCase
         self::assertSame([$given->id()], array_column($export->files, 'id'));
     }
 
-    public function testErasureIsNotThereYet(): void
+    public function testErasureKeepsTheAttachmentsAndTheirFilesAndReplacesTheMentionsInTheirNames(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $uploaded = $this->attachment('report.pdf', self::USER, 'report');
+        $named = $this->attachment('CV of Jana Nováková.pdf', self::OTHER_USER, 'cv');
+        $deleted = $this->attachment('notes.txt', self::OTHER_USER);
+        $deleted->delete(self::USER, $this->clock->now());
+        $other = $this->attachment('Jana N.txt', self::OTHER_USER);
+        $this->em->flush();
+        $subject = new DataSubject([], [self::USER], ['jana@example.com'], ['Jana Nováková']);
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $this->source()->erase(new DataSubject([], [self::USER]), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source()->erase($subject, $this->source()->find($subject), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        $results = array_map(static fn (RecordErasure $record): string => $record->record.' '.$record->id.' '.$record->result->value, $outcome->records);
+        self::assertEqualsCanonicalizing([
+            'attachment '.$uploaded->id().' erased',
+            'attachment '.$named->id().' erased',
+            'attachment '.$deleted->id().' erased',
+        ], $results);
+        self::assertSame([], $context->workAfterwards());
+        $report = $this->em->find(Attachment::class, $uploaded->id());
+        self::assertSame('report.pdf', $report?->fileName());
+        self::assertSame(self::USER, $report->uploadedBy());
+        $cv = $this->em->find(Attachment::class, $named->id());
+        self::assertSame('CV of [erased].pdf', $cv?->fileName());
+        self::assertSame('cv', file_get_contents($this->files->read($cv->id(), $cv->storageKey(), $cv->sha256())));
+        self::assertSame(self::USER, $this->em->find(Attachment::class, $deleted->id())?->deletedBy());
+        self::assertSame('Jana N.txt', $this->em->find(Attachment::class, $other->id())?->fileName());
+    }
+
+    public function testErasureOfAnAttachmentGoneSinceItWasFoundSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+        $named = $this->attachment('CV of Jana Nováková.pdf', self::OTHER_USER);
+        $this->em->flush();
+
+        $outcome = $this->source()->erase(new DataSubject([], [self::USER], [], ['Jana Nováková']), new FoundRecords(
+            new FoundRecord('attachment', $gone, FoundBy::User),
+            new FoundRecord('attachment', $named->id(), FoundBy::Mention),
+        ), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertEquals([RecordErasure::deleted('attachment', $gone), RecordErasure::erased('attachment', $named->id())], $outcome->records);
+        self::assertSame('CV of [erased].pdf', $named->fileName(), 'A record gone does not stop the erasure of the next.');
     }
 
     /**
@@ -188,12 +268,12 @@ final class AttachmentPersonalDataTest extends KernelTestCase
 
     private function source(): AttachmentPersonalData
     {
-        return new AttachmentPersonalData($this->em, self::getContainer()->get(RecordValues::class), $this->files);
+        return new AttachmentPersonalData($this->em, self::getContainer()->get(RecordValues::class), $this->files, self::getContainer()->get(PersonalValues::class), self::getContainer()->get(Attachments::class));
     }
 
-    private function attachment(string $fileName, string $uploadedBy, string $content = 'content'): Attachment
+    private function attachment(string $fileName, string $uploadedBy, string $content = 'content', ?string $id = null): Attachment
     {
-        $id = Id::generate();
+        $id ??= Id::generate();
         $source = (string) tempnam(sys_get_temp_dir(), 'upload');
         file_put_contents($source, $content);
         $key = $this->files->store($id, $source);

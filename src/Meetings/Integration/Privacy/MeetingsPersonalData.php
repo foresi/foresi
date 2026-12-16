@@ -20,6 +20,7 @@ use Foresi\Meetings\Domain\MeetingSeries;
 use Foresi\Meetings\Domain\SeriesMember;
 use Foresi\Meetings\Infrastructure\Target\ContactMeetingTarget;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -29,6 +30,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The meetings and series about a person (ADR 0058). A person of the firm is
@@ -37,6 +39,12 @@ use Foresi\Shared\Contract\Privacy\PersonalDataSource;
  * meeting links. The minutes, titles and agendas are searched for a mention
  * of the person's names or e-mail addresses. The custom fields other modules
  * add to a found meeting come with it.
+ *
+ * Erasure keeps the meetings with the firm, with who attended and who made
+ * them, and replaces the mentions of the person in their text. A meeting with
+ * the person's contact is about them and has its custom fields erased too;
+ * its link to the contact is deleted, as is the person's place among the
+ * members of a series.
  */
 final readonly class MeetingsPersonalData implements PersonalDataSource
 {
@@ -46,6 +54,9 @@ final readonly class MeetingsPersonalData implements PersonalDataSource
     public const string MEETING_ACTION_ITEM = 'meeting_action_item';
     public const string MEETING_SERIES = 'meeting_series';
     public const string MEETING_SERIES_MEMBER = 'meeting_series_member';
+
+    /** The rows that only link the person to a meeting or a series, deleted by erasure. */
+    private const array LINKS = [self::MEETING_LINK, self::MEETING_SERIES_MEMBER];
 
     /** The entity of each record kind. */
     private const array ENTITIES = [
@@ -60,6 +71,7 @@ final readonly class MeetingsPersonalData implements PersonalDataSource
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -97,7 +109,34 @@ final readonly class MeetingsPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $extensions = $this->extensionClasses();
+        $classes = [...self::ENTITIES, ...$extensions];
+        // A meeting, and its custom fields, found by a contact is a meeting with the person.
+        $about = [self::MEETING, ...array_keys($extensions)];
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            $class = $classes[$record->record] ?? throw new \LogicException(\sprintf('Meetings has no record of the kind "%s".', $record->record));
+            $entity = $this->em->find($class, $record->id);
+            if (null === $entity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            if (\in_array($record->record, self::LINKS, true)) {
+                $this->em->remove($entity);
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            if (\in_array($record->record, $about, true) && \in_array($record->by, [FoundBy::Contact, FoundBy::EmailAddress], true)) {
+                $this->personal->erase($entity, $subject);
+            } else {
+                $this->personal->eraseMentions($entity, $subject);
+            }
+            $erasures[] = RecordErasure::erased($record->record, $record->id);
+        }
+
+        return new ErasureOutcome(...$erasures);
     }
 
     /**

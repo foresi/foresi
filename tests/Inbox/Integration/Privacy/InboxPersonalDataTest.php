@@ -11,16 +11,26 @@ namespace Foresi\Tests\Inbox\Integration\Privacy;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Inbox\Domain\InboxItem;
+use Foresi\Inbox\Domain\ItemOutput;
 use Foresi\Inbox\Domain\MatchBasis;
 use Foresi\Inbox\Domain\Suggestion;
+use Foresi\Inbox\Domain\SuggestionStep;
 use Foresi\Inbox\Domain\ThreadKey;
 use Foresi\Inbox\Integration\Privacy\InboxPersonalData;
+use Foresi\Mail\Contract\MessageRetention;
+use Foresi\Mail\Domain\InboundAddress;
+use Foresi\Mail\Domain\InboundChannel;
+use Foresi\Mail\Domain\MailMessage;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
+use Foresi\Shared\Contract\Privacy\ErasureResult;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -31,7 +41,8 @@ use Symfony\Component\Clock\NativeClock;
 /**
  * The inbox a person's request finds: the items of their contact, their
  * inbox and their address, the suggestions on them or by them or quoting
- * them, and the steps of those or whose input mentions them.
+ * them, and the steps of those or whose input mentions them; and how their
+ * erasure removes an item about the person and keeps the rest.
  */
 final class InboxPersonalDataTest extends KernelTestCase
 {
@@ -177,17 +188,165 @@ final class InboxPersonalDataTest extends KernelTestCase
         self::assertSame([], $export->files);
     }
 
-    public function testErasureComesLater(): void
+    public function testItFindsTheItemsOfTheMailsThePersonSent(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $sent = $this->item($this->otherUserId, mail: $this->mail('Jana.Novakova@Example.com'));
+        $this->item($this->otherUserId, mail: $this->mail('petr.example@example.com'));
+        $this->em->flush();
 
-        $this->source()->erase($this->jana(), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $found = $this->source()->find(new DataSubject([Id::generate()], [], ['jana.novakova@example.com']));
+
+        self::assertEquals([new FoundRecord(InboxPersonalData::ITEM, $sent->id(), FoundBy::EmailAddress)], $found->all());
+    }
+
+    public function testErasureRemovesAnItemAboutThePersonWithEverythingOnItAndReleasesItsMail(): void
+    {
+        $mail = $this->mail('jana.novakova@example.com');
+        $matched = $this->item($this->otherUserId, mail: $mail);
+        $matched->match($this->janaId, null, MatchBasis::Address);
+        $suggestion = $this->suggestion($matched, [['title' => 'Call back'], ['title' => 'Report']]);
+        $this->em->persist(new ItemOutput($matched, 'task', Id::generate(), $this->clock->now(), $this->otherUserId));
+        $forwarded = $this->item($this->otherUserId, 'jana.novakova@example.com');
+        $sent = $this->item($this->otherUserId, mail: $this->mail('jana.novakova@example.com'));
+        $kept = $this->item($this->otherUserId, mail: $this->mail('petr.example@example.com'));
+        $this->suggestion($kept);
+        $this->em->flush();
+        $found = $this->source()->find($this->jana());
+
+        $outcome = $this->source()->erase($this->jana(), $found, $this->context());
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertCount(6, $outcome->records);
+        foreach ($outcome->records as $record) {
+            self::assertSame(ErasureResult::Deleted, $record->result, $record->record.' '.$record->id);
+        }
+        self::assertEqualsCanonicalizing(
+            [$matched->id(), $forwarded->id(), $sent->id(), $suggestion->id(), $suggestion->step(1)->id(), $suggestion->step(2)->id()],
+            array_map(static fn (RecordErasure $record): string => $record->id, $outcome->records),
+        );
+        foreach ([$matched, $forwarded, $sent] as $item) {
+            self::assertNull($this->em->find(InboxItem::class, $item->id()));
+        }
+        self::assertNull($this->em->find(Suggestion::class, $suggestion->id()));
+        self::assertNull($this->em->find(SuggestionStep::class, $suggestion->step(1)->id()));
+        self::assertSame(0, $this->em->getRepository(ItemOutput::class)->count([]));
+        self::assertNotNull($this->em->find(InboxItem::class, $kept->id()));
+        self::assertSame(1, $this->em->getRepository(Suggestion::class)->count([]));
+        self::assertEquals($this->clock->now(), $this->em->find(MailMessage::class, $mail->id())?->purgeAfter(), 'Mail\'s purge removes the mail and its raw file.');
+        self::assertNull($this->em->find(MailMessage::class, $kept->mailMessageId())?->purgeAfter());
+    }
+
+    public function testErasureKeepsTheItemsInThePersonsInboxAndTheSuggestionsTheyDecided(): void
+    {
+        $inHerInbox = $this->item($this->janaUserId, mail: $this->mail('petr.example@example.com'));
+        $ofHerInbox = $this->suggestion($inHerInbox, [['title' => 'Answer for Jana Nováková']], quote: 'Regards, Jana Nováková');
+        $other = $this->item($this->otherUserId);
+        $proposed = $this->suggestion($other, proposedBy: $this->janaUserId, rationale: 'JANA NOVÁKOVÁ knows the client.');
+        $this->em->flush();
+        $found = $this->source()->find($this->jana());
+
+        $outcome = $this->source()->erase($this->jana(), $found, $this->context());
+        $this->em->flush();
+        $this->em->clear();
+
+        foreach ($outcome->records as $record) {
+            self::assertSame(ErasureResult::Erased, $record->result, $record->record.' '.$record->id);
+        }
+        self::assertCount(\count($found), $outcome->records);
+        $item = $this->em->find(InboxItem::class, $inHerInbox->id());
+        self::assertNotNull($item);
+        self::assertSame($this->janaUserId, $item->ownerUserId());
+        $suggestion = $this->em->find(Suggestion::class, $ofHerInbox->id());
+        self::assertNotNull($suggestion);
+        self::assertSame('Regards, [erased]', $suggestion->quote());
+        self::assertSame(['title' => 'Answer for [erased]'], $suggestion->step(1)->proposedInput());
+        $decided = $this->em->find(Suggestion::class, $proposed->id());
+        self::assertSame('[erased] knows the client.', $decided?->rationale());
+        self::assertNull($this->em->find(MailMessage::class, $inHerInbox->mailMessageId())?->purgeAfter());
+    }
+
+    public function testErasureTakesThePersonOutOfTheSuggestionsThatMentionThem(): void
+    {
+        $other = $this->item($this->otherUserId);
+        $quoting = $this->suggestion($other, [['title' => 'Call Jana Nováková']], quote: 'Regards, Jana Nováková');
+        $quoting->editStep(1, ['title' => 'Call jana.novakova@example.com']);
+        $this->em->flush();
+
+        $outcome = $this->source()->erase($this->jana(), $this->source()->find($this->jana()), $this->context());
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEqualsCanonicalizing([
+            RecordErasure::erased(InboxPersonalData::SUGGESTION, $quoting->id()),
+            RecordErasure::erased(InboxPersonalData::STEP, $quoting->step(1)->id()),
+        ], $outcome->records);
+        $stored = $this->em->find(Suggestion::class, $quoting->id());
+        self::assertNotNull($stored);
+        self::assertSame('Regards, [erased]', $stored->quote());
+        self::assertSame(['title' => 'Call [erased]'], $stored->step(1)->proposedInput());
+        self::assertSame(['title' => 'Call [erased]'], $stored->step(1)->finalInput());
+        self::assertNotNull($this->em->find(InboxItem::class, $other->id()));
+    }
+
+    public function testErasureOfARecordThatIsGoneSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+        $quoting = $this->suggestion($this->item($this->otherUserId), quote: 'Regards, Jana Nováková');
+        $this->em->flush();
+
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(
+            new FoundRecord(InboxPersonalData::SUGGESTION, $gone, FoundBy::Mention),
+            new FoundRecord(InboxPersonalData::SUGGESTION, $quoting->id(), FoundBy::Mention),
+        ), $this->context());
+
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::deleted(InboxPersonalData::SUGGESTION, $gone),
+            RecordErasure::erased(InboxPersonalData::SUGGESTION, $quoting->id()),
+        ), $outcome);
+        self::assertSame('Regards, [erased]', $quoting->quote(), 'A record gone does not stop the erasure of the next.');
+    }
+
+    public function testErasureRemovesEveryItemThePersonSentHoweverManyThereAre(): void
+    {
+        $address = new InboundAddress('inbox', Id::generate(), 'Inbox', hash('sha256', Id::generate()), null, $this->clock->now());
+        $this->em->persist($address);
+        $found = [];
+        for ($i = 0; $i < 501; ++$i) {
+            $id = Id::generate();
+            $mail = new MailMessage($id, $address, InboundChannel::Webhook, hash('sha256', $id), $id.'.eml', hash('sha256', $id), 1, null, null, [], 'jana.novakova@example.com', 'Order', null, $this->clock->now(), 'unknown', null);
+            $this->em->persist($mail);
+            $found[] = new FoundRecord(InboxPersonalData::ITEM, $this->item($this->otherUserId, mail: $mail)->id(), FoundBy::EmailAddress);
+        }
+        $this->em->flush();
+        $this->em->clear();
+
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(...$found), $this->context());
+        $this->em->flush();
+
+        self::assertSame(array_fill(0, 501, ErasureResult::Deleted), array_map(static fn (RecordErasure $record): ErasureResult => $record->result, $outcome->records));
+        self::assertSame(0, $this->em->getRepository(InboxItem::class)->count([]));
     }
 
     private function source(): InboxPersonalData
     {
-        return new InboxPersonalData($this->em, self::getContainer()->get(RecordValues::class));
+        return new InboxPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class), self::getContainer()->get(MessageRetention::class));
+    }
+
+    private function context(): ErasureContext
+    {
+        return new ErasureContext(Id::generate(), $this->clock->now());
+    }
+
+    private function mail(string $from): MailMessage
+    {
+        $address = new InboundAddress('inbox', Id::generate(), 'Inbox', hash('sha256', Id::generate()), null, $this->clock->now());
+        $id = Id::generate();
+        $mail = new MailMessage($id, $address, InboundChannel::Webhook, hash('sha256', $id), $id.'.eml', hash('sha256', $id), 1, null, null, [], $from, 'Order', null, $this->clock->now(), 'unknown', null);
+        $this->em->persist($address);
+        $this->em->persist($mail);
+
+        return $mail;
     }
 
     private function jana(): DataSubject
@@ -195,10 +354,10 @@ final class InboxPersonalDataTest extends KernelTestCase
         return new DataSubject([$this->janaId], [$this->janaUserId], ['jana.novakova@example.com'], ['Jana Nováková']);
     }
 
-    private function item(string $owner, ?string $originalFrom = null): InboxItem
+    private function item(string $owner, ?string $originalFrom = null, ?MailMessage $mail = null): InboxItem
     {
         $id = Id::generate();
-        $item = new InboxItem($id, Id::generate(), $owner, $this->clock->now(), null !== $originalFrom, $originalFrom, ThreadKey::of([], null, null, $id), null);
+        $item = new InboxItem($id, $mail?->id() ?? Id::generate(), $owner, $this->clock->now(), null !== $originalFrom, $originalFrom, ThreadKey::of([], null, null, $id), null);
         $this->em->persist($item);
 
         return $item;

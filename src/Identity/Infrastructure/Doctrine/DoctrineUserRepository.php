@@ -11,10 +11,15 @@ namespace Foresi\Identity\Infrastructure\Doctrine;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\User;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * The names of users for the history and the lists of every module: an erased
+ * user (ADR 0058) is a former user there, not the erased value.
+ */
 final readonly class DoctrineUserRepository implements UserRepository
 {
-    public function __construct(private EntityManagerInterface $entityManager)
+    public function __construct(private EntityManagerInterface $entityManager, private TranslatorInterface $translator)
     {
     }
 
@@ -47,7 +52,7 @@ final readonly class DoctrineUserRepository implements UserRepository
         $users = $this->entityManager->createQuery('SELECT u FROM '.User::class.' u WHERE u.id IN (:ids)')->setParameter('ids', $ids)->getResult();
         $names = [];
         foreach ($users as $user) {
-            $names[$user->id()] = $user->displayName();
+            $names[$user->id()] = $user->isErased() ? $this->translator->trans('people.former_user') : $user->displayName();
         }
 
         return $names;

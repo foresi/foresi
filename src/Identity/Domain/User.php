@@ -53,6 +53,8 @@ class User
     public const array DENSITIES = [self::DENSITY_COMPACT, self::DENSITY_NORMAL, self::DENSITY_SPACIOUS];
     /** How often a password is checked against the known breaches at sign-in. */
     public const string PASSWORD_CHECK_INTERVAL = 'P30D';
+    /** The password hash of an erased account: no hash at all, so no password matches it. */
+    public const string ERASED_PASSWORD_HASH = '!erased';
 
     #[ORM\Id]
     #[ORM\Column(type: 'guid')]
@@ -127,6 +129,10 @@ class User
     #[NotPersonalData]
     #[ORM\Column(name: 'webauthn_user_handle', type: 'string', length: 43, nullable: true)]
     private ?string $webauthnUserHandle = null;
+
+    /** When the person's account was erased on their request (ADR 0058); null for an account in use. */
+    #[ORM\Column(name: 'erased_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $erasedAt = null;
 
     public function __construct(
         string $email,
@@ -461,6 +467,52 @@ class User
     public function trustedDeviceVersion(): int
     {
         return $this->trustedDeviceVersion;
+    }
+
+    /**
+     * The person asked for their data to be erased (ADR 0058, spec 36.13 D7). The
+     * account stays, as the work they did for the firm still names it, but it
+     * names nobody: the address becomes one that takes no mail and is unique
+     * like the column, the name is PersonalData::ERASED, and nothing is left to
+     * sign in with: no password, no second factor, no passkey handle, no session
+     * and no pending change of address. Erasing twice keeps the first time.
+     */
+    public function erase(\DateTimeImmutable $at): void
+    {
+        if ($this->erasedAt instanceof \DateTimeImmutable) {
+            return;
+        }
+        $this->email = self::erasedEmail($this->id);
+        $this->displayName = PersonalData::ERASED;
+        $this->passwordHash = self::ERASED_PASSWORD_HASH;
+        $this->passwordCheckedAt = null;
+        $this->totpSecretSealed = null;
+        $this->recoveryCodeHashes = [];
+        $this->webauthnUserHandle = null;
+        $this->photoVersion = null;
+        $this->cancelEmailChange();
+        $this->forgetTrustedDevices();
+        $this->endSessions();
+        $this->erasedAt = $at;
+    }
+
+    public function isErased(): bool
+    {
+        return $this->erasedAt instanceof \DateTimeImmutable;
+    }
+
+    public function erasedAt(): ?\DateTimeImmutable
+    {
+        return $this->erasedAt;
+    }
+
+    /**
+     * The address of an erased account: unique, as the column is, and in the
+     * reserved top-level domain "invalid" (RFC 2606), so no mail reaches it.
+     */
+    public static function erasedEmail(string $id): string
+    {
+        return 'erased-'.$id.'@erased.invalid';
     }
 
     public function id(): string

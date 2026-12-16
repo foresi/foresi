@@ -37,6 +37,14 @@ final readonly class RecordErasure
         return new self($record, $id, ErasureResult::Deleted);
     }
 
+    /**
+     * @since module API 4.1
+     */
+    public static function kept(string $record, string $id): self
+    {
+        return new self($record, $id, ErasureResult::Kept);
+    }
+
     public static function retained(string $record, string $id, string $legalBasis, ?\DateTimeImmutable $until): self
     {
         if ('' === trim($legalBasis)) {

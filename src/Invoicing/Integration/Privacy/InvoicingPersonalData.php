@@ -22,6 +22,7 @@ use Foresi\Invoicing\Domain\Payment;
 use Foresi\Invoicing\Domain\RecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringInvoiceLine;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -31,6 +32,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -40,6 +42,12 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * owns, the free text that mentions them, and the firm's settings that hold
  * their e-mail address. A record found for several reasons is found by the
  * first of Contact, User, EmailAddress and Mention.
+ *
+ * Erasure keeps the invoices with their lines, sends and payments unchanged:
+ * they are accounting and tax records. The person's recurring invoices are
+ * ended and their personal values erased, their invoicing defaults and a mail
+ * server that sends as them are deleted, the firm's contact address is cleared
+ * when it is theirs, and every other record only loses the mentions of them.
  */
 final readonly class InvoicingPersonalData implements PersonalDataSource
 {
@@ -74,9 +82,16 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
 
     private const int BATCH = 500;
 
+    /** What keeps an invoice and what belongs to it unchanged. */
+    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
+
+    /** The records erasure keeps unchanged. */
+    private const array RETAINED = [self::INVOICE, self::INVOICE_LINE, self::INVOICE_SEND, self::PAYMENT];
+
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personal,
         #[Autowire(param: 'app.sent_documents_dir')]
         private string $sentDocuments,
         #[Autowire(param: 'app.original_documents_dir')]
@@ -103,7 +118,10 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
             ];
             foreach ($kinds as $kind => $ids) {
                 foreach ($ids as $id) {
-                    $found[] = new FoundRecord($kind, $id, $by);
+                    $found[] = self::FIRM_MAIL_SERVER === $kind
+                        // The firm may still need it to send its invoices: the owner chooses whether it goes.
+                        ? new FoundRecord($kind, $id, $by, $this->serverLabel($id), true)
+                        : new FoundRecord($kind, $id, $by);
                 }
             }
         }
@@ -125,7 +143,91 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        /** @var array<string, array<string, object>> $entities by kind and id */
+        $entities = [];
+        foreach (self::ENTITIES as $kind => $class) {
+            if (!\in_array($kind, self::RETAINED, true)) {
+                $entities[$kind] = $this->entities($class, array_map(static fn (FoundRecord $record): string => $record->id, $found->of($kind)));
+            }
+        }
+
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            if (\in_array($record->record, self::RETAINED, true)) {
+                $erasures[] = RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null);
+                continue;
+            }
+            $entity = $entities[$record->record][$record->id] ?? null;
+            $erasures[] = null === $entity
+                ? RecordErasure::deleted($record->record, $record->id)
+                : $this->eraseOne($subject, $record, $entity, $context);
+        }
+
+        return new ErasureOutcome(...$erasures);
+    }
+
+    private function eraseOne(DataSubject $subject, FoundRecord $record, object $entity, ErasureContext $context): RecordErasure
+    {
+        $about = FoundBy::Contact === $record->by;
+        switch (true) {
+            case $entity instanceof FirmMailServer && !$context->deletes($record->record, $record->id):
+                return RecordErasure::kept($record->record, $record->id);
+            case $entity instanceof FirmMailServer: // A server that signs in or sends as the person goes with its sealed secret.
+            case $entity instanceof PartyInvoicingDefault: // The terms of the person's contact.
+                $this->em->remove($entity);
+
+                return RecordErasure::deleted($record->record, $record->id);
+            case $entity instanceof RecurringInvoice:
+                if ($about) {
+                    // The bank account is the firm's own, which the customer pays to.
+                    $this->personal->erase($entity, $subject, ['bankAccount']);
+                    // Nothing issues another invoice to a person who is erased.
+                    $entity->end($context->at);
+                } else {
+                    $this->personal->eraseMentions($entity, $subject);
+                }
+                break;
+            case $entity instanceof FirmInvoicing:
+                $this->personal->eraseMentions($entity, $subject);
+                if ($subject->hasEmailAddress($entity->contactEmail())) {
+                    // The firm's other contacts stay: only the address is known to be the person's.
+                    $entity->change($entity->rounding(), $entity->constantSymbol(), $entity->textBefore(), $entity->textAfter(), '', $entity->contactPhone(), $entity->contactWeb());
+                }
+                break;
+            default:
+                $about ? $this->personal->erase($entity, $subject) : $this->personal->eraseMentions($entity, $subject);
+        }
+
+        return RecordErasure::erased($record->record, $record->id);
+    }
+
+    private function serverLabel(string $id): ?string
+    {
+        $server = $this->em->find(FirmMailServer::class, $id);
+
+        return null === $server ? null : $server->host().' · '.$server->username();
+    }
+
+    /**
+     * @param class-string $class
+     * @param list<string> $ids
+     *
+     * @return array<string, object> by id
+     */
+    private function entities(string $class, array $ids): array
+    {
+        $entities = [];
+        $metadata = $this->em->getClassMetadata($class);
+        foreach (array_chunk($ids, self::BATCH) as $batch) {
+            foreach ($this->em->getRepository($class)->findBy(['id' => $batch]) as $entity) {
+                $id = $metadata->getIdentifierValues($entity)['id'] ?? null;
+                if (\is_string($id)) {
+                    $entities[$id] = $entity;
+                }
+            }
+        }
+
+        return $entities;
     }
 
     private function write(string $kind, object $entity, PersonalDataExport $export): void

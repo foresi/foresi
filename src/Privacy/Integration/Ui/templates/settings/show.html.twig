@@ -4,7 +4,7 @@
     the person. The actions are in the header: generate the export (again), download it when it is
     ready, and in the menu extend the deadline and close the request, each in a dialog.
     Variables: view (RequestView), request, details (Ui:DescriptionList items), generating, ready,
-    extendable, exportDays.
+    extendable, exportDays, erasable (an erasure not carried out yet), erasure (ErasurePlan, what it did) or null.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -27,6 +27,9 @@
                 </form>
             </twig:block>
             <twig:block name="last">
+                {% if erasable %}
+                    <twig:Ui:MenuItem icon="trash-2" :href="path('privacy_request_erasure', {id: request.id})" data-dialog aria-haspopup="dialog" data-privacy-erase>{{ 'privacy.erasure.menu'|trans }}</twig:Ui:MenuItem>
+                {% endif %}
                 {% if extendable %}
                     <twig:Ui:MenuItem icon="clock-3" :href="path('privacy_request_extend', {id: request.id})" data-dialog aria-haspopup="dialog" data-privacy-extend>{{ 'privacy.extend.title'|trans }}</twig:Ui:MenuItem>
                 {% endif %}
@@ -57,6 +60,14 @@
             </div>
         </twig:Ui:Card>
     </div>
+    {% if erasure %}
+        <div class="mt-4">
+            <twig:Ui:Card :title="'privacy.erasure.done_title'|trans" icon="trash-2" data-privacy-erasure-done>
+                <p class="m-0 mb-3">{{ 'privacy.erasure.done'|trans({at: erasure.erasedAt|date('format.datetime'|trans)}) }}</p>
+                {{ include('@Privacy/settings/_erasure_plan.html.twig', {plan: erasure}) }}
+            </twig:Ui:Card>
+        </div>
+    {% endif %}
     <div class="mt-4">
         <twig:Ui:Card :title="'privacy.found.title'|trans" icon="search" data-privacy-found>
             {% if view.found is empty %}

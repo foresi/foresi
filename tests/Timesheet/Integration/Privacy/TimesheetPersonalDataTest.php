@@ -10,12 +10,15 @@ namespace Foresi\Tests\Timesheet\Integration\Privacy;
 
 use Foresi\Identity\Domain\Membership;
 use Foresi\Party\Domain\Party;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureResult;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Foresi\Tests\Work\Application\WorkTestCase;
@@ -117,19 +120,63 @@ final class TimesheetPersonalDataTest extends WorkTestCase
         self::assertSame([], $export->files);
     }
 
-    public function testErasureComesInALaterRelease(): void
+    public function testErasureKeepsTheTimeAndWhoWorkedAndReplacesTheMentions(): void
+    {
+        $worked = $this->entry($this->member, $this->owner, 'Design with Marek Member');
+        $byGuest = $this->entry($this->guest, $this->owner, '');
+        $mentioning = $this->entry($this->owner, $this->owner, 'Paired with member@example.com');
+        $other = $this->entry($this->owner, $this->owner, 'Marek alone');
+        $change = $this->budgetChange('Asked by MAREK MEMBER', $this->member);
+        $this->em->flush();
+        $context = new ErasureContext('request', $this->clock->now());
+
+        $outcome = $this->source()->erase($this->subject(), $this->source()->find($this->subject()), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        $results = array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->result], $outcome->records);
+        self::assertEqualsCanonicalizing([
+            ['time_entry', $worked->id(), ErasureResult::Erased],
+            ['time_entry', $byGuest->id(), ErasureResult::Erased],
+            ['time_entry', $mentioning->id(), ErasureResult::Erased],
+            ['project_budget_change', $change->id(), ErasureResult::Erased],
+        ], $results);
+        $entry = $this->em->find(TimeEntry::class, $worked->id());
+        self::assertSame('Design with [erased]', $entry?->note());
+        self::assertSame(90, $entry->minutes());
+        self::assertSame($this->member->id(), $entry->membership()->id());
+        self::assertSame('Paired with [erased]', $this->em->find(TimeEntry::class, $mentioning->id())?->note());
+        self::assertSame('Marek alone', $this->em->find(TimeEntry::class, $other->id())?->note());
+        $stored = $this->em->find(ProjectBudgetChange::class, $change->id());
+        self::assertSame('Asked by [erased]', $stored?->note());
+        self::assertSame($this->member->user()->id(), $stored->createdBy());
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testErasureOfARecordGoneSinceItWasFoundSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+        $entry = $this->entry($this->member, $this->owner, 'Design');
+        $this->em->flush();
+
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('time_entry', $gone, FoundBy::User), new FoundRecord('time_entry', $entry->id(), FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+
+        self::assertEquals([RecordErasure::deleted('time_entry', $gone), RecordErasure::erased('time_entry', $entry->id())], $outcome->records);
+    }
+
+    public function testErasureRefusesARecordOfAKindTimesheetDoesNotHave(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $this->expectExceptionMessageIsOrContains('Timesheet has no record of the kind "invoice".');
 
-        $this->source()->erase($this->subject(), new FoundRecords(), new ErasureContext('request', $this->clock->now()));
+        $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::User)), new ErasureContext('request', $this->clock->now()));
     }
 
     private function source(): TimesheetPersonalData
     {
-        $values = self::getContainer()->get(RecordValues::class);
+        $container = self::getContainer();
 
-        return new TimesheetPersonalData($this->em, $values);
+        return new TimesheetPersonalData($this->em, $container->get(RecordValues::class), $container->get(PersonalValues::class));
     }
 
     /**

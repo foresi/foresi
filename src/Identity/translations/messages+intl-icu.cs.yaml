@@ -38,6 +38,7 @@ two_factor:
     continue: Pokračovat
 people:
   title: Lidé
+  former_user: Bývalý uživatel
   tab:
     people: Lidé
     invitations: Pozvánky
