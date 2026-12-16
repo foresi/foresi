@@ -16,9 +16,11 @@ use Foresi\Events\Infrastructure\Dbal\EventLogTable as T;
 use Foresi\Events\Integration\Privacy\EventsPersonalData;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -27,7 +29,7 @@ use Symfony\Component\Clock\MockClock;
 /**
  * The event log answers a request about a person (ADR 0058): the events about
  * their contact or user, those their user caused and those whose data names
- * them.
+ * them; their erasure takes the person's names out of the data.
  */
 final class EventsPersonalDataTest extends KernelTestCase
 {
@@ -162,12 +164,52 @@ final class EventsPersonalDataTest extends KernelTestCase
         self::assertSame([], $export->records);
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureReplacesThePersonInTheDataOfTheirEventsAndKeepsTheIds(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $aboutContact = $this->event('contact', self::PARTY, ['name' => 'Jana Nováková', 'amount' => '1200.00']);
+        $byUser = $this->event('task', Id::generate(), ['assignee_ids' => [self::USER]], self::USER);
+        $byAddress = $this->event('contact', self::OTHER_PARTY, ['emails' => ['JANA@example.com', 'sam@example.com'], 'note' => 'Met jana nováková']);
+        $other = $this->event('contact', self::OTHER_PARTY, ['name' => 'Sam Sample'], self::OTHER_USER);
+        $subject = new DataSubject([self::PARTY], [self::USER], ['jana@example.com'], ['Jana Nováková']);
+        $context = new ErasureContext('request', $this->clock->now());
 
-        $this->source->erase(new DataSubject([self::PARTY], []), new FoundRecords(), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->source->erase($subject, $this->source->find($subject), $context);
+
+        self::assertEqualsCanonicalizing([
+            RecordErasure::erased('event', $aboutContact),
+            RecordErasure::erased('event', $byUser),
+            RecordErasure::erased('event', $byAddress),
+        ], $outcome->records);
+        self::assertSame(['name' => '[erased]', 'amount' => '1200.00'], $this->data($aboutContact));
+        self::assertSame(['assignee_ids' => [self::USER]], $this->data($byUser));
+        self::assertSame(['emails' => ['[erased]', 'sam@example.com'], 'note' => 'Met [erased]'], $this->data($byAddress));
+        self::assertSame(['name' => 'Sam Sample'], $this->data($other));
+        self::assertSame(self::PARTY, $this->db->fetchOne('SELECT '.T::SUBJECT_ID.' FROM '.T::LOG.' WHERE '.T::ID.' = ?', [$aboutContact]));
+        self::assertSame(self::USER, $this->db->fetchOne('SELECT '.T::USER_ID.' FROM '.T::LOG.' WHERE '.T::ID.' = ?', [$byUser]));
+        self::assertSame([], $context->workAfterwards());
+        self::assertTrue($this->source->find(new DataSubject([Id::generate()], [], ['jana@example.com'], ['Jana Nováková']))->isEmpty());
+    }
+
+    public function testErasureOfAnEventThatIsGoneSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source->erase(new DataSubject([self::PARTY], []), new FoundRecords(new FoundRecord('event', $gone, FoundBy::Contact)), new ErasureContext('request', $this->clock->now()));
+
+        self::assertEquals(new ErasureOutcome(RecordErasure::deleted('event', $gone)), $outcome);
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function data(string $id): array
+    {
+        $json = $this->db->fetchOne('SELECT '.T::DATA.' FROM '.T::LOG.' WHERE '.T::ID.' = ?', [$id]);
+        self::assertIsString($json);
+        $data = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+
+        return $data;
     }
 
     /**
