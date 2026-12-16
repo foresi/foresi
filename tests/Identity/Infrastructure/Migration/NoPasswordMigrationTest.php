@@ -10,7 +10,9 @@ namespace Foresi\Tests\Identity\Infrastructure\Migration;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Schema;
+use Doctrine\DBAL\Schema\Table;
 use Foresi\Identity\Application\PasswordHashing;
 use Foresi\Identity\Migrations\Version20261217100000;
 use Psr\Log\NullLogger;
@@ -66,12 +68,15 @@ final class NoPasswordMigrationTest extends KernelTestCase
 
     private function schema(bool $notNull): Schema
     {
-        $schema = new Schema();
-        $table = $schema->createTable('app_user');
-        $table->addColumn('id', 'guid');
-        $table->addColumn('password_hash', 'string', ['length' => 255, 'notnull' => $notNull]);
+        $table = Table::editor()
+            ->setUnquotedName('app_user')
+            ->setColumns(
+                Column::editor()->setUnquotedName('id')->setTypeName('guid')->create(),
+                Column::editor()->setUnquotedName('password_hash')->setTypeName('string')->setLength(255)->setNotNull($notNull)->create(),
+            )
+            ->create();
 
-        return $schema;
+        return new Schema()->edit()->addTable($table)->create();
     }
 
     private function migration(): Version20261217100000

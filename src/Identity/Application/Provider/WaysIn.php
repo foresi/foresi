@@ -73,7 +73,7 @@ final readonly class WaysIn
     /**
      * @throws PasskeyRefused when the passkey is the last way in of a person without a password
      */
-    public function denyRemovingLast(User $user, Passkey $passkey): void
+    public function denyRemovingLast(User $user): void
     {
         if ($user->hasPassword() || $this->passkeys->count($user->id()) > 1 || [] !== $this->providersOf($user->id())) {
             return;

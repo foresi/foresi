@@ -114,7 +114,7 @@ final readonly class ManagePasskeys
     {
         $user = $this->user($userId);
         $passkey = $this->mine($userId, $passkeyId);
-        $this->waysIn->denyRemovingLast($user, $passkey);
+        $this->waysIn->denyRemovingLast($user);
         $this->passkeys->remove($passkey);
         $this->notice->send($user, PasskeyChange::Removed, $passkey->name(), $this->clock->now());
 

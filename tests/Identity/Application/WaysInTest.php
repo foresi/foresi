@@ -21,6 +21,7 @@ use Foresi\Tests\Identity\Support\InMemoryExternalIdentities;
 use Foresi\Tests\Identity\Support\InMemoryPasskeys;
 use Foresi\Tests\Identity\Support\InMemorySignInProviders;
 use Foresi\Tests\Identity\Support\InMemoryUsers;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
 final class WaysInTest extends TestCase
@@ -66,32 +67,32 @@ final class WaysInTest extends TestCase
         $this->waysIn()->denyUnlinkingLast($this->person, $google);
     }
 
+    #[DoesNotPerformAssertions]
     public function testSomeoneWithAPasswordUnlinksAnyAccount(): void
     {
         $user = new User('password@example.com', 'hash', 'Has Password');
 
         $this->waysIn()->denyUnlinkingLast($user, $this->linked($this->google, $user));
-        $this->addToAssertionCount(1);
     }
 
     public function testTheLastPasskeyOfSomeoneWithoutAPasswordStays(): void
     {
-        $passkey = $this->passkey();
+        $this->passkey();
 
-        $refused = $this->passkeyRefused($passkey);
+        $refused = $this->passkeyRefused();
         self::assertSame(PasskeyRefused::LAST_WAY_IN, $refused->reason());
         self::assertSame(RefusalKind::Conflict, $refused->kind());
 
         $this->passkey('Phone', 'b3RoZXI');
-        $this->waysIn()->denyRemovingLast($this->person, $passkey);
+        $this->waysIn()->denyRemovingLast($this->person);
         $this->passkeys->remove($this->passkeys->of($this->person->id())[1]);
 
         $this->linked($this->google);
-        $this->waysIn()->denyRemovingLast($this->person, $passkey);
+        $this->waysIn()->denyRemovingLast($this->person);
         $this->google->change('Google', 'client-1', false, false);
-        self::assertSame(PasskeyRefused::LAST_WAY_IN, $this->passkeyRefused($passkey)->reason());
+        self::assertSame(PasskeyRefused::LAST_WAY_IN, $this->passkeyRefused()->reason());
 
-        $this->waysIn()->denyRemovingLast(new User('password@example.com', 'hash', 'Has Password'), $passkey);
+        $this->waysIn()->denyRemovingLast(new User('password@example.com', 'hash', 'Has Password'));
     }
 
     public function testAPersonWithoutAPasswordConfirmsAtTheProvidersThatAreOn(): void
@@ -156,10 +157,10 @@ final class WaysInTest extends TestCase
         self::fail('Nothing was refused.');
     }
 
-    private function passkeyRefused(Passkey $passkey): PasskeyRefused
+    private function passkeyRefused(): PasskeyRefused
     {
         try {
-            $this->waysIn()->denyRemovingLast($this->person, $passkey);
+            $this->waysIn()->denyRemovingLast($this->person);
         } catch (PasskeyRefused $refused) {
             return $refused;
         }

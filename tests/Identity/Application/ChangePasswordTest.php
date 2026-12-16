@@ -178,7 +178,7 @@ final class ChangePasswordTest extends TestCase
         $this->user = new User('testing@example.com', null, 'Example Person');
         $this->compromised = ['password1234'];
 
-        self::assertSame(PasswordRefused::COMPROMISED, $this->refused(fn () => $this->service()->setFirst($this->user->id(), 'password1234'))->reason());
+        self::assertSame(PasswordRefused::COMPROMISED, $this->refused(fn (): User => $this->service()->setFirst($this->user->id(), 'password1234'))->reason());
         self::assertNull($this->user->passwordHash());
         self::assertSame(0, $this->saved);
         self::assertSame([], $this->notices);
@@ -186,12 +186,12 @@ final class ChangePasswordTest extends TestCase
 
     public function testAPasswordIsSetFirstOnlyBySomeoneWithout(): void
     {
-        $refused = $this->refused(fn () => $this->service()->setFirst($this->user->id(), 'a long new passphrase'));
+        $refused = $this->refused(fn (): User => $this->service()->setFirst($this->user->id(), 'a long new passphrase'));
 
         self::assertSame(PasswordRefused::HAS_PASSWORD, $refused->reason());
         self::assertSame(RefusalKind::Conflict, $refused->kind());
         self::assertSame('hashed:'.self::CURRENT, (string) $this->user->passwordHash());
-        self::assertSame('not_found', $this->refused(fn () => $this->service()->setFirst('no-such-id', 'a long new passphrase'))->reason());
+        self::assertSame('not_found', $this->refused(fn (): User => $this->service()->setFirst('no-such-id', 'a long new passphrase'))->reason());
         self::assertSame(0, $this->saved);
     }
 
@@ -199,7 +199,7 @@ final class ChangePasswordTest extends TestCase
     {
         $this->user = new User('testing@example.com', null, 'Example Person');
 
-        $refused = $this->refused(fn () => $this->service()->change($this->user->id(), '', 'a long new passphrase'));
+        $refused = $this->refused(fn (): User => $this->service()->change($this->user->id(), '', 'a long new passphrase'));
         self::assertSame(PasswordRefused::NO_PASSWORD, $refused->reason());
         self::assertSame(RefusalKind::Conflict, $refused->kind());
         self::assertSame(PasswordRefused::CURRENT_FIELD, $refused->field());
