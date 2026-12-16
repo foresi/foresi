@@ -21,6 +21,7 @@ use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagColour;
 use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Shared\Support\NeedsTags;
 use Foresi\Work\Application\View\TaskLists;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
@@ -45,6 +46,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class TaskListControllerTest extends WebTestCase
 {
+    use NeedsTags;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
@@ -145,6 +148,7 @@ final class TaskListControllerTest extends WebTestCase
 
     public function testTheFilterNarrowsByTagStatusTypeAndProject(): void
     {
+        self::needsTags();
         $this->seed();
         $label = $this->em->getRepository(Tag::class)->findOneBy(['name' => 'Design']) ?? throw new \LogicException('Tag.');
         $website = $this->em->getRepository(Project::class)->findOneBy(['name' => 'Website']) ?? throw new \LogicException('Project.');
@@ -160,6 +164,7 @@ final class TaskListControllerTest extends WebTestCase
 
     public function testNewTaskFilesATaskInThePickedProject(): void
     {
+        self::needsTags();
         $this->seed();
         $other = $this->em->getRepository(Project::class)->findOneBy(['name' => 'Other']) ?? throw new \LogicException('Project.');
         $label = $this->em->getRepository(Tag::class)->findOneBy(['name' => 'Design']) ?? throw new \LogicException('Tag.');
@@ -334,9 +339,11 @@ final class TaskListControllerTest extends WebTestCase
         $userId = $me->user()->id();
         $now = new \DateTimeImmutable('2026-11-01');
         $client = new Party(PartyKind::Person, 'Example Client', null, null, '');
-        $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
+        $label = self::tagsInstalled() ? new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null) : null;
         $this->em->persist($client);
-        $this->em->persist($label);
+        if ($label instanceof Tag) {
+            $this->em->persist($label);
+        }
         $position = 0;
         foreach (['Website' => $client, 'Other' => null, 'Old' => null] as $name => $for) {
             $project = new Project($name, $for, WorkflowTemplate::Simple, $userId, $now);
@@ -356,7 +363,7 @@ final class TaskListControllerTest extends WebTestCase
                 $task->dueOn(null === $due ? null : new \DateTimeImmutable($due));
                 $task->prioritise($priority);
                 $this->em->persist($task);
-                if ('Call the client' === $title) {
+                if ('Call the client' === $title && $label instanceof Tag) {
                     $this->em->persist(new TagLink($label, 'task', $task->id(), new \DateTimeImmutable(), null));
                 }
             }

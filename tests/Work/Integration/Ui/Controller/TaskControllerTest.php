@@ -18,6 +18,7 @@ use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagColour;
 use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Shared\Support\NeedsTags;
 use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Work\Application\View\SubtaskLists;
@@ -38,6 +39,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class TaskControllerTest extends WebTestCase
 {
+    use NeedsTags;
+
     use ListPageAssertions;
 
     private KernelBrowser $client;
@@ -75,7 +78,9 @@ final class TaskControllerTest extends WebTestCase
         self::assertSame('High', trim($crawler->filter('#task-priority option[selected]')->text()));
         self::assertSame('Design', trim($crawler->filter('#task-section option[selected]')->text()));
         self::assertSame(new \DateTimeImmutable('-3 days')->format('Y-m-d'), $crawler->filter('#task-due')->attr('value'));
-        self::assertSelectorTextContains('[data-task-tags]', 'Design');
+        if (self::tagsInstalled()) {
+            self::assertSelectorTextContains('[data-task-tags]', 'Design');
+        }
         self::assertSame('/projects/'.$project, $crawler->filter('[data-task-project]')->attr('href'));
         self::assertSelectorTextContains('[data-task-created]', 'Created by Example Company');
         self::assertCount(7, $crawler->filter('[data-task-details] noscript'));
@@ -302,6 +307,7 @@ final class TaskControllerTest extends WebTestCase
 
     public function testThePickerOfTheTaskPageListsEveryTagTicksTheTasksAndOffersTheStaffToCreate(): void
     {
+        self::needsTags();
         $this->signIn();
         $this->seed();
         $id = $this->taskId('Wireframes');
@@ -321,6 +327,7 @@ final class TaskControllerTest extends WebTestCase
 
     public function testTheStaffCreateATagByItsNameInTheNextFreeColourAndItIsTickedWithTheOthers(): void
     {
+        self::needsTags();
         $this->signIn();
         $this->seed();
         $id = $this->taskId('Wireframes');
@@ -337,6 +344,7 @@ final class TaskControllerTest extends WebTestCase
 
     public function testANameTakenWhateverItsCaseTicksThatTag(): void
     {
+        self::needsTags();
         $this->signIn();
         $this->seed();
         $id = $this->taskId('Wireframes');
@@ -352,6 +360,7 @@ final class TaskControllerTest extends WebTestCase
 
     public function testTheTagsAreTickedInADialogAndSavedTogether(): void
     {
+        self::needsTags();
         $this->signIn();
         $this->seed();
         $id = $this->taskId('Wireframes');
@@ -593,7 +602,7 @@ final class TaskControllerTest extends WebTestCase
         $this->seed();
         $id = $this->taskId('Brief');
 
-        foreach (['title', 'description', 'status', 'responsible', 'due', 'priority', 'tags', 'section', 'watch', 'unwatch', 'watchers', 'subtasks/new', 'comments'] as $action) {
+        foreach (['title', 'description', 'status', 'responsible', 'due', 'priority', ...(self::tagsInstalled() ? ['tags'] : []), 'section', 'watch', 'unwatch', 'watchers', 'subtasks/new', 'comments'] as $action) {
             $this->client->request('POST', '/tasks/'.$id.'/'.$action, ['_token' => 'wrong', 'body' => 'Hello']);
             self::assertResponseStatusCodeSame(403, $action);
         }
@@ -954,8 +963,14 @@ final class TaskControllerTest extends WebTestCase
             $wireframes->prioritise(Priority::High);
             $wireframes->describe("Three options.\nAnd a fourth.");
             $logo = new Task($project, 'Logo', $open, 2, $userId, $now, $design, $wireframes);
-            $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
-            foreach ([$design, $build, $brief, $wireframes, $logo, $label, new Tag('Urgent', TagColour::Red, new \DateTimeImmutable(), null), new TagLink($label, 'task', $wireframes->id(), new \DateTimeImmutable(), null)] as $entity) {
+            $entities = [$design, $build, $brief, $wireframes, $logo];
+            if (self::tagsInstalled()) {
+                $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
+                $entities[] = $label;
+                $entities[] = new Tag('Urgent', TagColour::Red, new \DateTimeImmutable(), null);
+                $entities[] = new TagLink($label, 'task', $wireframes->id(), new \DateTimeImmutable(), null);
+            }
+            foreach ($entities as $entity) {
                 $this->em->persist($entity);
             }
             $this->em->flush();

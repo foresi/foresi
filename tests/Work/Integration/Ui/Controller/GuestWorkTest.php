@@ -19,6 +19,7 @@ use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagColour;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Shared\Support\NeedsTags;
 use Foresi\Tests\Ui\Support\ListPageAssertions;
 use Foresi\Work\Application\View\SharedProjectLists;
 use Foresi\Work\Application\View\SharedTaskLists;
@@ -46,6 +47,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class GuestWorkTest extends WebTestCase
 {
+    use NeedsTags;
+
     use ListPageAssertions;
 
     private const string GUEST = 'guest@example.com';
@@ -113,9 +116,9 @@ final class GuestWorkTest extends WebTestCase
         // One list: the tables of both projects have its columns and drag its widths.
         self::assertCount(2, $crawler->filter('[data-shared-tasks] [data-column-resize-param-value="tasks[widths]"]'));
         $heads = static fn (Crawler $scope): array => $scope->filter('thead th')->each(static fn (Crawler $head): string => $head->text());
-        self::assertSame(['Name', 'Shared', 'Open tasks', 'Next due date', 'Tags'], $heads($crawler->filter('[data-shared-projects]')));
+        self::assertSame(['Name', 'Shared', 'Open tasks', 'Next due date', ...(self::tagsInstalled() ? ['Tags'] : [])], $heads($crawler->filter('[data-shared-projects]')));
         self::assertSame(['Title', 'Status', 'Due date'], $heads($crawler->filter('[data-shared-group]')->last()));
-        self::assertSame(['Website', 'Shared with client', '1', '2026-02-15', 'Not set'], $crawler->filter('[data-shared-projects] tbody tr td')->each(static fn (Crawler $cell): string => trim($cell->filter('[data-row-link]')->count() > 0 ? $cell->filter('[data-row-link]')->text() : $cell->text())));
+        self::assertSame(['Website', 'Shared with client', '1', '2026-02-15', ...(self::tagsInstalled() ? ['Not set'] : [])], $crawler->filter('[data-shared-projects] tbody tr td')->each(static fn (Crawler $cell): string => trim($cell->filter('[data-row-link]')->count() > 0 ? $cell->filter('[data-row-link]')->text() : $cell->text())));
         $hidden = ['Project: Hidden', 'Secret plan'];
         $office = ['Project: Office move', 'Pack the boxes', 'Sign the lease'];
         self::assertSame([$hidden, $office], $tasks($crawler));
@@ -228,7 +231,7 @@ final class GuestWorkTest extends WebTestCase
 
         $this->client->request('GET', '/projects');
         self::assertResponseRedirects('/shared');
-        foreach (['GET' => ['/projects/new', '/projects/'.$website.'/settings', '/projects/'.$website.'/trash', '/projects/'.$website.'/sharing', '/tasks/'.$homepage.'/sharing', '/settings/tags'], 'POST' => ['/tasks/'.$homepage.'/delete', '/tasks/'.$homepage.'/restore', '/tasks/'.$homepage.'/sharing/private']] as $method => $urls) {
+        foreach (['GET' => ['/projects/new', '/projects/'.$website.'/settings', '/projects/'.$website.'/trash', '/projects/'.$website.'/sharing', '/tasks/'.$homepage.'/sharing', ...(self::tagsInstalled() ? ['/settings/tags'] : [])], 'POST' => ['/tasks/'.$homepage.'/delete', '/tasks/'.$homepage.'/restore', '/tasks/'.$homepage.'/sharing/private']] as $method => $urls) {
             foreach ($urls as $url) {
                 $this->client->request($method, $url);
                 self::assertResponseStatusCodeSame(403, $method.' '.$url);
@@ -328,20 +331,23 @@ final class GuestWorkTest extends WebTestCase
         self::assertResponseRedirects('/tasks/'.$homepage);
         self::assertSame(1, $this->rows('SELECT COUNT(*) FROM task WHERE id = ? AND status_id = ?', [$homepage, (string) $statuses->eq(1)->attr('value')]));
 
-        $crawler = $this->client->request('GET', '/tasks/'.$homepage.'/tags');
-        self::assertResponseIsSuccessful();
-        $form = $crawler->filter('form')->reduce(static fn (Crawler $form): bool => str_ends_with((string) $form->attr('action'), '/tags'))->form();
-        $values = $form->getPhpValues();
-        $values['tags'] = [(string) $crawler->filter('input[name="tags[]"]')->attr('value')];
-        $this->client->request('POST', $form->getUri(), $values);
-        self::assertSame(1, $this->rows("SELECT COUNT(*) FROM tags_link WHERE kind = 'task' AND record_id = ?", [$homepage]));
-        self::assertCount(0, $crawler->filter('input[name="create"]'), 'A guest picks tags and never creates one.');
-        $page = $this->client->request('GET', '/tasks/'.$homepage);
-        self::assertCount(0, $page->filter('form[data-multi-select] input[name="create"]'));
-        self::assertCount(0, $page->filter('[data-multi-select-create]'));
-        $this->client->request('POST', $form->getUri(), $values + ['create' => 'Guest tag']);
-        self::assertSame(0, $this->rows("SELECT COUNT(*) FROM tags_tag WHERE name = 'Guest tag'", []));
-        self::assertSame(1, $this->rows("SELECT COUNT(*) FROM tags_link WHERE kind = 'task' AND record_id = ?", [$homepage]));
+        // The tags are the Tags module's, which Work does not require.
+        if (self::tagsInstalled()) {
+            $crawler = $this->client->request('GET', '/tasks/'.$homepage.'/tags');
+            self::assertResponseIsSuccessful();
+            $form = $crawler->filter('form')->reduce(static fn (Crawler $form): bool => str_ends_with((string) $form->attr('action'), '/tags'))->form();
+            $values = $form->getPhpValues();
+            $values['tags'] = [(string) $crawler->filter('input[name="tags[]"]')->attr('value')];
+            $this->client->request('POST', $form->getUri(), $values);
+            self::assertSame(1, $this->rows("SELECT COUNT(*) FROM tags_link WHERE kind = 'task' AND record_id = ?", [$homepage]));
+            self::assertCount(0, $crawler->filter('input[name="create"]'), 'A guest picks tags and never creates one.');
+            $page = $this->client->request('GET', '/tasks/'.$homepage);
+            self::assertCount(0, $page->filter('form[data-multi-select] input[name="create"]'));
+            self::assertCount(0, $page->filter('[data-multi-select-create]'));
+            $this->client->request('POST', $form->getUri(), $values + ['create' => 'Guest tag']);
+            self::assertSame(0, $this->rows("SELECT COUNT(*) FROM tags_tag WHERE name = 'Guest tag'", []));
+            self::assertSame(1, $this->rows("SELECT COUNT(*) FROM tags_link WHERE kind = 'task' AND record_id = ?", [$homepage]));
+        }
 
         $crawler = $this->client->request('GET', '/tasks/'.$homepage);
         $this->client->submit($crawler->filter('form[data-task-watch]')->form());
@@ -474,7 +480,7 @@ final class GuestWorkTest extends WebTestCase
                 new Task($hidden, 'Secret plan', $hiddenOpen, 0, $owner, $now),
                 new TaskComment($homepage, $ownerMembership, 'Internal note on the budget.', true, $now),
                 new TaskComment($homepage, $ownerMembership, 'Looks good to the client.', false, $now->modify('+1 second')),
-                new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null),
+                ...(self::tagsInstalled() ? [new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null)] : []),
             ] as $entity) {
                 $this->em->persist($entity);
             }

@@ -15,6 +15,7 @@ use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagColour;
 use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
+use Foresi\Tests\Shared\Support\NeedsTags;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
@@ -33,6 +34,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class ProjectControllerTest extends WebTestCase
 {
+    use NeedsTags;
+
     private KernelBrowser $client;
     private SignedInBrowser $browser;
     private EntityManagerInterface $em;
@@ -268,7 +271,7 @@ final class ProjectControllerTest extends WebTestCase
         self::assertCount(1, $wireframes->eq(5)->filter('[role=menu] button .bg-badge-red-text'));
         self::assertSame(['/tasks/'.$this->taskId('Wireframes').'/status', '/tasks/'.$this->taskId('Wireframes').'/responsible', '/tasks/'.$this->taskId('Wireframes').'/due', '/tasks/'.$this->taskId('Wireframes').'/priority'], $wireframes->slice(2, 4)->each(static fn (Crawler $cell): string => (string) $cell->filter('form')->attr('action')));
         self::assertSame(['/projects/'.$id], array_values(array_unique($wireframes->filter('input[name="return"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')))));
-        self::assertSame(['Design'], $wireframes->eq(6)->filter('[data-badges] > *')->each(static fn (Crawler $badge): string => trim($badge->text())));
+        self::assertSame(self::tagsInstalled() ? ['Design'] : [], $wireframes->eq(6)->filter('[data-badges] > *')->each(static fn (Crawler $badge): string => trim($badge->text())));
         // No priority and no date read as a dash, which a screen reader hears as what it is.
         $logo = $design->filter('tbody tr[data-row-child] td');
         self::assertSame('Priority: No priority', $this->shown($logo->eq(5)));
@@ -632,7 +635,9 @@ final class ProjectControllerTest extends WebTestCase
         self::assertStringContainsString('Overdue', $card->filter('[data-card-due]')->text());
         self::assertStringContainsString('High', $card->filter('[data-card-priority]')->text());
         self::assertCount(1, $card->filter('[data-card-priority] [data-inline-edit-trigger] .bg-badge-amber'));
-        self::assertSame('Design', trim($card->filter('[data-badges]')->text()));
+        if (self::tagsInstalled()) {
+            self::assertSame('Design', trim($card->filter('[data-badges]')->text()));
+        }
         self::assertStringContainsString('0/1', $card->filter('[data-card-subtasks]')->text());
         self::assertCount(1, $card->filter('[data-board-handle]'));
         // The responsible person, the due date and the priority change on the card, and come back to the board.
@@ -781,8 +786,13 @@ final class ProjectControllerTest extends WebTestCase
             $logo = new Task($project, 'Logo', $open, 2, $userId, $now, $design, $wireframes);
             $launch = new Task($project, 'Launch', $done, 3, $userId, $now, $build);
             $launch->dueOn(new \DateTimeImmutable('+2 days'));
-            $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
-            foreach ([$design, $build, $brief, $wireframes, $logo, $launch, $label, new TagLink($label, 'task', $wireframes->id(), new \DateTimeImmutable(), null)] as $entity) {
+            $entities = [$design, $build, $brief, $wireframes, $logo, $launch];
+            if (self::tagsInstalled()) {
+                $label = new Tag('Design', TagColour::Green, new \DateTimeImmutable(), null);
+                $entities[] = $label;
+                $entities[] = new TagLink($label, 'task', $wireframes->id(), new \DateTimeImmutable(), null);
+            }
+            foreach ($entities as $entity) {
                 $this->em->persist($entity);
             }
             self::assertSame(StatusType::Done, $done->type());

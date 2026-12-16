@@ -24,6 +24,7 @@ use Foresi\Tags\Application\Api\TrashTagInput;
 use Foresi\Tags\Application\TagWrites;
 use Foresi\Tags\Contract\Tags;
 use Foresi\Tags\Contract\TagView;
+use Foresi\Tests\Shared\Support\NeedsTags;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageSections;
 use Foresi\Work\Application\ManageTasks;
@@ -45,6 +46,8 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
  */
 abstract class WorkTestCase extends KernelTestCase
 {
+    use NeedsTags;
+
     protected EntityManagerInterface $em;
     protected MockClock $clock;
     protected Membership $owner;
@@ -102,11 +105,14 @@ abstract class WorkTestCase extends KernelTestCase
      */
     protected function tag(string $name, ?string $colour = null): string
     {
+        self::needsTags();
+
         return self::getContainer()->get(TagWrites::class)->create(new CreateTagInput($name, $colour))->id();
     }
 
     protected function trashTag(string $tagId): void
     {
+        self::needsTags();
         self::getContainer()->get(TagWrites::class)->trash(new TrashTagInput($tagId));
     }
 
@@ -115,6 +121,8 @@ abstract class WorkTestCase extends KernelTestCase
      */
     protected function tagsOf(string $taskId): array
     {
+        self::needsTags();
+
         return array_map(static fn (TagView $tag): string => $tag->name, self::getContainer()->get(Tags::class)->of('task', [$taskId])[$taskId] ?? []);
     }
 
