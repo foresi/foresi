@@ -28,11 +28,14 @@ use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyAddress;
 use Foresi\Party\Domain\PartyKind;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -349,19 +352,183 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         self::assertSame(['invoice'], array_keys($export->records));
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureKeepsTheInvoicesWithTheirLinesSendsAndPaymentsUnchanged(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $invoice = $this->issued($this->person, ['Work for Jana Example'], ['description' => 'Training of Jana Example']);
+        $send = $this->send($invoice, [self::EMAIL], body: 'Dear Jana Example, {link}');
+        $payment = $this->payment($invoice, note: 'Paid by Jana Example');
+        $mentioned = $this->issued($this->customer, ['Work'], ['textBefore' => 'Ask Jana Example']);
+        $subject = new DataSubject([$this->person->id()], [], [self::EMAIL], [self::NAME]);
+        $found = $this->source()->find($subject);
+        $before = $this->rows(['invoice', 'invoice_line', 'invoice_send', 'payment']);
+        $this->em->clear();
 
-        $this->source()->erase(new DataSubject([$this->person->id()], []), new FoundRecords(), new ErasureContext(Id::generate(), Clock::get()->now()));
+        [$outcome, $context] = $this->erase($subject, $found);
+
+        $expected = [];
+        foreach ($found->all() as $record) {
+            if (\in_array($record->record, ['invoice', 'invoice_line', 'invoice_send', 'payment'], true)) {
+                $expected[] = [$record->record, $record->id, 'retained'];
+            }
+        }
+        self::assertContains(['invoice', $mentioned->id(), 'retained'], $expected);
+        self::assertContains(['invoice_send', $send->id(), 'retained'], $expected);
+        self::assertContains(['payment', $payment->id(), 'retained'], $expected);
+        self::assertSame($this->sorted($expected), $this->sorted(array_values(array_filter($this->results($outcome), static fn (array $result): bool => 'retained' === $result[2]))));
+        foreach ($outcome->retained() as $retained) {
+            self::assertSame('Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))', $retained->legalBasis);
+            self::assertNull($retained->retainedUntil);
+        }
+        self::assertSame($before, $this->rows(['invoice', 'invoice_line', 'invoice_send', 'payment']));
+        self::assertSame([], $context->workAfterwards());
+        self::assertFileExists($this->parameter('app.sent_documents_dir').'/'.$send->id().'.pdf');
+    }
+
+    public function testErasureEndsTheRecurringInvoicesOfThePersonAndErasesThem(): void
+    {
+        $theirs = $this->save->create($this->recurringInput([$this->line(text: 'Support of Jana Example')], ['customerId' => $this->person->id(), 'name' => 'Hosting of Jana Example', 'description' => 'For Jana Example']));
+        $mentioning = $this->save->create($this->recurringInput(null, ['textAfter' => 'Questions to '.self::EMAIL]));
+        $owned = $this->save->create($this->recurringInput(null, ['textBefore' => 'Signed by Jana Example']));
+        $this->em->flush();
+        $this->update('recurring_invoice', $owned->id(), ['owner_id' => $this->userId]);
+        $subject = new DataSubject([$this->person->id()], [$this->userId], [self::EMAIL], [self::NAME]);
+        $found = $this->source()->find($subject);
+        $this->em->clear();
+
+        [$outcome] = $this->erase($subject, $found);
+
+        $results = $this->results($outcome);
+        foreach ([$theirs, $mentioning, $owned] as $template) {
+            self::assertContains(['recurring_invoice', $template->id(), 'erased'], $results);
+            self::assertContains(['recurring_invoice_line', $this->lines('recurring_invoice_line', 'recurring_invoice_id', $template->id())[0], 'erased'], $results);
+        }
+        $erased = $this->templateRow($theirs->id());
+        self::assertSame(['Hosting of [erased]', 'For [erased]', self::IBAN, 'ended'], [$erased['name'], $erased['description'], $erased['bank_account'], $erased['state']]);
+        self::assertNull($erased['next_occurrence']);
+        self::assertSame('Support of [erased]', $this->lineRows($theirs->id())[0]['text']);
+        $other = $this->templateRow($mentioning->id());
+        self::assertSame(['Questions to [erased]', 'active', self::IBAN, $this->customer->id()], [$other['text_after'], $other['state'], $other['bank_account'], $other['customer_id']]);
+        $work = $this->templateRow($owned->id());
+        self::assertSame(['Signed by [erased]', 'active', $this->userId], [$work['text_before'], $work['state'], $work['owner_id']]);
+    }
+
+    public function testErasureDeletesTheDefaultsOfTheContactAndAMailServerThatSendsAsThePerson(): void
+    {
+        $server = FirmMailServer::define('smtp.example.com', 587, MailEncryption::Starttls, self::EMAIL, 'sealed', self::EMAIL, self::NAME);
+        $this->em->persist($server);
+        $this->em->flush();
+        $subject = new DataSubject([$this->person->id()], [], [self::EMAIL]);
+        $found = $this->source()->find($subject);
+        $this->em->clear();
+
+        [$outcome, $context] = $this->erase($subject, $found);
+
+        self::assertSame($this->sorted([
+            ['contact_invoicing_defaults', $this->person->id(), 'deleted'],
+            ['firm_mail_server', $server->id(), 'deleted'],
+        ]), $this->sorted($this->results($outcome)));
+        self::assertSame(0, $this->rowCount('invoicing_party_default', 'party_id', $this->person->id()));
+        self::assertSame(0, $this->rowCount('firm_mail_server', 'id', $server->id()));
+        self::assertSame(1, $this->rowCount('party', 'id', $this->person->id()), 'The contact itself is Party\'s to erase.');
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testErasureClearsTheFirmsContactAddressOfThePersonAndTheMentionsOnly(): void
+    {
+        $settings = FirmInvoicing::standard();
+        $settings->change(\Foresi\Invoicing\Contract\TotalRounding::None, '0308', 'Ask Jana Example', 'Thank you', 'Jana@Example.com', '+420 600 000 000', 'https://example.com');
+        $this->em->persist($settings);
+        $this->em->flush();
+        $subject = new DataSubject([Id::generate()], [], [self::EMAIL], [self::NAME]);
+        $found = $this->source()->find($subject);
+        $this->em->clear();
+
+        [$outcome] = $this->erase($subject, $found);
+
+        self::assertSame([['firm_invoicing', $settings->id(), 'erased']], $this->results($outcome));
+        $row = $this->connection()->fetchAssociative('SELECT * FROM firm_invoicing WHERE id = ?', [$settings->id()]);
+        self::assertIsArray($row);
+        self::assertSame(['Ask [erased]', 'Thank you', '', '+420 600 000 000', 'https://example.com', '0308'], [$row['text_before'], $row['text_after'], $row['contact_email'], $row['contact_phone'], $row['contact_web'], $row['constant_symbol']]);
+    }
+
+    public function testErasureOfAFirmsSettingsThatOnlyMentionThePersonKeepsTheAddress(): void
+    {
+        $settings = FirmInvoicing::standard();
+        $settings->change(\Foresi\Invoicing\Contract\TotalRounding::None, '', '', 'Jana Example signs', 'office@example.com', '', '');
+        $this->em->persist($settings);
+        $this->em->flush();
+        $subject = new DataSubject([], [$this->userId], [], [self::NAME]);
+        $found = $this->source()->find($subject);
+        $this->em->clear();
+
+        [$outcome] = $this->erase($subject, $found);
+
+        self::assertSame([['firm_invoicing', $settings->id(), 'erased']], $this->results($outcome));
+        self::assertSame(['[erased] signs', 'office@example.com'], $this->connection()->fetchNumeric('SELECT text_after, contact_email FROM firm_invoicing'));
+    }
+
+    public function testErasureGivesARecordThatIsGoneAsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source()->erase(new DataSubject([$this->person->id()], []), new FoundRecords(new FoundRecord('recurring_invoice', $gone, \Foresi\Shared\Contract\Privacy\FoundBy::Contact), new FoundRecord('invoice', $gone, \Foresi\Shared\Contract\Privacy\FoundBy::Contact)), new ErasureContext(Id::generate(), Clock::get()->now()));
+
+        self::assertSame([['recurring_invoice', $gone, 'deleted'], ['invoice', $gone, 'retained']], $this->results($outcome));
+    }
+
+    /**
+     * Erases as the Privacy module does: in a transaction, one flush at the end.
+     *
+     * @return array{ErasureOutcome, ErasureContext}
+     */
+    private function erase(DataSubject $subject, FoundRecords $found): array
+    {
+        $context = new ErasureContext(Id::generate(), Clock::get()->now());
+        $outcome = $this->em->wrapInTransaction(function () use ($subject, $found, $context): ErasureOutcome {
+            $outcome = $this->source()->erase($subject, $found, $context);
+            $this->em->flush();
+
+            return $outcome;
+        });
+        $this->em->clear();
+        self::assertCount(\count($found), $outcome->records, 'Every found record has an outcome.');
+
+        return [$outcome, $context];
+    }
+
+    /**
+     * @return list<array{string, string, string}>
+     */
+    private function results(ErasureOutcome $outcome): array
+    {
+        return array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->result->value], $outcome->records);
+    }
+
+    /**
+     * @param list<string> $tables
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function rows(array $tables): array
+    {
+        $rows = [];
+        foreach ($tables as $table) {
+            $rows[$table] = $this->connection()->fetchAllAssociative('SELECT * FROM '.$table.' ORDER BY id');
+        }
+
+        return $rows;
+    }
+
+    private function rowCount(string $table, string $column, string $value): int
+    {
+        return \count($this->connection()->fetchFirstColumn('SELECT 1 FROM '.$table.' WHERE '.$column.' = ?', [$value]));
     }
 
     private function source(): InvoicingPersonalData
     {
         $container = self::getContainer();
 
-        return new InvoicingPersonalData($this->em, $container->get(RecordValues::class), $this->parameter('app.sent_documents_dir'), $this->parameter('app.original_documents_dir'));
+        return new InvoicingPersonalData($this->em, $container->get(RecordValues::class), $container->get(PersonalValues::class), $this->parameter('app.sent_documents_dir'), $this->parameter('app.original_documents_dir'));
     }
 
     private function parameter(string $name): string
