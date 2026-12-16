@@ -21,6 +21,7 @@ use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
@@ -71,7 +72,8 @@ final class PasskeyAuthenticator extends AbstractAuthenticator
             throw new CustomUserMessageAuthenticationException(PasskeyRefused::EXPIRED === $refused->reason() ? self::EXPIRED : self::FAILED, [], 0, $refused);
         }
 
-        return new SelfValidatingPassport(new UserBadge($user->email()), [$csrf]);
+        // Keep me signed in, ticked on the sign-in page, comes along with the passkey's answer.
+        return new SelfValidatingPassport(new UserBadge($user->email()), [$csrf, new RememberMeBadge()]);
     }
 
     public function createToken(Passport $passport, string $firewallName): TokenInterface

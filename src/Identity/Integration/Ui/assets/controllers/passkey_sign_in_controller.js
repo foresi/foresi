@@ -17,10 +17,12 @@ const base64url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)
  *
  *     <div data-controller="passkey-sign-in" data-passkey-sign-in-options-url-value="/login/passkey/options">
  *         <button data-passkey-sign-in-target="button" data-action="passkey-sign-in#start" hidden>
+ *         <input type="checkbox" name="_remember_me" data-passkey-sign-in-target="remember">
  *         <form data-passkey-sign-in-target="form"><input name="credential" data-passkey-sign-in-target="credential">
+ *             <input type="hidden" name="_remember_me" disabled data-passkey-sign-in-target="rememberCopy">
  */
 export default class extends Controller {
-    static targets = ['button', 'form', 'credential', 'error'];
+    static targets = ['button', 'form', 'credential', 'error', 'remember', 'rememberCopy'];
 
     static values = { optionsUrl: String, cancelled: String };
 
@@ -79,7 +81,19 @@ export default class extends Controller {
             return;
         }
         this.credentialTarget.value = JSON.stringify(this.toJSON(credential));
+        this.keepSignedIn();
         this.formTarget.requestSubmit();
+    }
+
+    /**
+     * Keep me signed in lives in the password's form; the passkey's form sends it too when it is ticked.
+     */
+    keepSignedIn() {
+        if (!this.hasRememberTarget || !this.hasRememberCopyTarget) {
+            return;
+        }
+        this.rememberCopyTarget.value = '1';
+        this.rememberCopyTarget.disabled = !this.rememberTarget.checked;
     }
 
     abort() {

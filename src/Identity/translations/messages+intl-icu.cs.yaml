@@ -7,6 +7,7 @@ login:
   provider: 'Pokračovat přes {name}'
   or: nebo
   passkey: Přihlásit se přístupovým klíčem
+  remember: Pamatovat si přihlášení na tomto zařízení 30 dní
 auth:
   logout: Odhlásit se
 two_factor:

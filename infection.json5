@@ -29,8 +29,10 @@
         // The container configuration a module bundle prepends runs once, when the container is compiled. The tests
         // boot the container compiled before them, so no mutant of it reaches a test, as with Kernel.php (excluded
         // above) and the YAML it replaced; lint:container and the tests check what the configuration builds.
+        // So does a compiler pass a module bundle adds in build(); a test checks the container it leaves.
         "global-ignore": [
             "Foresi\\*Bundle::prepend",
+            "Foresi\\Identity\\IdentityBundle::build",
             "Foresi\\Identity\\IdentityBundle::tokenFirewall",
             "Foresi\\Webhooks\\WebhooksBundle::transport"
         ],

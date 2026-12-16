@@ -7,6 +7,7 @@ login:
   provider: 'Continue with {name}'
   or: or
   passkey: Sign in with a passkey
+  remember: Keep me signed in on this device for 30 days
 auth:
   logout: Sign out
 two_factor:
