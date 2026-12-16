@@ -109,9 +109,9 @@ final class ErasuresTest extends PrivacyTestCase
 
     public function testTheOwnerChoosesWhetherARecordTheFirmStillUsesGoes(): void
     {
-        $kept = $this->letter('Template signed by Jana Example.', $this->jana->id(), null);
+        $kept = $this->letter('Template signed by Jana Example.', $this->jana->id());
         $kept->state = FixtureLetterState::InUse;
-        $deleted = $this->letter('Another template of Jana Example.', $this->jana->id(), null);
+        $deleted = $this->letter('Another template of Jana Example.', $this->jana->id());
         $deleted->state = FixtureLetterState::InUse;
         $this->em->flush();
         $request = $this->request('erasure');
