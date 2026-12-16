@@ -16,7 +16,7 @@
         "foresi/audit": "self.version",
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
-        "foresi/module-api": "^4.1",
+        "foresi/module-api": "^4.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
         "openspout/openspout": "^5.12",

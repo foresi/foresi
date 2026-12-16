@@ -94,7 +94,7 @@ privacy:
   erasure:
     title: Vymazat údaje osoby
     menu: Vymazat údaje osoby
-    intro: 'Každý modul vymaže, co o osobě vede: její údaje nahradí [erased], smaže, co drží jen její údaje, a smaže její soubory. Co firma musí ze zákona uchovat, například faktury a pohyby na účtu, zůstane beze změny až do konce lhůty. Vymazání nejde vrátit.'
+    intro: 'Každý modul vymaže, co o osobě vede: její údaje nahradí [erased], smaže, co drží jen její údaje, a smaže její soubory. Co firma musí ze zákona uchovat, například daňové a účetní záznamy, zůstane beze změny až do konce lhůty. Vymazání nejde vrátit.'
     plan_title: Co vymazání udělá
     done_title: Vymazání
     done: 'Údaje osoby byly vymazány {at}.'
@@ -111,7 +111,7 @@ privacy:
     until_unknown: Konec zákonné lhůty
     basis: Právní důvod
     choices_title: Záznamy, které firma dál používá
-    choices_about: 'Obsahují adresu osoby, ale firma je potřebuje, například poštovní server, který se jí přihlašuje nebo z ní odesílá. Zůstanou, pokud je nezaškrtnete. Smazaný záznam je potřeba nastavit znovu: dokud firma nepřidá nový poštovní server, nemůže posílat faktury e-mailem.'
+    choices_about: 'Obsahují adresu osoby, ale firma je potřebuje, například poštovní server, který se jí přihlašuje nebo z ní odesílá. Zůstanou, pokud je nezaškrtnete. Smazaný záznam je potřeba nastavit znovu: dokud firma nepřidá nový poštovní server, nemůže posílat e-maily.'
     mentions_title: Text, který osobu zmiňuje
     mentions_about: 'V těchto záznamech se nahradí její jména a e-mailové adresy. Potom je pročtěte kvůli dalším zmínkám, například přezdívkám nebo jiným tvarům jména, a upravte je ručně. Soubor pojmenovaný po osobě lze smazat celý: zaškrtněte ho.'
     delete_whole: 'Smazat celé: {module} · {record} {label}'

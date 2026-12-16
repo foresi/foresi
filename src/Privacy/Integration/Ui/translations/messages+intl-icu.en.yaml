@@ -94,7 +94,7 @@ privacy:
   erasure:
     title: Erase the person's data
     menu: Erase the person's data
-    intro: 'Every module erases what it keeps about the person: their values are replaced by [erased], what only holds their data is deleted, and their files are deleted. What the law makes the firm keep, such as invoices and bank movements, stays unchanged until its period ends. This cannot be undone.'
+    intro: 'Every module erases what it keeps about the person: their values are replaced by [erased], what only holds their data is deleted, and their files are deleted. What the law makes the firm keep, such as tax and accounting records, stays unchanged until its period ends. This cannot be undone.'
     plan_title: What erasing does
     done_title: Erasure
     done: 'The person''s data was erased on {at}.'
@@ -111,7 +111,7 @@ privacy:
     until_unknown: End of the legal period
     basis: Legal basis
     choices_title: Records the firm still uses
-    choices_about: 'These hold the person''s address, but the firm needs them to work, such as its mail server signing in or sending with it. They are kept unless you tick them. A deleted one has to be set up again: until the firm adds a new mail server, it cannot e-mail invoices.'
+    choices_about: 'These hold the person''s address, but the firm needs them to work, such as its mail server signing in or sending with it. They are kept unless you tick them. A deleted one has to be set up again: until the firm adds a new mail server, it cannot send e-mail.'
     mentions_title: Text that mentions the person
     mentions_about: 'Their names and e-mail addresses are replaced in these records. Read them afterwards for other mentions, such as nicknames or other forms of the name, and edit them by hand. A file named after the person can be deleted whole: tick it.'
     delete_whole: 'Delete {module} · {record} {label} whole'

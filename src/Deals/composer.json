@@ -17,7 +17,7 @@
         "foresi/catalog": "self.version",
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
-        "foresi/module-api": "^4.1",
+        "foresi/module-api": "^4.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
         "symfony/dependency-injection": "^7.4 || ^8.0",
