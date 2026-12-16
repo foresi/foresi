@@ -30,7 +30,7 @@ status=0
 headings=$(printf '%s\n' "$notes" | grep -E '^#' || true)
 while IFS= read -r heading; do
 	[ -z "$heading" ] && continue
-	if ! printf '%s\n' "$heading" | grep -Eq '^### (Upgrading|Added|Changed|Deprecated|Removed|Fixed|Security)$'; then
+	if ! grep -Eq '^### (Upgrading|Added|Changed|Deprecated|Removed|Fixed|Security)$' <<<"$heading"; then
 		echo "Unknown heading in the Release notes: $heading"
 		status=1
 	fi
@@ -39,11 +39,11 @@ if [ -z "$headings" ]; then
 	echo "The Release notes need a heading such as ### Added or ### Fixed."
 	status=1
 fi
-if ! printf '%s\n' "$notes" | grep -Eq '^[^#[:space:]]'; then
+if ! grep -Eq '^[^#[:space:]]' <<<"$notes"; then
 	echo "The Release notes have headings but no text."
 	status=1
 fi
-if is_breaking "$PR_TITLE" && ! printf '%s\n' "$notes" | grep -Eq '^### Upgrading$'; then
+if is_breaking "$PR_TITLE" && ! grep -Eq '^### Upgrading$' <<<"$notes"; then
 	echo "A breaking change needs a ### Upgrading section that says what an operator or integrator must do."
 	status=1
 fi

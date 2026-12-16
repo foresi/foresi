@@ -30,7 +30,7 @@ jobs:
       - name: Validate pull request title
         run: |
           title=$(printf '%s\n' "$PR_TITLE" | head -n 1)
-          if ! printf '%s' "$title" | grep -Eq "$PATTERN"; then
+          if ! grep -Eq "$PATTERN" <<<"$title"; then
             echo "Pull request title is not a Conventional Commit: $title"
             exit 1
           fi
@@ -58,7 +58,7 @@ jobs:
           status=0
           while IFS= read -r subject; do
             case "$subject" in Merge\ *) continue ;; esac
-            if ! printf '%s' "$subject" | grep -Eq "$PATTERN"; then
+            if ! grep -Eq "$PATTERN" <<<"$subject"; then
               echo "Not a Conventional Commit: $subject"
               status=1
             fi
