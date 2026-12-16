@@ -2021,7 +2021,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Activities",
-                "reference": "47f6d24d9e4cea8dcf6da651b7808656eca32bfb"
+                "reference": "6eb9c1c2f9eac1b9c35795bcf8be525764d21148"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2034,10 +2034,10 @@
                 "foresi/module-api": "^4.0",
                 "foresi/shared": "self.version",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/uid": "7.4.*",
@@ -2089,7 +2089,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/AiReader",
-                "reference": "7430aa66b1556c6198f97931c7c9800caacf3fb0"
+                "reference": "9bef838cce8b473234701016fd7f2c3abbe8bfa4"
             },
             "require": {
                 "foresi/module-api": "^4.0",
@@ -2097,7 +2097,7 @@
                 "foresi/shared": "self.version",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/http-client": "^7.4.24",
+                "symfony/http-client": "^7.4.27",
                 "symfony/http-client-contracts": "^3.7"
             },
             "type": "foresi-module",
@@ -2140,7 +2140,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Attachment",
-                "reference": "feb4b9896e3297bda27571c81f2191560afa1727"
+                "reference": "d60b274b8b79cc89d9862daeff3f71edea0e04f9"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2154,10 +2154,10 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8"
             },
             "type": "foresi-module",
@@ -2250,7 +2250,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Banking",
-                "reference": "403a96131b55f13fd5a3374740c82d9b4f13ec46"
+                "reference": "3dcee598ed5694d224df2b2350abe5abf34427fd"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2266,15 +2266,15 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/messenger": "^7.4.24",
-                "symfony/routing": "^7.4",
-                "symfony/serializer": "7.4.*",
+                "symfony/routing": "^7.4.27",
+                "symfony/serializer": "~7.4.27",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
@@ -2323,7 +2323,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Calendar",
-                "reference": "7aa9f099d10179a1f297c0f31301bba449824da9"
+                "reference": "145a11e0b15c245a4cbdd5171f773fc019dbb384"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2336,11 +2336,11 @@
                 "foresi/shared": "self.version",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/rate-limiter": "7.4.*",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
             },
@@ -2388,7 +2388,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/CashFlow",
-                "reference": "5980813fe1cd6705160ecf0ab39fe3b18ffd6274"
+                "reference": "629f8e48216628ae76dcfec634d4c0f616920698"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2405,10 +2405,10 @@
                 "psr/log": "^3.0",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
@@ -2458,7 +2458,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Catalog",
-                "reference": "634812290724a14a7e74ecc3ae44d76687e01141"
+                "reference": "b93f44e8c27551cf89c6d41767f076e1251ee188"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2470,10 +2470,10 @@
                 "foresi/module-api": "^4.0",
                 "foresi/shared": "self.version",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
@@ -2522,7 +2522,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Contacts",
-                "reference": "f60e79493a7c064ee772150ea24c9c29d6c253d4"
+                "reference": "51464319b6a893b47182922c7ec6327f79283db0"
             },
             "require": {
                 "doctrine/orm": "^3.7.5",
@@ -2535,16 +2535,16 @@
                 "psr/clock": "^1.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/messenger": "^7.4.24",
                 "symfony/rate-limiter": "7.4.*",
-                "symfony/routing": "^7.4",
-                "symfony/serializer": "7.4.*",
+                "symfony/routing": "^7.4.27",
+                "symfony/serializer": "~7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
@@ -2681,7 +2681,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Deals",
-                "reference": "6475247f9b0b649030d00d667260795218381fe9"
+                "reference": "9d4ad176194142fd5736b37ebc989d688e06d016"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2696,10 +2696,10 @@
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
@@ -2760,7 +2760,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/DocumentTemplates",
-                "reference": "9dceddb4a05b66f790dee4566fc506f3ef851259"
+                "reference": "07a634530032c6d740c2bbd342dae73e30d64446"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2774,10 +2774,10 @@
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/uid": "7.4.*",
@@ -2828,7 +2828,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Events",
-                "reference": "b664074f685983154b48a9482a5c7de4e93a0947"
+                "reference": "e1a09ea02c0c07c6100d6d0d44beb4056d2376ee"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2844,13 +2844,13 @@
                 "psr/log": "^3.0",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/lock": "^7.4.24",
                 "symfony/messenger": "^7.4.24",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/service-contracts": "^3.8",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
@@ -2896,7 +2896,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/ExchangeRate",
-                "reference": "0d8076679a216650ff9f525ed2ecdd941e8fb1d6"
+                "reference": "d8829ed826744568390e634a4a97f38d44f5fdaf"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2912,10 +2912,10 @@
                 "psr/clock": "^1.0",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
             },
@@ -2962,7 +2962,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Identity",
-                "reference": "b5b0ec06da2958224da06b2a7ff2d28e09df42dd"
+                "reference": "f36dfab4eef3a4ebd49ed82723d918746b7bf5e2"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2983,29 +2983,29 @@
                 "psr/log": "^3.0",
                 "psr/simple-cache": "^3.0",
                 "scheb/2fa-bundle": "^8.7",
-                "symfony/cache": "7.4.*",
+                "symfony/cache": "~7.4.27",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
                 "symfony/event-dispatcher-contracts": "^3.8",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-client": "^7.4.24",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-client": "^7.4.27",
                 "symfony/http-client-contracts": "^3.7",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/password-hasher": "^7.4",
                 "symfony/rate-limiter": "7.4.*",
-                "symfony/routing": "^7.4",
-                "symfony/security-bundle": "7.4.*",
-                "symfony/security-core": "^7.4",
+                "symfony/routing": "^7.4.27",
+                "symfony/security-bundle": "~7.4.27",
+                "symfony/security-core": "^7.4.27",
                 "symfony/security-csrf": "^7.4",
-                "symfony/security-http": "^7.4",
-                "symfony/serializer": "^7.4",
+                "symfony/security-http": "^7.4.27",
+                "symfony/serializer": "^7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/uid": "^7.4",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "tecnickcom/tc-lib-barcode": "^2.17.2",
                 "twig/twig": "^3.30",
                 "web-auth/webauthn-lib": "^5.3.19",
@@ -3059,7 +3059,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Idoklad",
-                "reference": "3007b4e378b06e2b377e577d7d5a41b6d40f8e01"
+                "reference": "c67c2e292425504e6d022a76d4ee352a7e13910b"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3078,13 +3078,13 @@
                 "psr/clock": "^1.0",
                 "symfony/clock": "^7.4 || ^8.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-client": "^7.4.24",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-client": "^7.4.27",
                 "symfony/http-client-contracts": "^3.7",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/messenger": "^7.4.24",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8"
             },
             "type": "foresi-module",
@@ -3128,7 +3128,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Import",
-                "reference": "63f47d077fb6c4870665fe5e46e385dfba1a4ca4"
+                "reference": "0834b243ff9c5f39b79102c5ae36aa017f92e02b"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3145,12 +3145,12 @@
                 "psr/log": "^3.0",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/lock": "^7.4.24",
                 "symfony/messenger": "^7.4.24",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/uid": "7.4.*"
             },
@@ -3195,7 +3195,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Inbox",
-                "reference": "806c946a3351e64dc8fae68db0720a5f2de9c389"
+                "reference": "e6d2818d98d28c11248fe384722a325cc2c3051b"
             },
             "require": {
                 "doctrine/collections": "^3.1",
@@ -3213,12 +3213,12 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
@@ -3268,7 +3268,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Instance",
-                "reference": "5feb8dca6f1bb518822e2fc2a33599c0ac9de87b"
+                "reference": "2fc8a8445fd4f3e3607740d40db75fd091ecd991"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3283,12 +3283,12 @@
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/lock": "^7.4.24",
                 "symfony/messenger": "^7.4.24",
                 "symfony/rate-limiter": "7.4.*",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/scheduler": "7.4.*"
             },
             "type": "foresi-module",
@@ -3329,7 +3329,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Invoicing",
-                "reference": "41490bc0ba530841b6d9ed1b09453c6161568e17"
+                "reference": "1f4f55f21550717665054a8e05b91dcca9eac1f3"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3350,20 +3350,20 @@
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/mailer": "7.4.*",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/mailer": "~7.4.27",
                 "symfony/messenger": "^7.4.24",
-                "symfony/mime": "^7.4 || ^8.0",
+                "symfony/mime": "^7.4.27 || ^8.1.15",
                 "symfony/rate-limiter": "7.4.*",
-                "symfony/routing": "^7.4",
-                "symfony/serializer": "7.4.*",
+                "symfony/routing": "^7.4.27",
+                "symfony/serializer": "~7.4.27",
                 "symfony/string": "^7.4 || ^8.0",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/uid": "7.4.*",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "tecnickcom/tc-lib-barcode": "^2.17.2",
                 "twig/twig": "^3.30",
                 "zircote/swagger-php": "^7.5"
@@ -3420,7 +3420,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Mail",
-                "reference": "debb0425e7de73a96d0c0502f395f19dde7de9d1"
+                "reference": "daff6f8ea690858ea2279c65e18d95dd3db198f4"
             },
             "require": {
                 "directorytree/imapengine": "~1.25.7",
@@ -3435,13 +3435,13 @@
                 "psr/cache": "^3.0",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
-                "symfony/cache": "7.4.*",
+                "symfony/cache": "~7.4.27",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/rate-limiter": "7.4.*",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "zbateson/mail-mime-parser": "^4.0.8",
                 "zircote/swagger-php": "^7.5"
             },
@@ -3488,7 +3488,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Margin",
-                "reference": "796542e7f999144c1858df3a99fee7d0f542218f"
+                "reference": "80a590db7798b075fbfd59837a1f531d480276c9"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3504,10 +3504,10 @@
                 "psr/clock": "^1.0",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/uid": "7.4.*",
@@ -3561,7 +3561,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Meetings",
-                "reference": "7b525d13a856558f7f28d4d7e3a38e42f448109b"
+                "reference": "2942079a2a21e9d596891b37c08587395a268f07"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3577,10 +3577,10 @@
                 "foresi/work": "self.version",
                 "psr/clock": "^1.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8",
                 "twig/twig": "^3.30",
                 "zircote/swagger-php": "^7.5"
@@ -3632,7 +3632,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Moneta",
-                "reference": "ed5b27aa2c49eb4595ce3ee727c96cfef270f2bc"
+                "reference": "b5361e876937caa038dec132fe05436650a6894a"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3648,12 +3648,12 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-client": "^7.4.24",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-client": "^7.4.27",
                 "symfony/http-client-contracts": "^3.7",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/security-csrf": "^7.4",
                 "symfony/translation-contracts": "^3.8",
                 "twig/twig": "^3.30"
@@ -3699,7 +3699,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Party",
-                "reference": "90109d44125c6bf5c6553bb5f8c17774d2276eee"
+                "reference": "750b956ac5b1ddf4d8838a9852ddc93bc69b6c99"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3714,12 +3714,12 @@
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/messenger": "^7.4.24",
                 "symfony/rate-limiter": "7.4.*",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "twig/twig": "^3.30",
@@ -3770,7 +3770,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Privacy",
-                "reference": "10d31399901b87a73c7bd4a7b06851d187ec6ace"
+                "reference": "57f4cece94c288f43acf8816e5741cba3a393415"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3787,11 +3787,11 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/messenger": "^7.4.24",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8",
                 "twig/twig": "^3.30",
                 "zircote/swagger-php": "^7.5"
@@ -3839,7 +3839,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/ReceivedDocuments",
-                "reference": "ee4cac281f56f72940b57f39f459ffee7ed58847"
+                "reference": "c171a1fb1ffe970dade8ab27f3e1139db36ecc9b"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3862,15 +3862,15 @@
                 "smalot/pdfparser": "^2.13",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/messenger": "^7.4.24",
-                "symfony/routing": "^7.4",
-                "symfony/serializer": "7.4.*",
+                "symfony/routing": "^7.4.27",
+                "symfony/serializer": "~7.4.27",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "zircote/swagger-php": "^7.5"
             },
             "type": "foresi-module",
@@ -3921,7 +3921,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "e8ecc9cb4414a0768ae98b842025a8c05dd2c855"
+                "reference": "5f33d0affbfdf5206f6ff992b51aa438136fd428"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3952,30 +3952,54 @@
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/doctrine-messenger": "^7.4.24",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/html-sanitizer": "7.4.*",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/html-sanitizer": "~7.4.27",
                 "symfony/http-client-contracts": "^3.7",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/mailer": "7.4.*",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/mailer": "~7.4.27",
                 "symfony/mcp-bundle": "^0.15",
                 "symfony/messenger": "^7.4.24",
-                "symfony/mime": "^7.4 || ^8.0",
+                "symfony/mime": "^7.4.27 || ^8.1.15",
                 "symfony/monolog-bundle": "^4.1",
                 "symfony/rate-limiter": "7.4.*",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/twig-bundle": "7.4.*",
                 "symfony/uid": "7.4.*",
-                "symfony/ux-icons": "^3.6",
-                "symfony/validator": "7.4.*",
+                "symfony/ux-icons": "^3.9.1",
+                "symfony/validator": "~7.4.26",
                 "symfony/yaml": "7.4.*",
                 "symfonycasts/tailwind-bundle": "^1.0",
                 "tecnickcom/tc-lib-pdf": "^8.82.2",
                 "twig/twig": "^3.30",
                 "zircote/swagger-php": "^7.5"
+            },
+            "conflict": {
+                "symfony/browser-kit": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/cache": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/dom-crawler": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/error-handler": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/framework-bundle": "<7.4.27 || >=8.0,<8.1.15",
+                "symfony/html-sanitizer": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/http-client": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/http-foundation": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/http-kernel": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/mailer": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/mime": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/monolog-bridge": "<7.4.27 || >=8.1.6,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/psr-http-message-bridge": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/routing": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/security-bundle": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/security-core": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/security-http": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/serializer": "<7.4.27 || >=8.0,<8.1.15 || >=8.2,<8.2.2",
+                "symfony/ux-icons": "<3.9.1",
+                "symfony/ux-live-component": "<3.9.1",
+                "symfony/ux-turbo": "<3.9.1",
+                "symfony/validator": "<7.4.26 || >=8.0,<8.1.14 || >=8.2,<8.2.1"
             },
             "provide": {
                 "foresi/module-api": "4.0.0"
@@ -4038,7 +4062,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Tags",
-                "reference": "3966ee7f3b873b9664d56551bea8d64aa7dd1390"
+                "reference": "7f0430e16fb0fc92929e07a56881352e3da10204"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4051,10 +4075,10 @@
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
             },
@@ -4102,7 +4126,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/TaxesAndContributions",
-                "reference": "b8ca975c28283d2cb9af8b161149002425d9e5a0"
+                "reference": "10b6797454bed97777111c8e15cb26f4b47087e1"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4118,10 +4142,10 @@
                 "psr/log": "^3.0",
                 "symfony/clock": "^7.4 || ^8.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
@@ -4173,7 +4197,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Timesheet",
-                "reference": "a0494dabcc6aa844f77098e52c7d97baacdc43fd"
+                "reference": "f41c544bdac56200d40263533ef6bad22799bb9b"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4190,13 +4214,13 @@
                 "openspout/openspout": "^5.12",
                 "psr/clock": "^1.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
-                "symfony/serializer": "7.4.*",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
+                "symfony/serializer": "~7.4.27",
                 "symfony/translation-contracts": "^3.8",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "twig/twig": "^3.30",
                 "zircote/swagger-php": "^7.5"
             },
@@ -4249,27 +4273,27 @@
             "dist": {
                 "type": "path",
                 "url": "src/Ui",
-                "reference": "e9854e8fd2559f13c6c89bb2a29da3ae77b31322"
+                "reference": "e9ba3b9619c8aa64ac8919ff703fbdc3a5550dc2"
             },
             "require": {
                 "foresi/module-api": "^4.0",
                 "foresi/shared": "self.version",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/error-handler": "^7.4 || ^8.0",
+                "symfony/error-handler": "^7.4.27 || ^8.1.15",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/stimulus-bundle": "^3.6",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/twig-bridge": "^7.4 || ^8.0",
-                "symfony/ux-icons": "^3.6",
-                "symfony/ux-live-component": "^3.6",
-                "symfony/ux-turbo": "^3.6",
+                "symfony/ux-icons": "^3.9.1",
+                "symfony/ux-live-component": "^3.9.1",
+                "symfony/ux-turbo": "^3.9.1",
                 "symfony/ux-twig-component": "^3.6",
                 "symfonycasts/tailwind-bundle": "^1.0",
                 "tempest/highlight": "^2.30",
@@ -4317,7 +4341,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Vat",
-                "reference": "723f626d94049293d2dba4d6d857c0a0fc42f0ec"
+                "reference": "0a32a932adaee73611277dcea972270dcfb46cc2"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4333,10 +4357,10 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/routing": "^7.4",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+                "symfony/routing": "^7.4.27",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "zircote/swagger-php": "^7.5"
@@ -4388,7 +4412,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Webhooks",
-                "reference": "d55d003c9d04122493eb8a53a2138ab3245f4dbf"
+                "reference": "4869512de3c5813ec63120441ca5f0f12922f9de"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4405,17 +4429,17 @@
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-client": "^7.4.24",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-client": "^7.4.27",
                 "symfony/http-client-contracts": "^3.7",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/messenger": "^7.4.24",
-                "symfony/routing": "^7.4",
-                "symfony/serializer": "7.4.*",
+                "symfony/routing": "^7.4.27",
+                "symfony/serializer": "~7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "twig/twig": "^3.30",
                 "zircote/swagger-php": "^7.5"
             },
@@ -4463,7 +4487,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Work",
-                "reference": "dbc045ede17af95a0fb4df23883a499888969580"
+                "reference": "2a1f2354cdd0a8d3b958dd180ba3b41274978eb9"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4481,16 +4505,16 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
-                "symfony/framework-bundle": "7.4.*",
-                "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "~7.4.27",
+                "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+                "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/messenger": "^7.4.24",
-                "symfony/routing": "^7.4",
+                "symfony/routing": "^7.4.27",
                 "symfony/security-csrf": "^7.4",
-                "symfony/serializer": "7.4.*",
+                "symfony/serializer": "~7.4.27",
                 "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
-                "symfony/validator": "7.4.*",
+                "symfony/validator": "~7.4.26",
                 "twig/twig": "^3.30",
                 "zircote/swagger-php": "^7.5"
             },
