@@ -50,6 +50,7 @@
             "optional": [
                 "cash-flow",
                 "invoicing",
+                "privacy",
                 "ui"
             ],
             "scopes": [

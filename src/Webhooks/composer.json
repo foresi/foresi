@@ -52,6 +52,7 @@
             "namespace": "Foresi\\Webhooks\\",
             "bundle": "Foresi\\Webhooks\\WebhooksBundle",
             "optional": [
+                "privacy",
                 "ui"
             ],
             "scopes": [

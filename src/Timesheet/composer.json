@@ -52,6 +52,7 @@
                 "cash-flow",
                 "inbox",
                 "invoicing",
+                "privacy",
                 "ui"
             ],
             "scopes": [

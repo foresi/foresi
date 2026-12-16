@@ -91,6 +91,9 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_create_meeting_action_item` | **Write.** Makes a task in a project (`project_id`, `title`, optional `responsible_id`, `due_on`, `private`) as an action item of a meeting (`meeting_id`), with Work's own checks, and puts its token in the minutes: in place of the first exact occurrence of `quote`, on one line and outside another token (refused `quote_not_found` when there is none), or as a new list item at the end without it. Answers the meeting. |
 | `foresi_trash_meeting` | **Write, destructive.** Moves a meeting (`meeting_id`) to the trash; it is removed for good after 30 days. Its creator and the owners only. |
 | `foresi_restore_meeting` | **Write.** Brings a meeting (`meeting_id`) back from the trash. |
+| `foresi_list_privacy_requests` | The requests of people about their data by due day, each with its person, deadline and the state of its export; `state` `open` or `closed` narrows them. Owners only. |
+| `foresi_get_privacy_request` | One request (`request_id`) with what each module keeps about the person. Owners only. |
+| `foresi_export_privacy_request` | **Write.** Starts generating the export of a request's data (`request_id`) in the background; get the request until its export is ready, and an owner downloads it in Foresi. Owners only. An agent never records, closes or erases a request. |
 | `foresi_list_tags` | The tags of the firm by name, each with its records counted by kind; with `trashed: true` those in the trash instead. |
 | `foresi_create_tag` | **Write.** Adds a tag: `name` and an optional `colour`, else the next free one. |
 | `foresi_update_tag` | **Write.** Changes the `name` or `colour` of a tag (`tag_id`), whichever are given. |

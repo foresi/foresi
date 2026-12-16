@@ -45,6 +45,7 @@
             "namespace": "Foresi\\DocumentTemplates\\",
             "bundle": "Foresi\\DocumentTemplates\\DocumentTemplatesBundle",
             "optional": [
+                "privacy",
                 "ui"
             ],
             "scopes": [

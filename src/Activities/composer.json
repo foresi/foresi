@@ -45,6 +45,7 @@
             "optional": [
                 "calendar",
                 "inbox",
+                "privacy",
                 "ui"
             ],
             "scopes": [

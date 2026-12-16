@@ -48,6 +48,7 @@
                 "calendar",
                 "contacts",
                 "deals",
+                "privacy",
                 "ui"
             ],
             "scopes": [

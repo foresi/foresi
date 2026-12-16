@@ -41,6 +41,7 @@
             "namespace": "Foresi\\Tags\\",
             "bundle": "Foresi\\Tags\\TagsBundle",
             "optional": [
+                "privacy",
                 "ui"
             ],
             "scopes": [

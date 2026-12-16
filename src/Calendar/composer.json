@@ -42,6 +42,7 @@
             "namespace": "Foresi\\Calendar\\",
             "bundle": "Foresi\\Calendar\\CalendarBundle",
             "optional": [
+                "privacy",
                 "ui"
             ],
             "scopes": [

@@ -47,6 +47,7 @@
             "namespace": "Foresi\\Import\\",
             "bundle": "Foresi\\Import\\ImportBundle",
             "optional": [
+                "privacy",
                 "ui"
             ]
         }

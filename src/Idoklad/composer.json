@@ -49,6 +49,7 @@
             "namespace": "Foresi\\Idoklad\\",
             "bundle": "Foresi\\Idoklad\\IdokladBundle",
             "optional": [
+                "privacy",
                 "ui"
             ]
         }

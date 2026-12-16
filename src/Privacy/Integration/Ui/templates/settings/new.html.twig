@@ -1,0 +1,44 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    A new request of a person about their data: what they ask for, who they are (the contact, with the
+    address book, and their user) and the day it came. A dialog over the requests; the same URL is a page.
+    Variables: values, errors, kinds, users, contactSearch (null without the address book).
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: 'nav.group.settings'|trans}, {label: 'privacy.title'|trans, href: path('privacy_settings')}, {label: 'privacy.new'|trans}] %}
+{% set form_invalid = errors is not empty %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ 'privacy.new'|trans }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="privacy-request-form" action="{{ path('privacy_request_new') }}" class="grid gap-4" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Privacy\\Integration\\Ui\\Controller\\PrivacyController::TOKEN')) }}">
+        {{ include('@Privacy/settings/_errors.html.twig') }}
+        <twig:Ui:Select name="kind" id="kind" :label="'privacy.field.kind'|trans" :help="'privacy.field.kind_help'|trans" :options="kinds" :value="values.kind" :error="errors.kind|default(null)" />
+        {% if contactSearch %}
+            <twig:Ui:Combobox name="contactId" id="contact" textName="contactQuery" :label="'privacy.field.contact'|trans" :help="'privacy.field.contact_help'|trans" :placeholder="'privacy.field.contact_placeholder'|trans" :value="values.contactId" :text="values.contactQuery" :url="contactSearch" :emptyText="'privacy.field.contact_empty'|trans" :error="errors.contact|default(null)" />
+        {% endif %}
+        <twig:Ui:Select name="userId" id="userId" :label="'privacy.field.user'|trans" :help="'privacy.field.user_help'|trans" :options="users" :value="values.userId" :error="errors.userId|default(null)" />
+        <twig:Ui:TextInput name="receivedOn" id="receivedOn" type="date" :label="'privacy.field.received_on'|trans" :help="'privacy.field.received_on_help'|trans" :value="values.receivedOn" :error="errors.receivedOn|default(null)" required />
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="privacy-request-form" variant="primary">{{ 'privacy.record'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set form %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="'privacy.new'|trans" icon="lock" class="max-w-2xl">
+        {{ form }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('privacy_settings')">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="privacy-request-form" variant="primary">{{ 'privacy.record'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

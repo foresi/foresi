@@ -274,6 +274,13 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/firm/vat-statuses' => ['post' => '201'],
                 '/api/v1/firm/vat-statuses/{vatStatusId}' => ['delete' => '200'],
             ],
+            'privacy' => [
+                '/api/v1/privacy/requests' => ['get' => '200', 'post' => '201'],
+                '/api/v1/privacy/requests/{requestId}' => ['get' => '200'],
+                '/api/v1/privacy/requests/{requestId}/close' => ['post' => '200'],
+                '/api/v1/privacy/requests/{requestId}/extend' => ['post' => '200'],
+                '/api/v1/privacy/requests/{requestId}/export' => ['get' => '200', 'post' => '202'],
+            ],
             'received-documents' => [
                 '/api/v1/received-documents' => ['get' => '200', 'post' => '201'],
                 '/api/v1/received-documents/{documentId}' => ['get' => '200'],

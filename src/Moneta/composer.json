@@ -47,6 +47,7 @@
             "namespace": "Foresi\\Moneta\\",
             "bundle": "Foresi\\Moneta\\MonetaBundle",
             "optional": [
+                "privacy",
                 "ui"
             ]
         }

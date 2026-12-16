@@ -48,6 +48,7 @@ For the owners, team members and guests who work in it.
 | --- | --- | --- |
 | [Settings](reference/settings.md) | Reference | Every settings screen: where it is, who may change it, its REST and MCP equivalent |
 | [People](people.md) | Feature | Roles, invitations, your profile, password and sign-in e-mail |
+| [Privacy requests](privacy.md) | Feature | The requests of people about their data: deadlines, what is kept and the export |
 | [Import and export](import.md) | Feature | Records from and to CSV and XLSX files |
 | [Moving from iDoklad](idoklad.md) | How-to | A full move of an iDoklad account, and its undo |
 

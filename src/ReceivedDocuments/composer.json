@@ -57,6 +57,7 @@
             "optional": [
                 "cash-flow",
                 "margin",
+                "privacy",
                 "taxes-and-contributions",
                 "ui",
                 "vat"

@@ -1,6 +1,6 @@
 {
     "name": "foresi/core",
-    "description": "The core every Foresi application needs: shared kernel, instance, audit, identity, party, attachments and events.",
+    "description": "The core every Foresi application needs: shared kernel, instance, audit, identity, party, privacy, attachments and events.",
     "type": "metapackage",
     "license": "AGPL-3.0-only",
     "homepage": "https://foresi.app",
@@ -15,6 +15,7 @@
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
         "foresi/party": "self.version",
+        "foresi/privacy": "self.version",
         "foresi/shared": "self.version"
     }
 }

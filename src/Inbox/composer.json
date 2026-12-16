@@ -48,6 +48,7 @@
             "bundle": "Foresi\\Inbox\\InboxBundle",
             "optional": [
                 "contacts",
+                "privacy",
                 "ui"
             ],
             "scopes": [
