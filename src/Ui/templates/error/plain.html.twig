@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    An error page in the frame of the sign-in pages (layout/auth.html.twig), for every error but
+    "not found" and "no access" of a signed-in person (Foresi\Ui\Error\ErrorPages). It stands on its
+    own instead of extending base.html.twig: it reads nothing from the database, the session or a
+    module, so it renders when the request failed because one of them did. The styles come from the
+    importmap, as on every page.
+#}
+{% set heading = ('error_page.' ~ kind ~ '.title')|trans({product: product_name}) %}
+<html lang="{{ app.request.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="robots" content="noindex">
+        {% include '@Ui/layout/_icon.html.twig' %}
+        <title>{{ heading }} · {{ product_name }}</title>
+        <meta name="csp-nonce" nonce="{{ csp_nonce() }}">
+        {{ importmap('app', {nonce: csp_nonce()}) }}
+    </head>
+    <body>
+        <main class="mx-auto grid min-h-dvh w-full max-w-[480px] content-center gap-5 px-[max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))] py-10">
+            <p class="m-0 flex items-center justify-center gap-2.5 text-heading font-semibold text-ink">
+                <span class="grid size-8 place-items-center rounded-control bg-green font-semibold text-white" aria-hidden="true">{{ product_name|first|upper }}</span>
+                <span>{{ product_name }}</span>
+            </p>
+            <div class="rounded-panel border border-container bg-white p-6 shadow-raised">
+                <h1 class="m-0 mb-4 text-title font-semibold text-ink">{{ heading }}</h1>
+                {% include '@Ui/error/_body.html.twig' %}
+            </div>
+        </main>
+    </body>
+</html>

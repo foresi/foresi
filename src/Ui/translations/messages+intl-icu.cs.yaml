@@ -421,3 +421,32 @@ saved_view:
     name: Název pohledu má 1 až 60 znaků.
     primary_full: Seznam má nejvýš šest záložek; nejdřív jiný pohled ze záložek odeberte.
     invalid: Pohled se nepodařilo uložit. Zkontrolujte jeho filtry a zkuste to znovu.
+# The error pages (Foresi\Ui\Error\ErrorPages), worded after the GOV.UK Design System's error page patterns.
+error_page:
+  not_found:
+    title: Stránka nenalezena
+    typed: Pokud jste adresu psali, zkontrolujte, že je správně.
+    pasted: Pokud jste adresu vkládali, zkontrolujte, že jste zkopírovali celou.
+    link: Pokud jste přišli odkazem, stránka mohla být přesunuta nebo smazána.
+  forbidden:
+    title: K této stránce nemáte přístup
+    text: Vaše role v organizaci to neumožňuje. Pokud stránku potřebujete, požádejte o přístup vlastníka nebo správce organizace.
+  server:
+    title: Omlouváme se, nastal problém
+    text: Zkuste to prosím později.
+  unavailable:
+    title: Omlouváme se, služba je teď nedostupná
+    text: "{product} se aktualizuje nebo probíhá údržba. Zkuste to za pár minut."
+  too_many:
+    title: Příliš mnoho požadavků
+    text: Za krátkou dobu jste odeslali příliš mnoho požadavků. Počkejte minutu a zkuste to znovu.
+  generic:
+    title: Požadavek se nepodařilo dokončit
+    text: Vraťte se na předchozí stránku a zkuste to znovu.
+    code: 'Kód chyby: {code}'
+  reference:
+    text: "Pokud se to opakuje, pošlete tento kód tomu, kdo vám {product} spravuje."
+    label: 'Kód:'
+  action:
+    dashboard: Přejít na přehled
+    start: 'Přejít do {product}'
