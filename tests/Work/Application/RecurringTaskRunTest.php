@@ -13,6 +13,7 @@ use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\TransactionalWork;
+use Foresi\Shared\Contract\Operation\Omitted;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Foresi\Work\Application\Api\CreateRecurringTaskInput;
 use Foresi\Work\Application\CreateRecurringOccurrence;
@@ -260,7 +261,7 @@ final class RecurringTaskRunTest extends WorkTestCase
             $title,
             '2026-11-30',
             dueDaysAfter: $dueDaysAfter,
-            tagIds: $tagIds,
+            tagIds: [] === $tagIds ? new Omitted() : $tagIds,
             watcherIds: $watcherIds,
             subtasks: $subtasks,
         ));

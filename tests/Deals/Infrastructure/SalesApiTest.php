@@ -22,6 +22,7 @@ use Foresi\Party\Domain\PartyKind;
 use Foresi\Shared\Contract\Mcp\StaffOnlyTool;
 use Foresi\Shared\Contract\Operation\Operation;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
+use Foresi\Tests\Shared\Support\NeedsTags;
 
 /**
  * Sales over REST and MCP: every write declared once with #[Operation], the
@@ -30,6 +31,8 @@ use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
  */
 final class SalesApiTest extends ApiTestCase
 {
+    use NeedsTags;
+
     private string $writer;
     private ?string $session = null;
     private string $petra;
@@ -223,6 +226,7 @@ final class SalesApiTest extends ApiTestCase
 
     public function testADealCarriesTheFirmsTagsOverRest(): void
     {
+        self::needsTags();
         $this->created('/api/v1/deal-stages', ['name' => 'Inquiry']);
         $roof = $this->created('/api/v1/deals', ['title' => 'Roof audit', 'client_party_id' => $this->customerId, 'tags' => ['VIP', 'Retainer']]);
         self::assertSame(['Retainer', 'VIP'], array_column($this->listAt('data', 'tags'), 'name'), 'a name of no tag creates it');

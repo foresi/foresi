@@ -20,6 +20,12 @@ use Foresi\Work\Infrastructure\Mcp\SearchProjectsTool;
  */
 final class ProjectTagsApiTest extends WorkApiTestCase
 {
+    protected function setUp(): void
+    {
+        self::needsTags();
+        parent::setUp();
+    }
+
     public function testAProjectIsCreatedWithItsTagsByIdOrByName(): void
     {
         $retainer = $this->tag('Retainer');

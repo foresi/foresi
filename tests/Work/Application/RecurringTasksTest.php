@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Work\Application;
 
+use Foresi\Shared\Contract\Operation\Omitted;
 use Foresi\Shared\Contract\Refused;
 use Foresi\Tests\Shared\Fixtures\Field\LentFields;
 use Foresi\Work\Application\Api\CreateRecurringTaskInput;
@@ -544,7 +545,7 @@ final class RecurringTasksTest extends WorkTestCase
             priority: $priority,
             private: $private,
             estimateMinutes: $estimateMinutes,
-            tagIds: $tagIds,
+            tagIds: [] === $tagIds ? new Omitted() : $tagIds,
             subtasks: $subtasks,
         ));
     }
