@@ -31,6 +31,7 @@ final class GuestAccessTest extends WebTestCase
     private const array OPEN = [
         // The sign-in, its code step and signing out.
         'app_login', '2fa_login', '2fa_login_check', 'app_logout', 'app_login_passkey_options', 'app_login_passkey',
+        'app_login_provider', 'app_login_provider_callback',
         // Their account, and their profile: every guest has one (name, photo), and the person's photo is shown wherever they appear.
         'app_account_profile', 'app_account_profile_edit', 'app_account_profile_appearance', 'app_account_profile_photo', 'app_account_profile_photo_remove', 'app_user_photo', 'api_v1_operation_identity.profile.update',
         'app_account_language', 'app_two_factor_setup', 'app_two_factor_recovery_codes',
@@ -40,6 +41,8 @@ final class GuestAccessTest extends WebTestCase
         'app_account_email', 'app_account_email_change', 'app_account_email_cancel', 'app_account_email_confirm',
         // Their passkeys (ADR 0059).
         'app_account_passkeys', 'app_account_passkeys_new', 'app_account_passkeys_rename', 'app_account_passkeys_remove',
+        // The accounts at sign-in providers they sign in with (ADR 0060).
+        'app_account_linked_accounts', 'app_account_linked_accounts_link', 'app_account_linked_accounts_start', 'app_account_linked_accounts_unlink',
         // Machines: the uptime monitor, the bank mail relay and calendar apps fetching a feed, on firewalls without a session.
         'app_health', 'app_inbound_mail', 'app_calendar_feed',
         // OAuth for MCP clients (ADR 0036): metadata, registration and the token endpoint hold no data and

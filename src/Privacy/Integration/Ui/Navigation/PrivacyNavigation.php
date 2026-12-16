@@ -29,6 +29,6 @@ final readonly class PrivacyNavigation implements NavigationItemProvider
         if (!$this->access->isOwner()) {
             return;
         }
-        yield new NavigationItem(NavigationArea::SETTINGS, 'nav.item.privacy', 'lock', PrivacyController::ROUTE, weight: 14, routePrefixes: ['privacy_'], section: CoreNavigationAreas::SECTION_FIRM);
+        yield new NavigationItem(NavigationArea::SETTINGS, 'nav.item.privacy', 'lock', PrivacyController::ROUTE, weight: 15, routePrefixes: ['privacy_'], section: CoreNavigationAreas::SECTION_FIRM);
     }
 }

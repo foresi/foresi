@@ -219,6 +219,15 @@ Passkeys ([ADR 0059](adr/0059-sign-in-with-a-passkey.md)) belong to the host of
 changes, the passkeys made for the old address stop working and people add new
 ones under **Profile > Passkeys**.
 
+Sign-in providers ([ADR 0060](adr/0060-sign-in-with-an-identity-provider.md))
+send people back to `DEFAULT_URI` followed by `/login/provider/callback`, the
+redirect URI the owner registers at each provider; when `DEFAULT_URI` changes,
+register the new one. Their client secrets are sealed with `MAIL_SECRET_KEYS`,
+like the bank tokens. Foresi reaches providers only on public addresses, without
+following redirects; for a provider on the installation's own network, such as a
+Keycloak beside it, set the container parameter
+`app.sign_in_providers.allow_private_hosts` to `true`.
+
 ## Scheduled jobs
 
 The worker that consumes `scheduler_foresi` runs the timed work of the

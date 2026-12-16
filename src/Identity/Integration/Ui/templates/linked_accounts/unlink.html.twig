@@ -1,0 +1,37 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Unlink an account, asked after the person confirmed it is them: it no longer signs them in.
+    A dialog over the linked accounts; the same URL is a page of its own. Variables: identity, provider.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = 'linked_accounts.unlink_title'|trans({provider: provider}) %}
+{% set crumbs = [{label: 'linked_accounts.title'|trans, href: path('app_account_linked_accounts')}, {label: title}] %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="linked-account-unlink-form" action="{{ path('app_account_linked_accounts_unlink', {id: identity.id}) }}" class="grid gap-4">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\LinkedAccountController::TOKEN')) }}">
+        <p class="m-0 text-text">{{ 'linked_accounts.unlink_text'|trans({account: identity.emailAtLink ?? 'linked_accounts.no_email'|trans}) }}</p>
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'linked_accounts.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="linked-account-unlink-form" variant="danger" id="linked-account-unlink">{{ 'linked_accounts.action.unlink'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="link-2" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_account_linked_accounts')">{{ 'linked_accounts.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="linked-account-unlink-form" variant="danger" id="linked-account-unlink">{{ 'linked_accounts.action.unlink'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}
