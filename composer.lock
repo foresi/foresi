@@ -2522,7 +2522,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Contacts",
-                "reference": "51464319b6a893b47182922c7ec6327f79283db0"
+                "reference": "d2246cb5ee693a6681aecc492e11216ef68d149b"
             },
             "require": {
                 "doctrine/orm": "^3.7.5",
@@ -2543,6 +2543,7 @@
                 "symfony/routing": "^7.4.27",
                 "symfony/serializer": "~7.4.27",
                 "symfony/service-contracts": "^3.8",
+                "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/validator": "~7.4.26",
                 "zircote/swagger-php": "^7.5"
