@@ -70,9 +70,19 @@ On the sign-in page the browser offers the person's passkeys in the e-mail field
 
 Passkeys follow the instance's address, `DEFAULT_URI` (see [operations](operations.md)): its host is the site the passkeys belong to, and only that address is accepted, so it must be the address people open, with `https` (plain `http` works only on `localhost`). When the address changes, the passkeys made for the old one no longer work and people add new ones. Passkeys are added and removed only here, never through the API or MCP.
 
+### Linked accounts
+
+Where the firm's owner set up a sign-in provider, such as Google or Microsoft, a person can sign in with their account there ([ADR 0060](adr/0060-sign-in-with-an-identity-provider.md)). They link it first under **Profile > Linked accounts**: **Link an account** asks them to confirm it is them, lists the providers, and sends them to sign in at the one they pick; they come back with the account linked. Each provider links one account of a person, and an account links to one person. The account's e-mail address does not matter: an account signs in only the person who linked it, never someone whose e-mail matches. Linking and unlinking send the person an e-mail. Accounts are linked and unlinked only here, never through the API or MCP.
+
+On the sign-in page each provider has its own button, **Continue with** and its name. A person with an authenticator app still enters its code after the provider, and where two-factor sign-in is required (`APP_REQUIRE_2FA`) they set up the app as after a password. Like a sign-in with the password, it counts as confirming it is them for the next 15 minutes. The password and passkeys keep working beside a linked account.
+
+#### Sign-in providers
+
+An owner sets up the providers under **Settings > Sign-in providers**, at most 10: **Google**, **Microsoft** for the work accounts of one Entra ID directory, or **Other OpenID Connect provider**, such as Okta or Keycloak, named by its issuer address. The page shows the redirect URI to register at the provider; the owner enters the client ID and secret the provider gives them, and Foresi reads the provider's configuration to check it. The secret is kept sealed and never shown again. **Show on the sign-in page** turns a provider off without unlinking anyone. Removing a provider unlinks every account linked through it.
+
 ### Confirm it's you
 
-Before the two-factor enrolment, a new API token, adding or removing a passkey and a change of the sign-in e-mail, Foresi asks the person to confirm it is them: with their password, or with a code from their authenticator app when two-factor sign-in is on. A code the sign-in has just used is refused until the next one. A confirmation, or a completed sign-in, holds for 15 minutes in that browser. The prompt says why it asks, and in a dialog it shows the page that asked once it is confirmed. Five failed attempts in five minutes block further attempts for a while, counted together with wrong current passwords of a password change.
+Before the two-factor enrolment, a new API token, adding or removing a passkey, linking or unlinking an account at a sign-in provider and a change of the sign-in e-mail, Foresi asks the person to confirm it is them: with their password, or with a code from their authenticator app when two-factor sign-in is on. A code the sign-in has just used is refused until the next one. A confirmation, or a completed sign-in, holds for 15 minutes in that browser. The prompt says why it asks, and in a dialog it shows the page that asked once it is confirmed. Five failed attempts in five minutes block further attempts for a while, counted together with wrong current passwords of a password change.
 
 ## Invitations
 

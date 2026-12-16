@@ -3,7 +3,8 @@
     Sign in with the e-mail and password, or with a passkey (ADR 0059): the browser offers the person's
     passkeys in the e-mail field's autofill, and Sign in with a passkey asks in a dialog of the browser
     (passkey-sign-in controller). The passkey button waits hidden until the browser shows it can.
-    Variables: lastUsername, error.
+    Each sign-in provider the owner turned on has its own button, a link that starts the trip to the
+    provider (ADR 0060). Variables: lastUsername, error, providers.
 #}
 {% extends '@Ui/layout/auth.html.twig' %}
 
@@ -18,8 +19,8 @@
         data-passkey-sign-in-options-url-value="{{ path('app_login_passkey_options') }}"
         data-passkey-sign-in-cancelled-value="{{ 'passkeys.error.sign_in_cancelled'|trans }}">
         {% if error %}
-            {# A passkey's refusals are Foresi's own words; the password's are Symfony's. #}
-            <twig:Ui:Alert tone="error" id="login-error">{{ error.messageKey starts with 'passkeys.' ? error.messageKey|trans(error.messageData) : error.messageKey|trans(error.messageData, 'security') }}</twig:Ui:Alert>
+            {# A passkey's and a provider's refusals are Foresi's own words; the password's are Symfony's. #}
+            <twig:Ui:Alert tone="error" id="login-error">{{ error.messageKey starts with 'passkeys.' or error.messageKey starts with 'providers.' ? error.messageKey|trans(error.messageData) : error.messageKey|trans(error.messageData, 'security') }}</twig:Ui:Alert>
         {% endif %}
         <twig:Ui:Alert tone="error" id="passkey-error" hidden data-passkey-sign-in-target="error"></twig:Ui:Alert>
 
@@ -30,8 +31,18 @@
             <twig:Ui:Button type="submit" variant="primary" class="w-full">{{ 'login.submit'|trans }}</twig:Ui:Button>
         </form>
 
+        {% if providers is not empty %}
+            <div class="grid gap-3" data-sign-in-providers>
+                <p class="m-0 text-center text-small text-muted">{{ 'login.or'|trans }}</p>
+                {% for provider in providers %}
+                    <twig:Ui:Button icon="log-in" class="w-full" :href="path('app_login_provider', {id: provider.id})" data-turbo="false" id="sign-in-provider-{{ loop.index }}">{{ 'login.provider'|trans({name: provider.name}) }}</twig:Ui:Button>
+                {% endfor %}
+            </div>
+        {% endif %}
         <div hidden data-passkey-sign-in-target="button" class="grid gap-3">
-            <p class="m-0 text-center text-small text-muted">{{ 'login.or'|trans }}</p>
+            {% if providers is empty %}
+                <p class="m-0 text-center text-small text-muted">{{ 'login.or'|trans }}</p>
+            {% endif %}
             <twig:Ui:Button type="button" icon="fingerprint" class="w-full" id="passkey-sign-in" data-action="passkey-sign-in#start">{{ 'login.passkey'|trans }}</twig:Ui:Button>
         </div>
         <form method="post" action="{{ path('app_login_passkey') }}" hidden data-passkey-sign-in-target="form" data-turbo="false">

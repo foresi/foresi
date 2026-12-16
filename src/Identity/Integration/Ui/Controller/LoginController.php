@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Identity\Integration\Ui\Controller;
 
 use Foresi\Identity\Application\OpenToGuest;
+use Foresi\Identity\Application\Provider\ManageSignInProviders;
 use Foresi\Identity\Integration\Ui\Security\PasskeyAuthenticator;
 use Foresi\Shared\Infrastructure\Security\PublicRoute;
 use Scheb\TwoFactorBundle\Controller\FormController;
@@ -22,8 +23,8 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 /**
  * The sign-in pages of the session firewall, which exists only with Ui
- * (IdentityBundle): the password or a passkey, signing out and the code step
- * after the password.
+ * (IdentityBundle): the password, a passkey or a sign-in provider, signing out
+ * and the code step after the password.
  */
 #[OpenToGuest]
 final class LoginController extends AbstractController
@@ -38,6 +39,7 @@ final class LoginController extends AbstractController
         #[Autowire(service: 'scheb_two_factor.form_controller')]
         private readonly FormController $twoFactorForm,
         private readonly PasskeyAuthenticator $passkeys,
+        private readonly ManageSignInProviders $providers,
     ) {
     }
 
@@ -47,6 +49,7 @@ final class LoginController extends AbstractController
         return $this->render('@Identity/login.html.twig', [
             'lastUsername' => $authentication->getLastUsername(),
             'error' => $authentication->getLastAuthenticationError(),
+            'providers' => $this->providers->enabled(),
         ]);
     }
 

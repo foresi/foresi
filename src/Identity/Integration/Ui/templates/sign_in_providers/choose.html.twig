@@ -1,0 +1,41 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The first step of Add provider: which provider. Google and Microsoft Entra ID know where their
+    configuration is; any other OpenID Connect provider is named by its issuer. Each choice opens its
+    form in the same dialog. Variables: kinds.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = 'providers.new_title'|trans %}
+{% set crumbs = [{label: 'providers.title'|trans, href: path('app_sign_in_providers')}, {label: title}] %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <div class="grid gap-3" data-provider-kinds>
+        <p class="m-0 text-text">{{ 'providers.choose_intro'|trans }}</p>
+        <ul class="m-0 grid list-none gap-2 p-0">
+            {% for kind in kinds %}
+                <li>
+                    <a href="{{ path('app_sign_in_providers_new', {kind: kind.value}) }}" data-dialog id="provider-kind-{{ kind.value }}"
+                        class="grid gap-0.5 rounded-control border border-container px-3 py-2.5 text-ink no-underline hover:bg-head {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }}">
+                        <span class="font-medium">{{ ('providers.kind.' ~ kind.value)|trans }}</span>
+                        <span class="text-small text-muted">{{ ('providers.kind_help.' ~ kind.value)|trans }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'providers.cancel'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="log-in" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+{% endblock %}
