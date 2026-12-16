@@ -172,6 +172,9 @@ final class WorkPersonalDataTest extends WorkTestCase
 
     public function testAFoundProjectBringsTheCustomFieldsOtherModulesAddToIt(): void
     {
+        if (!class_exists(ProjectTimeFields::class)) {
+            self::markTestSkipped('The timesheet module is not installed.');
+        }
         $forClient = $this->namedProject('Client work', $this->client, $this->owner);
         $this->persist(new ProjectTimeFields($this->internal->id(), false));
         $this->em->flush();
