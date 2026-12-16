@@ -25,7 +25,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
     $services = $container->services()->defaults()->autowire()->autoconfigure();
     $services->load('Foresi\\Moneta\\', '../')
-        ->exclude(['../config/', '../migrations/', '../MonetaBundle.php']);
+        ->exclude(['../config/', '../Integration/', '../migrations/', '../MonetaBundle.php']);
 
     $services->alias(MonetaConnections::class, DoctrineMonetaConnections::class);
     $services->alias(MonetaAccounts::class, DoctrineMonetaAccounts::class);

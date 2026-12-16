@@ -25,7 +25,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 return static function (ContainerConfigurator $container): void {
     $services = $container->services()->defaults()->autowire()->autoconfigure();
     $services->load('Foresi\\Tags\\', '../')
-        ->exclude(['../config/', '../migrations/', '../templates/', '../translations/', '../TagsBundle.php']);
+        ->exclude(['../config/', '../Integration/', '../migrations/', '../templates/', '../translations/', '../TagsBundle.php']);
 
     $services->alias(TagsStore::class, DoctrineTagsStore::class);
     $services->set(TagTargets::class)->arg('$targets', tagged_iterator(TagTarget::TAG));
