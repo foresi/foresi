@@ -338,6 +338,7 @@ A document that was e-mailed, or waits to be, is refused with `409 already_sent`
 | 409 | `trashed` | The document is in the trash. |
 | 409 | `no_mail_server` | The firm has no mail server; an owner sets one up among the firm's e-mail settings. |
 | 409 | `local_link_base`, `insecure_link_base` | The address of the installation (`DEFAULT_URI`) is one the customer could not open, or not https. |
+| 409 | `no_link_page` | The installation runs without its screens (the Ui module), so it has no page for the link of the e-mail. |
 | 409 | `undrawable` | The PDF of the document cannot be drawn. |
 | 429 | `rate_limited` | The person's or the installation's budget of sends is spent for now. |
 

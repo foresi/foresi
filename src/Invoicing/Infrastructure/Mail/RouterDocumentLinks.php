@@ -11,6 +11,7 @@ namespace Foresi\Invoicing\Infrastructure\Mail;
 use Foresi\Invoicing\Application\DocumentLinks;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RequestContext;
 
@@ -51,6 +52,17 @@ final readonly class RouterDocumentLinks implements DocumentLinks
         } finally {
             $this->urls->setContext($context);
         }
+    }
+
+    public function served(): bool
+    {
+        try {
+            $this->urls->generate(self::ROUTE, ['token' => 'served']);
+        } catch (RouteNotFoundException) {
+            return false;
+        }
+
+        return true;
     }
 
     public function allowed(): bool

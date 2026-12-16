@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Invoicing\Infrastructure\Controller;
+namespace Foresi\Invoicing\Integration\Ui\Controller;
 
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Identity\Application\MembershipDirectory;

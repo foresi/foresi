@@ -42,6 +42,7 @@ final readonly class SendWrites
         SendRefused::TRASHED => ['trashed', 'The document is in the trash; restore it with foresi_restore_invoice first.'],
         SendRefused::ALREADY_SENT => ['already_sent', 'The document was e-mailed already or waits to be; foresi_list_invoice_sends shows its sends. Send resend true only when the person wants it e-mailed again.'],
         SendRefused::NO_SERVER => ['no_mail_server', 'The firm has no mail server, so Foresi sends no e-mail; an owner sets one up in Foresi among the e-mail settings of the firm. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent.'],
+        SendRefused::NO_LINK_PAGE => ['no_link_page', 'This installation runs without its screens, so it has no page where the customer would open the document, and nothing is e-mailed. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent.'],
         SendRefused::LOCAL_LINK_BASE => ['local_link_base', 'The address of this installation (DEFAULT_URI) is a local one the customer could not open, so nothing is e-mailed; its operator sets the public address.'],
         SendRefused::INSECURE_LINK_BASE => ['insecure_link_base', 'The address of this installation (DEFAULT_URI) is not https, so nothing is e-mailed; its operator sets an https address.'],
         SendRefused::UNDRAWABLE => ['undrawable', 'The PDF of the document cannot be drawn, such as for a firm in a country Foresi has no invoicing rules for.'],

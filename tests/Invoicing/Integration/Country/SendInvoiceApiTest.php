@@ -34,7 +34,10 @@ use Foresi\Tests\Support\Messenger\RunMessages;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
@@ -276,6 +279,17 @@ final class SendInvoiceApiTest extends ApiTestCase
         $this->sendInvoice($invoiceId, []);
 
         $this->assertProblem(409, 'no_mail_server', ['detail' => 'The firm has no mail server, so Foresi sends no e-mail; an owner sets one up in Foresi among the e-mail settings of the firm. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent.']);
+    }
+
+    public function testAnInstallationWithoutItsScreensSendsNothing(): void
+    {
+        $container = self::getContainer();
+        $container->set(DocumentLinks::class, new RouterDocumentLinks(new UrlGenerator(new RouteCollection(), new RequestContext()), 'https://invoices.example.com', false));
+
+        $this->sendInvoice($this->invoice(), []);
+
+        $this->assertProblem(409, 'no_link_page', ['detail' => 'This installation runs without its screens, so it has no page where the customer would open the document, and nothing is e-mailed. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent.']);
+        self::assertSame(0, $this->sends());
     }
 
     public function testAnInstallationTheCustomerCouldNotOpenSendsNothing(): void

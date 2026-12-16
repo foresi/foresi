@@ -87,6 +87,9 @@ final readonly class SendInvoice
             $this->checkContact($request->invoiceId, [...$to, ...$cc]);
         }
         $this->checkText($request);
+        if (!$this->links->served()) {
+            throw new SendRefused(SendRefused::NO_LINK_PAGE);
+        }
         if (!$this->links->allowed()) {
             throw new SendRefused(SendRefused::LOCAL_LINK_BASE);
         }

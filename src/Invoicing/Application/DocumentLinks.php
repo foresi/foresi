@@ -32,6 +32,12 @@ interface DocumentLinks
     public function allowed(): bool;
 
     /**
+     * Whether this installation serves the page the link leads to: the screens
+     * (the Ui module) do, and an installation without them has no page to link to.
+     */
+    public function served(): bool;
+
+    /**
      * False for a base that is not https where the installation runs for real.
      */
     public function secure(): bool;
