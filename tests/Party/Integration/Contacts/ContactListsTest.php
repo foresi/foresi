@@ -15,6 +15,7 @@ use Foresi\Shared\Application\View\DefaultView;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Domain\View\Placement;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -25,6 +26,7 @@ final class ContactListsTest extends KernelTestCase
 {
     public function testItShipsTheTabsItHadInTheirOrderWithTheirCounts(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $lists = $this->lists();
         $list = $lists->list();
 
@@ -48,6 +50,7 @@ final class ContactListsTest extends KernelTestCase
 
     public function testEveryAttributeWithAnExpressionIsAFieldBesideTheTwoTheModuleCompiles(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = $this->lists()->list()->fields;
 
         // The relations to many of other modules (DS6) follow its own; tests/Party/Integration has those of Invoicing and Work.
@@ -73,6 +76,7 @@ final class ContactListsTest extends KernelTestCase
 
     public function testAViewKeptOnTheRoleReadsAsTheSetOfRoles(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $list = $this->lists()->list();
 
         self::assertEquals(ViewFilter::all(new Condition('roles', 'has_any_of', ['customer'])), ViewFilter::parse(['conditions' => [['field' => 'role', 'op' => 'is', 'value' => 'customer']]], $list));

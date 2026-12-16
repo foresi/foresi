@@ -27,7 +27,6 @@ use Foresi\Party\Domain\VatId;
 use Foresi\Party\Infrastructure\Mcp\GetFirmTool;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Shared\Infrastructure\Mcp\ReadToolTestCase;
-use Foresi\Tests\Shared\Support\ScreenAddress;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -79,7 +78,6 @@ final class PartyToolsTest extends ReadToolTestCase
 
     public function testTheContactIsAnsweredAsTheRestApiWritesIt(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $company = $this->flushed(function (): Party {
             $em = $this->em();
             $company = $this->contact('Alpha Example s.r.o.', email: 'alpha@example.com');
@@ -113,7 +111,6 @@ final class PartyToolsTest extends ReadToolTestCase
 
     public function testEveryFilterNarrowsTheSearch(): void
     {
-        ScreenAddress::listFieldsNeeded();
         [$alpha, $beta, $archived] = $this->flushed(fn (): array => [
             $this->contact('Alpha Example s.r.o.', roles: [PartyRole::Supplier], number: '12345679', vatId: 'CZ12345679'),
             $this->contact('Beta Example a.s.', roles: [PartyRole::Partner], number: '25596641'),
@@ -130,7 +127,6 @@ final class PartyToolsTest extends ReadToolTestCase
 
     public function testTheCursorPagesThroughTheSearch(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $ids = $this->flushed(fn (): array => array_map(fn (string $name): string => $this->contact($name)->id(), ['First Example', 'Second Example']));
 
         self::assertSame([[$ids[1], $ids[0]], [$this->customerId]], $this->toolPages(SearchContactsTool::class, 2));
@@ -162,7 +158,6 @@ final class PartyToolsTest extends ReadToolTestCase
 
     public function testAnUnknownContactIsNotFound(): void
     {
-        ScreenAddress::listFieldsNeeded();
         self::assertSame([$this->customerId], self::itemIds($this->call(SearchContactsTool::class)));
         $none = $this->call(SearchContactsTool::class, ['query' => 'Foreign']);
         self::assertSame(['items' => [], 'next_cursor' => null, 'applied_view' => null], $none->data);
@@ -205,7 +200,6 @@ final class PartyToolsTest extends ReadToolTestCase
 
     public function testAGuestReadsNoContactsAndNoFirm(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $guest = $this->guest();
 
         $this->assertRefused('forbidden', 'Only the owners and members of the organisation read its contacts.', SearchContactsTool::class, [], $guest);

@@ -82,7 +82,6 @@ final class WorkReadApiTest extends WorkApiTestCase
 
     public function testAssigneeMeAndTheAssignedViewListTheTasksOfThePerson(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $project = $this->project();
         $mine = $this->task($project, 'Mine', $this->membershipOf($this->user)->id());
         $this->task($project, 'Not mine');
@@ -103,7 +102,6 @@ final class WorkReadApiTest extends WorkApiTestCase
 
     public function testTasksAreNarrowedAndSortedAsTheListOfAllTasksDoes(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $project = $this->project();
         $me = $this->membershipOf($this->user)->id();
         $create = fn (string $title, Priority $priority, ?string $responsible = null): string => $this->as(fn (): string => $this->service(ManageTasks::class)->create($project->id(), $title, responsibleId: $responsible, priority: $priority)->id());

@@ -14,7 +14,6 @@ use Foresi\Shared\Contract\Mcp\ServerInstructions;
 use Foresi\Shared\Infrastructure\Mcp\ReadToolCall;
 use Foresi\Shared\Infrastructure\Module\InstalledModules;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
-use Foresi\Tests\Shared\Support\ScreenAddress;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -352,7 +351,6 @@ final class McpServerTest extends ApiTestCase
 
     public function testASearchAnswersTheRestDataMarkedAsData(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $this->needsTheAddressBook();
         $this->get('/api/v1/contacts');
         $rest = $this->at('data');

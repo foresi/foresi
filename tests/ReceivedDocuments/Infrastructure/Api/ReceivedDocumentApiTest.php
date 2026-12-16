@@ -13,7 +13,6 @@ use Foresi\Identity\Domain\ApiScope;
 use Foresi\Shared\Infrastructure\Operation\InputSchema;
 use Foresi\Shared\Infrastructure\Operation\Operations;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
-use Foresi\Tests\Shared\Support\ScreenAddress;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -287,7 +286,6 @@ final class ReceivedDocumentApiTest extends ApiTestCase
 
     public function testASavedViewAndAFilterNarrowTheListLikeItsTabs(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $first = $this->recorded('FV-5');
         $second = $this->recorded('FV-6');
         $trashed = $this->recorded('FV-7');
@@ -322,7 +320,6 @@ final class ReceivedDocumentApiTest extends ApiTestCase
 
     public function testAViewThroughMcpSaysWhichViewItRead(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $id = $this->recorded('FV-8');
         $this->writer = $this->issued([ApiScope::from('received_documents:write'), ApiScope::from('views:read')]);
 
@@ -358,7 +355,6 @@ final class ReceivedDocumentApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
-        ScreenAddress::listFieldsNeeded();
         $this->get('/api/v1/received-documents', $query);
 
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => $parameter]);
@@ -366,7 +362,6 @@ final class ReceivedDocumentApiTest extends ApiTestCase
 
     public function testAViewOfTheDocumentsIsCounted(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $this->recorded('FV-9');
         $this->recorded('FV-10');
 
@@ -379,7 +374,6 @@ final class ReceivedDocumentApiTest extends ApiTestCase
 
     public function testAViewNeedsTheViewsScope(): void
     {
-        ScreenAddress::listFieldsNeeded();
         $this->get('/api/v1/received-documents', ['view' => 'received_documents.received.drafts'], $this->issued([ApiScope::from('received_documents:read')]));
         $this->assertProblem(403, 'insufficient_scope');
         $this->get('/api/v1/received-documents', ['view' => 'received_documents.received.drafts'], $this->issued([ApiScope::from('received_documents:read'), ApiScope::from('views:read')]));
