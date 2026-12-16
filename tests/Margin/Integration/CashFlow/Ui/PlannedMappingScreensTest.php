@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Margin\Integration\CashFlow;
+namespace Foresi\Tests\Margin\Integration\CashFlow\Ui;
 
 use Foresi\CashFlow\Application\CreatePlannedItemInput;
 use Foresi\CashFlow\Application\PlannedItemWrites;

@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Contacts\Integration\Activities;
+namespace Foresi\Tests\Contacts\Integration\Activities\Ui;
 
 use Foresi\Contacts\Contract\ContactTabs;
 use Foresi\Contacts\Integration\Activities\Ui\ActivitiesContactTab;

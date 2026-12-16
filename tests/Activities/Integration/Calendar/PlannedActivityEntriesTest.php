@@ -18,6 +18,7 @@ use Foresi\Calendar\Domain\CalendarFeed;
 use Foresi\Calendar\Domain\FeedToken;
 use Foresi\Identity\Domain\Role;
 use Foresi\Tests\Activities\Support\ActivitiesTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 
 /**
  * The planned activities in their owner's calendar feed: only the owner's,
@@ -68,7 +69,7 @@ final class PlannedActivityEntriesTest extends ActivitiesTestCase
         self::assertSame([true, '2026-11-24', null], [$day->allDay, $day->start->format('Y-m-d'), $day->end]);
         self::assertSame([false, '2026-11-25T09:00:00+00:00', '2026-11-25T10:00:00+00:00'], [$timed->allDay, $timed->start->format(\DATE_ATOM), $timed->end?->format(\DATE_ATOM)]);
         self::assertSame('activities.planned-'.$task->id().'@localhost', $day->uid);
-        self::assertSame('http://localhost/activities/'.$meeting->id(), $timed->url);
+        self::assertSame(ScreenAddress::of('http://localhost/activities/'.$meeting->id()), $timed->url);
         self::assertEquals($meeting->updatedAt(), $timed->lastModified);
     }
 

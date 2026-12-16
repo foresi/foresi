@@ -11,14 +11,11 @@ namespace Foresi\Tests\Work\Integration\Activities;
 use Foresi\Activities\Domain\ActivityTiming;
 use Foresi\Activities\Domain\ActivityType;
 use Foresi\Identity\Domain\ApiScope;
-use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
-use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * A project as the record of an activity: an e-mail logged over MCP with a
- * link to the project shows on the project's Activities tab, after List and
- * Board, which stay the default; an archived project takes no new activity.
+ * A project as the record of an activity: an archived project takes no new
+ * activity. The project's Activities tab is tested with the screens (Ui).
  */
 final class ProjectActivitiesTest extends ApiTestCase
 {
@@ -31,49 +28,6 @@ final class ProjectActivitiesTest extends ApiTestCase
         // The migration seeds the types of an instance; the test database is made from the mapping.
         $this->flushed(fn () => $this->em()->persist(new ActivityType('email', null, ActivityTiming::None, null, new \DateTimeImmutable())));
         $this->writer = $this->issued([ApiScope::from('activities:write'), ApiScope::from('projects:write')]);
-    }
-
-    public function testAnActivityLinkedToAProjectShowsOnTheProjectTab(): void
-    {
-        $project = $this->id($this->call('foresi_create_project', ['name' => 'Roof audit']));
-        $types = $this->in($this->call('foresi_list_activity_types', []), 'structuredContent', 'data', 'items');
-        self::assertIsArray($types);
-        $email = array_values(array_filter($types, static fn (mixed $type): bool => \is_array($type) && 'email' === ($type['key'] ?? null)))[0] ?? null;
-        self::assertIsArray($email);
-        self::assertSame('E-mail', $email['name']);
-        $this->call('foresi_create_activity', [
-            'type_id' => $email['id'],
-            'subject' => 'Re: Roof audit',
-            'body' => "From: Client A <client.a@example.com>\n\nThe audit can start on Monday.",
-            'links' => [['kind' => 'project', 'id' => $project]],
-        ]);
-
-        $this->client->loginUser(new SecurityUser($this->user->id(), $this->user->email(), $this->user->passwordHash()), 'main');
-        $page = '/projects/'.$project;
-        $crawler = $this->client->request('GET', $page);
-        self::assertResponseIsSuccessful();
-        // Activities follows List and Board, then the meetings where installed, before the budget and the history; the list stays the tab shown by default.
-        $meetings = class_exists(\Foresi\Meetings\MeetingsBundle::class) ? [$page.'?tab=meetings'] : [];
-        self::assertSame([$page, $page.'/board', $page.'?tab=activities', ...$meetings, $page.'?tab=budget', $page.'?tab=history'], $crawler->filter('[data-project-tabs] a')->each(static fn (Crawler $tab): string => (string) $tab->attr('href')));
-        self::assertSame(['List'], $crawler->filter('[data-project-tabs] a[aria-current="page"]')->each(static fn (Crawler $tab): string => trim($tab->text())));
-        self::assertCount(0, $crawler->filter('[data-project-section]'));
-
-        $crawler = $this->client->request('GET', $page.'?tab=activities');
-        self::assertResponseIsSuccessful();
-        self::assertSame(['Activities'], $crawler->filter('[data-project-tabs] a[aria-current="page"]')->each(static fn (Crawler $tab): string => trim($tab->text())));
-        self::assertCount(0, $crawler->filter('[data-task-filters]'), 'the section takes the place of the tasks');
-        $frame = $crawler->filter('[data-project-section="activities"] turbo-frame#project-section-activities');
-        self::assertSame('/activities/for/project/'.$project.'?return=/projects/'.$project.'?tab%3Dactivities', $frame->attr('src'));
-
-        $crawler = $this->client->request('GET', $frame->attr('src'), server: ['HTTP_TURBO_FRAME' => 'project-section-activities']);
-        self::assertResponseIsSuccessful();
-        $item = $crawler->filter('turbo-frame#project-section-activities [data-activities-done] [data-activity]');
-        self::assertCount(1, $item);
-        self::assertSame('Re: Roof audit', trim($item->filter('[data-activity-subject]')->text()));
-        self::assertSame('E-mail', trim($item->filter('[data-activity-type]')->text()));
-        // The sender line opens the body, shown as text.
-        self::assertSame('From: Client A <client.a@example.com>', trim($item->filter('[data-activity-sender]')->text()));
-        self::assertStringContainsString('&lt;client.a@example.com&gt;', $item->html());
     }
 
     public function testAnArchivedProjectTakesNoNewActivity(): void

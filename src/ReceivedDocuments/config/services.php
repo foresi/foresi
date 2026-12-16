@@ -13,6 +13,7 @@ use Foresi\ReceivedDocuments\Application\Mail\MailIntakes;
 use Foresi\ReceivedDocuments\Application\Query\ReceivedDocumentDetails;
 use Foresi\ReceivedDocuments\Application\Query\ReceivedDocumentHistory;
 use Foresi\ReceivedDocuments\Application\Query\SupplierChoices;
+use Foresi\ReceivedDocuments\Application\Reading\AcceptReadValues;
 use Foresi\ReceivedDocuments\Application\Reading\ReadDocument;
 use Foresi\ReceivedDocuments\Application\RecordReceivedDocument;
 use Foresi\ReceivedDocuments\Application\RestoreReceivedDocument;
@@ -43,7 +44,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
     if ('test' === $container->env()) {
         // Only the screens use them, so without Ui the container drops them; the tests use them directly.
-        foreach ([EditReceivedDocument::class, RestoreReceivedDocument::class, ReceivedDocumentDetails::class, SupplierChoices::class, DeleteReceivedDocumentDraft::class, ReceivedDocumentHistory::class] as $service) {
+        foreach ([EditReceivedDocument::class, RestoreReceivedDocument::class, ReceivedDocumentDetails::class, SupplierChoices::class, DeleteReceivedDocumentDraft::class, ReceivedDocumentHistory::class, AcceptReadValues::class] as $service) {
             $services->set($service)->public();
         }
     }

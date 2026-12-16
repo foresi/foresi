@@ -17,6 +17,7 @@ use Foresi\Party\Domain\Party;
 use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tags\Contract\TagAuditRoot;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Support\Rebuilt;
 
 /**
@@ -47,7 +48,7 @@ final class ContactTagTargetTest extends ContactTagsTestCase
 
         self::assertSame(['contact'], $this->target()->kinds());
         self::assertSame('Petra Example', $this->target()->label(ContactTagTarget::KIND, $contact));
-        self::assertSame('/contacts/'.$contact, $this->target()->url(ContactTagTarget::KIND, $contact));
+        self::assertSame(ScreenAddress::of('/contacts/'.$contact), $this->target()->url(ContactTagTarget::KIND, $contact));
         self::assertEquals(new TagAuditRoot(Party::class, $contact), $this->target()->auditRoot(ContactTagTarget::KIND, $contact));
     }
 

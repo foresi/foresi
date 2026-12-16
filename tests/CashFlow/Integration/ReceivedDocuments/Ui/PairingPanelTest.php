@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\CashFlow\Integration\ReceivedDocuments;
+namespace Foresi\Tests\CashFlow\Integration\ReceivedDocuments\Ui;
 
 use Foresi\CashFlow\Contract\DocumentPairings;
 use Foresi\CashFlow\Contract\PairingState;

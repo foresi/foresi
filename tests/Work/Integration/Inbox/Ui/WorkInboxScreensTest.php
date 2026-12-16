@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Work\Integration\Inbox;
+namespace Foresi\Tests\Work\Integration\Inbox\Ui;
 
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Inbox\Domain\InboxItem;

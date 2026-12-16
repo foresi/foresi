@@ -8,84 +8,24 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Contacts\Integration\DocumentTemplates\Ui;
 
-use Foresi\Contacts\Application\CreateParty;
 use Foresi\Contacts\Contract\ContactTabs;
-use Foresi\Party\Domain\Address;
-use Foresi\Party\Domain\PartyKind;
-use Foresi\Party\Domain\PartyRole;
-use Foresi\Tests\Contacts\Integration\Ui\Support\ExampleContactTab;
-use Foresi\Tests\Identity\Support\SignedInBrowser;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Foresi\Contacts\Integration\DocumentTemplates\Ui\DocumentsContactTab;
+use Foresi\Shared\Domain\Id;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * The Documents tab of a contact: its body is the documents of the contact,
- * with New document opening the dialog with the contact linked.
+ * The Documents tab, a screen: only in the tabs of a contact.
  */
-final class DocumentsContactTabTest extends WebTestCase
+final class DocumentsContactTabTest extends KernelTestCase
 {
-    private KernelBrowser $client;
-
-    protected function setUp(): void
+    #[Test]
+    public function theDocumentsTabIsOnlyAContactTab(): void
     {
-        $this->client = self::createClient();
-        $this->client->disableReboot();
-        $browser = new SignedInBrowser($this->client, self::getContainer()->get('doctrine.orm.entity_manager'));
-        $browser->seed('en');
-        $browser->signIn();
-    }
+        $tab = self::getContainer()->get(DocumentsContactTab::class);
 
-    protected function tearDown(): void
-    {
-        ExampleContactTab::$enabled = false;
-        parent::tearDown();
-    }
-
-    public function testDocumentsTabLoadsTheDocumentsOfTheContact(): void
-    {
-        $id = $this->contact();
-
-        $crawler = $this->client->request('GET', '/contacts/'.$id);
-        $tabs = $crawler->filter('main nav[aria-label="Contact sections"] a')->each(static fn (Crawler $a): array => [trim($a->text()), (string) $a->attr('href')]);
-        self::assertContains(['Documents', '/contacts/'.$id.'?tab=documents'], $tabs);
-
-        $crawler = $this->client->request('GET', '/contacts/'.$id.'?tab=documents');
-        $frame = $crawler->filter('turbo-frame#'.ContactTabs::FRAME);
-        self::assertCount(1, $frame);
-        self::assertSame('/documents/for/contact/'.$id, $frame->attr('src'));
-
-        $crawler = $this->client->request('GET', '/documents/for/contact/'.$id, server: ['HTTP_TURBO_FRAME' => ContactTabs::FRAME]);
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('turbo-frame#'.ContactTabs::FRAME, 'No documents yet');
-        $new = $crawler->filter('turbo-frame#'.ContactTabs::FRAME.' a[href*="link_kind=contact"]');
-        self::assertCount(1, $new);
-        self::assertStringContainsString('link_id='.$id, (string) $new->attr('href'));
-    }
-
-    public function testDocumentsTabFollowsTheTabsOfModulesBeforeIt(): void
-    {
-        // The deals (weight 100) and a module's tab of weight 101 come before the documents.
-        ExampleContactTab::$enabled = true;
-        $id = $this->contact();
-
-        $crawler = $this->client->request('GET', '/contacts/'.$id);
-
-        $tabs = array_column($crawler->filter('main nav[aria-label="Contact sections"] a')->each(static fn (Crawler $a): array => [trim($a->text())]), 0);
-        self::assertSame(['Overview', 'Contact persons', 'Addresses', 'Bank accounts', 'History', 'Deals', 'Example'], \array_slice($tabs, 0, 7));
-        self::assertGreaterThan(6, array_search('Documents', $tabs, true));
-    }
-
-    private function contact(): string
-    {
-        // The fixture is set up by the application, not by the signed-in person.
-        $tokens = self::getContainer()->get(TokenStorageInterface::class);
-        $signedIn = $tokens->getToken();
-        $tokens->setToken(null);
-        $party = self::getContainer()->get(CreateParty::class)->create(PartyKind::SoleTrader, 'Example Trader', null, null, '', '', [PartyRole::Customer], new Address('Example Street 1', 'Example City', '100 00', 'CZ'));
-        $tokens->setToken($signedIn);
-
-        return $party->id();
+        self::assertSame([], [...$tab->items('invoice.tabs', ['contactId' => Id::generate()])]);
+        self::assertSame([], [...$tab->items(ContactTabs::SLOT, [])]);
+        self::assertCount(1, [...$tab->items(ContactTabs::SLOT, ['contactId' => Id::generate()])]);
     }
 }
