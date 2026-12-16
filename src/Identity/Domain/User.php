@@ -98,6 +98,7 @@ class User
     private ?\DateTimeImmutable $pendingEmailExpiresAt = null;
 
     /** SHA-256 of the secret in the link that sets a new password; the link itself is never kept. */
+    #[NotPersonalData]
     #[ORM\Column(name: 'password_reset_token_hash', type: 'string', length: 64, nullable: true)]
     private ?string $passwordResetTokenHash = null;
 

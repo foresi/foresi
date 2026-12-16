@@ -33,7 +33,6 @@ final class ResetPasswordTest extends TestCase
 
     private MockClock $clock;
     private User $member;
-    private User $former;
     private InMemoryUsers $users;
     private ResetMails $mail;
     /** @var list<array{User, \DateTimeImmutable}> */
@@ -43,8 +42,8 @@ final class ResetPasswordTest extends TestCase
     {
         $this->clock = new MockClock('2026-12-17 10:00:00');
         $this->member = new User('testing@example.com', 'hashed:old-password', 'Example Person');
-        $this->former = new User('former@example.com', 'hashed:old-password', 'Former Person');
-        $this->users = new InMemoryUsers($this->member, $this->former);
+        $former = new User('former@example.com', 'hashed:old-password', 'Former Person');
+        $this->users = new InMemoryUsers($this->member, $former);
         $this->mail = new ResetMails();
     }
 
@@ -102,7 +101,7 @@ final class ResetPasswordTest extends TestCase
         self::assertCount(1, $this->notices);
         self::assertSame($this->member, $this->notices[0][0]);
         self::assertEquals($this->clock->now(), $this->notices[0][1]);
-        $this->assertRefused(PasswordResetRefused::LINK_UNKNOWN, RefusalKind::NotFound, fn () => $this->service()->reset($token, self::NEW_PASSWORD));
+        $this->assertRefused(PasswordResetRefused::LINK_UNKNOWN, RefusalKind::NotFound, fn (): User => $this->service()->reset($token, self::NEW_PASSWORD));
     }
 
     public function testANewPasswordFollowsThePolicyAndARefusalKeepsTheLink(): void
@@ -134,7 +133,7 @@ final class ResetPasswordTest extends TestCase
         self::assertNull($this->service()->open(PasswordResetToken::generate()));
         self::assertNull($this->service()->open($first));
         self::assertSame($this->member, $this->service()->open($this->mail->sent[1][1]));
-        $this->assertRefused(PasswordResetRefused::LINK_UNKNOWN, RefusalKind::NotFound, fn () => $this->service()->reset($first, self::NEW_PASSWORD));
+        $this->assertRefused(PasswordResetRefused::LINK_UNKNOWN, RefusalKind::NotFound, fn (): User => $this->service()->reset($first, self::NEW_PASSWORD));
     }
 
     public function testARefusalSaysWhyInWords(): void

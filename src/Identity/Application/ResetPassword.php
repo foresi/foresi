@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Identity\Application;
 
 use Foresi\Identity\Domain\PasswordResetToken;
+use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Psr\Clock\ClockInterface;
 
@@ -67,7 +68,7 @@ final readonly class ResetPassword
         }
         $user = $this->users->findByEmail(strtolower(trim($email)));
         // Someone removed from the firm could not sign in with a new password anyway.
-        if (!$user instanceof User || null === $this->memberships->roleOf($user->id())) {
+        if (!$user instanceof User || !$this->memberships->roleOf($user->id()) instanceof Role) {
             return;
         }
         $token = PasswordResetToken::generate();
