@@ -21,7 +21,10 @@ use Foresi\Privacy\Infrastructure\Doctrine\DoctrinePersonalValues;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineRecordValues;
 use Foresi\Privacy\Infrastructure\Export\ZipExportStore;
 use Foresi\Privacy\Infrastructure\Messenger\GenerateExportHandler;
+use Foresi\Privacy\Application\Erasure\CountryRetention;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\Retention;
+use Foresi\Shared\Contract\Privacy\RetentionRules;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
@@ -44,6 +47,8 @@ return static function (ContainerConfigurator $container): void {
     $services->set(Sources::class)->arg('$sources', tagged_iterator(PersonalDataSource::TAG));
 
     // The contract services the sources of other modules call from their Integration/Privacy/.
+    $services->set(CountryRetention::class)->arg('$rules', tagged_iterator(RetentionRules::TAG));
+    $services->alias(Retention::class, CountryRetention::class)->public();
     $services->alias(RecordValues::class, DoctrineRecordValues::class)->public();
     $services->alias(PersonalValues::class, DoctrinePersonalValues::class)->public();
 

@@ -797,7 +797,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.1.0), and `"provide": {"foresi/module-api": "4.1.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.2.0), and `"provide": {"foresi/module-api": "4.2.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^4.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 5.0` |
 
@@ -847,7 +847,7 @@ What each version brought:
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 4.1.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^3.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 4.2.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^3.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:

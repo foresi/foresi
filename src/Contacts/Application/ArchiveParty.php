@@ -56,11 +56,18 @@ final readonly class ArchiveParty
     /**
      * @param list<Party> $parties
      *
-     * @throws PartyNotAllowed for a guest
+     * @throws PartyNotAllowed   for a guest
+     * @throws ContactRestricted for a contact restricted on a person's erasure request
      */
     public function restore(array $parties): void
     {
         $this->access->denyUnlessMayChange();
+        $today = \DateTimeImmutable::createFromInterface($this->clock->now());
+        foreach ($parties as $party) {
+            if ($party->isRestricted($today)) {
+                throw new ContactRestricted($party->id());
+            }
+        }
         $this->transaction->run(function () use ($parties): void {
             foreach ($parties as $party) {
                 if ($party->isArchived()) {

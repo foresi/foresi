@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Privacy\Infrastructure\Doctrine;
 
+use Foresi\Shared\Contract\Privacy\ErasureResult;
+
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Application\PrivacyRequests;
 use Foresi\Privacy\Domain\ErasedRecord;
@@ -65,8 +67,21 @@ final readonly class DoctrinePrivacyRequests implements PrivacyRequests
     {
         /* @var list<ErasedRecord> */
         return $this->em
-            ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.requestId = :request ORDER BY e.module ASC, e.record ASC, e.recordId ASC')
+            ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.requestId = :request ORDER BY e.module ASC, e.record ASC, e.recordId ASC, e.erasedAt ASC')
             ->setParameter('request', $requestId)
+            ->getResult();
+    }
+
+    public function retentionEnded(\DateTimeImmutable $today): array
+    {
+        /* @var list<ErasedRecord> */
+        return $this->em
+            ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.result = :retained AND e.retainedUntil < :today'
+                .' AND NOT EXISTS (SELECT l.id FROM '.ErasedRecord::class.' l WHERE l.requestId = e.requestId AND l.module = e.module'
+                .' AND l.record = e.record AND l.recordId = e.recordId AND l.erasedAt > e.erasedAt)'
+                .' ORDER BY e.requestId ASC, e.module ASC, e.record ASC, e.recordId ASC')
+            ->setParameter('retained', ErasureResult::Retained)
+            ->setParameter('today', $today->setTime(0, 0), 'date_immutable')
             ->getResult();
     }
 

@@ -8,7 +8,10 @@ declare(strict_types=1);
 
 namespace Foresi\Privacy\Application\Erasure;
 
+use Foresi\Shared\Contract\Privacy\FoundRecords;
+
 use Foresi\Audit\Application\AuditCorrelation;
+use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Privacy\Application\PrivacyAccess;
 use Foresi\Privacy\Application\PrivacyRefused;
 use Foresi\Privacy\Application\PrivacyRequests;
@@ -51,6 +54,7 @@ final readonly class Erasures
         private Rehearsal $rehearsal,
         private HistoryRedaction $histories,
         private AuditCorrelation $correlation,
+        private RestrictedContacts $contacts,
         private UnitOfWork $unit,
         private EventRecorder $events,
         private ClockInterface $clock,
@@ -105,11 +109,16 @@ final readonly class Erasures
         // The entries the erasure writes are one step of each record's history.
         $this->correlation->within($this->correlation->current() ?? self::CORRELATION.$request->id(), fn () => $this->unit->run(function () use ($request, $subject, $context, $now): void {
             [$modules, $redacted] = $this->eraseAll($subject, $context);
+            $retained = [];
             foreach ($modules as $module) {
                 foreach ($module->records as $record) {
                     $this->requests->addErased(ErasedRecord::of($request->id(), $module->module, $record, $now));
+                    if (ErasureResult::Retained === $record->result) {
+                        $retained[] = $record->retainedUntil;
+                    }
                 }
             }
+            $this->restrict($subject, $retained, $now);
             foreach ($redacted as $entry) {
                 $this->requests->addHistoryErasure(new HistoryErasure($request->id(), $entry->entryId, $entry->entityClass, $entry->entityId, $entry->fields, $now, $this->access->userId()));
             }
@@ -117,6 +126,29 @@ final readonly class Erasures
             $this->events->record(new SubjectErased($request->id(), $subject->partyIds, $subject->userIds));
         }));
 
+        $this->afterwards($request, $context);
+
+        return $this->done($request);
+    }
+
+    /**
+     * Restricts the person's contacts while the law keeps records about them
+     * (GDPR Art. 18): to the last day of the longest period, or with no known
+     * end when a period is unknown.
+     *
+     * @param list<?\DateTimeImmutable> $retainedUntil
+     */
+    private function restrict(DataSubject $subject, array $retainedUntil, \DateTimeImmutable $now): void
+    {
+        if ([] === $retainedUntil || [] === $subject->partyIds) {
+            return;
+        }
+        $until = \in_array(null, $retainedUntil, true) ? null : max($retainedUntil);
+        $this->contacts->restrict($subject->partyIds, $now, $until);
+    }
+
+    private function afterwards(PrivacyRequest $request, ErasureContext $context): void
+    {
         foreach ($context->workAfterwards() as $work) {
             try {
                 $work();
@@ -125,17 +157,62 @@ final readonly class Erasures
                 $this->logger->error('Work after the erasure of privacy request {request} failed: {reason}', ['request' => $request->id(), 'reason' => $failure->getMessage(), 'exception' => $failure]);
             }
         }
+    }
 
-        return $this->done($request);
+    /**
+     * Erases the records retained until a day before today, request by
+     * request (GDPR Art. 17(3)(b) ends with the period): each module erases
+     * its own as it erases a record it need not keep, and the history of
+     * those records is redacted.
+     *
+     * @return int how many retained records were erased or deleted
+     */
+    public function eraseEndedRetention(\DateTimeImmutable $today): int
+    {
+        $byRequest = [];
+        foreach ($this->requests->retentionEnded($today) as $record) {
+            $byRequest[$record->requestId()][$record->module()][] = new FoundRecord($record->record(), $record->recordId(), FoundBy::Contact);
+        }
+        $count = 0;
+        foreach ($byRequest as $requestId => $modules) {
+            $request = $this->requests->get($requestId);
+            if (!$request instanceof PrivacyRequest) {
+                continue;
+            }
+            $subject = new DataSubject(null === $request->partyId() ? [] : [$request->partyId()], null === $request->userId() ? [] : [$request->userId()]);
+            $now = $this->now();
+            $context = new ErasureContext($request->id(), $now, retentionEnded: true);
+            $found = array_map(static fn (array $records): FoundRecords => new FoundRecords(...$records), $modules);
+            $count += $this->correlation->within(self::CORRELATION.$request->id(), fn (): int => $this->unit->run(function () use ($request, $subject, $context, $found, $now): int {
+                [$erasures, $redacted] = $this->eraseAll($subject, $context, $found);
+                $count = 0;
+                foreach ($erasures as $module) {
+                    foreach ($module->records as $record) {
+                        $this->requests->addErased(ErasedRecord::of($request->id(), $module->module, $record, $now));
+                        $count += ErasureResult::Retained === $record->result ? 0 : 1;
+                    }
+                }
+                foreach ($redacted as $entry) {
+                    $this->requests->addHistoryErasure(new HistoryErasure($request->id(), $entry->entryId, $entry->entityClass, $entry->entityId, $entry->fields, $now, null));
+                }
+
+                return $count;
+            }));
+            $this->afterwards($request, $context);
+        }
+
+        return $count;
     }
 
     /**
      * Every module erases, then the history of what they erased or deleted
      * is redacted (ADR 0062).
      *
+     * @param array<string, FoundRecords>|null $given the records to erase by module id, else what every module finds
+     *
      * @return array{list<ModuleErasure>, list<RedactedEntry>}
      */
-    private function eraseAll(DataSubject $subject, ErasureContext $context): array
+    private function eraseAll(DataSubject $subject, ErasureContext $context, ?array $given = null): array
     {
         $sources = $this->sources->all();
         $modules = [];
@@ -143,7 +220,11 @@ final readonly class Erasures
         $mentioned = [];
         $whole = [];
         // Every module finds first, so none finds what another has erased already.
-        foreach ($this->sources->find($subject) as $module => $found) {
+        foreach ($given ?? $this->sources->find($subject) as $module => $found) {
+            if (!isset($sources[$module])) {
+                // A module removed since it retained the records: nothing is left to erase.
+                continue;
+            }
             $outcome = $sources[$module]->erase($subject, $found, $context);
             $records = $this->covering($module, $found->all(), $outcome->records);
             $mentions = array_values(array_filter($found->all(), static fn (FoundRecord $record): bool => FoundBy::Mention === $record->by));
@@ -202,9 +283,11 @@ final readonly class Erasures
     private function done(PrivacyRequest $request): ErasurePlan
     {
         $modules = [];
+        // The ledger is appended to: a record retained, then erased when its period ended, shows as erased.
         foreach ($this->requests->erasedOf($request->id()) as $record) {
-            $modules[$record->module()][] = $record->toErasure();
+            $modules[$record->module()][$record->record()."\0".$record->recordId()] = $record->toErasure();
         }
+        $modules = array_map(array_values(...), $modules);
 
         return new ErasurePlan(
             $request->id(),

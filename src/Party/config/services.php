@@ -21,6 +21,8 @@ use Foresi\Party\Application\VatRegistry;
 use Foresi\Party\Contract\BankAccountUsage;
 use Foresi\Party\Contract\PartyDirectory;
 use Foresi\Party\Contract\PartyRoles;
+use Foresi\Party\Contract\RestrictedContacts;
+use Foresi\Party\Infrastructure\Doctrine\DoctrineRestrictedContacts;
 use Foresi\Party\Domain\DomesticBankAccount;
 use Foresi\Party\Domain\RegistrationNumberValidator;
 use Foresi\Party\Infrastructure\CollectedBankAccountUsage;
@@ -78,6 +80,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(ContactImports::class, CollectedContactImports::class);
     // Other modules read contacts through the contract (Sales, Outreach).
     $services->alias(PartyDirectory::class, DoctrinePartyDirectory::class);
+    $services->alias(RestrictedContacts::class, DoctrineRestrictedContacts::class)->public();
     $services->alias(PartyRoles::class, ContactRoles::class);
 
     $services->set(FilesystemFirmImages::class)
