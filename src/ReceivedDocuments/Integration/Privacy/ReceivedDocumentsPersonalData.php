@@ -264,9 +264,6 @@ final readonly class ReceivedDocumentsPersonalData implements PersonalDataSource
      */
     private function deleteDrafts(array $ids, array $documents, array $readings, ErasureContext $context): void
     {
-        if ([] === $ids) {
-            return;
-        }
         $keys = [];
         foreach (array_chunk($ids, self::CHUNK) as $chunk) {
             foreach ($this->attachments->allOf(ReceivedDocument::ATTACHMENT_KIND, $chunk) as $attachment) {

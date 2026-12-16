@@ -336,6 +336,110 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
         self::assertFileExists($otherFile['path']);
     }
 
+    public function testErasureDeletesTheDraftOfTheContactWhateverItsSupplierIsCalledAndKeepsADraftOfNobodyThatMentionsThem(): void
+    {
+        $theirs = $this->document($this->jana, 'Example Trading', $this->otherUser);
+        $nobodys = $this->document(null, 'Someone Example', $this->otherUser, ['Training of Jana Nováková']);
+        $this->em->flush();
+        $found = $this->source->find($this->jana());
+        $this->em->clear();
+
+        [$outcome] = $this->erase($found);
+
+        self::assertSame($this->sortedResults([
+            ['received_document', $theirs->id(), 'deleted'],
+            ['received_document', $nobodys->id(), 'erased'],
+            ['received_document_line', $nobodys->lines()[0]->id(), 'erased'],
+        ]), $this->sortedResults($this->results($outcome)));
+        self::assertSame([$nobodys->id()], $this->em->getConnection()->fetchFirstColumn('SELECT id FROM received_document'));
+    }
+
+    public function testErasureDeletesTheDraftsNamedAsThePersonWhateverTheCaseOfTheirLetters(): void
+    {
+        $upper = $this->document(null, 'ŠÁRKA WOLFOVÁ', $this->otherUser);
+        $lower = $this->document(null, 'šárka wolfová', $this->otherUser);
+        $this->em->flush();
+        $this->em->clear();
+
+        $outcome = $this->source->erase(new DataSubject([Id::generate()], [], [], ['Šárka Wolfová']), new FoundRecords(
+            new FoundRecord('received_document', $upper->id(), FoundBy::Mention),
+            new FoundRecord('received_document', $lower->id(), FoundBy::Mention),
+        ), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertSame([['received_document', $upper->id(), 'deleted'], ['received_document', $lower->id(), 'deleted']], $this->results($outcome));
+    }
+
+    public function testErasureOfALineOrAReadingFoundWithoutItsDocumentFollowsTheDocument(): void
+    {
+        $lined = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser, ['Training of Jana Nováková']);
+        $read = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $reading = new DocumentReading($read, 1, $this->clock->now());
+        $reading->finish(new Reading([new ReadValue(ReadField::SupplierName, 'Jana Nováková', 'text')]), [], [], [], $this->clock->now());
+        $this->em->persist($reading);
+        $this->em->flush();
+        $gone = Id::generate();
+        $this->em->clear();
+
+        [$outcome] = $this->erase(new FoundRecords(
+            new FoundRecord('received_document_line', $lined->lines()[0]->id(), FoundBy::Mention),
+            new FoundRecord('received_document_line', $gone, FoundBy::Mention),
+            new FoundRecord('received_document_reading', $read->id(), FoundBy::Mention),
+        ));
+
+        self::assertSame([
+            ['received_document_line', $lined->lines()[0]->id(), 'erased'],
+            ['received_document_line', $gone, 'deleted'],
+            ['received_document_reading', $read->id(), 'erased'],
+        ], $this->results($outcome));
+        $connection = $this->em->getConnection();
+        self::assertSame('Training of [erased]', $connection->fetchOne('SELECT text FROM received_document_line WHERE document_id = ?', [$lined->id()]));
+        $values = $connection->fetchOne('SELECT read_values FROM received_document_reading WHERE document_id = ?', [$read->id()]);
+        self::assertIsString($values);
+        self::assertStringNotContainsStringIgnoringCase('Nov', $values);
+    }
+
+    public function testErasureErasesThePersonalValuesOfAMailThePersonSentAndOnlyTheMentionsInAnother(): void
+    {
+        $sent = $this->intake($this->otherUser, 'jana.novakova@example.com');
+        $owned = $this->intake($this->janaUser, 'office@example.com');
+        $this->em->flush();
+        $personal = new class implements PersonalValues {
+            /** @var list<array{string, string}> */
+            public array $calls = [];
+
+            public function erase(object $entity, DataSubject $subject, array $keep = []): array
+            {
+                $this->calls[] = ['erase', $entity::class];
+
+                return [];
+            }
+
+            public function eraseMentions(object $entity, DataSubject $subject): bool
+            {
+                $this->calls[] = ['eraseMentions', $entity::class];
+
+                return false;
+            }
+        };
+        $container = self::getContainer();
+        $source = new ReceivedDocumentsPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $personal);
+
+        $source->erase($this->jana(), new FoundRecords(
+            new FoundRecord('received_document_mail_intake', $sent->id(), FoundBy::EmailAddress),
+            new FoundRecord('received_document_mail_intake', $owned->id(), FoundBy::User),
+        ), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertSame([['erase', MailIntake::class], ['eraseMentions', MailIntake::class]], $personal->calls);
+    }
+
+    public function testErasureRefusesARecordReceivedDocumentsDoNotKeep(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Received documents keep no record "invoice".');
+
+        $this->source->erase($this->jana(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
+    }
+
     public function testErasureOfAFoundDraftThatIsGoneGivesItDeleted(): void
     {
         $gone = Id::generate();

@@ -204,6 +204,53 @@ final class MarginPersonalDataTest extends KernelTestCase
         self::assertSame(['margin_cost_share '.$gone.' deleted'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
     }
 
+    public function testAGoneRecordDoesNotStopTheErasureOfTheNext(): void
+    {
+        $gone = Id::generate();
+        $share = $this->costShare(self::PARTY);
+        $this->em->flush();
+
+        $outcome = $this->source->erase(new DataSubject([self::PARTY], []), new FoundRecords(
+            new FoundRecord('margin_cost_share', $gone, FoundBy::Contact),
+            new FoundRecord('margin_cost_share', $share, FoundBy::Contact),
+        ), new ErasureContext('request', $this->clock->now()));
+
+        self::assertSame(['margin_cost_share '.$gone.' deleted', 'margin_cost_share '.$share.' erased'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+    }
+
+    public function testErasesThePersonalValuesOfWhatIsAssignedToTheContactAndOnlyTheMentionsInTheAssignmentsTheUserMade(): void
+    {
+        $document = $this->documentAllocation(self::PARTY, self::OTHER_USER);
+        $planned = $this->plannedAllocation(null, self::USER);
+        $this->em->flush();
+        $personal = new class implements PersonalValues {
+            /** @var list<array{string, string}> */
+            public array $calls = [];
+
+            public function erase(object $entity, DataSubject $subject, array $keep = []): array
+            {
+                $this->calls[] = ['erase', $entity::class];
+
+                return [];
+            }
+
+            public function eraseMentions(object $entity, DataSubject $subject): bool
+            {
+                $this->calls[] = ['eraseMentions', $entity::class];
+
+                return false;
+            }
+        };
+        $source = new MarginPersonalData($this->em, self::getContainer()->get(RecordValues::class), $personal);
+
+        $source->erase(new DataSubject([self::PARTY], [self::USER]), new FoundRecords(
+            new FoundRecord('margin_document_allocation', $document, FoundBy::Contact),
+            new FoundRecord('margin_planned_allocation', $planned, FoundBy::User),
+        ), new ErasureContext('request', $this->clock->now()));
+
+        self::assertSame([['erase', DocumentAllocation::class], ['eraseMentions', PlannedAllocation::class]], $personal->calls);
+    }
+
     private function documentAllocation(string $recipient, string $by): string
     {
         $id = Id::generate();

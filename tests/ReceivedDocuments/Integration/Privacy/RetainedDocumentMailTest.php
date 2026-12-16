@@ -36,10 +36,13 @@ final class RetainedDocumentMailTest extends KernelTestCase
         for ($i = 0; $i < 2; ++$i) {
             $em->persist(new ReceivedDocument(ReceivedDocumentContent::blank($now), Id::generate(), $now, DocumentSource::Mail, $mail));
         }
+        $another = Id::generate();
+        $em->persist(new ReceivedDocument(ReceivedDocumentContent::blank($now), Id::generate(), $now, DocumentSource::Mail, $another));
         $em->persist(new ReceivedDocument(ReceivedDocumentContent::blank($now), Id::generate(), $now));
         $em->flush();
 
         self::assertSame([$mail], new RetainedDocumentMail($em->getConnection())->retained([$mail, Id::generate()]));
+        self::assertEqualsCanonicalizing([$mail, $another], new RetainedDocumentMail($em->getConnection())->retained([$another, Id::generate(), $mail]));
         self::assertSame([], new RetainedDocumentMail($em->getConnection())->retained([]));
     }
 }

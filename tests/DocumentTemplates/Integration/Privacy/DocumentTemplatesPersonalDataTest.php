@@ -235,12 +235,66 @@ final class DocumentTemplatesPersonalDataTest extends DocumentsTestCase
         self::assertFileDoesNotExist($path);
     }
 
+    public function testErasureErasesEveryTextOfAGroupOfValuesThatNamesThePersonSignedByTheirAddress(): void
+    {
+        $document = $this->draft(null, $this->janaId);
+        $this->documents()->generate(new GenerateDocumentInput($document->id()));
+        $metadata = $this->em->getClassMetadata(Document::class);
+        $metadata->setFieldValue($document, 'title', 'NDA with Jana Nováková');
+        $metadata->setFieldValue($document, 'resolvedValues', [
+            'client' => ['name' => 'Jana Nováková', 'street' => 'Example Street 1', 'number' => 42, 'note' => '', 'contact' => ['phone' => '+420 000 000 000', 'verified' => true]],
+            'firm' => ['name' => 'Example Firm Ltd', 'street' => 'Firm Street 2'],
+            'date' => '2026-11-22',
+        ]);
+        $this->em->flush();
+        self::assertNotNull($this->reload($document)->pdfSha256());
+        $context = $this->context();
+
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(
+            new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $document->id(), FoundBy::EmailAddress),
+        ), $context);
+        $this->em->flush();
+
+        self::assertEquals(new ErasureOutcome(RecordErasure::erased(DocumentTemplatesPersonalData::DOCUMENT, $document->id())), $outcome);
+        $fresh = $this->reload($document);
+        self::assertSame([
+            'client' => ['name' => '[erased]', 'street' => '[erased]', 'number' => 42, 'note' => '', 'contact' => ['phone' => '[erased]', 'verified' => true]],
+            'firm' => ['name' => 'Example Firm Ltd', 'street' => 'Firm Street 2'],
+            'date' => '2026-11-22',
+        ], $fresh->resolvedValues());
+        self::assertSame('NDA with [erased]', $fresh->title());
+        self::assertNull($fresh->pdfAttachmentId());
+        self::assertNull($fresh->pdfSha256());
+        self::assertCount(1, $context->workAfterwards());
+    }
+
+    public function testErasureLooksUpEveryBatchOfTheFoundRecords(): void
+    {
+        $document = $this->draft(null, $this->janaId);
+        $gone = [];
+        for ($i = 0; $i < 500; ++$i) {
+            $gone[] = Id::generate();
+        }
+
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(
+            new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $document->id(), FoundBy::Contact),
+            ...array_map(static fn (string $id): FoundRecord => new FoundRecord(DocumentTemplatesPersonalData::DOCUMENT, $id, FoundBy::Contact), $gone),
+        ), $this->context());
+
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::erased(DocumentTemplatesPersonalData::DOCUMENT, $document->id()),
+            ...array_map(static fn (string $id): RecordErasure => RecordErasure::deleted(DocumentTemplatesPersonalData::DOCUMENT, $id), $gone),
+        ), $outcome);
+    }
+
     public function testErasureTakesThePersonOutOfTheDocumentsTheyCreatedOrThatMentionThem(): void
     {
         $this->signIn($this->janaUser);
         $created = $this->draft();
+        $this->documents()->generate(new GenerateDocumentInput($created->id()));
         $this->signIn($this->owner);
         $titled = $this->titled('NDA with JANA Nováková');
+        $this->documents()->generate(new GenerateDocumentInput($titled->id()));
         $context = $this->context();
 
         $outcome = $this->source()->erase($this->jana(), new FoundRecords(
@@ -258,6 +312,8 @@ final class DocumentTemplatesPersonalDataTest extends DocumentsTestCase
         self::assertSame($this->janaUser->user()->id(), $fresh->createdBy());
         self::assertSame('NDA with [erased]', $this->reload($titled)->title());
         self::assertCount(1, $this->em->getRepository(DocumentLink::class)->findBy(['document' => $titled->id()]));
+        self::assertNotNull($fresh->pdfAttachmentId(), 'The document stays the firm\'s, with its PDF.');
+        self::assertCount(1, self::getContainer()->get(Attachments::class)->allOf(Document::ATTACHMENT_KIND, [$titled->id()]));
         self::assertSame([], $context->workAfterwards());
     }
 

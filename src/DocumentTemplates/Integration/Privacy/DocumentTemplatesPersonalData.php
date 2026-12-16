@@ -154,7 +154,7 @@ final readonly class DocumentTemplatesPersonalData implements PersonalDataSource
             } elseif (isset($signed[$signer->documentId()])) {
                 $erased[] = RecordErasure::retained(self::SIGNER, $signer->id(), self::LEGAL_BASIS, null);
             } else {
-                $this->personalValues->erase($signer, $subject, ['email']);
+                $this->personalValues->erase($signer, $subject);
                 $metadata = $this->em->getClassMetadata(Signer::class);
                 $metadata->setFieldValue($signer, 'email', null);
                 $metadata->setFieldValue($signer, 'partyPersonId', null);
