@@ -278,6 +278,7 @@ final class ContactApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
+        ScreenAddress::listFieldsNeeded();
         $this->get('/api/v1/contacts', $query);
 
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => $parameter]);

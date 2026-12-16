@@ -12,6 +12,7 @@ use Foresi\Invoicing\Application\View\RecurringLists;
 use Foresi\Invoicing\Application\View\SendLogLists;
 use Foresi\Invoicing\Application\View\TaxDocumentQueueLists;
 use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -38,6 +39,7 @@ final class ListQuickFiltersTest extends KernelTestCase
     #[DataProvider('lists')]
     public function testEachListPinsItsQuickFiltersInOrder(string $list, array $pinned): void
     {
+        ScreenAddress::listFieldsNeeded();
         self::assertSame($pinned, $this->list($list)->pinned);
     }
 
