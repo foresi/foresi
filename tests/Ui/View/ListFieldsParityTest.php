@@ -10,9 +10,11 @@ namespace Foresi\Tests\Ui\View;
 
 use Foresi\Shared\Application\View\Field;
 use Foresi\Shared\Application\View\ListDefinitions;
+use Foresi\Shared\Application\View\ListDefinitionSource;
 use Foresi\Shared\Infrastructure\View\Api\ViewJson;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpKernel\Bundle\BundleInterface;
 
 /**
  * Every list keeps its fields, its columns and its default views while the data of its
@@ -21,9 +23,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * module installed before the first one moved.
  *
  * A change of a list that is meant, such as a new attribute, writes the file again with
- * FORESI_LIST_FIELDS=write; its diff then shows what the change does to the lists. An
- * installation without some of the modules, as a module's own tests run, has other lists and
- * skips the comparison.
+ * FORESI_LIST_FIELDS=write; its diff then shows what the change does to the lists.
+ *
+ * Each list is kept with the module that declares it. Where some modules are not installed, as a
+ * module's own tests run, every list of an installed module must still be there; its fields are
+ * compared only where every module is installed, as other modules contribute fields to it.
  */
 final class ListFieldsParityTest extends WebTestCase
 {
@@ -38,10 +42,13 @@ final class ListFieldsParityTest extends WebTestCase
         $browser->seed('en');
         $browser->signIn();
 
+        $definitions = self::getContainer()->get(ListDefinitions::class);
+        $owners = $this->owners($definitions);
         $json = self::getContainer()->get(ViewJson::class);
         $lists = [];
-        foreach (self::getContainer()->get(ListDefinitions::class)->all() as $key => $list) {
+        foreach ($definitions->all() as $key => $list) {
             $lists[$key] = [
+                'module' => $owners[$key],
                 ...$json->list($list),
                 // What the filters compile, which the API does not show.
                 'compiled' => array_map(static fn (Field $field): array => [
@@ -67,10 +74,65 @@ final class ListFieldsParityTest extends WebTestCase
         self::assertFileExists(self::FILE);
         $taken = json_decode((string) file_get_contents(self::FILE), true, flags: \JSON_THROW_ON_ERROR);
         \assert(\is_array($taken));
-        $missing = array_diff(array_keys($taken), array_keys($lists));
-        if ([] !== $missing) {
-            self::markTestSkipped('The lists were taken with every module installed; this installation lacks '.implode(', ', $missing).'.');
+        $installed = $this->installedModules();
+        $expected = [];
+        $absent = [];
+        foreach ($taken as $key => $list) {
+            \assert(\is_array($list) && \is_string($list['module'] ?? null));
+            if (\in_array($list['module'], $installed, true)) {
+                $expected[] = $key;
+            } else {
+                $absent[] = $list['module'];
+            }
         }
-        self::assertSame((string) file_get_contents(self::FILE), $actual);
+        $missing = array_values(array_diff($expected, array_keys($lists)));
+        self::assertSame([], $missing, 'A list of an installed module is gone.');
+
+        if ([] === $absent) {
+            self::assertSame((string) file_get_contents(self::FILE), $actual);
+        }
+        // Without some modules, a list's fields that those modules contribute are not there:
+        // every module's list is still there, and its fields are compared where all are installed.
+    }
+
+    /**
+     * The namespace of the module that declares each list, such as "Foresi\\Invoicing".
+     *
+     * @return array<string, string>
+     */
+    private function owners(ListDefinitions $definitions): array
+    {
+        $sources = new \ReflectionProperty(ListDefinitions::class, 'sources')->getValue($definitions);
+        \assert(is_iterable($sources));
+        $owners = [];
+        foreach ($sources as $source) {
+            \assert($source instanceof ListDefinitionSource);
+            foreach ($source->lists() as $list) {
+                $owners[$list->key] = $this->module($source::class);
+            }
+        }
+
+        return $owners;
+    }
+
+    /**
+     * @return list<string> the namespaces of the installed modules
+     */
+    private function installedModules(): array
+    {
+        return array_values(array_map(static fn (BundleInterface $bundle): string => $bundle->getNamespace(), self::$kernel?->getBundles() ?? []));
+    }
+
+    private function module(string $class): string
+    {
+        $owner = '';
+        foreach ($this->installedModules() as $namespace) {
+            if (str_starts_with($class, $namespace.'\\') && \strlen($namespace) > \strlen($owner)) {
+                $owner = $namespace;
+            }
+        }
+        self::assertNotSame('', $owner, \sprintf('%s belongs to no installed module.', $class));
+
+        return $owner;
     }
 }

@@ -1,5 +1,6 @@
 {
     "activities.types": {
+        "module": "Foresi\\Activities",
         "key": "activities.types",
         "fields": [
             {
@@ -115,6 +116,7 @@
         "unavailable_views": []
     },
     "banking.firm_accounts": {
+        "module": "Foresi\\Banking",
         "key": "banking.firm_accounts",
         "fields": [
             {
@@ -238,6 +240,7 @@
         "unavailable_views": []
     },
     "banking.movements": {
+        "module": "Foresi\\Banking",
         "key": "banking.movements",
         "fields": [
             {
@@ -399,6 +402,7 @@
         "unavailable_views": []
     },
     "banking.statements": {
+        "module": "Foresi\\Banking",
         "key": "banking.statements",
         "fields": [
             {
@@ -583,6 +587,7 @@
         "unavailable_views": []
     },
     "calendar.feeds": {
+        "module": "Foresi\\Calendar",
         "key": "calendar.feeds",
         "fields": [
             {
@@ -666,6 +671,7 @@
         "unavailable_views": []
     },
     "cash_flow.forecast": {
+        "module": "Foresi\\CashFlow",
         "key": "cash_flow.forecast",
         "fields": [
             {
@@ -857,6 +863,7 @@
         "unavailable_views": []
     },
     "cash_flow.planned_items": {
+        "module": "Foresi\\CashFlow",
         "key": "cash_flow.planned_items",
         "fields": [
             {
@@ -1077,6 +1084,7 @@
         "unavailable_views": []
     },
     "catalog.products": {
+        "module": "Foresi\\Catalog",
         "key": "catalog.products",
         "fields": [
             {
@@ -1237,6 +1245,7 @@
         "unavailable_views": []
     },
     "deals.billing_plan": {
+        "module": "Foresi\\Deals",
         "key": "deals.billing_plan",
         "fields": [
             {
@@ -1403,6 +1412,7 @@
         "unavailable_views": []
     },
     "deals.deal_stages": {
+        "module": "Foresi\\Deals",
         "key": "deals.deal_stages",
         "fields": [
             {
@@ -1486,6 +1496,7 @@
         "unavailable_views": []
     },
     "deals.deals": {
+        "module": "Foresi\\Deals",
         "key": "deals.deals",
         "fields": [
             {
@@ -1723,6 +1734,7 @@
         "unavailable_views": []
     },
     "deals.lines": {
+        "module": "Foresi\\Deals",
         "key": "deals.lines",
         "fields": [
             {
@@ -1852,6 +1864,7 @@
         "unavailable_views": []
     },
     "deals.lost_reasons": {
+        "module": "Foresi\\Deals",
         "key": "deals.lost_reasons",
         "fields": [
             {
@@ -1935,6 +1948,7 @@
         "unavailable_views": []
     },
     "document_templates.documents": {
+        "module": "Foresi\\DocumentTemplates",
         "key": "document_templates.documents",
         "fields": [
             {
@@ -2127,6 +2141,7 @@
         "unavailable_views": []
     },
     "document_templates.record_documents": {
+        "module": "Foresi\\DocumentTemplates",
         "key": "document_templates.record_documents",
         "fields": [
             {
@@ -2262,6 +2277,7 @@
         "unavailable_views": []
     },
     "document_templates.templates": {
+        "module": "Foresi\\DocumentTemplates",
         "key": "document_templates.templates",
         "fields": [
             {
@@ -2371,6 +2387,7 @@
         "unavailable_views": []
     },
     "document_templates.types": {
+        "module": "Foresi\\DocumentTemplates",
         "key": "document_templates.types",
         "fields": [
             {
@@ -2501,6 +2518,7 @@
         "unavailable_views": []
     },
     "identity.api_connections": {
+        "module": "Foresi\\Identity",
         "key": "identity.api_connections",
         "fields": [
             {
@@ -2598,6 +2616,7 @@
         "unavailable_views": []
     },
     "identity.api_tokens": {
+        "module": "Foresi\\Identity",
         "key": "identity.api_tokens",
         "fields": [
             {
@@ -2713,6 +2732,7 @@
         "unavailable_views": []
     },
     "identity.linked_accounts": {
+        "module": "Foresi\\Identity",
         "key": "identity.linked_accounts",
         "fields": [
             {
@@ -2808,6 +2828,7 @@
         "unavailable_views": []
     },
     "identity.others_api_connections": {
+        "module": "Foresi\\Identity",
         "key": "identity.others_api_connections",
         "fields": [
             {
@@ -2945,6 +2966,7 @@
         "unavailable_views": []
     },
     "identity.others_api_tokens": {
+        "module": "Foresi\\Identity",
         "key": "identity.others_api_tokens",
         "fields": [
             {
@@ -3100,6 +3122,7 @@
         "unavailable_views": []
     },
     "identity.passkeys": {
+        "module": "Foresi\\Identity",
         "key": "identity.passkeys",
         "fields": [
             {
@@ -3190,6 +3213,7 @@
         "unavailable_views": []
     },
     "identity.people": {
+        "module": "Foresi\\Identity",
         "key": "identity.people",
         "fields": [
             {
@@ -3360,6 +3384,7 @@
         "unavailable_views": []
     },
     "identity.sign_in_providers": {
+        "module": "Foresi\\Identity",
         "key": "identity.sign_in_providers",
         "fields": [
             {
@@ -3450,6 +3475,7 @@
         "unavailable_views": []
     },
     "idoklad.history": {
+        "module": "Foresi\\Idoklad",
         "key": "idoklad.history",
         "fields": [
             {
@@ -3625,6 +3651,7 @@
         "unavailable_views": []
     },
     "idoklad.latest_pull": {
+        "module": "Foresi\\Idoklad",
         "key": "idoklad.latest_pull",
         "fields": [
             {
@@ -3709,6 +3736,7 @@
         "unavailable_views": []
     },
     "idoklad.report_stages": {
+        "module": "Foresi\\Idoklad",
         "key": "idoklad.report_stages",
         "fields": [
             {
@@ -3973,6 +4001,7 @@
         "unavailable_views": []
     },
     "idoklad.report_years": {
+        "module": "Foresi\\Idoklad",
         "key": "idoklad.report_years",
         "fields": [
             {
@@ -4149,6 +4178,7 @@
         "unavailable_views": []
     },
     "import.imports": {
+        "module": "Foresi\\Import",
         "key": "import.imports",
         "fields": [
             {
@@ -4391,6 +4421,7 @@
         "unavailable_views": []
     },
     "import.preview": {
+        "module": "Foresi\\Import",
         "key": "import.preview",
         "fields": [
             {
@@ -4736,6 +4767,7 @@
         "unavailable_views": []
     },
     "inbox.addresses": {
+        "module": "Foresi\\Inbox",
         "key": "inbox.addresses",
         "fields": [
             {
@@ -4834,6 +4866,7 @@
         "unavailable_views": []
     },
     "inbox.items": {
+        "module": "Foresi\\Inbox",
         "key": "inbox.items",
         "fields": [
             {
@@ -4972,6 +5005,7 @@
         "unavailable_views": []
     },
     "invoicing.advances": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.advances",
         "fields": [
             {
@@ -6664,6 +6698,7 @@
         "unavailable_views": []
     },
     "invoicing.advances_missing_tax_document": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.advances_missing_tax_document",
         "fields": [
             {
@@ -6827,6 +6862,7 @@
         "unavailable_views": []
     },
     "invoicing.corrections": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.corrections",
         "fields": [
             {
@@ -8465,6 +8501,7 @@
         "unavailable_views": []
     },
     "invoicing.invoice_lines": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.invoice_lines",
         "fields": [
             {
@@ -8567,6 +8604,7 @@
         "unavailable_views": []
     },
     "invoicing.invoices": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.invoices",
         "fields": [
             {
@@ -10233,6 +10271,7 @@
         "unavailable_views": []
     },
     "invoicing.recurring": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.recurring",
         "fields": [
             {
@@ -10505,6 +10544,7 @@
         "unavailable_views": []
     },
     "invoicing.recurring_lines": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.recurring_lines",
         "fields": [
             {
@@ -10607,6 +10647,7 @@
         "unavailable_views": []
     },
     "invoicing.sends": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.sends",
         "fields": [
             {
@@ -10821,6 +10862,7 @@
         "unavailable_views": []
     },
     "invoicing.series": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.series",
         "fields": [
             {
@@ -10952,6 +10994,7 @@
         "unavailable_views": []
     },
     "invoicing.tax_documents": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.tax_documents",
         "fields": [
             {
@@ -12593,6 +12636,7 @@
         "unavailable_views": []
     },
     "invoicing.tax_documents_uncorrected": {
+        "module": "Foresi\\Invoicing",
         "key": "invoicing.tax_documents_uncorrected",
         "fields": [
             {
@@ -12778,6 +12822,7 @@
         "unavailable_views": []
     },
     "margin.clients": {
+        "module": "Foresi\\Margin",
         "key": "margin.clients",
         "fields": [
             {
@@ -13065,6 +13110,7 @@
         "unavailable_views": []
     },
     "meetings.meetings": {
+        "module": "Foresi\\Meetings",
         "key": "meetings.meetings",
         "fields": [
             {
@@ -13249,6 +13295,7 @@
         "unavailable_views": []
     },
     "meetings.series": {
+        "module": "Foresi\\Meetings",
         "key": "meetings.series",
         "fields": [
             {
@@ -13434,6 +13481,7 @@
         "unavailable_views": []
     },
     "meetings.trash": {
+        "module": "Foresi\\Meetings",
         "key": "meetings.trash",
         "fields": [
             {
@@ -13552,6 +13600,7 @@
         "unavailable_views": []
     },
     "party.addresses": {
+        "module": "Foresi\\Party",
         "key": "party.addresses",
         "fields": [
             {
@@ -13674,6 +13723,7 @@
         "unavailable_views": []
     },
     "party.bank_accounts": {
+        "module": "Foresi\\Party",
         "key": "party.bank_accounts",
         "fields": [
             {
@@ -13816,6 +13866,7 @@
         "unavailable_views": []
     },
     "party.contact_people": {
+        "module": "Foresi\\Party",
         "key": "party.contact_people",
         "fields": [
             {
@@ -13925,6 +13976,7 @@
         "unavailable_views": []
     },
     "party.contacts": {
+        "module": "Foresi\\Contacts",
         "key": "party.contacts",
         "fields": [
             {
@@ -14920,6 +14972,7 @@
         "unavailable_views": []
     },
     "party.firm_vat": {
+        "module": "Foresi\\Party",
         "key": "party.firm_vat",
         "fields": [
             {
@@ -15003,6 +15056,7 @@
         "unavailable_views": []
     },
     "received_documents.capture_mails": {
+        "module": "Foresi\\ReceivedDocuments",
         "key": "received_documents.capture_mails",
         "fields": [
             {
@@ -15139,6 +15193,7 @@
         "unavailable_views": []
     },
     "received_documents.received": {
+        "module": "Foresi\\ReceivedDocuments",
         "key": "received_documents.received",
         "fields": [
             {
@@ -15600,6 +15655,7 @@
         "unavailable_views": []
     },
     "tags.tags": {
+        "module": "Foresi\\Tags",
         "key": "tags.tags",
         "fields": [
             {
@@ -15734,6 +15790,7 @@
         "unavailable_views": []
     },
     "taxes.comparison": {
+        "module": "Foresi\\TaxesAndContributions",
         "key": "taxes.comparison",
         "fields": [
             {
@@ -15823,6 +15880,7 @@
         "unavailable_views": []
     },
     "taxes.forecast": {
+        "module": "Foresi\\TaxesAndContributions",
         "key": "taxes.forecast",
         "fields": [
             {
@@ -15891,6 +15949,7 @@
         "unavailable_views": []
     },
     "taxes.payments": {
+        "module": "Foresi\\TaxesAndContributions",
         "key": "taxes.payments",
         "fields": [
             {
@@ -15996,6 +16055,7 @@
         "unavailable_views": []
     },
     "taxes.profile_statuses": {
+        "module": "Foresi\\TaxesAndContributions",
         "key": "taxes.profile_statuses",
         "fields": [
             {
@@ -16096,6 +16156,7 @@
         "unavailable_views": []
     },
     "taxes.summary": {
+        "module": "Foresi\\TaxesAndContributions",
         "key": "taxes.summary",
         "fields": [
             {
@@ -16174,6 +16235,7 @@
         "unavailable_views": []
     },
     "timesheet.budget_changes": {
+        "module": "Foresi\\Timesheet",
         "key": "timesheet.budget_changes",
         "fields": [
             {
@@ -16325,6 +16387,7 @@
         "unavailable_views": []
     },
     "timesheet.time_report": {
+        "module": "Foresi\\Timesheet",
         "key": "timesheet.time_report",
         "fields": [
             {
@@ -16540,6 +16603,7 @@
         "unavailable_views": []
     },
     "timesheet.time_totals": {
+        "module": "Foresi\\Timesheet",
         "key": "timesheet.time_totals",
         "fields": [
             {
@@ -16666,6 +16730,7 @@
         "unavailable_views": []
     },
     "timesheet.trashed_time": {
+        "module": "Foresi\\Timesheet",
         "key": "timesheet.trashed_time",
         "fields": [
             {
@@ -16857,6 +16922,7 @@
         "unavailable_views": []
     },
     "vat.period_parts": {
+        "module": "Foresi\\Vat",
         "key": "vat.period_parts",
         "fields": [
             {
@@ -16925,6 +16991,7 @@
         "unavailable_views": []
     },
     "vat.periods": {
+        "module": "Foresi\\Vat",
         "key": "vat.periods",
         "fields": [
             {
@@ -17044,6 +17111,7 @@
         "unavailable_views": []
     },
     "webhooks.attempts": {
+        "module": "Foresi\\Webhooks",
         "key": "webhooks.attempts",
         "fields": [
             {
@@ -17152,6 +17220,7 @@
         "unavailable_views": []
     },
     "webhooks.deliveries": {
+        "module": "Foresi\\Webhooks",
         "key": "webhooks.deliveries",
         "fields": [
             {
@@ -17288,6 +17357,7 @@
         "unavailable_views": []
     },
     "webhooks.endpoints": {
+        "module": "Foresi\\Webhooks",
         "key": "webhooks.endpoints",
         "fields": [
             {
@@ -17411,6 +17481,7 @@
         "unavailable_views": []
     },
     "work.my_tasks": {
+        "module": "Foresi\\Work",
         "key": "work.my_tasks",
         "fields": [
             {
@@ -17534,6 +17605,7 @@
         "unavailable_views": []
     },
     "work.notifications": {
+        "module": "Foresi\\Work",
         "key": "work.notifications",
         "fields": [
             {
@@ -17733,6 +17805,7 @@
         "unavailable_views": []
     },
     "work.project_tasks": {
+        "module": "Foresi\\Work",
         "key": "work.project_tasks",
         "fields": [
             {
@@ -17953,6 +18026,7 @@
         "unavailable_views": []
     },
     "work.projects": {
+        "module": "Foresi\\Work",
         "key": "work.projects",
         "fields": [
             {
@@ -18284,6 +18358,7 @@
         "unavailable_views": []
     },
     "work.recurring_task_occurrences": {
+        "module": "Foresi\\Work",
         "key": "work.recurring_task_occurrences",
         "fields": [
             {
@@ -18437,6 +18512,7 @@
         "unavailable_views": []
     },
     "work.recurring_tasks": {
+        "module": "Foresi\\Work",
         "key": "work.recurring_tasks",
         "fields": [
             {
@@ -18609,6 +18685,7 @@
         "unavailable_views": []
     },
     "work.shared_projects": {
+        "module": "Foresi\\Work",
         "key": "work.shared_projects",
         "fields": [
             {
@@ -18768,6 +18845,7 @@
         "unavailable_views": []
     },
     "work.shared_tasks": {
+        "module": "Foresi\\Work",
         "key": "work.shared_tasks",
         "fields": [
             {
@@ -18910,6 +18988,7 @@
         "unavailable_views": []
     },
     "work.subtasks": {
+        "module": "Foresi\\Work",
         "key": "work.subtasks",
         "fields": [
             {
@@ -19054,6 +19133,7 @@
         "unavailable_views": []
     },
     "work.tasks": {
+        "module": "Foresi\\Work",
         "key": "work.tasks",
         "fields": [
             {
@@ -19563,6 +19643,7 @@
         "unavailable_views": []
     },
     "work.trashed_tasks": {
+        "module": "Foresi\\Work",
         "key": "work.trashed_tasks",
         "fields": [
             {
