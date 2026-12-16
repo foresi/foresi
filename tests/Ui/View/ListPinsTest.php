@@ -33,6 +33,9 @@ final class ListPinsTest extends WebTestCase
             foreach ($list->unavailable as $name) {
                 $unavailable[] = $key.': '.$name;
             }
+            foreach ($list->unavailableViews as $slug) {
+                $unavailable[] = $key.': view '.$slug;
+            }
         }
 
         self::assertSame([], $unavailable);

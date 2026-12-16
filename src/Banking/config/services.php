@@ -10,6 +10,7 @@ use Foresi\Banking\Application\BankingCountries;
 use Foresi\Banking\Application\BankMessageParsers;
 use Foresi\Banking\Application\BankMovements;
 use Foresi\Banking\Application\ChangePairing;
+use Foresi\Banking\Application\DismissInboundMessage;
 use Foresi\Banking\Application\FirmPairingRules;
 use Foresi\Banking\Application\GenerateAddress;
 use Foresi\Banking\Application\InboundMessages;
@@ -22,6 +23,7 @@ use Foresi\Banking\Application\PendingChanges;
 use Foresi\Banking\Application\ReceivedStatements;
 use Foresi\Banking\Application\RecordMovement;
 use Foresi\Banking\Application\StatementFormats;
+use Foresi\Banking\Application\TrustChecks;
 use Foresi\Banking\Application\UnpairMovement;
 use Foresi\Banking\Contract\BankingCountry;
 use Foresi\Banking\Contract\BankMessageParser;
@@ -72,7 +74,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(ReceivedStatements::class, DoctrineReceivedStatements::class);
     if ('test' === $container->env()) {
         // Only the screens use them, so without Ui the container drops them; the tests use them directly.
-        foreach ([GenerateAddress::class, ChangePairing::class] as $service) {
+        foreach ([GenerateAddress::class, ChangePairing::class, TrustChecks::class, DismissInboundMessage::class] as $service) {
             $services->set($service)->public();
         }
         // Public for the banking tests and the worker of the pairing race, which drive them directly.

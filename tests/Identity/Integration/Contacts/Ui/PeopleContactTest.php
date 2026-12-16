@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Identity\Integration\Contacts;
+namespace Foresi\Tests\Identity\Integration\Contacts\Ui;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Identity\Domain\Invitation;

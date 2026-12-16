@@ -8,10 +8,13 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Shared\Application\View;
 
+use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\DefaultView;
 use Foresi\Shared\Application\View\Field;
 use Foresi\Shared\Application\View\FieldType;
+use Foresi\Shared\Application\View\InvalidFilter;
 use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Shared\Application\View\ViewFilter;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,6 +40,23 @@ final class ListDefinitionPinnedTest extends TestCase
         self::assertSame(['customer'], $list->pinned);
         self::assertSame(['colour'], $list->unavailable, 'A field of a data source is absent without the screens.');
         self::assertSame([], $this->list(['customer'])->unavailable);
+    }
+
+    public function testADefaultViewOnAFieldTheListLacksIsLeftOutAndNamed(): void
+    {
+        $paid = new DefaultView('paid', 'Paid', new ViewFilter([new Condition('paid', 'is', true)]), position: 1);
+        $colour = new DefaultView('red', 'Red', new ViewFilter([new Condition('customer', 'contains', 'a'), new Condition('colour', 'is', 'red')]), position: 2);
+        $list = new ListDefinition('test.items', [new Field('customer', FieldType::Text, 'Customer'), new Field('paid', FieldType::Boolean, 'Paid')], [new DefaultView('all', 'All'), $paid, $colour]);
+
+        self::assertSame(['all', 'paid'], array_map(static fn (DefaultView $view): string => $view->slug, $list->defaults));
+        self::assertSame(['red'], $list->unavailableViews, 'A field of a data source is absent without the screens.');
+    }
+
+    public function testADefaultViewWithABadConditionOnAFieldTheListHasIsStillRefused(): void
+    {
+        $this->expectException(InvalidFilter::class);
+
+        new ListDefinition('test.items', [new Field('paid', FieldType::Boolean, 'Paid')], [new DefaultView('all', 'All'), new DefaultView('paid', 'Paid', new ViewFilter([new Condition('paid', 'contains', 'x')]), position: 1)]);
     }
 
     public function testAListPinsAtMostFour(): void

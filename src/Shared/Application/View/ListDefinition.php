@@ -43,6 +43,11 @@ final readonly class ListDefinition
      *                   a screen's data source is absent from an installation without Ui (ADR 0061)
      */
     public array $unavailable;
+    /**
+     * @var list<string> the slugs of the default views left out because a condition names a field
+     *                   the list lacks, as an installation without Ui lacks those of the screens
+     */
+    public array $unavailableViews;
 
     /**
      * @param list<Field>       $fields
@@ -75,10 +80,21 @@ final readonly class ListDefinition
         if (\count($slugs) !== \count(array_unique($slugs))) {
             throw new \InvalidArgumentException(\sprintf('The default views of "%s" have one slug each.', $key));
         }
+        $kept = [];
+        $left = [];
         foreach ($defaults as $view) {
+            foreach ($view->filter->conditions as $condition) {
+                if (!$this->field($condition->field) instanceof Field) {
+                    $left[] = $view->slug;
+
+                    continue 2;
+                }
+            }
             $view->filter->check($this);
+            $kept[] = $view;
         }
-        $this->defaults = $defaults;
+        $this->defaults = $kept;
+        $this->unavailableViews = $left;
         if (\count($pinned) > self::MAX_PINNED) {
             throw new \InvalidArgumentException(\sprintf('The list "%s" pins at most %d quick filters.', $key, self::MAX_PINNED));
         }

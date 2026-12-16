@@ -11,6 +11,7 @@ use Foresi\Shared\Application\Http\ContentSecurityPolicySource;
 use Foresi\Shared\Application\Sealer;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Application\View\ListDefinitionSource;
+use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Domain\Module\ModuleGraph;
 use Foresi\Shared\Infrastructure\Crypto\SodiumSealer;
 use Foresi\Shared\Infrastructure\Doctrine\DoctrineTransactionalWork;
@@ -84,6 +85,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     if ('test' === $container->env()) {
         // Public for the tests, which use the port directly.
         $services->alias(TransactionalWork::class, DoctrineTransactionalWork::class)->public();
+        // Only the screens use it, so without Ui the container drops it; the tests use it directly.
+        $services->set(ListViews::class)->public();
         // A record kind only the tests have, with custom fields of every kind of a module only
         // the tests have (tests/Shared/Fixtures/Field), so they change no list of the application.
         $services->set(Foresi\Tests\Shared\Fixtures\Field\FixtureNoteRecord::class);

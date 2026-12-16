@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Identity\Integration\Work;
+namespace Foresi\Tests\Identity\Integration\Work\Ui;
 
 use Foresi\Identity\Domain\Role;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
