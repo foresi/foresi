@@ -23,7 +23,7 @@ final readonly class ErasureContext
     /** @var \ArrayObject<int, \Closure(): void> */
     private \ArrayObject $afterwards;
 
-    /** @var array<string, true> by record kind and id */
+    /** @var array<string, int> by record kind and id */
     private array $deletions;
 
     /**
@@ -35,11 +35,7 @@ final readonly class ErasureContext
         array $deletions = [],
     ) {
         $this->afterwards = new \ArrayObject();
-        $chosen = [];
-        foreach ($deletions as [$record, $id]) {
-            $chosen[$record."\0".$id] = true;
-        }
-        $this->deletions = $chosen;
+        $this->deletions = array_flip(array_map(static fn (array $deletion): string => $deletion[0]."\0".$deletion[1], $deletions));
     }
 
     /**

@@ -57,6 +57,15 @@ final class MentionsTest extends TestCase
         self::assertSame('', Mentions::replace($subject, ''));
     }
 
+    public function testReplaceErasesALongerTermFirstWhateverOrderTheNamesCameIn(): void
+    {
+        $subject = new DataSubject([self::PARTY], [], ['x+news@example.com'], ['Šťěpánková', 'Jo Šťěpánková', 'Jana']);
+
+        self::assertSame('Ask [erased] or write to [erased].', Mentions::replace($subject, 'Ask Jo Šťěpánková or write to x+news@example.com.'));
+        self::assertSame('Ask [erased] then.', Mentions::replace($subject, 'Ask Šťěpánková then.'));
+        self::assertSame('Write to xnews@example.com.', Mentions::replace($subject, 'Write to xnews@example.com.'), 'An address is matched as written, not as a pattern.');
+    }
+
     public function testReplaceInErasesEveryStringOfAValueKeepingItsKeys(): void
     {
         $subject = new DataSubject([self::PARTY], [], [], ['Jana Nováková']);

@@ -33,6 +33,12 @@ final class FixtureLetterSource implements PersonalDataSource
 
     public bool $failing = false;
 
+    /** The erasure says nothing of the first letter it found, as a faulty source might. */
+    public bool $forgetting = false;
+
+    /** The erasure also erases a part of a letter it did not find, as a source may. */
+    public bool $erasingParts = false;
+
     public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal)
     {
     }
@@ -111,6 +117,13 @@ final class FixtureLetterSource implements PersonalDataSource
                 $letter->copyPath = null;
             }
             $erased[] = RecordErasure::erased(self::RECORD, $letter->id);
+        }
+
+        if ($this->forgetting) {
+            array_shift($erased);
+        }
+        if ($this->erasingParts && [] !== $erased) {
+            $erased[] = RecordErasure::deleted('letter_part', $erased[0]->id);
         }
 
         return new ErasureOutcome(...$erased);

@@ -148,6 +148,68 @@ final class ErasuresTest extends PrivacyTestCase
         $this->assertRefused('forbidden', fn (): ErasurePlan => $this->erasures()->erase($open->id()), RefusalKind::Forbidden);
     }
 
+    public function testTheOwnerNamesEachRecordToDeleteByItsKindAndId(): void
+    {
+        $request = $this->request('erasure');
+        foreach (['letter', 'letter:', ':0193a000-0000-7000-8000-000000000001'] as $delete) {
+            $this->assertRefused('delete_invalid', fn (): ErasurePlan => $this->erasures()->erase($request->id(), [$delete]), RefusalKind::Invalid);
+        }
+        $access = $this->request('access');
+        $this->assertRefused('not_an_erasure', fn (): ErasurePlan => $this->erasures()->erase($access->id(), ['letter']));
+
+        self::assertTrue($this->erasures()->erase($request->id(), ['letter:an:id'])->isDone(), 'An id may hold a colon.');
+    }
+
+    public function testTheChoicesAndMentionsOfAModuleAreLists(): void
+    {
+        $this->letter('Ask jana example about it.', null, $this->member->user()->id());
+        $template = $this->letter('Template signed by Jana Example.', $this->jana->id(), null);
+        $template->state = FixtureLetterState::InUse;
+        $this->em->flush();
+
+        $letters = $this->module($this->erasures()->plan($this->request('erasure')->id()), 'tests');
+
+        self::assertSame([0], array_keys($letters->choices), 'A list, though the mention was found first.');
+        self::assertSame([0], array_keys($letters->mentions));
+        self::assertSame([$template->id], array_map(static fn (FoundRecord $found): string => $found->id, $letters->choices));
+    }
+
+    public function testAModuleThatDoesNotSayWhatItDidWithARecordStopsTheErasure(): void
+    {
+        [$draft] = $this->letters3();
+        $request = $this->request('erasure');
+        $this->letters()->forgetting = true;
+
+        try {
+            $this->erasures()->erase($request->id());
+            self::fail('A record the module said nothing of stops the erasure.');
+        } catch (\LogicException $exception) {
+            self::assertStringContainsString('The personal data source of tests did not say what it did with the letter', $exception->getMessage());
+        } finally {
+            $this->letters()->forgetting = false;
+        }
+
+        $this->em->clear();
+        self::assertSame('Dear Jana Example.', $this->letterOf($draft)->body);
+        self::assertNull($this->stored($request)->erasedAt());
+    }
+
+    public function testWhatAModuleErasesBeyondWhatItFoundComesAfterIt(): void
+    {
+        [$draft, $sent, $mention] = $this->letters3();
+        $this->letters()->erasingParts = true;
+
+        try {
+            $letters = $this->module($this->erasures()->plan($this->request('erasure')->id()), 'tests');
+        } finally {
+            $this->letters()->erasingParts = false;
+        }
+
+        self::assertSame([0, 1, 2, 3], array_keys($letters->records));
+        self::assertEquals(RecordErasure::deleted('letter_part', $letters->records[0]->id), $letters->records[3]);
+        self::assertEqualsCanonicalizing([$draft, $sent, $mention], array_map(static fn (RecordErasure $record): string => $record->id, \array_slice($letters->records, 0, 3)));
+    }
+
     public function testAFailingModuleLeavesEveryRecordAsItWas(): void
     {
         [$draft] = $this->letters3();

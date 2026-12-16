@@ -145,7 +145,7 @@ final readonly class Erasures
     {
         $byRecord = [];
         foreach ($erased as $record) {
-            $byRecord[$record->record."\0".$record->id] ??= $record;
+            $byRecord[$record->record."\0".$record->id] = $record;
         }
         $records = [];
         foreach ($found as $record) {
@@ -166,7 +166,7 @@ final readonly class Erasures
 
         return new ErasurePlan(
             $request->id(),
-            array_map(static fn (string $module, array $records): ModuleErasure => new ModuleErasure($module, $records), array_keys($modules), array_values($modules)),
+            array_map(static fn (string $module, array $records): ModuleErasure => new ModuleErasure($module, $records), array_keys($modules), $modules),
             $request->erasedAt(),
         );
     }
