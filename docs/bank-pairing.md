@@ -415,7 +415,7 @@ Raw messages are kept in `<APP_SHARE_DIR>/<environment>/inbound-mail` (`var/shar
 
 *This section is subject to professional legal review.*
 
-Raw bank messages hold the names and account numbers of payers, the amounts, and the messages for the beneficiary. This is personal data. Foresi keeps each message as the evidence of the payment it recorded, for the accounting retention period, together with the movement and the payment. It sits in `inbound-mail` beside the database, and in its backups. A dismissed message stays stored as well. During the period the messages are not erased on request; the operator states this in their privacy notice. The bank inbox itself is the operator's mailbox: messages moved to the `Foresi/` folders stay there until the operator removes them, so set its retention to match.
+Raw bank messages hold the names and account numbers of payers, the amounts, and the messages for the beneficiary. This is personal data. Foresi keeps each message as the evidence of the payment it recorded, for the accounting retention period, together with the movement and the payment. It sits in `inbound-mail` beside the database, and in its backups. A dismissed message stays stored as well. During the period the messages are not erased on request; the operator states this in their privacy notice. When a person's data is erased, the movements, statements and bank messages are kept unchanged as accounting records. The bank inbox itself is the operator's mailbox: messages moved to the `Foresi/` folders stay there until the operator removes them, so set its retention to match.
 
 ## Upgrading
 

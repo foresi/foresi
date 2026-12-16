@@ -11,9 +11,11 @@ namespace Foresi\Tests\Vat\Integration\Privacy;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Foresi\Tests\Vat\Support\VatTestCase;
@@ -109,12 +111,34 @@ final class VatPersonalDataTest extends VatTestCase
         self::assertSame(['vat_period_entry' => ['2026-09']], array_map(array_keys(...), $export->records));
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureKeepsTheSettledPeriodsAndTheAssignedPaymentsUnchanged(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $userId = $this->member->user()->id();
+        $this->entry('2026-10', $userId, 'Filed by Jana Example');
+        $this->entry('2026-09', $this->owner->user()->id(), 'Sent to jana@example.com');
+        $this->em->persist(new PaymentAssignment('movement-1', '2026-10', $this->clock->now(), $userId));
+        $this->em->flush();
+        $subject = new DataSubject([Id::generate()], [$userId], ['jana@example.com'], ['Jana Example']);
+        $found = $this->source()->find($subject);
+        $connection = $this->em->getConnection();
+        $before = [$connection->fetchAllAssociative('SELECT * FROM vat_period_entry ORDER BY period_key'), $connection->fetchAllAssociative('SELECT * FROM vat_payment_assignment')];
+        $this->em->clear();
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $this->source()->erase(new DataSubject([], [$this->member->user()->id()]), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->em->wrapInTransaction(function () use ($subject, $found, $context): ErasureOutcome {
+            $outcome = $this->source()->erase($subject, $found, $context);
+            $this->em->flush();
+
+            return $outcome;
+        });
+
+        $retained = array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->legalBasis, $record->retainedUntil], $outcome->retained());
+        sort($retained);
+        $basis = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
+        self::assertSame([['vat_payment_assignment', 'movement-1', $basis, null], ['vat_period_entry', '2026-09', $basis, null], ['vat_period_entry', '2026-10', $basis, null]], $retained);
+        self::assertCount(3, $outcome->records);
+        self::assertSame($before, [$connection->fetchAllAssociative('SELECT * FROM vat_period_entry ORDER BY period_key'), $connection->fetchAllAssociative('SELECT * FROM vat_payment_assignment')]);
+        self::assertSame([], $context->workAfterwards());
     }
 
     private function entry(string $key, ?string $by, ?string $note): void

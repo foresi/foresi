@@ -11,9 +11,11 @@ namespace Foresi\Tests\TaxesAndContributions\Integration\Privacy;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\TaxesAndContributions\Application\AddStatusInput;
 use Foresi\TaxesAndContributions\Application\SetAuthorityAccountInput;
@@ -84,12 +86,31 @@ final class TaxesAndContributionsPersonalDataTest extends TaxesTestCase
         self::assertSame(['owner_status_period', 'owner_profile'], array_keys($export->records));
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureKeepsTheProfileAndItsStatusesUnchanged(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $activity = $this->writes()->addStatus(new AddStatusInput('activity', 'main', '2026-01-01'));
+        $this->writes()->setAuthority(new SetAuthorityAccountInput('social', '000000-1234567890/0710', '1234'));
+        $this->em->clear();
+        $subject = new DataSubject([], [$this->owner->user()->id()]);
+        $found = $this->source()->find($subject);
+        $connection = $this->em->getConnection();
+        $before = [$connection->fetchAllAssociative('SELECT * FROM taxes_owner_profile'), $connection->fetchAllAssociative('SELECT * FROM taxes_status_period ORDER BY id')];
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $this->source()->erase(new DataSubject([], [$this->owner->user()->id()]), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->em->wrapInTransaction(function () use ($subject, $found, $context): ErasureOutcome {
+            $outcome = $this->source()->erase($subject, $found, $context);
+            $this->em->flush();
+
+            return $outcome;
+        });
+
+        $retained = array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->legalBasis, $record->retainedUntil], $outcome->retained());
+        sort($retained);
+        $basis = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
+        self::assertSame([['owner_profile', '1', $basis, null], ['owner_status_period', $activity->id, $basis, null]], $retained);
+        self::assertCount(2, $outcome->records);
+        self::assertSame($before, [$connection->fetchAllAssociative('SELECT * FROM taxes_owner_profile'), $connection->fetchAllAssociative('SELECT * FROM taxes_status_period ORDER BY id')]);
+        self::assertSame([], $context->workAfterwards());
     }
 
     private function source(): TaxesAndContributionsPersonalData
