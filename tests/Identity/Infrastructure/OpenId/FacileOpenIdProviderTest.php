@@ -100,6 +100,8 @@ final class FacileOpenIdProviderTest extends TestCase
         self::assertSame('subject-1', $identity->subject);
         self::assertSame('tenant-1', $identity->tenantId);
         self::assertSame('person@example.com', $identity->email);
+        self::assertNull($identity->name);
+        self::assertSame([], $identity->methods);
         $token = array_values(array_filter($this->requests, static fn (array $request): bool => self::ISSUER.'/token' === $request['url']))[0];
         self::assertSame('POST', $token['method']);
         parse_str($token['body'], $form);
@@ -108,6 +110,21 @@ final class FacileOpenIdProviderTest extends TestCase
         self::assertSame(self::REDIRECT, $form['redirect_uri']);
         self::assertSame($this->attempt->codeVerifier, $form['code_verifier']);
         self::assertContains('Authorization: Basic '.base64_encode('client-1:secret-1'), $token['headers']);
+    }
+
+    public function testTheNameAndTheMethodsOfTheSignInAreRead(): void
+    {
+        $this->claims['name'] = 'Example Person';
+        $this->claims['amr'] = ['pwd', 7, 'mfa'];
+
+        $identity = $this->identity();
+
+        self::assertSame('Example Person', $identity->name);
+        self::assertSame(['pwd', 'mfa'], $identity->methods, 'Only the methods that are strings.');
+        self::assertTrue($identity->usedMultiFactor());
+
+        $this->claims['amr'] = 'mfa';
+        self::assertSame([], $this->identity()->methods, 'amr is a list (RFC 8176).');
     }
 
     public function testAnAnswerMustComeFromTheIssuerThatNamesItself(): void

@@ -130,7 +130,7 @@ final class GuestAccessTest extends WebTestCase
         // The public links to sent documents.
         'app_document_link', 'app_document_link_pdf', 'app_document_link_open', 'app_document_link_download', 'app_document_link_other',
         // The link of an invitation, which may well be for a guest.
-        'app_invitation',
+        'app_invitation', 'app_invitation_provider',
         // The start page, which sends them on to what is shared with them.
         'app_dashboard', 'app_shared_with_me',
         // The work shared with them: the projects index sends them to it, the project, its board and

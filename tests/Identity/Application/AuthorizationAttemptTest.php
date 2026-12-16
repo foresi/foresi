@@ -51,6 +51,18 @@ final class AuthorizationAttemptTest extends TestCase
         self::assertSame('2026-12-15T09:00:00+00:00', $attempt->toArray()['started']);
     }
 
+    public function testAnInvitationAttemptKeepsItsToken(): void
+    {
+        $attempt = AuthorizationAttempt::start('provider-1', AttemptPurpose::Invitation, null, new \DateTimeImmutable('2026-12-15 09:00:00+00:00'), 'token-1');
+
+        $back = AuthorizationAttempt::fromArray($attempt->toArray());
+
+        self::assertEquals($attempt, $back);
+        self::assertSame('token-1', $back?->invitationToken);
+        self::assertSame('invitation', $attempt->toArray()['purpose']);
+        self::assertNull(AuthorizationAttempt::start('provider-1', AttemptPurpose::SignIn, null, new \DateTimeImmutable())->toArray()['invitation']);
+    }
+
     public function testWhatIsNotAnAttemptIsNone(): void
     {
         self::assertNull(AuthorizationAttempt::fromArray(null));
@@ -66,15 +78,21 @@ final class AuthorizationAttemptTest extends TestCase
         self::assertNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'link'])));
         self::assertNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'link', 'user' => 7])));
         self::assertNotNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'link', 'user' => 'user-1'])));
+        self::assertNull(AuthorizationAttempt::fromArray($this->stored(['invitation' => 'token-1'])));
+        self::assertNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'invitation'])));
+        self::assertNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'invitation', 'invitation' => ''])));
+        self::assertNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'invitation', 'invitation' => 7])));
+        self::assertNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'invitation', 'invitation' => 'token-1', 'user' => 'user-1'])));
+        self::assertNotNull(AuthorizationAttempt::fromArray($this->stored(['purpose' => 'invitation', 'invitation' => 'token-1'])));
     }
 
     #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
-    public function testOnlyALinkNamesThePerson(): void
+    public function testOnlyALinkNamesThePersonAndOnlyAnInvitationItsToken(): void
     {
         $now = new \DateTimeImmutable();
-        foreach ([[AttemptPurpose::SignIn, 'user-1'], [AttemptPurpose::Link, null]] as [$purpose, $user]) {
+        foreach ([[AttemptPurpose::SignIn, 'user-1', null], [AttemptPurpose::Link, null, null], [AttemptPurpose::SignIn, null, 'token-1'], [AttemptPurpose::Invitation, null, null], [AttemptPurpose::Invitation, null, ''], [AttemptPurpose::Link, 'user-1', 'token-1']] as [$purpose, $user, $token]) {
             try {
-                AuthorizationAttempt::start('provider-1', $purpose, $user, $now);
+                AuthorizationAttempt::start('provider-1', $purpose, $user, $now, $token);
                 self::fail('The attempt was made.');
             } catch (\InvalidArgumentException) {
             }

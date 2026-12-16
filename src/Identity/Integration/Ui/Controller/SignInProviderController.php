@@ -90,7 +90,7 @@ final class SignInProviderController extends AbstractController
         if (!$kind instanceof SignInProviderKind) {
             return $this->render('@Identity/sign_in_providers/choose.html.twig', ['kinds' => SignInProviderKind::cases()]);
         }
-        $values = ['name' => $this->translator->trans('providers.kind.'.$kind->value), 'issuer' => '', 'client_id' => '', 'client_secret' => '', 'enabled' => true];
+        $values = ['name' => $this->translator->trans('providers.kind.'.$kind->value), 'issuer' => '', 'client_id' => '', 'client_secret' => '', 'enabled' => true, 'trusts_mfa' => false];
         $errors = [];
         $error = null;
         if ($request->isMethod('POST')) {
@@ -120,7 +120,7 @@ final class SignInProviderController extends AbstractController
     public function edit(string $id, Request $request): Response
     {
         $provider = $this->refused(fn (): SignInProvider => $this->providers->get($id));
-        $values = ['name' => $provider->name(), 'issuer' => $provider->issuer(), 'client_id' => $provider->clientId(), 'client_secret' => '', 'enabled' => $provider->isEnabled()];
+        $values = ['name' => $provider->name(), 'issuer' => $provider->issuer(), 'client_id' => $provider->clientId(), 'client_secret' => '', 'enabled' => $provider->isEnabled(), 'trusts_mfa' => $provider->trustsProviderMfa()];
         $errors = [];
         $error = null;
         if ($request->isMethod('POST')) {
@@ -162,7 +162,7 @@ final class SignInProviderController extends AbstractController
     }
 
     /**
-     * @return array{name: string, issuer: string, client_id: string, client_secret: string, enabled: bool}
+     * @return array{name: string, issuer: string, client_id: string, client_secret: string, enabled: bool, trusts_mfa: bool}
      */
     private function values(Request $request): array
     {
@@ -172,15 +172,16 @@ final class SignInProviderController extends AbstractController
             'client_id' => $request->request->getString('client_id'),
             'client_secret' => $request->request->getString('client_secret'),
             'enabled' => $request->request->getBoolean('enabled'),
+            'trusts_mfa' => $request->request->getBoolean('trusts_mfa'),
         ];
     }
 
     /**
-     * @param array{name: string, issuer: string, client_id: string, client_secret: string, enabled: bool} $values
+     * @param array{name: string, issuer: string, client_id: string, client_secret: string, enabled: bool, trusts_mfa: bool} $values
      */
     private function input(SignInProviderKind $kind, array $values): SignInProviderInput
     {
-        return new SignInProviderInput($kind, $values['name'], $values['issuer'], $values['client_id'], $values['client_secret'], $values['enabled']);
+        return new SignInProviderInput($kind, $values['name'], $values['issuer'], $values['client_id'], $values['client_secret'], $values['enabled'], $values['trusts_mfa']);
     }
 
     /**

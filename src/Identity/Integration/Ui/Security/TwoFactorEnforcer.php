@@ -27,7 +27,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * With APP_REQUIRE_2FA on, a user signed in without two-factor sign-in reaches
  * no page but its enrolment (and signing out) until they have set it up. A
  * request signed in with a personal API token is left alone: only someone who
- * had two-factor sign-in when it was issued has one.
+ * had two-factor sign-in when it was issued has one. So is a session a trusted
+ * provider signed in with its own multi-factor sign-in (ProviderMfaToken).
  */
 final readonly class TwoFactorEnforcer
 {
@@ -62,7 +63,7 @@ final readonly class TwoFactorEnforcer
             return;
         }
         $user = $this->security->getUser();
-        if (!$user instanceof SecurityUser || $user->hasTwoFactor() || !$this->security->isGranted('IS_AUTHENTICATED_FULLY')) {
+        if (!$user instanceof SecurityUser || $user->hasTwoFactor() || $this->security->getToken() instanceof ProviderMfaToken || !$this->security->isGranted('IS_AUTHENTICATED_FULLY')) {
             return;
         }
         $event->setResponse(new RedirectResponse($this->urls->generate(TwoFactorSetupController::SETUP_ROUTE)));
