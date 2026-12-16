@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e907c0667c7f0920d3792d2c53e98fb6",
+    "content-hash": "5f80b5ec7c42d40b571ce8515fb859ef",
     "packages": [
         {
             "name": "brick/math",
@@ -2964,7 +2964,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Identity",
-                "reference": "f36dfab4eef3a4ebd49ed82723d918746b7bf5e2"
+                "reference": "16eb168af0ba5f9e340e42264da5dd179bca06b0"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2984,7 +2984,7 @@
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
                 "psr/simple-cache": "^3.0",
-                "scheb/2fa-bundle": "^8.7",
+                "scheb/2fa-bundle": "^8.10",
                 "symfony/cache": "~7.4.27",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -3923,7 +3923,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "9a36185cf983a9e06ee08aaae1e9883e2385837b"
+                "reference": "bc3e35a0b533adc1a602312d8cf6d86206582442"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3944,9 +3944,9 @@
                 "psr/cache": "^3.0",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
-                "scheb/2fa-backup-code": "^8.7",
-                "scheb/2fa-totp": "^8.7",
-                "scheb/2fa-trusted-device": "^8.7",
+                "scheb/2fa-backup-code": "^8.10",
+                "scheb/2fa-totp": "^8.10",
+                "scheb/2fa-trusted-device": "^8.10",
                 "symfony/cache-contracts": "^3.8",
                 "symfony/clock": "^7.4 || ^8.0",
                 "symfony/config": "^7.4 || ^8.0",
@@ -7676,20 +7676,20 @@
         },
         {
             "name": "scheb/2fa-backup-code",
-            "version": "v8.7.0",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/scheb/2fa-backup-code.git",
-                "reference": "cf4251fcc24f4a39d1307d8bbfabecfbd21ed57b"
+                "reference": "c2d255dff55382dddd73db7597d24257f295f5f8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/scheb/2fa-backup-code/zipball/cf4251fcc24f4a39d1307d8bbfabecfbd21ed57b",
-                "reference": "cf4251fcc24f4a39d1307d8bbfabecfbd21ed57b",
+                "url": "https://api.github.com/repos/scheb/2fa-backup-code/zipball/c2d255dff55382dddd73db7597d24257f295f5f8",
+                "reference": "c2d255dff55382dddd73db7597d24257f295f5f8",
                 "shasum": ""
             },
             "require": {
-                "php": "~8.4.0 || ~8.5.0",
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
                 "scheb/2fa-bundle": "self.version"
             },
             "type": "library",
@@ -7705,7 +7705,7 @@
             "authors": [
                 {
                     "name": "Christian Scheb",
-                    "email": "me@christianscheb.de"
+                    "email": "git@christianscheb.de"
                 }
             ],
             "description": "Extends scheb/2fa-bundle with backup codes support",
@@ -7719,26 +7719,32 @@
                 "two-step"
             ],
             "support": {
-                "source": "https://github.com/scheb/2fa-backup-code/tree/v8.7.0"
+                "source": "https://github.com/scheb/2fa-backup-code/tree/v8.10.0"
             },
-            "time": "2026-01-24T13:26:10+00:00"
+            "funding": [
+                {
+                    "url": "https://github.com/scheb",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-15T20:01:34+00:00"
         },
         {
             "name": "scheb/2fa-bundle",
-            "version": "v8.7.0",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/scheb/2fa-bundle.git",
-                "reference": "3a01b7bf07389b0f4db2b5747333c9ee2ea6370b"
+                "reference": "79700c65f1b6170de8016a7f746a879cc242457e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/scheb/2fa-bundle/zipball/3a01b7bf07389b0f4db2b5747333c9ee2ea6370b",
-                "reference": "3a01b7bf07389b0f4db2b5747333c9ee2ea6370b",
+                "url": "https://api.github.com/repos/scheb/2fa-bundle/zipball/79700c65f1b6170de8016a7f746a879cc242457e",
+                "reference": "79700c65f1b6170de8016a7f746a879cc242457e",
                 "shasum": ""
             },
             "require": {
-                "php": "~8.4.0 || ~8.5.0",
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
                 "symfony/config": "^7.4 || ^8.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4 || ^8.0",
@@ -7773,7 +7779,7 @@
             "authors": [
                 {
                     "name": "Christian Scheb",
-                    "email": "me@christianscheb.de"
+                    "email": "git@christianscheb.de"
                 }
             ],
             "description": "A generic interface to implement two-factor authentication in Symfony applications",
@@ -7786,26 +7792,32 @@
                 "two-step"
             ],
             "support": {
-                "source": "https://github.com/scheb/2fa-bundle/tree/v8.7.0"
+                "source": "https://github.com/scheb/2fa-bundle/tree/v8.10.0"
             },
-            "time": "2026-10-30T19:05:40+00:00"
+            "funding": [
+                {
+                    "url": "https://github.com/scheb",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-15T20:01:49+00:00"
         },
         {
             "name": "scheb/2fa-totp",
-            "version": "v8.7.0",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/scheb/2fa-totp.git",
-                "reference": "ca7562c6b6f9e5bb30cadcc98123327c2540e18f"
+                "reference": "42709909d1507d57ea8f778a2a8816d2a8f2a399"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/scheb/2fa-totp/zipball/ca7562c6b6f9e5bb30cadcc98123327c2540e18f",
-                "reference": "ca7562c6b6f9e5bb30cadcc98123327c2540e18f",
+                "url": "https://api.github.com/repos/scheb/2fa-totp/zipball/42709909d1507d57ea8f778a2a8816d2a8f2a399",
+                "reference": "42709909d1507d57ea8f778a2a8816d2a8f2a399",
                 "shasum": ""
             },
             "require": {
-                "php": "~8.4.0 || ~8.5.0",
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
                 "scheb/2fa-bundle": "self.version",
                 "spomky-labs/otphp": "^11.4"
             },
@@ -7825,7 +7837,7 @@
             "authors": [
                 {
                     "name": "Christian Scheb",
-                    "email": "me@christianscheb.de"
+                    "email": "git@christianscheb.de"
                 }
             ],
             "description": "Extends scheb/2fa-bundle with two-factor authentication using TOTP",
@@ -7839,28 +7851,34 @@
                 "two-step"
             ],
             "support": {
-                "source": "https://github.com/scheb/2fa-totp/tree/v8.7.0"
+                "source": "https://github.com/scheb/2fa-totp/tree/v8.10.0"
             },
-            "time": "2026-01-24T13:27:55+00:00"
+            "funding": [
+                {
+                    "url": "https://github.com/scheb",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-15T20:01:34+00:00"
         },
         {
             "name": "scheb/2fa-trusted-device",
-            "version": "v8.7.0",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/scheb/2fa-trusted-device.git",
-                "reference": "1e43d2c6dc39ed08fc68657cbad0e386c481cb7f"
+                "reference": "4a0d7efd2699a3d8ed734b32bd04567c25b65e1b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/scheb/2fa-trusted-device/zipball/1e43d2c6dc39ed08fc68657cbad0e386c481cb7f",
-                "reference": "1e43d2c6dc39ed08fc68657cbad0e386c481cb7f",
+                "url": "https://api.github.com/repos/scheb/2fa-trusted-device/zipball/4a0d7efd2699a3d8ed734b32bd04567c25b65e1b",
+                "reference": "4a0d7efd2699a3d8ed734b32bd04567c25b65e1b",
                 "shasum": ""
             },
             "require": {
                 "lcobucci/clock": "^3.0",
                 "lcobucci/jwt": "^5.0",
-                "php": "~8.4.0 || ~8.5.0",
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
                 "scheb/2fa-bundle": "self.version"
             },
             "type": "library",
@@ -7876,7 +7894,7 @@
             "authors": [
                 {
                     "name": "Christian Scheb",
-                    "email": "me@christianscheb.de"
+                    "email": "git@christianscheb.de"
                 }
             ],
             "description": "Extends scheb/2fa-bundle with trusted devices support",
@@ -7890,9 +7908,15 @@
                 "two-step"
             ],
             "support": {
-                "source": "https://github.com/scheb/2fa-trusted-device/tree/v8.7.0"
+                "source": "https://github.com/scheb/2fa-trusted-device/tree/v8.10.0"
             },
-            "time": "2026-01-24T13:26:10+00:00"
+            "funding": [
+                {
+                    "url": "https://github.com/scheb",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-06T12:54:02+00:00"
         },
         {
             "name": "smalot/pdfparser",
