@@ -15,12 +15,15 @@ use Foresi\Import\Domain\Import;
 use Foresi\Import\Domain\ImportMissingRecord;
 use Foresi\Import\Domain\ImportRow;
 use Foresi\Import\Integration\Privacy\ImportPersonalData;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -146,19 +149,78 @@ final class ImportPersonalDataTest extends KernelTestCase
         self::assertSame('Name;E-mail', file_get_contents($export->files[0]['path']));
     }
 
-    public function testErasureComesInALaterRelease(): void
+    public function testErasureRemovesTheRowsThatMentionThePersonAndTheFileOfTheirImportOnceItIsStored(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $import = $this->import('people.csv', Id::generate(), "Name\nJana Nováková\nPetr Example");
+        $path = $this->files->path((string) $import->fileKey());
+        $row = $this->persist(new ImportRow($import, 2, 0, ['Jana Nováková']));
+        $other = $this->persist(new ImportRow($import, 3, 0, ['Petr Example']));
+        $missing = $this->persist(new ImportMissingRecord($import, 0, Id::generate()));
+        $missing->archived(['name' => 'Jana Nováková']);
+        $this->em->flush();
+        $found = $this->source()->find($this->subject());
+        $context = new ErasureContext('request', $this->clock->now());
 
-        $this->source()->erase($this->subject(), new FoundRecords(), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->source()->erase($this->subject(), $found, $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::deleted('import_row', $row->id()),
+            RecordErasure::deleted('import_missing_record', $missing->id()),
+        ), $outcome);
+        self::assertNull($this->em->find(ImportRow::class, $row->id()));
+        self::assertNull($this->em->find(ImportMissingRecord::class, $missing->id()));
+        self::assertNotNull($this->em->find(ImportRow::class, $other->id()));
+        $stored = $this->em->find(Import::class, $import->id());
+        self::assertNotNull($stored);
+        self::assertNull($stored->fileKey());
+        self::assertFileExists($path, 'The file goes only once the erasure is stored.');
+
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+
+        self::assertFileDoesNotExist($path);
+    }
+
+    public function testErasureTakesThePersonOutOfTheImportsTheyUploadedOrThatNameThem(): void
+    {
+        $uploaded = $this->import('contacts.csv', $this->user, 'Name');
+        $named = $this->import('Jana Nováková - contacts.csv', Id::generate());
+        $this->em->flush();
+        $context = new ErasureContext('request', $this->clock->now());
+
+        $outcome = $this->source()->erase($this->subject(), $this->source()->find($this->subject()), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::erased('import', $uploaded->id()),
+            RecordErasure::erased('import', $named->id()),
+        ), $outcome);
+        $kept = $this->em->find(Import::class, $uploaded->id());
+        self::assertSame($this->user, $kept?->actorUserId());
+        self::assertSame('contacts.csv', $kept->originalName());
+        self::assertNotNull($kept->fileKey());
+        self::assertSame('[erased] - contacts.csv', $this->em->find(Import::class, $named->id())?->originalName());
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testErasureOfARecordThatIsGoneSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('import', $gone, FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+
+        self::assertEquals(new ErasureOutcome(RecordErasure::deleted('import', $gone)), $outcome);
     }
 
     private function source(): ImportPersonalData
     {
         $values = self::getContainer()->get(RecordValues::class);
 
-        return new ImportPersonalData($this->em, $values, $this->files);
+        return new ImportPersonalData($this->em, $values, $this->files, self::getContainer()->get(PersonalValues::class));
     }
 
     private function subject(): DataSubject

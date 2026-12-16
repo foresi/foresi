@@ -19,7 +19,7 @@
         "foresi/import": "self.version",
         "foresi/instance": "self.version",
         "foresi/invoicing": "self.version",
-        "foresi/module-api": "^4.0",
+        "foresi/module-api": "^4.1",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
         "psr/clock": "^1.0",

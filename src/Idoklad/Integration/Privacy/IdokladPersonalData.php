@@ -14,6 +14,7 @@ use Foresi\Idoklad\Domain\IdokladImportRun;
 use Foresi\Idoklad\Domain\IdokladLink;
 use Foresi\Idoklad\Domain\IdokladRecord;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -23,6 +24,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -31,6 +33,12 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * contact, with the links that say so, the pulled records whose payload
  * mentions them, with the PDF pulled for each, and the import runs whose
  * report mentions them. A run does not keep who started it.
+ *
+ * Erasure removes a pulled record about the person, a copy of what iDoklad
+ * holds, with its PDF once the erasure is stored; what the import made of it
+ * is its module's. A link stays, holding no more than the ids, so a later run
+ * does not import the person again. The person's names and addresses are
+ * taken out of the reports of the runs.
  */
 final readonly class IdokladPersonalData implements PersonalDataSource
 {
@@ -47,6 +55,7 @@ final readonly class IdokladPersonalData implements PersonalDataSource
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personalValues,
         #[Autowire(param: 'app.idoklad_files_dir')]
         private string $pdfDirectory,
     ) {
@@ -91,7 +100,71 @@ final readonly class IdokladPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $erased = [];
+        $records = $this->byId($this->load(IdokladRecord::class, $found, self::RECORD));
+        foreach ($found->of(self::RECORD) as $one) {
+            $record = $records[$one->id] ?? null;
+            if ($record instanceof IdokladRecord) {
+                $path = $this->pdfPathOf($record);
+                $this->em->remove($record);
+                if (null !== $path) {
+                    $context->afterwards(static function () use ($path): void {
+                        if (is_file($path)) {
+                            unlink($path);
+                        }
+                    });
+                }
+            }
+            $erased[] = RecordErasure::deleted(self::RECORD, $one->id);
+        }
+        $links = $this->byId($this->load(IdokladLink::class, $found, self::LINK));
+        foreach ($found->of(self::LINK) as $one) {
+            // The ids only: kept, so a later run leaves the person's contact alone and does not import them again.
+            $erased[] = isset($links[$one->id]) ? RecordErasure::erased(self::LINK, $one->id) : RecordErasure::deleted(self::LINK, $one->id);
+        }
+        $runs = $this->byId($this->load(IdokladImportRun::class, $found, self::IMPORT_RUN));
+        foreach ($found->of(self::IMPORT_RUN) as $one) {
+            $run = $runs[$one->id] ?? null;
+            if (!$run instanceof IdokladImportRun) {
+                $erased[] = RecordErasure::deleted(self::IMPORT_RUN, $one->id);
+
+                continue;
+            }
+            $this->personalValues->eraseMentions($run, $subject);
+            $erased[] = RecordErasure::erased(self::IMPORT_RUN, $one->id);
+        }
+
+        return new ErasureOutcome(...$erased);
+    }
+
+    /**
+     * The pulled PDF of the record, when its key names the record's file.
+     */
+    private function pdfPathOf(IdokladRecord $record): ?string
+    {
+        $key = $record->pdfKey();
+        if (null === $key || 1 !== preg_match(self::PDF_KEY, $key, $parts) || $parts[1] !== $record->id()) {
+            return null;
+        }
+
+        return $this->pdfDirectory.'/'.$key;
+    }
+
+    /**
+     * @template T of IdokladRecord|IdokladLink|IdokladImportRun
+     *
+     * @param list<T> $entities
+     *
+     * @return array<string, T>
+     */
+    private function byId(array $entities): array
+    {
+        $byId = [];
+        foreach ($entities as $entity) {
+            $byId[$entity->id()] = $entity;
+        }
+
+        return $byId;
     }
 
     /**
@@ -99,13 +172,9 @@ final readonly class IdokladPersonalData implements PersonalDataSource
      */
     private function pdfOf(IdokladRecord $record): ?string
     {
-        $key = $record->pdfKey();
-        if (null === $key || 1 !== preg_match(self::PDF_KEY, $key, $parts) || $parts[1] !== $record->id()) {
-            return null;
-        }
-        $path = $this->pdfDirectory.'/'.$key;
+        $path = $this->pdfPathOf($record);
 
-        return is_file($path) ? $path : null;
+        return null !== $path && is_file($path) ? $path : null;
     }
 
     /**

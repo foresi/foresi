@@ -19,12 +19,15 @@ use Foresi\Idoklad\Domain\ImportMode;
 use Foresi\Idoklad\Domain\ImportOutcome;
 use Foresi\Idoklad\Domain\ImportReport;
 use Foresi\Idoklad\Integration\Privacy\IdokladPersonalData;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -35,7 +38,8 @@ use Symfony\Component\Clock\NativeClock;
 /**
  * Jana Nováková was a contact of the firm's iDoklad account, imported into
  * Foresi. The pulled records, links and import runs about her are found, each
- * for its reason, with the PDFs pulled for them, and those of others are not.
+ * for its reason, with the PDFs pulled for them, and those of others are not;
+ * her erasure removes the pulled copies and keeps the links.
  */
 final class IdokladPersonalDataTest extends KernelTestCase
 {
@@ -59,7 +63,7 @@ final class IdokladPersonalDataTest extends KernelTestCase
         Clock::set($this->clock);
         $directory = self::getContainer()->getParameter('app.idoklad_files_dir');
         // Built here, as nothing asks the sources before the Privacy module does.
-        $this->source = new IdokladPersonalData($this->em, self::getContainer()->get(RecordValues::class), $directory);
+        $this->source = new IdokladPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class), $directory);
         $this->jana = Id::generate();
         $this->runId = Id::generate();
     }
@@ -162,12 +166,69 @@ final class IdokladPersonalDataTest extends KernelTestCase
         self::assertSame([['record' => 'idoklad_record', 'id' => $invoice->id(), 'name' => 'IssuedInvoices-51.pdf', 'path' => $pdf]], $export->files);
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureRemovesThePulledRecordsAboutThePersonWithTheirPdfsOnceItIsStored(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $contact = $this->record(IdokladResource::Contacts, 61, ['CompanyName' => 'J. N.']);
+        $link = $this->link(IdokladResource::Contacts, 61, $this->jana);
+        $invoice = $this->record(IdokladResource::IssuedInvoices, 62, ['PartnerName' => 'Jana Nováková']);
+        $pdf = $this->pdf($invoice);
+        $other = $this->record(IdokladResource::IssuedInvoices, 63, ['PartnerName' => 'Customer Example a.s.']);
+        $otherPdf = $this->pdf($other);
+        $foreign = $this->record(IdokladResource::IssuedInvoices, 64, ['PartnerName' => 'Jana Nováková']);
+        // Its key names the file of another record, which its erasure never touches.
+        $foreign->attachPdf($other->id().'.pdf', hash('sha256', 'x'));
+        $this->em->flush();
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $this->source->erase($this->subject(), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source->erase($this->subject(), $this->source->find($this->subject()), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEqualsCanonicalizing([
+            RecordErasure::deleted('idoklad_record', $contact->id()),
+            RecordErasure::deleted('idoklad_record', $invoice->id()),
+            RecordErasure::deleted('idoklad_record', $foreign->id()),
+            RecordErasure::erased('idoklad_link', $link->id()),
+        ], $outcome->records);
+        foreach ([$contact, $invoice, $foreign] as $record) {
+            self::assertNull($this->em->find(IdokladRecord::class, $record->id()));
+        }
+        self::assertNotNull($this->em->find(IdokladRecord::class, $other->id()));
+        self::assertSame($this->jana, $this->em->find(IdokladLink::class, $link->id())?->targetId(), 'The link keeps a later run from importing the person again.');
+        self::assertFileExists($pdf, 'The PDF goes only once the erasure is stored.');
+
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+
+        self::assertFileDoesNotExist($pdf);
+        self::assertFileExists($otherPdf);
+    }
+
+    public function testErasureTakesThePersonOutOfTheReportsOfTheRuns(): void
+    {
+        $run = $this->importRun(['name' => 'Jana Nováková', 'email' => 'jana.novakova@example.com']);
+        $this->em->flush();
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
+
+        $outcome = $this->source->erase($this->subject(), $this->source->find($this->subject()), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEquals(new ErasureOutcome(RecordErasure::erased('idoklad_import_run', $run->id())), $outcome);
+        $report = json_encode($this->em->find(IdokladImportRun::class, $run->id())?->report(), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE);
+        self::assertStringNotContainsStringIgnoringCase('nováková', $report);
+        self::assertStringContainsString('[erased]', $report);
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testErasureOfARecordThatIsGoneSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source->erase($this->subject(), new FoundRecords(new FoundRecord('idoklad_import_run', $gone, FoundBy::Mention)), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertEquals(new ErasureOutcome(RecordErasure::deleted('idoklad_import_run', $gone)), $outcome);
     }
 
     private function subject(): DataSubject
