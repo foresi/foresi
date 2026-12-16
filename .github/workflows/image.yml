@@ -163,10 +163,13 @@ jobs:
           done
           echo "GET /login: ${code}"
           [ "${code}" = 200 ]
-          docker compose --env-file ci.env logs web | grep -q 'The database is up to date with this release'
+          grep -q 'The database is up to date with this release' <<<"$(docker compose --env-file ci.env logs web)"
           docker compose --env-file ci.env exec -T web foresi bin/console doctrine:migrations:up-to-date
           [ "$(docker compose --env-file ci.env exec -T web id -u)" = 33 ]
-          curl -sf http://127.0.0.1/login | grep -q 'name="_password"'
+          # Read the whole page first: grep -q stops at the first match, and curl, writing into
+          # the closed pipe, would fail the step under pipefail.
+          login="$(curl -sf http://127.0.0.1/login)"
+          grep -q 'name="_password"' <<<"${login}"
 
       - name: A user is created from the console
         run: |
