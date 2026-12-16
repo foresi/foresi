@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Deals\Integration\Inbox;
+namespace Foresi\Tests\Deals\Integration\Inbox\Ui;
 
 use Foresi\Deals\Domain\Stage;
 use Foresi\Inbox\Domain\InboxItem;

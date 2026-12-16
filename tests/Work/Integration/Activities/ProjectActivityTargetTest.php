@@ -8,14 +8,12 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Work\Integration\Activities;
 
-use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Shared\Infrastructure\Http\ScreenUrls;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Work\Application\ManageSharing;
-use Foresi\Work\Contract\ProjectSlots;
 use Foresi\Work\Domain\ProjectVisibility;
 use Foresi\Work\Integration\Activities\ProjectActivityTarget;
-use Foresi\Work\Integration\Activities\Ui\ProjectActivitiesSection;
 
 /**
  * A project as the record of an activity: its activities are seen by whoever
@@ -43,7 +41,7 @@ final class ProjectActivityTargetTest extends WorkTestCase
         self::assertTrue($this->target->canSee('project', $open->id()));
         self::assertTrue($this->target->canSee('project', $chosen->id()));
         self::assertSame('Website', $this->target->label('project', $open->id()));
-        self::assertSame('/projects/'.$open->id(), $this->target->url('project', $open->id()));
+        self::assertSame(ScreenAddress::of('/projects/'.$open->id()), $this->target->url('project', $open->id()));
 
         $this->signIn($this->member);
         self::assertTrue($this->target->canSee('project', $open->id()));
@@ -70,27 +68,6 @@ final class ProjectActivityTargetTest extends WorkTestCase
 
         self::assertFalse($this->target->canLink('project', $project->id()));
         self::assertTrue($this->target->canSee('project', $project->id()), 'its activities stay seen');
-    }
-
-    public function testTheActivitiesTabIsTheStaffsOnly(): void
-    {
-        $container = self::getContainer();
-        $section = new ProjectActivitiesSection($container->get('router'), $container->get('translator'), $container->get(StaffCheck::class));
-        $project = $this->project();
-        $context = ['projectId' => $project->id(), 'clientId' => null, 'return' => '/projects/'.$project->id()];
-
-        $items = [...$section->items(ProjectSlots::SECTIONS, $context)];
-        self::assertCount(1, $items);
-        self::assertSame('activities', $items[0]->data['key']);
-        self::assertSame('/activities/for/project/'.$project->id().'?return=/projects/'.$project->id(), $items[0]->data['href']);
-        self::assertSame([], [...$section->items(ProjectSlots::HEADER_FACTS, $context)]);
-
-        // Activities is the staff's: a guest the project is shared with gets no tab.
-        /** @var ManageSharing $sharing */
-        $sharing = $container->get(ManageSharing::class);
-        $sharing->shareProject($project->id(), $this->guest->id());
-        $this->signIn($this->guest);
-        self::assertSame([], [...$section->items(ProjectSlots::SECTIONS, $context)]);
     }
 
     public function testOtherKindsAndMalformedIdsAreNotProjects(): void

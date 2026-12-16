@@ -20,6 +20,8 @@ use Foresi\Tests\Shared\Support\ScreenAddress;
  */
 final class InvoiceSendTest extends SendingTestCase
 {
+    protected bool $linked = false;
+
     public function testTheMailLinksThePageOrCarriesTheDrawnPdf(): void
     {
         $invoice = $this->issue->issue($this->input());

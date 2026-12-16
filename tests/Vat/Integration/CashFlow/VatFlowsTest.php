@@ -30,6 +30,7 @@ use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Contract\VatPeriodLength;
 use Foresi\Party\Domain\VatStatus;
 use Foresi\Shared\Infrastructure\Http\ScreenUrls;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Vat\Support\VatTestCase;
 use Foresi\Vat\Application\PeriodWrites;
 use Foresi\Vat\Application\ReopenPeriodInput;
@@ -186,7 +187,7 @@ final class VatFlowsTest extends VatTestCase
 
         $items = self::getContainer()->get(DuplicateVatItems::class)->activeVatItems();
 
-        self::assertSame([[$vat->id(), 'VAT', '/cash-flow/planned-costs/'.$vat->id()], [$back->id(), 'VAT back', '/cash-flow/planned-income/'.$back->id()]], array_map(static fn (PossibleDuplicate $item): array => [$item->id, $item->name, $item->url], $items));
+        self::assertSame([[$vat->id(), 'VAT', ScreenAddress::of('/cash-flow/planned-costs/'.$vat->id())], [$back->id(), 'VAT back', ScreenAddress::of('/cash-flow/planned-income/'.$back->id())]], array_map(static fn (PossibleDuplicate $item): array => [$item->id, $item->name, $item->url], $items));
         self::assertCount(2, self::getContainer()->get(VatPeriods::class)->list('2026-11', '2026-11')->duplicates);
         $this->em->clear();
         self::assertTrue(self::getContainer()->get(CashFlowStore::class)->plannedItem($vat->id())?->isIncluded(), 'Nothing is ended or left out.');
