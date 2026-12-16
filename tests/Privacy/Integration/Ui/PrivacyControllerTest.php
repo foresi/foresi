@@ -94,7 +94,7 @@ final class PrivacyControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/settings/tags');
         self::assertNotContains('/settings/privacy', $crawler->filter('#sidebar a')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
-        foreach (['/settings/privacy', '/settings/privacy/new', '/settings/privacy/'.$id, '/settings/privacy/'.$id.'/export', '/settings/privacy/'.$id.'/close', '/settings/privacy/'.$id.'/extend'] as $path) {
+        foreach (['/settings/privacy', '/settings/privacy/new', '/settings/privacy/'.$id, '/settings/privacy/'.$id.'/export', '/settings/privacy/'.$id.'/close', '/settings/privacy/'.$id.'/extend', '/settings/privacy/'.$id.'/erasure'] as $path) {
             $this->client->request('GET', $path);
             self::assertResponseStatusCodeSame(403, $path);
         }
@@ -209,6 +209,37 @@ final class PrivacyControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/settings/privacy/'.$request->id());
         self::assertCount(0, $crawler->filter('[data-privacy-generate]'));
         self::assertSame(ExportState::None, $closed->exportState());
+    }
+
+    public function testAnOwnerReadsWhatErasingDoesConfirmsItAndSeesWhatItDid(): void
+    {
+        $request = $this->recorded();
+        $this->signIn();
+        $header = ['HTTP_'.str_replace('-', '_', strtoupper(DialogRequest::HEADER)) => '1'];
+
+        $crawler = $this->client->request('GET', '/settings/privacy/'.$request->id());
+        self::assertSame('/settings/privacy/'.$request->id().'/erasure', $crawler->filter('[data-privacy-erase]')->attr('href'));
+        $crawler = $this->client->request('GET', '/settings/privacy/'.$request->id().'/erasure', server: $header);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('party', $crawler->filter('[data-erasure-counts]')->text());
+        $this->client->submit($crawler->filter('#privacy-erasure-form')->form(), serverParameters: $header);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-error-summary]', 'Confirm that the data is erased for good.');
+        $this->em->clear();
+        self::assertSame('Jana Example', $this->em->find(Party::class, $this->jana->id())?->displayName(), 'Nothing is erased before the owner confirms.');
+
+        $crawler = $this->client->request('GET', '/settings/privacy/'.$request->id().'/erasure', server: $header);
+        $this->client->submit($crawler->filter('#privacy-erasure-form')->form(['confirm' => '1']), serverParameters: $header);
+        self::assertResponseRedirects('/settings/privacy/'.$request->id());
+
+        $this->em->clear();
+        self::assertSame('[erased]', $this->em->find(Party::class, $this->jana->id())?->displayName());
+        self::assertNotNull($this->em->find(PrivacyRequest::class, $request->id())?->erasedAt());
+        $crawler = $this->client->request('GET', '/settings/privacy/'.$request->id());
+        self::assertCount(0, $crawler->filter('[data-privacy-erase]'), 'A person is erased once.');
+        self::assertStringContainsString('The person\'s data was erased on', $crawler->filter('[data-privacy-erasure-done]')->text());
+        $this->client->request('GET', '/settings/privacy/'.$request->id().'/erasure');
+        self::assertResponseRedirects('/settings/privacy/'.$request->id());
     }
 
     public function testAnUnknownRequestIsNotFound(): void

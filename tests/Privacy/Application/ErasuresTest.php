@@ -1,0 +1,231 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Tests\Privacy\Application;
+
+use Foresi\Events\Infrastructure\Dbal\EventLogTable;
+use Foresi\Privacy\Application\Api\CloseRequestInput;
+use Foresi\Privacy\Application\Erasure\ErasurePlan;
+use Foresi\Privacy\Application\Erasure\Erasures;
+use Foresi\Privacy\Application\Erasure\ModuleErasure;
+use Foresi\Privacy\Application\PrivacyRefused;
+use Foresi\Privacy\Domain\ErasedRecord;
+use Foresi\Privacy\Domain\PrivacyRequest;
+use Foresi\Shared\Contract\Privacy\FoundBy;
+use Foresi\Shared\Contract\Privacy\FoundRecord;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
+use Foresi\Shared\Contract\RefusalKind;
+use Foresi\Tests\Privacy\Fixtures\FixtureLetter;
+use Foresi\Tests\Privacy\Fixtures\FixtureLetterSource;
+use Foresi\Tests\Privacy\Fixtures\FixtureLetterState;
+use Foresi\Tests\Privacy\Support\PrivacyTestCase;
+use Symfony\Component\Filesystem\Filesystem;
+
+final class ErasuresTest extends PrivacyTestCase
+{
+    private string $copies;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->copies = sys_get_temp_dir().'/foresi-privacy-erasure-'.bin2hex(random_bytes(4));
+        new Filesystem()->mkdir($this->copies);
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->copies);
+        parent::tearDown();
+    }
+
+    public function testThePlanShowsWhatErasingDoesAndChangesNothing(): void
+    {
+        [$draft, $sent, $mention] = $this->letters3();
+        $request = $this->request('erasure');
+
+        $plan = $this->erasures()->plan($request->id());
+
+        $letters = $this->module($plan, 'tests');
+        self::assertEquals([
+            RecordErasure::erased(FixtureLetterSource::RECORD, $draft),
+            RecordErasure::retained(FixtureLetterSource::RECORD, $sent, FixtureLetterSource::KEPT_ON, null),
+            RecordErasure::erased(FixtureLetterSource::RECORD, $mention),
+        ], $this->sorted($letters->records, [$draft, $sent, $mention]));
+        self::assertEquals([new FoundRecord(FixtureLetterSource::RECORD, $mention, FoundBy::Mention)], $letters->mentions);
+        self::assertFalse($plan->isDone());
+        self::assertSame(1, $plan->mentionCount());
+        self::assertContains('party', array_map(static fn (ModuleErasure $module): string => $module->module, $plan->modules), 'Every installed module erases too.');
+
+        $this->em->clear();
+        self::assertSame('Dear Jana Example.', $this->letterOf($draft)->body);
+        self::assertFileExists($this->copies.'/draft.txt');
+        self::assertSame('Jana Example', $this->party()?->displayName());
+        self::assertNull($this->stored($request)->erasedAt());
+        self::assertSame([], $this->em->getRepository(ErasedRecord::class)->findAll());
+        self::assertSame(0, $this->erasedEvents());
+    }
+
+    public function testErasingErasesEveryModuleRecordsWhatItDidAndDeletesFilesAfterwards(): void
+    {
+        [$draft, $sent, $mention] = $this->letters3();
+        $request = $this->request('erasure');
+
+        $done = $this->erasures()->erase($request->id());
+
+        self::assertTrue($done->isDone());
+        $this->em->clear();
+        self::assertSame('Dear [erased].', $this->letterOf($draft)->body);
+        self::assertSame('[erased]', $this->letterOf($draft)->sender->displayName);
+        self::assertNull($this->letterOf($draft)->copyPath);
+        self::assertFileDoesNotExist($this->copies.'/draft.txt');
+        self::assertSame('Sent to Jana Example.', $this->letterOf($sent)->body, 'A retained record stays unchanged.');
+        self::assertFileExists($this->copies.'/sent.txt');
+        self::assertSame('Ask [erased] about it.', $this->letterOf($mention)->body);
+        self::assertSame('Jana Example', $this->letterOf($mention)->sender->displayName, 'A mere mention leaves the rest.');
+
+        $stored = $this->stored($request);
+        self::assertSame('2026-12-15T10:00:00+00:00', $stored->erasedAt()?->format(\DATE_ATOM));
+        self::assertSame($this->owner->user()->id(), $stored->erasedBy());
+        self::assertTrue($stored->isOpen(), 'The owner answers the person and closes it.');
+
+        $again = $this->erasures()->plan($request->id());
+        self::assertTrue($again->isDone());
+        self::assertSame($this->module($done, 'tests')->counts(), $this->module($again, 'tests')->counts());
+        self::assertSame(['letter' => ['erased' => 2, 'retained' => 1]], $this->module($again, 'tests')->counts());
+        self::assertSame([], $this->module($again, 'tests')->mentions, 'What was mentioned is not kept.');
+        self::assertCount(1, array_filter($again->retained(), static fn (array $retained): bool => $sent === $retained[1]->id));
+        self::assertSame(1, $this->erasedEvents());
+        $event = $this->em->getConnection()->fetchOne('SELECT '.EventLogTable::DATA.' FROM '.EventLogTable::LOG.' WHERE '.EventLogTable::NAME.' = ?', ['privacy.subject.erased']);
+        self::assertIsString($event);
+        self::assertSame(['request_id' => $request->id(), 'party_ids' => [$this->jana->id()], 'user_ids' => []], json_decode($event, true, flags: \JSON_THROW_ON_ERROR));
+
+        $this->assertRefused('already_erased', fn (): ErasurePlan => $this->erasures()->erase($request->id()));
+    }
+
+    public function testOnlyAnOpenRequestForErasureOfAnOwnerErases(): void
+    {
+        $access = $this->request('access');
+        $this->assertRefused('not_an_erasure', fn (): ErasurePlan => $this->erasures()->plan($access->id()));
+        $this->assertRefused('not_an_erasure', fn (): ErasurePlan => $this->erasures()->erase($access->id()));
+
+        $closed = $this->request('erasure');
+        $this->writes()->close(new CloseRequestInput($closed->id(), null));
+        $this->assertRefused('closed', fn (): ErasurePlan => $this->erasures()->erase($closed->id()));
+
+        $this->assertRefused('not_found', fn (): ErasurePlan => $this->erasures()->plan('0193a000-0000-7000-8000-000000000999'), RefusalKind::NotFound);
+        $open = $this->request('erasure');
+        $this->signIn($this->member);
+        $this->assertRefused('forbidden', fn (): ErasurePlan => $this->erasures()->erase($open->id()), RefusalKind::Forbidden);
+    }
+
+    public function testAFailingModuleLeavesEveryRecordAsItWas(): void
+    {
+        [$draft] = $this->letters3();
+        $request = $this->request('erasure');
+        $this->letters()->failing = true;
+
+        try {
+            $this->erasures()->erase($request->id());
+            self::fail('The erasure went on without a module.');
+        } catch (\RuntimeException $failure) {
+            self::assertSame('The letters cannot be read.', $failure->getMessage());
+        } finally {
+            $this->letters()->failing = false;
+        }
+
+        $this->em->clear();
+        self::assertSame('Dear Jana Example.', $this->letterOf($draft)->body);
+        self::assertSame('Jana Example', $this->party()?->displayName());
+        self::assertNull($this->stored($request)->erasedAt());
+        self::assertFileExists($this->copies.'/draft.txt');
+    }
+
+    /**
+     * @return array{string, string, string} a draft to Jana with a copy, a letter sent to her, a member's note that names her
+     */
+    private function letters3(): array
+    {
+        file_put_contents($this->copies.'/draft.txt', 'draft');
+        file_put_contents($this->copies.'/sent.txt', 'sent');
+        $draft = $this->letter('Dear Jana Example.', $this->jana->id(), null, $this->copies.'/draft.txt');
+        $sent = $this->letter('Sent to Jana Example.', $this->jana->id(), null, $this->copies.'/sent.txt');
+        $sent->state = FixtureLetterState::Sent;
+        $mention = $this->letter('Ask jana example about it.', null, $this->member->user()->id());
+        $this->em->flush();
+
+        return [$draft->id, $sent->id, $mention->id];
+    }
+
+    private function module(ErasurePlan $plan, string $id): ModuleErasure
+    {
+        foreach ($plan->modules as $module) {
+            if ($id === $module->module) {
+                return $module;
+            }
+        }
+        self::fail(\sprintf('The module %s erases nothing.', $id));
+    }
+
+    /**
+     * @param list<RecordErasure> $records
+     * @param list<string>        $order
+     *
+     * @return list<RecordErasure>
+     */
+    private function sorted(array $records, array $order): array
+    {
+        usort($records, static fn (RecordErasure $a, RecordErasure $b): int => array_search($a->id, $order, true) <=> array_search($b->id, $order, true));
+
+        return $records;
+    }
+
+    private function letterOf(string $id): FixtureLetter
+    {
+        $letter = $this->em->find(FixtureLetter::class, $id);
+        self::assertInstanceOf(FixtureLetter::class, $letter);
+
+        return $letter;
+    }
+
+    private function party(): ?\Foresi\Party\Domain\Party
+    {
+        return $this->em->find(\Foresi\Party\Domain\Party::class, $this->jana->id());
+    }
+
+    private function stored(PrivacyRequest $request): PrivacyRequest
+    {
+        $stored = $this->em->find(PrivacyRequest::class, $request->id());
+        self::assertInstanceOf(PrivacyRequest::class, $stored);
+
+        return $stored;
+    }
+
+    private function erasedEvents(): int
+    {
+        $count = $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM '.EventLogTable::LOG.' WHERE '.EventLogTable::NAME.' = ?', ['privacy.subject.erased']);
+        self::assertIsNumeric($count);
+
+        return (int) $count;
+    }
+
+    private function erasures(): Erasures
+    {
+        return self::getContainer()->get(Erasures::class);
+    }
+
+    private function assertRefused(string $reason, callable $action, RefusalKind $kind = RefusalKind::Conflict): void
+    {
+        try {
+            $action();
+            self::fail(\sprintf('Not refused for "%s".', $reason));
+        } catch (PrivacyRefused $refused) {
+            self::assertSame($reason, $refused->reason());
+            self::assertSame($kind, $refused->kind());
+        }
+    }
+}

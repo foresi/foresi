@@ -1,8 +1,8 @@
 # Privacy requests
 
-The Privacy module (`src/Privacy`, id `privacy`, scope `privacy`) keeps the requests of the people a firm keeps data about: a request for access to their data, for a portable copy of it, or for its erasure (GDPR Art. 15, 20 and 17). It records when each request came and when it is due, finds what every module keeps about the person, and generates the export of their data. Why it works this way is in [ADR 0058](adr/0058-personal-data-and-requests.md).
+The Privacy module (`src/Privacy`, id `privacy`, scope `privacy`) keeps the requests of the people a firm keeps data about: a request for access to their data, for a portable copy of it, or for its erasure (GDPR Art. 15, 20 and 17). It records when each request came and when it is due, finds what every module keeps about the person, generates the export of their data, and erases it. Why it works this way is in [ADR 0058](adr/0058-personal-data-and-requests.md).
 
-The module is part of the core. Only the owners of the firm handle the requests: a member or a guest sees none of this, on the screens, the API or MCP. Erasure itself comes in a later release; until then an erasure request is recorded, its deadline kept and its data exported, and the data is erased by hand.
+The module is part of the core. Only the owners of the firm handle the requests: a member or a guest sees none of this, on the screens, the API or MCP.
 
 ## A request
 
@@ -69,13 +69,27 @@ The export is generated in the background, by the queue's worker ([operations](o
 
 A new `format_version` is a change that breaks a reader; new fields may come without one.
 
+## Erasure
+
+A request for erasure erases the person's data in every module at once, in one transaction: if one module fails, nothing is erased. Each module decides for its own records (ADR 0058):
+
+- **Erased**: the record stays and its personal data is replaced by `[erased]`: a name, an e-mail address, a phone, an address, an account, a note. A record that only mentions the person, such as a colleague's comment or the minutes of a meeting, keeps its text with the person's names and e-mail addresses replaced, exactly as written, whatever the case.
+- **Deleted**: what only holds the person's data, such as an e-mail address of a contact, and the person's files, such as attachments about them and mail from them. Files are deleted once the erasure is stored.
+- **Kept** (retained): what the law makes the firm keep, such as issued invoices, payments, received documents, bank movements and signed documents, stays unchanged, the copy of the person on it included, with the legal basis it is kept on. It is erased once its period ends.
+
+The contact who is the person is erased and archived, so it leaves the pickers and lists. A user who is the person is erased, not removed: their name and e-mail address are replaced, they can no longer sign in, their tokens are revoked and their photo deleted, and wherever their work is shown, such as the history of a record, they are a **Former user**. Their work, such as tasks, comments and time, stays with the firm.
+
+Before the owner confirms, Foresi shows what erasing does, module by module, by running the erasure and rolling it back: how many records of each kind are erased, deleted and kept, what is kept and why, and the records whose text mentions the person. Exact replacement misses other forms of a name, such as a nickname or a name in another grammatical case: read those records afterwards and edit them by hand. Once confirmed, the request records what was done with each record, by id and never with an erased value, and the event `privacy.subject.erased` tells the systems connected with webhooks to erase their copies (GDPR Art. 19). The request stays open: answer the person, then close it.
+
+The history of a record still holds the values it had before; it is redacted in a later release. Backups are not changed: they expire on their schedule ([operations](operations.md)).
+
 ## Screens
 
 **Settings → Privacy** (`/settings/privacy`, owners only) lists the requests in two tabs: **Open**, by due day, the overdue marked, and **Closed**, the last closed first. Each row shows the person, what they ask for, when it came, when it is due or was closed, and the state of the export.
 
 - **New request** in the page header opens a dialog: what the person asks for, the contact (picked from the address book, when it is installed), the user, and the day it came, today by default.
-- A row opens the request's page: its details, the export, and what the modules keep about the person. Its header has **Generate export** (again, once one is ready), **Download export** when it is ready, and in the menu **Extend the deadline** and **Close the request**, each in a dialog.
+- A row opens the request's page: its details, the export, and what the modules keep about the person. Its header has **Generate export** (again, once one is ready), **Download export** when it is ready, and in the menu **Erase the person's data** (a request for erasure, once), **Extend the deadline** and **Close the request**, each in a dialog. The erasure dialog shows what erasing does and erases only once the owner ticks that the data is erased for good; afterwards the page shows what was done.
 
 ## API and MCP
 
-The requests are on the [REST API](api.md#privacy-requests) under the scope `privacy`, for owners only: list and read them, record, extend and close them, start an export and download it. The [MCP server](mcp.md#tools) only reads them and starts an export: an agent never records, closes or erases a request, and the owner downloads the export in Foresi.
+The requests are on the [REST API](api.md#privacy-requests) under the scope `privacy`, for owners only: list and read them, record, extend and close them, start an export and download it, and read what erasing does and erase. The [MCP server](mcp.md#tools) only reads them and starts an export: an agent never records, closes or erases a request, and the owner downloads the export in Foresi.

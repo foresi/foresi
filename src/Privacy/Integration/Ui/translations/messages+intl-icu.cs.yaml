@@ -91,7 +91,31 @@ privacy:
     record: Druh záznamu
     count: Záznamů
     about: 'Nalezeno podle kontaktu, uživatele a jejich e-mailových adres a podle zmínek jejich jmen a adres v poznámkách a komentářích.'
+  erasure:
+    title: Vymazat údaje osoby
+    menu: Vymazat údaje osoby
+    intro: 'Každý modul vymaže, co o osobě vede: její údaje nahradí [erased], smaže, co drží jen její údaje, a smaže její soubory. Co firma musí ze zákona uchovat, například faktury a pohyby na účtu, zůstane beze změny až do konce lhůty. Vymazání nejde vrátit.'
+    plan_title: Co vymazání udělá
+    done_title: Vymazání
+    done: 'Údaje osoby byly vymazány {at}.'
+    none: Žádný modul o této osobě nic nevede; není co mazat.
+    module: Modul
+    record: Druh záznamu
+    erased: Vymazáno
+    deleted: Smazáno
+    retained: Uchováno
+    retained_title: Uchováno ze zákona
+    retained_about: 'Zůstává beze změny a skryté až do konce lhůty, kterou stanoví zákon; pak se vymaže. Sdělte osobě, co se uchovává a proč.'
+    until: Do
+    until_unknown: Konec zákonné lhůty
+    basis: Právní důvod
+    mentions_title: Text, který osobu zmiňuje
+    mentions_about: 'V těchto záznamech se nahradí její jména a e-mailové adresy. Potom je pročtěte kvůli dalším zmínkám, například přezdívkám nebo jiným tvarům jména, a upravte je ručně.'
+    record_id: Záznam
+    confirm: 'Rozumím, že údaje osoby budou vymazány natrvalo.'
+    submit: Vymazat
   flash:
+    erased: Údaje osoby jsou vymazány. Odpovězte osobě a žádost uzavřete.
     recorded: Žádost je zapsána.
     export_started: Export se vytváří.
     extended: Termín je prodloužen.
@@ -111,3 +135,6 @@ privacy:
     extension_months: Prodlužte termín o jeden nebo dva měsíce.
     extension_too_long: Termín lze prodloužit nejvýše o dva měsíce celkem.
     extension_reason_required: Uveďte, proč se termín prodlužuje.
+    not_an_erasure: Údaje osoby maže jen žádost o výmaz.
+    already_erased: Údaje osoby už byly vymazány.
+    confirm_required: Potvrďte, že se údaje vymažou natrvalo.

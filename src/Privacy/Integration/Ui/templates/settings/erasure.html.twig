@@ -1,0 +1,42 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The erasure of a request's person: what every module does with its records, rehearsed and
+    rolled back, and the confirmation that erases for good. A dialog over the request; the same URL
+    is a page.
+    Variables: request, plan (ErasurePlan), errors.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: 'nav.group.settings'|trans}, {label: 'privacy.title'|trans, href: path('privacy_settings')}, {label: 'privacy.request'|trans, href: path('privacy_request', {id: request.id})}, {label: 'privacy.erasure.title'|trans}] %}
+{% set form_invalid = errors is not empty %}
+{% set dialog_size = 'lg' %}
+
+{% block title %}{{ 'privacy.erasure.title'|trans }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="privacy-erasure-form" action="{{ path('privacy_request_erasure', {id: request.id}) }}" class="grid gap-4" novalidate data-privacy-erasure>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Privacy\\Integration\\Ui\\Controller\\PrivacyController::TOKEN')) }}">
+        {{ include('@Privacy/settings/_errors.html.twig') }}
+        <p class="m-0 text-small text-muted">{{ 'privacy.erasure.intro'|trans }}</p>
+        <div>{{ include('@Privacy/settings/_erasure_plan.html.twig', {plan: plan}) }}</div>
+        <twig:Ui:Checkbox name="confirm" id="confirm" value="1" :label="'privacy.erasure.confirm'|trans" />
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="privacy-erasure-form" variant="danger">{{ 'privacy.erasure.submit'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set form %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="'privacy.erasure.title'|trans" icon="trash-2" class="max-w-3xl">
+        {{ form }}
+    </twig:Ui:Card>
+    <div class="max-w-3xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('privacy_request', {id: request.id})">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="privacy-erasure-form" variant="danger">{{ 'privacy.erasure.submit'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

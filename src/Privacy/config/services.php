@@ -6,6 +6,7 @@
 
 declare(strict_types=1);
 
+use Foresi\Privacy\Application\Erasure\Erasures;
 use Foresi\Privacy\Application\Export\ExportGeneration;
 use Foresi\Privacy\Application\Export\ExportStore;
 use Foresi\Privacy\Application\Export\PurgeExpiredExports;
@@ -46,7 +47,7 @@ return static function (ContainerConfigurator $container): void {
 
     if ('test' === $container->env()) {
         // The tests drive the use cases directly.
-        foreach ([RequestWrites::class, RequestReads::class, ExportGeneration::class, PurgeExpiredExports::class] as $service) {
+        foreach ([RequestWrites::class, RequestReads::class, Erasures::class, ExportGeneration::class, PurgeExpiredExports::class] as $service) {
             $services->set($service)->public();
         }
         $services->get(Sources::class)->public();

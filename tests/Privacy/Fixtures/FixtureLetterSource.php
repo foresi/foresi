@@ -10,6 +10,7 @@ namespace Foresi\Tests\Privacy\Fixtures;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -19,6 +20,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The personal data source of the letters, only in the tests: a letter is
@@ -31,7 +33,7 @@ final class FixtureLetterSource implements PersonalDataSource
 
     public bool $failing = false;
 
-    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal)
     {
     }
 
@@ -70,8 +72,36 @@ final class FixtureLetterSource implements PersonalDataSource
         }
     }
 
+    /** A sent letter is kept, as an issued document would be. */
+    public const string KEPT_ON = 'A test of letters sent';
+
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        return new ErasureOutcome();
+        $erased = [];
+        foreach ($found->of(self::RECORD) as $record) {
+            $letter = $this->em->find(FixtureLetter::class, $record->id);
+            if (!$letter instanceof FixtureLetter) {
+                continue;
+            }
+            if (FixtureLetterState::Sent === $letter->state) {
+                $erased[] = RecordErasure::retained(self::RECORD, $letter->id, self::KEPT_ON, null);
+                continue;
+            }
+            if (FoundBy::Mention === $record->by) {
+                $this->personal->eraseMentions($letter, $subject);
+            } else {
+                foreach ($this->personal->erase($letter, $subject) as $path) {
+                    $context->afterwards(static function () use ($path): void {
+                        if (is_file($path)) {
+                            unlink($path);
+                        }
+                    });
+                }
+                $letter->copyPath = null;
+            }
+            $erased[] = RecordErasure::erased(self::RECORD, $letter->id);
+        }
+
+        return new ErasureOutcome(...$erased);
     }
 }

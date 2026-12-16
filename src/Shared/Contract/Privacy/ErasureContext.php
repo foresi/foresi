@@ -53,6 +53,6 @@ final readonly class ErasureContext
      */
     public function workAfterwards(): array
     {
-        return array_values($this->afterwards->getArrayCopy());
+        return iterator_to_array($this->afterwards, false);
     }
 }

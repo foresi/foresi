@@ -16,6 +16,7 @@ use Foresi\Privacy\Application\Export\RecordHistories;
 use Foresi\Privacy\Application\PrivacyRequests;
 use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Application\Subjects;
+use Foresi\Privacy\Domain\ErasedRecord;
 use Foresi\Privacy\Domain\ExportState;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestState;
@@ -84,6 +85,15 @@ final class GenerateExportHandlerTest extends PrivacyTestCase
             }
 
             public function exportsExpiredBy(\DateTimeImmutable $now): array
+            {
+                return [];
+            }
+
+            public function addErased(ErasedRecord $record): void
+            {
+            }
+
+            public function erasedOf(string $requestId): array
             {
                 return [];
             }

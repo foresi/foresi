@@ -148,6 +148,36 @@ final class PrivacyApiTest extends ApiTestCase
         self::assertTrue(self::getContainer()->get(ListPrivacyRequestsTool::class)->staffOnly());
     }
 
+    public function testAnOwnerReadsWhatErasingDoesAndErasesOverRestOnly(): void
+    {
+        $this->send('POST', '/api/v1/privacy/requests', ['kind' => 'access', 'party_id' => $this->jana]);
+        $access = $this->at('data', 'id');
+        self::assertIsString($access);
+        $this->get('/api/v1/privacy/requests/'.$access.'/erasure', secret: $this->writer);
+        $this->assertProblem(409, 'not_an_erasure');
+
+        $this->send('POST', '/api/v1/privacy/requests', ['kind' => 'erasure', 'party_id' => $this->jana]);
+        $id = $this->at('data', 'id');
+        self::assertIsString($id);
+        $this->get('/api/v1/privacy/requests/'.$id.'/erasure', secret: $this->writer);
+        self::assertResponseIsSuccessful();
+        self::assertSame([$id, false, null], [$this->at('data', 'request_id'), $this->at('data', 'done'), $this->at('data', 'erased_at')]);
+        self::assertContains('party', array_column($this->modules(), 'module'));
+        $this->get('/api/v1/privacy/requests/'.$id, secret: $this->writer);
+        self::assertSame(['Jana Example', null], [$this->at('data', 'subject', 'name'), $this->at('data', 'erased_at')], 'Reading the plan changes nothing.');
+
+        $this->client->request('POST', '/api/v1/privacy/requests/'.$id.'/erasure', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$this->writer, 'HTTP_ACCEPT' => 'application/json']);
+        $this->assertProblem(400, 'idempotency_key_required');
+        $this->send('POST', '/api/v1/privacy/requests/'.$id.'/erasure');
+        self::assertResponseIsSuccessful();
+        self::assertSame([true, '2026-12-15T10:00:00+00:00'], [$this->at('data', 'done'), $this->at('data', 'erased_at')]);
+        self::assertContains('party', array_column($this->modules(), 'module'));
+        $this->get('/api/v1/privacy/requests/'.$id, secret: $this->writer);
+        self::assertSame(['[erased]', '2026-12-15T10:00:00+00:00', 'open'], [$this->at('data', 'subject', 'name'), $this->at('data', 'erased_at'), $this->at('data', 'state')]);
+        $this->send('POST', '/api/v1/privacy/requests/'.$id.'/erasure');
+        $this->assertProblem(409, 'already_erased');
+    }
+
     public function testMcpReadsTheRequestsAndStartsAnExportButChangesNothingElse(): void
     {
         $this->send('POST', '/api/v1/privacy/requests', ['kind' => 'portability', 'party_id' => $this->jana]);
@@ -186,6 +216,17 @@ final class PrivacyApiTest extends ApiTestCase
     private function exportsDir(): string
     {
         return self::getContainer()->getParameter('app.privacy_exports_dir');
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private function modules(): array
+    {
+        $modules = $this->at('data', 'modules');
+        self::assertIsArray($modules);
+
+        return array_values(array_filter($modules, is_array(...)));
     }
 
     /**

@@ -100,13 +100,13 @@ final readonly class DoctrinePersonalValues implements PersonalValues
         }
         $mapping = $metadata->getFieldMapping($field);
         if (\in_array($mapping->type, self::TEXT, true) && \is_string($value)) {
-            if ($mapping->nullable && null !== $mapping->length && $mapping->length < mb_strlen(PersonalData::ERASED)) {
+            if (true === $mapping->nullable && null !== $mapping->length && $mapping->length < mb_strlen(PersonalData::ERASED)) {
                 return null;
             }
 
             return mb_substr(PersonalData::ERASED, 0, $mapping->length ?? mb_strlen(PersonalData::ERASED));
         }
-        if ($mapping->nullable) {
+        if (true === $mapping->nullable) {
             return null;
         }
         if (\in_array($mapping->type, self::JSON, true)) {

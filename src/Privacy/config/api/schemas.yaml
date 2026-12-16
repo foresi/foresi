@@ -18,6 +18,7 @@ components:
                 handled_by: { type: object, nullable: true, description: 'The owner who recorded it, then who closed it.', properties: { user_id: { type: string, format: uuid }, name: { type: string, nullable: true } } }
                 closing_note: { type: string, nullable: true }
                 closed_at: { type: string, format: date-time, nullable: true }
+                erased_at: { type: string, format: date-time, nullable: true, description: 'When the person''s data was erased, for a request for erasure.' }
                 created_at: { type: string, format: date-time }
                 export:
                     type: object
@@ -27,3 +28,19 @@ components:
                         expires_at: { type: string, format: date-time, nullable: true, description: 'When the export is removed, 7 days after it was ready.' }
                         download: { type: string, nullable: true, description: 'Where the ready export is downloaded, a ZIP.' }
                 found: { type: array, description: 'Only when one request is read: how many records of each kind every module keeps about the person.', items: { type: object, properties: { module: { type: string }, record: { type: string }, count: { type: integer } } } }
+        PrivacyErasure:
+            type: object
+            description: 'What erasing the person of a request does (done false: rehearsed and rolled back, nothing changed) or did (done true). Every module''s records about the person, each erased (its personal data replaced), deleted, or retained unchanged on a legal basis until a day.'
+            properties:
+                request_id: { type: string, format: uuid }
+                done: { type: boolean }
+                erased_at: { type: string, format: date-time, nullable: true }
+                counts: { type: object, properties: { erased: { type: integer }, deleted: { type: integer }, retained: { type: integer } } }
+                modules:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            module: { type: string }
+                            records: { type: array, items: { type: object, properties: { record: { type: string }, id: { type: string }, result: { type: string, enum: [erased, deleted, retained] }, retained_until: { type: string, format: date, nullable: true, description: 'Null while the end of the legal period is not known.' }, legal_basis: { type: string, nullable: true } } } }
+                            mentions: { type: array, description: 'Only before the erasure: the records found because their text mentions the person; their names and addresses are replaced, read them for other mentions.', items: { type: object, properties: { record: { type: string }, id: { type: string } } } }

@@ -15,6 +15,7 @@ use Foresi\Privacy\Application\Api\CloseRequestInput;
 use Foresi\Privacy\Application\Api\ExtendRequestInput;
 use Foresi\Privacy\Application\Api\RecordRequestInput;
 use Foresi\Privacy\Application\Api\StartExportInput;
+use Foresi\Privacy\Application\Erasure\Erasures;
 use Foresi\Privacy\Application\Export\ExportStore;
 use Foresi\Privacy\Application\PrivacyAccess;
 use Foresi\Privacy\Application\PrivacyRefused;
@@ -55,6 +56,7 @@ final class PrivacyController extends AbstractController
     public function __construct(
         private readonly RequestReads $reads,
         private readonly RequestWrites $writes,
+        private readonly Erasures $erasures,
         private readonly PrivacyAccess $access,
         private readonly ExportStore $store,
         private readonly People $people,
@@ -133,7 +135,54 @@ final class PrivacyController extends AbstractController
             'ready' => ExportState::Ready === $view->request->exportState(),
             'extendable' => $view->request->isOpen() && $view->request->extensionMonths() < Deadline::MAX_EXTENSION,
             'exportDays' => PrivacyRequest::EXPORT_DAYS,
+            'erasable' => $view->request->isOpen() && RequestKind::Erasure === $view->request->kind() && null === $view->request->erasedAt(),
+            'erasure' => null === $view->request->erasedAt() ? null : $this->erasures->plan($id),
         ]);
+    }
+
+    /**
+     * What erasing the person's data does, module by module, rehearsed and
+     * rolled back; confirming it erases. A dialog over the request; the same
+     * URL is a page.
+     */
+    #[Route('/settings/privacy/{id}/erasure', name: 'privacy_request_erasure', requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
+    public function erasure(string $id, Request $request): Response
+    {
+        $view = $this->openView($id);
+        if (null !== $view->request->erasedAt()) {
+            return $this->redirectToRoute('privacy_request', ['id' => $id], Response::HTTP_SEE_OTHER);
+        }
+        $errors = [];
+        if ($request->isMethod('POST')) {
+            $this->checkToken($request);
+            if (!$request->request->getBoolean('confirm')) {
+                $errors['form'] = $this->translator->trans('privacy.refused.confirm_required');
+            } else {
+                try {
+                    $this->erasures->erase($id);
+                    $this->addFlash('success', $this->translator->trans('privacy.flash.erased'));
+
+                    return $this->redirectToRoute('privacy_request', ['id' => $id], Response::HTTP_SEE_OTHER);
+                } catch (PrivacyRefused $refused) {
+                    $this->notFoundIfUnknown($refused);
+                    $errors['form'] = $this->translator->trans('privacy.refused.'.$refused->reason());
+                }
+            }
+        }
+        try {
+            $plan = $this->erasures->plan($id);
+        } catch (PrivacyRefused $refused) {
+            $this->notFoundIfUnknown($refused);
+            $this->addFlash('error', $this->translator->trans('privacy.refused.'.$refused->reason()));
+
+            return $this->redirectToRoute('privacy_request', ['id' => $id], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('@Privacy/settings/erasure.html.twig', [
+            'request' => $view->request,
+            'plan' => $plan,
+            'errors' => $errors,
+        ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     /**
