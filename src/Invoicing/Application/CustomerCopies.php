@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\InvoiceInput;
 use Foresi\Invoicing\Domain\DocumentParties;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Party\Application\PartyDetails;

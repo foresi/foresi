@@ -13,8 +13,8 @@ use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\ParameterType;
 use Foresi\Invoicing\Application\NumberCounter;
 use Foresi\Invoicing\Application\SequenceOutOfRange;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
 use Foresi\Shared\Domain\Id;
 
 /**

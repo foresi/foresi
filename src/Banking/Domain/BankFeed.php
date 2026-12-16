@@ -12,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Audit\Domain\AuditRooted;
-use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Party\Contract\FirmBankAccountRef;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -45,9 +45,9 @@ class BankFeed implements Audited, AuditRooted
     private ?\DateTimeImmutable $lastReceivedAt = null;
 
     private function __construct(
-        #[ORM\ManyToOne(targetEntity: FirmBankAccount::class)]
+        #[ORM\ManyToOne(targetEntity: FirmBankAccountRef::class)]
         #[ORM\JoinColumn(name: 'firm_bank_account_id', nullable: false, onDelete: 'RESTRICT')]
-        private readonly FirmBankAccount $account,
+        private readonly FirmBankAccountRef $account,
         #[ORM\Column(name: 'mail_inbound_address_id', type: 'guid')]
         private readonly string $addressId,
         #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
@@ -62,7 +62,7 @@ class BankFeed implements Audited, AuditRooted
     /**
      * @param string $addressId the id of Mail's inbound address
      */
-    public static function open(FirmBankAccount $account, string $addressId, \DateTimeImmutable $at): self
+    public static function open(FirmBankAccountRef $account, string $addressId, \DateTimeImmutable $at): self
     {
         return new self($account, $addressId, $at);
     }
@@ -87,7 +87,7 @@ class BankFeed implements Audited, AuditRooted
         return $this->account;
     }
 
-    public function account(): FirmBankAccount
+    public function account(): FirmBankAccountRef
     {
         return $this->account;
     }

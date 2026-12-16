@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
+use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\Renaming\Rector\Name\RenameClassRector;
 
@@ -24,6 +25,8 @@ return RectorConfig::configure()
         RemoveUnusedPrivateMethodParameterRector::class => [__DIR__.'/src/Shared/Infrastructure/Kernel/ForesiKernel.php'],
         // registerBundles() yields the HttpKernel bundle interface, which extends the one the rename points to.
         RenameClassRector::class => [__DIR__.'/src/Shared/Infrastructure/Kernel/ForesiKernel.php'],
+        // The history of a task names the audited classes of Tags, a module its core may not depend on.
+        StringClassNameToClassConstantRector::class => [__DIR__.'/src/Work/Application/TaskHistory.php'],
     ])
     ->withPhpSets(php84: true)
     ->withComposerBased(twig: true, doctrine: true, phpunit: true, symfony: true)

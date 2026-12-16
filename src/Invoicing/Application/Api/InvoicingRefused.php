@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application\Api;
 
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRefused;
-use Foresi\Invoicing\Application\RecurringRefused;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\RecurringRefused;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Contract\Refused;
 
@@ -54,6 +54,9 @@ final class InvoicingRefused extends \DomainException implements Refused
     /** The prefixes of the translation keys a reason leaves out. */
     private const array PREFIXES = ['invoice.problem.', 'recurring.problem.'];
 
+    /** The field of a problem of the work another module bills (BilledWorkIssueOrigin): the data changed, a 409. */
+    private const string WORK = 'form';
+
     /** What the data does not allow now, whatever is sent: 409. */
     private const array CONFLICTS = [
         'number_locked', 'number_locked_sent', 'number_locked_sending', 'number_taken', 'trashed', 'tax_document_fixed',
@@ -96,7 +99,7 @@ final class InvoicingRefused extends \DomainException implements Refused
 
         return new self(
             $reason,
-            \in_array($reason, self::CONFLICTS, true) ? RefusalKind::Conflict : RefusalKind::Invalid,
+            \in_array($reason, self::CONFLICTS, true) || self::WORK === $first->field ? RefusalKind::Conflict : RefusalKind::Invalid,
             self::fieldOf($first->field),
             implode(' ', array_map(static fn (IssueProblem $problem): string => rtrim($message($problem), '.').'.', $problems)),
             $listed,
@@ -127,6 +130,11 @@ final class InvoicingRefused extends \DomainException implements Refused
         return new self(self::NOT_FOUND, RefusalKind::NotFound, null, 'The organisation has no recurring invoice with this id. Find the id with foresi_list_recurring_invoices.', previous: $previous);
     }
 
+    public static function unknownPayment(?\Throwable $previous = null): self
+    {
+        return new self(self::NOT_FOUND, RefusalKind::NotFound, null, 'The organisation has no payment with this id. Find the id with foresi_search_payments.', previous: $previous);
+    }
+
     public static function forbidden(?\Throwable $previous = null): self
     {
         return new self(self::FORBIDDEN, RefusalKind::Forbidden, null, 'Only the owners and members of the organisation work with its invoices.', previous: $previous);
@@ -135,6 +143,14 @@ final class InvoicingRefused extends \DomainException implements Refused
     public static function conflict(string $reason, string $message, ?\Throwable $previous = null): self
     {
         return new self($reason, RefusalKind::Conflict, null, $message, previous: $previous);
+    }
+
+    /**
+     * A budget is spent for a while, such as the sends of the person or the installation.
+     */
+    public static function rateLimited(string $message, ?\Throwable $previous = null): self
+    {
+        return new self('rate_limited', RefusalKind::RateLimited, null, $message, previous: $previous);
     }
 
     public function reason(): string
@@ -164,6 +180,10 @@ final class InvoicingRefused extends \DomainException implements Refused
 
     private static function reasonOf(IssueProblem $problem): string
     {
+        // The work another module bills refuses with a key of its own, such as the timesheet's time_changed.
+        if (self::WORK === $problem->field) {
+            return substr($problem->key, (int) strrpos($problem->key, '.') + 1);
+        }
         foreach (self::PREFIXES as $prefix) {
             if (str_starts_with($problem->key, $prefix)) {
                 return substr($problem->key, \strlen($prefix));

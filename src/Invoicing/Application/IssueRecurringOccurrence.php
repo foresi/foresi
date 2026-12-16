@@ -10,6 +10,9 @@ namespace Foresi\Invoicing\Application;
 
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\LineInput;
+use Foresi\Invoicing\Contract\UnknownRecurringInvoice;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\RecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringInvoiceLine;

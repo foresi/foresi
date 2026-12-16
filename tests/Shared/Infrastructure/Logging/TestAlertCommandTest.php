@@ -35,7 +35,7 @@ final class TestAlertCommandTest extends KernelTestCase
             }
         };
 
-        $status = (new TestAlertCommand($logger))(new SymfonyStyle(new ArrayInput([]), new BufferedOutput()));
+        $status = new TestAlertCommand($logger)(new SymfonyStyle(new ArrayInput([]), new BufferedOutput()));
 
         self::assertSame(Command::SUCCESS, $status);
         self::assertCount(1, $logger->records);

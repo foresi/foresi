@@ -37,7 +37,7 @@ final class TaskEventsTest extends WorkApiTestCase
         $project = $this->project();
         $task = $this->task($project, 'Draft');
         $section = $this->section($project, 'Design');
-        $label = $this->label('Copy');
+        $tag = $this->tag('Copy');
         $me = $this->membershipOf($this->owner)->id();
         $this->clear();
 
@@ -48,7 +48,7 @@ final class TaskEventsTest extends WorkApiTestCase
             'due_on' => fn () => $this->tasks()->setDue($task, new \DateTimeImmutable('2026-11-30')),
             'priority' => fn () => $this->tasks()->prioritise($task, Priority::High),
             'section' => fn () => $this->tasks()->moveToSection($task, $section),
-            'labels' => fn () => $this->tasks()->setLabels($task, [$label]),
+            'tags' => fn () => $this->tasks()->changeTags($task, [$tag]),
         ];
         foreach ($changes as $field => $change) {
             $this->as($change);
@@ -59,8 +59,8 @@ final class TaskEventsTest extends WorkApiTestCase
             self::assertSame([], $this->events(), $field.' again');
         }
 
-        $this->as(fn () => $this->tasks()->setLabels($task, []));
-        self::assertSame(['labels'], $this->events()[0][1]['changed'] ?? null);
+        $this->as(fn () => $this->tasks()->changeTags($task, []));
+        self::assertSame(['tags'], $this->events()[0][1]['changed'] ?? null);
     }
 
     public function testFinishingATaskRecordsItsCompletionOnce(): void

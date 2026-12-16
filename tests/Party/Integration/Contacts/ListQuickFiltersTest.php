@@ -10,6 +10,7 @@ namespace Foresi\Tests\Party\Integration\Contacts;
 
 use Foresi\Party\Application\View\ContactLists;
 use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -33,6 +34,10 @@ final class ListQuickFiltersTest extends KernelTestCase
     #[DataProvider('lists')]
     public function testEachListPinsItsQuickFiltersInOrder(string $list, array $pinned): void
     {
+        if ('contacts' === $this->dataName()) {
+            // Its pins or its filter name a field of the data sources of the screens.
+            ScreenAddress::listFieldsNeeded();
+        }
         self::assertSame($pinned, $this->list($list)->pinned);
     }
 

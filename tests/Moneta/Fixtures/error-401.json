@@ -1,0 +1,8 @@
+{
+  "errors": [
+    {
+      "error": "UNAUTHORIZED",
+      "message": "Invalid or expired access token"
+    }
+  ]
+}

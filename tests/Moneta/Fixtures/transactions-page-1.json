@@ -1,0 +1,66 @@
+{
+  "pageCount": 2,
+  "pageNumber": 1,
+  "pageSize": 2,
+  "transactions": [
+    {
+      "amount": {
+        "currency": "CZK",
+        "value": 30000
+      },
+      "bankTransactionCode": {
+        "proprietary": {
+          "code": "10000107000",
+          "issuer": "CNB"
+        }
+      },
+      "bookingDate": {
+        "date": "2026-12-05"
+      },
+      "creditDebitIndicator": "CRDT",
+      "enteredDate": {
+        "date": null
+      },
+      "entryDetails": {
+        "transactionDetails": {
+          "references": {
+            "clearingSystemReference": "PAYMENT_ORDER_DOMESTIC",
+            "transactionDescription": "INSTANT PAYMENT "
+          },
+          "relatedParties": {
+            "creditorAccount": {
+              "identification": {
+                "other": {
+                  "identification": "12345679/0600"
+                }
+              }
+            },
+            "debtor": {
+              "name": "Example Customer s.r.o."
+            },
+            "debtorAccount": {
+              "identification": {
+                "other": {
+                  "identification": "4400556677/0800"
+                }
+              }
+            }
+          },
+          "remittanceInformation": {
+            "structured": {
+              "creditorReferenceInformation": {
+                "reference": "2026002"
+              }
+            }
+          }
+        }
+      },
+      "entryReference": "0012345679:20261205:00003:2612050000000000003",
+      "reversalIndicator": false,
+      "status": "BOOK",
+      "valueDate": {
+        "date": "2026-12-05"
+      }
+    }
+  ]
+}

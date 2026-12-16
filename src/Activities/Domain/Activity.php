@@ -10,6 +10,8 @@ namespace Foresi\Activities\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -40,10 +42,12 @@ class Activity implements Audited
     private string $typeId;
 
     #[ORM\Column(type: 'string', length: self::MAX_SUBJECT)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $subject;
 
     /** Markdown. */
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $body;
 
     #[ORM\Column(name: 'planned_on', type: 'date_immutable', nullable: true)]
@@ -60,6 +64,7 @@ class Activity implements Audited
     private ?\DateTimeImmutable $doneAt;
 
     #[ORM\Column(type: 'string', length: self::MAX_OUTCOME, nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $outcome;
 
     #[ORM\Column(name: 'updated_at', type: 'datetime_immutable')]

@@ -19,7 +19,6 @@ use Foresi\Invoicing\Application\InvoiceHistory;
 use Foresi\Invoicing\Application\InvoiceHistoryEntry;
 use Foresi\Invoicing\Application\InvoicePayments;
 use Foresi\Invoicing\Application\InvoiceStatus;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\IssuePaymentTaxDocument;
 use Foresi\Invoicing\Application\PaymentRefused;
 use Foresi\Invoicing\Application\PaymentRequest;
@@ -28,6 +27,7 @@ use Foresi\Invoicing\Application\PaymentState;
 use Foresi\Invoicing\Application\PaymentTaxDocumentTexts;
 use Foresi\Invoicing\Application\PaymentTransitions;
 use Foresi\Invoicing\Application\RecordPayment;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Domain\Invoice;
@@ -361,6 +361,17 @@ final class RecordPaymentTest extends InvoiceTestCase
         $payment = $this->pay($invoice, '100.00', on: '2026-11-21');
         $this->em->clear();
         self::assertSame('2026-11-21', $this->payments->get($payment->id())->receivedOn()->format('Y-m-d'));
+    }
+
+    public function testABankMovementKeepsTheDayItsBankBookedEvenAheadOfToday(): void
+    {
+        $invoice = $this->issue->issue($this->input());
+
+        // A bank books a weekend payment on the next working day.
+        $payment = $this->record->record($this->request('100.00', [new AllocationRequest($invoice->id(), $this->czk('100.00'))], on: '2026-11-23', source: PaymentSource::BankMovement, movement: self::MOVEMENT));
+
+        $this->em->clear();
+        self::assertSame('2026-11-23', $this->payments->get($payment->id())->receivedOn()->format('Y-m-d'));
     }
 
     public function testCancellingRemovesAllocationsKeepsThePaymentAndIsIdempotent(): void

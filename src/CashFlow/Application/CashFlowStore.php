@@ -14,6 +14,7 @@ use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\ExpectedDate;
 use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\CashFlow\Domain\PlannedItem;
+use Foresi\CashFlow\Domain\Scenario;
 use Foresi\Party\Domain\FirmBankAccount;
 
 /**
@@ -28,9 +29,16 @@ interface CashFlowStore
      */
     public function plannedItems(): array;
 
-    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|DocumentPairing $record): void;
+    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void;
 
-    public function remove(PlannedItem|ExpectedDate|MinimumBalance|DocumentPairing $record): void;
+    public function remove(PlannedItem|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void;
+
+    public function scenario(string $id): ?Scenario;
+
+    /**
+     * @return list<Scenario> the scenarios in their order
+     */
+    public function scenarios(): array;
 
     public function checkpoint(FirmBankAccount $account, \DateTimeImmutable $on): ?Checkpoint;
 

@@ -10,18 +10,19 @@ namespace Foresi\Timesheet\Infrastructure\Mcp;
 
 use Foresi\Shared\Contract\Mcp\ReadTool;
 use Foresi\Shared\Contract\Mcp\ToolOutput;
+use Foresi\Shared\Contract\Mcp\ToolRefusal;
 use Foresi\Shared\Contract\Mcp\ToolSchema;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Infrastructure\Mcp\ToolArguments;
 use Foresi\Timesheet\Infrastructure\Api\TimeEntryListQuery;
 use Foresi\Timesheet\Infrastructure\Api\TimesheetLists;
-use Foresi\Work\Infrastructure\Mcp\WorkToolPages;
 
 /**
  * The time the person sees, narrowed and paged as GET /api/v1/time-entries does it.
  */
 final readonly class SearchTimeEntriesTool implements ReadTool
 {
-    public function __construct(private TimesheetLists $lists, private ToolArguments $arguments, private WorkToolPages $pages)
+    public function __construct(private TimesheetLists $lists, private ToolArguments $arguments)
     {
     }
 
@@ -76,6 +77,12 @@ final readonly class SearchTimeEntriesTool implements ReadTool
         $this->arguments->validate($query);
         $afterId = ToolArguments::afterId($query->cursor);
 
-        return WorkToolPages::page($this->pages->read(fn (): \Foresi\Work\Infrastructure\Api\WorkPage => $this->lists->timeEntries($query, $afterId)), 'time entry', 'time entries', false);
+        try {
+            $page = $this->lists->timeEntries($query, $afterId);
+        } catch (Refused $refused) {
+            throw ToolRefusal::of($refused);
+        }
+
+        return ToolArguments::page($page->items, $page->nextAfter, 'time entry', 'time entries');
     }
 }

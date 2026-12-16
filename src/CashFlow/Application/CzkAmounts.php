@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\CashFlow\Application;
 
-use Foresi\ExchangeRate\Application\ExchangeRates;
-use Foresi\ExchangeRate\Domain\ExchangeRate;
-use Foresi\ExchangeRate\Domain\RateNotAvailable;
+use Foresi\ExchangeRate\Contract\ExchangeRate;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
+use Foresi\ExchangeRate\Contract\RateNotAvailable;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Psr\Log\LoggerInterface;

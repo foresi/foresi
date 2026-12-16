@@ -241,9 +241,6 @@ ui:
     # Next to a select whose proposed choice is a guess the user should check.
     review: Ověřte
   # A number of minutes, such as an estimate or the time logged: "2 h 30 min".
-  duration:
-    hours: '{hours} h'
-    minutes: '{minutes} min'
   empty_state:
     title: Zatím tu nic není
   # A value that is not filled in, in a list cell or on a detail page.
@@ -356,9 +353,6 @@ catalogue:
     closed: Zavřený
     end: Vpravo dole
 
-format:
-  date: "j.\u00A0n.\u00A0Y"
-  datetime: 'j. n. Y H:i'
 # The footer of mail the installation sends itself, such as invitations.
 saved_view:
   save: Uložit
@@ -421,3 +415,32 @@ saved_view:
     name: Název pohledu má 1 až 60 znaků.
     primary_full: Seznam má nejvýš šest záložek; nejdřív jiný pohled ze záložek odeberte.
     invalid: Pohled se nepodařilo uložit. Zkontrolujte jeho filtry a zkuste to znovu.
+# The error pages (Foresi\Ui\Error\ErrorPages), worded after the GOV.UK Design System's error page patterns.
+error_page:
+  not_found:
+    title: Stránka nenalezena
+    typed: Pokud jste adresu psali, zkontrolujte, že je správně.
+    pasted: Pokud jste adresu vkládali, zkontrolujte, že jste zkopírovali celou.
+    link: Pokud jste přišli odkazem, stránka mohla být přesunuta nebo smazána.
+  forbidden:
+    title: K této stránce nemáte přístup
+    text: Vaše role v organizaci to neumožňuje. Pokud stránku potřebujete, požádejte o přístup vlastníka nebo správce organizace.
+  server:
+    title: Omlouváme se, nastal problém
+    text: Zkuste to prosím později.
+  unavailable:
+    title: Omlouváme se, služba je teď nedostupná
+    text: "{product} se aktualizuje nebo probíhá údržba. Zkuste to za pár minut."
+  too_many:
+    title: Příliš mnoho požadavků
+    text: Za krátkou dobu jste odeslali příliš mnoho požadavků. Počkejte minutu a zkuste to znovu.
+  generic:
+    title: Požadavek se nepodařilo dokončit
+    text: Vraťte se na předchozí stránku a zkuste to znovu.
+    code: 'Kód chyby: {code}'
+  reference:
+    text: "Pokud se to opakuje, pošlete tento kód tomu, kdo vám {product} spravuje."
+    label: 'Kód:'
+  action:
+    dashboard: Přejít na přehled
+    start: 'Přejít do {product}'

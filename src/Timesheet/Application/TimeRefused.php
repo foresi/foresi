@@ -10,20 +10,19 @@ namespace Foresi\Timesheet\Application;
 
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Contract\Refused;
-use Foresi\Work\Application\WorkRefused;
 
 /**
- * Why time, or a change of a project's time budget, is refused, with the
+ * Why time, or a change of a project's time budget or hourly rate, is refused, with the
  * reason the screens translate as timesheet.refused.<reason> and the API and
  * MCP answer as their code. What Work refuses on the way, such as a project the
  * person does not see, stays Work's own refusal.
  */
 final class TimeRefused extends \DomainException implements Refused
 {
-    public const array REASONS = ['unknown', 'not_allowed', 'archived', 'date', 'duration', 'time_note', 'time_task', 'time_not_yours', 'time_invoiced', 'time_task_in_trash', 'timer_running', 'timer_not_running', 'hours_invalid', 'hours_zero', 'budget_below_zero', 'budget_note', 'budget_counting', 'source_not_on_project'];
+    public const array REASONS = ['unknown', 'not_allowed', 'archived', 'date', 'duration', 'time_note', 'time_task', 'time_not_yours', 'time_invoiced', 'time_task_in_trash', 'timer_running', 'timer_not_running', 'hours_invalid', 'hours_zero', 'budget_below_zero', 'budget_note', 'budget_counting', 'source_not_on_project', 'amount_invalid', 'currency_unknown', 'owner_only'];
 
     /** What the person may not do, whatever they send: 403. */
-    private const array FORBIDDEN = ['not_allowed', 'time_not_yours'];
+    private const array FORBIDDEN = ['not_allowed', 'time_not_yours', 'owner_only'];
 
     /** What the data does not allow now: 409. */
     private const array CONFLICTS = ['archived', 'time_invoiced', 'time_task_in_trash', 'timer_running', 'timer_not_running', 'budget_below_zero'];
@@ -32,6 +31,7 @@ final class TimeRefused extends \DomainException implements Refused
     private const array FIELDS = [
         'duration' => 'minutes', 'time_note' => 'note', 'time_task' => 'taskId',
         'hours_invalid' => 'hours', 'hours_zero' => 'hours', 'budget_note' => 'note', 'budget_counting' => 'counting', 'source_not_on_project' => 'sourceActivityId',
+        'amount_invalid' => 'amount', 'currency_unknown' => 'currency',
     ];
 
     /** For people and agents; never quoting what someone wrote. */
@@ -54,6 +54,9 @@ final class TimeRefused extends \DomainException implements Refused
         'budget_note' => 'A note of a budget change has at most 500 characters.',
         'budget_counting' => 'Counting is all or billable.',
         'source_not_on_project' => 'The source must be an activity linked to the project.',
+        'amount_invalid' => 'An hourly rate is zero or more, a decimal number with at most two decimals, such as "1500.00", or null for none.',
+        'owner_only' => 'Only an owner of the organisation sees and sets the hourly rate of a project.',
+        'currency_unknown' => 'The currency is not an ISO 4217 code; GET /api/v1/currencies lists them.',
     ];
 
     public function __construct(public readonly string $reason, private readonly ?string $field = null)
@@ -65,11 +68,11 @@ final class TimeRefused extends \DomainException implements Refused
     }
 
     /**
-     * The translation key of a refusal as the time screens show it: this one's own, or Work's for what Work refused.
+     * The translation key of a refusal as the time screens show it: this one's own, or Work's for what Work refused on the way.
      */
-    public static function translationKey(self|WorkRefused $refused): string
+    public static function translationKey(Refused $refused): string
     {
-        return ($refused instanceof self ? 'timesheet.refused.' : 'work.refused.').$refused->reason;
+        return ($refused instanceof self ? 'timesheet.refused.' : 'work.refused.').$refused->reason();
     }
 
     /**

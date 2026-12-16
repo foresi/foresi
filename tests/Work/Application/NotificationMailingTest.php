@@ -12,6 +12,7 @@ use Foresi\Identity\Application\People;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\SystemMail;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Work\Application\Comments;
 use Foresi\Work\Application\ManageComments;
 use Foresi\Work\Application\ManageNotificationPreferences;
@@ -108,6 +109,7 @@ final class NotificationMailingTest extends WorkTestCase
 
     public function testTheEMailOfAMentionSaysWhoWhereAndWhatAndIsSentOnce(): void
     {
+        ScreenAddress::screensNeeded('The links of the mail to the task and the settings');
         $this->comments->add($this->task->id(), sprintf("**%s** the form\n\nfails on submit.", $this->mention($this->member)));
         $message = $this->onlyQueued();
 
@@ -141,6 +143,7 @@ final class NotificationMailingTest extends WorkTestCase
 
     public function testTheEMailIsInTheLanguageOfTheRecipient(): void
     {
+        ScreenAddress::screensNeeded('The links of the mail to the task and the settings');
         $this->member->user()->changeLocale('cs');
         $this->em->flush();
         $this->tasks->assign($this->task->id(), $this->member->id());
@@ -258,6 +261,7 @@ final class NotificationMailingTest extends WorkTestCase
 
     public function testTheDigestComesAtTheChosenHourInTheZoneWithTheNewsOfTheDay(): void
     {
+        ScreenAddress::screensNeeded('The links of the mail to the task and the settings');
         $this->watchAndComment($this->task, 'Started on it', '2026-11-10 05:00:00');
         $other = $this->tasks->create($this->projects->create('Shop', null, WorkflowTemplate::Simple)->id(), 'Price list');
         $this->watchAndComment($other, 'New prices', '2026-11-10 05:30:00');

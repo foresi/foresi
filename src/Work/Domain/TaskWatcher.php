@@ -11,7 +11,7 @@ namespace Foresi\Work\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -33,9 +33,9 @@ class TaskWatcher implements Audited, AuditRooted
         #[ORM\ManyToOne(targetEntity: Task::class)]
         #[ORM\JoinColumn(name: 'task_id', nullable: false, onDelete: 'RESTRICT')]
         private readonly Task $task,
-        #[ORM\ManyToOne(targetEntity: Membership::class)]
+        #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
         #[ORM\JoinColumn(name: 'membership_id', nullable: false, onDelete: 'RESTRICT')]
-        private readonly Membership $membership,
+        private readonly MembershipRef $membership,
     ) {
         $this->id = Id::generate();
     }
@@ -55,7 +55,7 @@ class TaskWatcher implements Audited, AuditRooted
         return $this->task;
     }
 
-    public function membership(): Membership
+    public function membership(): MembershipRef
     {
         return $this->membership;
     }

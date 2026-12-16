@@ -8,6 +8,9 @@
 - words: [label, labels]
   in: ['*']
   reason: The label of a field, a column or a button.
+- words: [tag, tags]
+  in: ['*']
+  reason: The tags of the services in the container, of the OpenAPI operations and of HTML.
 - words: [import]
   in: ['*']
   reason: The keyword of JavaScript, Twig and the service configuration, and importing as such.
@@ -36,11 +39,11 @@
   in: ['Identity/Application/OAuth/*', 'Identity/Infrastructure/OAuth/*', 'Shared/config/api/schemas.yaml', 'Shared/Infrastructure/Mcp/ListCurrenciesTool.php', 'Shared/Infrastructure/Currency/*']
   reason: The metadata document of OAuth, the OpenAPI document and any document with an amount.
 - words: [project]
-  in: ['Audit/AuditBundle.php', 'Shared/SharedBundle.php', 'Shared/config/packages/*', 'Shared/Infrastructure/*']
+  in: ['Audit/AuditBundle.php', 'Shared/SharedBundle.php', 'Shared/config/packages/*', 'Shared/Infrastructure/*', 'Instance/Infrastructure/Upgrade/BackupDirEnvVarProcessor.php']
   reason: The directory of the application, kernel.project_dir.
 - words: [project]
   in: ['Identity/Integration/Ui/templates/api/mcp-setup.md.twig', 'Identity/translations/*.en.yaml']
-  reason: A project in a coding assistant the person connects, and the hourly rate of a person, which moves to Timesheet in plan 36.10.
+  reason: A project in a coding assistant the person connects, and the hourly rate of a person, which Timesheet keeps (ADR 0061).
 - words: [task, tasks]
   in: ['Instance/*']
   reason: A scheduled job of the operator.
@@ -51,7 +54,7 @@
   in: ['Ui/Component/EmptyState.php']
   reason: The name of an icon.
 - words: [calendar]
-  in: ['Shared/Application/View/*', 'Ui/Contract/WorkingDisplay.php', 'Ui/Column/*']
+  in: ['Shared/Application/View/*', 'Ui/Contract/WorkingDisplay.php', 'Ui/Contract/RememberedDisplays.php', 'Ui/Column/*']
   reason: The calendar layout of a list.
 
 # Party is the party record of the core (ADR 0038): the contacts, their roles, their registers and the firm.
@@ -59,8 +62,8 @@
   in: ['Party/*']
   reason: The party record and the firm hold their VAT status, bank accounts and what their documents need (36.6 §8); the registers move with the country port, after 36.7.
 - words: [contact]
-  in: ['Identity/*', 'Shared/Contract/Field/*', 'Shared/Application/Field/*', 'Shared/Infrastructure/Field/*', 'Shared/Infrastructure/View/FilterSheet.php', 'Shared/config/api/schemas.yaml', 'Ui/Column/CustomFieldColumns.php', 'Ui/Component/CustomFields.php', 'Ui/Controller/FieldReferenceController.php', 'Ui/Field/*', 'Ui/templates/components/CustomFields.html.twig']
-  reason: A party of the core, as the kind of a custom field and as the contact a person of the instance is.
+  in: ['Identity/*', 'Shared/Contract/Field/*', 'Shared/Contract/Privacy/*', 'Shared/Application/Field/*', 'Shared/Infrastructure/Field/*', 'Shared/Infrastructure/View/FilterSheet.php', 'Shared/config/api/schemas.yaml', 'Ui/Column/CustomFieldColumns.php', 'Ui/Component/CustomFields.php', 'Ui/Controller/FieldReferenceController.php', 'Ui/Field/*', 'Ui/templates/components/CustomFields.html.twig']
+  reason: A party of the core, as the kind of a custom field, as the contact a person of the instance is, and as the contact a person who asks about their data is.
 
 # The information architecture of the interface; plan 36.4.
 - words: [contacts, projects, payment]
@@ -74,6 +77,9 @@
 - words: [deals, document-templates, document_templates, documents, received-documents, received_documents, webhook, webhook_endpoint]
   in: ['Shared/Infrastructure/Migration/*']
   reason: The names in the migration history of installations older than the renamed modules.
+- words: [webhook, webhook_secret]
+  in: ['Instance/Infrastructure/Upgrade/RequiredSettings.php']
+  reason: WEBHOOK_SECRET_KEYS on the one list of the settings an installation must set, which the documentation and a test hold the environment to.
 
 # A reference to a record in Markdown is neutral in Shared; the editor is not yet.
 - words: [task]
@@ -108,3 +114,26 @@
 - words: [invoices]
   in: ['Shared/Domain/Schedule/Recurrence.php']
   reason: The message of a wrong recurrence says invoices, plan 36.4.
+- words: [bank_movements]
+  in: ['Party/Application/BankAccountRefused.php']
+  reason: A firm bank account with movements keeps its currency, and the refusal says why.
+
+# Privacy answers a person about the data of every module (ADR 0058).
+- words: [contact, contacts]
+  in: ['Privacy/*', '*/Integration/Privacy/*']
+  reason: A request is about a person, the contact of Party that they are, picked with the person-contact picker; the source of a core module finds its records by those contacts.
+- words: [ai-reader, webhooks]
+  in: ['Privacy/Application/Export/ExportGeneration.php', 'Privacy/translations/*']
+  reason: The README of an export names the recipients of the data, which depend on whether these modules are installed (GDPR Art. 15(1)(c)).
+- words: [deals, documents, invoices, invoice, payments, meetings, vat, tasks]
+  in: ['Privacy/translations/*']
+  reason: The README of an export tells the person which data the firm keeps about them (GDPR Art. 15(1)(b)).
+- words: [mail_addresses]
+  in: ['Privacy/translations/*', 'Privacy/Integration/Ui/translations/*']
+  reason: The e-mail addresses of the person, by which their records are found.
+- words: [document, invoice, payment, bank_movement, bankmovement, received_document, receiveddocument]
+  in: ['Privacy/Contract/RetainedDocument.php', 'Privacy/Contract/Retention.php', 'Privacy/Contract/RetentionRules.php', 'Privacy/Application/Erasure/CountryRetention.php']
+  reason: The kinds of record the law makes a firm keep whoever asks for their erasure (GDPR Art. 17(3)(b)), which a country gives a period and a module names when it keeps one (ADR 0063).
+- words: [project]
+  in: ['Privacy/PrivacyBundle.php']
+  reason: The directory of the application, kernel.project_dir.

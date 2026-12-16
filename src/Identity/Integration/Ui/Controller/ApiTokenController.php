@@ -26,8 +26,8 @@ use Foresi\Identity\Domain\User;
 use Foresi\Identity\Integration\Ui\Column\ApiTokenRow;
 use Foresi\Identity\Integration\Ui\Security\RequiresReauthentication;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingState;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -68,9 +68,6 @@ final class ApiTokenController extends AbstractController
     public const string OTHERS_SLOT = 'others';
     public const string OTHERS_CONNECTIONS_SLOT = 'others_apps';
 
-    /**
-     * @param ListTables<WorkingState> $listTable
-     */
     public function __construct(
         private readonly ManageApiTokens $tokens,
         private readonly People $people,
@@ -99,7 +96,7 @@ final class ApiTokenController extends AbstractController
             throw $this->denied($refused);
         }
         $people = [];
-        if (null !== $others || null !== $othersConnections) {
+        if (null !== $others) {
             foreach ($this->people->all() as $person) {
                 $people[$person->userId] = $person;
             }

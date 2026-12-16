@@ -1,0 +1,67 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    A sign-in provider's details (ADR 0060), new or edited. A new one asks for the issuer of any OpenID
+    Connect provider, or the directory (tenant) of Microsoft Entra ID; Google needs neither. An edited
+    one shows its issuer, which stays, and keeps its secret unless a new one is given. The address to
+    register at the provider is shown to copy. A dialog over the providers; the same URL is a page.
+    Variables: kind, provider (null when new), values, errors (by field), error, callback, onlyThrough
+    (when edited: the people who sign in only through it, named before it is turned off).
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = provider ? 'providers.edit_title'|trans({name: provider.name}) : 'providers.new_kind_title'|trans({kind: ('providers.kind.' ~ kind.value)|trans}) %}
+{% set crumbs = [{label: 'providers.title'|trans, href: path('app_sign_in_providers')}, {label: title}] %}
+{% set form_invalid = errors is not empty or error is not null %}
+{% set dialog_size = 'md' %}
+{% set action = provider ? path('app_sign_in_providers_edit', {id: provider.id}) : path('app_sign_in_providers_new', {kind: kind.value}) %}
+{% set asks = kind.asksFor %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="provider-form" action="{{ action }}" class="grid gap-4" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\SignInProviderController::TOKEN')) }}">
+        {% if error %}
+            <twig:Ui:Alert tone="error" id="provider-error">{{ error }}</twig:Ui:Alert>
+        {% endif %}
+        {% if not provider %}
+            <p class="m-0 text-text">{{ ('providers.form_intro.' ~ kind.value)|trans }}</p>
+        {% endif %}
+        <twig:Ui:CodeBlock id="provider-form-callback" :label="'providers.callback'|trans" :code="callback" />
+        <twig:Ui:TextInput name="name" id="provider-name" :label="'providers.field.name'|trans" :help="'providers.field.name_help'|trans" :value="values.name" :error="errors.name ?? null" maxlength="{{ constant('Foresi\\Identity\\Domain\\SignInProvider::NAME_MAX_LENGTH') }}" required autocomplete="off" />
+        {% if provider %}
+            <twig:Ui:TextInput name="issuer_shown" id="provider-issuer" :label="'providers.field.issuer'|trans" :help="'providers.field.issuer_fixed'|trans" :value="provider.issuer" readonly />
+        {% elseif asks == 'issuer' %}
+            <twig:Ui:TextInput name="issuer" id="provider-issuer" type="url" :label="'providers.field.issuer'|trans" :help="'providers.field.issuer_help'|trans" :value="values.issuer" :error="errors.issuer ?? null" required autocomplete="off" placeholder="https://" />
+        {% elseif asks == 'directory' %}
+            <twig:Ui:TextInput name="issuer" id="provider-issuer" :label="'providers.field.directory'|trans" :help="'providers.field.directory_help'|trans" :value="values.issuer" :error="errors.issuer ?? null" required autocomplete="off" />
+        {% elseif errors.issuer is defined %}
+            <twig:Ui:Alert tone="error" id="provider-issuer-error">{{ errors.issuer }}</twig:Ui:Alert>
+        {% endif %}
+        <twig:Ui:TextInput name="client_id" id="provider-client-id" :label="'providers.field.client_id'|trans" :value="values.client_id" :error="errors.client_id ?? null" maxlength="{{ constant('Foresi\\Identity\\Domain\\SignInProvider::CLIENT_ID_MAX_LENGTH') }}" required autocomplete="off" />
+        <twig:Ui:TextInput name="client_secret" id="provider-client-secret" type="password" :label="'providers.field.client_secret'|trans" :help="(provider ? 'providers.field.client_secret_keep' : 'providers.field.client_secret_help')|trans" :value="''" :error="errors.client_secret ?? null" :required="provider is null" autocomplete="new-password" />
+        <twig:Ui:Checkbox name="enabled" id="provider-enabled" value="1" :checked="values.enabled" :label="'providers.field.enabled'|trans" :help="'providers.field.enabled_help'|trans" />
+        {% if provider and provider.enabled %}
+            {{ include('@Identity/sign_in_providers/_only_through.html.twig', {people: onlyThrough|default([]), message: 'providers.only_through.turn_off'}) }}
+        {% endif %}
+        <twig:Ui:Checkbox name="trusts_mfa" id="provider-trusts-mfa" value="1" :checked="values.trusts_mfa" :label="'providers.field.trusts_mfa'|trans" :help="'providers.field.trusts_mfa_help'|trans" />
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'providers.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="provider-form" variant="primary" id="provider-submit">{{ (provider ? 'providers.save' : 'providers.add')|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="log-in" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_sign_in_providers')">{{ 'providers.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="provider-form" variant="primary" id="provider-submit">{{ (provider ? 'providers.save' : 'providers.add')|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

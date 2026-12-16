@@ -141,7 +141,9 @@ test.describe.serial('a reminder by hand', () => {
       await settled(dialog);
 
       await expect(page).toHaveURL(/\/invoices$/);
-      await expect(dialog.locator('[data-reminder-intro]')).toContainText('16 dní po splatnosti, upomínka 1 z nejvýš 10.');
+      // The world was seeded 16 days after the due day; a run that crosses midnight between
+      // the seed and this check is a day further.
+      await expect(dialog.locator('[data-reminder-intro]')).toContainText(/\b1[67] dní po splatnosti, upomínka 1 z nejvýš 10\./);
       await expect(dialog.locator('[data-send-preview-subject]')).toHaveText('Připomínka platby faktury S0001');
       await expect(dialog.getByRole('checkbox', { name: 'billing@example.com' })).toBeChecked();
       await expect(dialog.getByRole('button', { name: 'Odeslat upomínku' })).toBeFocused();

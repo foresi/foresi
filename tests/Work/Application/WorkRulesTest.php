@@ -10,10 +10,9 @@ namespace Foresi\Tests\Work\Application;
 
 use Foresi\Audit\Application\AuditCorrelation;
 use Foresi\Audit\Application\AuditTrail;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Id;
 use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Domain\Label;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\StatusType;
@@ -22,35 +21,6 @@ use Foresi\Work\Domain\WorkflowTemplate;
 
 final class WorkRulesTest extends WorkTestCase
 {
-    public function testOnlyStaffKeepLabels(): void
-    {
-        $urgent = $this->labels->create('Urgent', LabelColour::Red);
-        $this->signIn($this->guest);
-
-        $this->assertRefused('not_allowed', fn (): Label => $this->labels->create('Soon', LabelColour::Amber));
-        $this->assertRefused('not_allowed', fn () => $this->labels->rename($urgent->id(), 'Soon'));
-        $this->assertRefused('not_allowed', fn () => $this->labels->recolour($urgent->id(), LabelColour::Amber));
-        $this->assertRefused('not_allowed', fn (): Label => $this->labels->delete($urgent->id()));
-    }
-
-    public function testAnUnknownLabelIsRefused(): void
-    {
-        $this->assertRefused('unknown', fn () => $this->labels->rename(Id::generate(), 'Soon'));
-        $this->assertRefused('unknown', fn (): Label => $this->labels->delete(Id::generate()));
-    }
-
-    public function testARenamedLabelIsTrimmedCheckedAndSaved(): void
-    {
-        $this->labels->create('Urgent', LabelColour::Red);
-        $soon = $this->labels->create('Soon', LabelColour::Amber);
-
-        $this->assertRefused('label_taken', fn () => $this->labels->rename($soon->id(), '  URGENT '));
-        $this->labels->rename($soon->id(), '  Later ');
-
-        $this->em->clear();
-        self::assertSame('Later', $this->em->find(Label::class, $soon->id())?->name());
-    }
-
     public function testASectionIsKnownToStaffOnly(): void
     {
         $project = $this->project();
@@ -133,11 +103,18 @@ final class WorkRulesTest extends WorkTestCase
         $this->assertRefused('unknown', fn () => $this->tasks->move($first->id(), $toDo->id(), $subtask->id()));
     }
 
-    public function testOnlyKnownLabelsAreSet(): void
+    public function testOnlyKnownTagsAreSet(): void
     {
+        self::needsTags();
         $task = $this->tasks->create($this->project()->id(), 'Write the brief');
 
-        $this->assertRefused('unknown', fn () => $this->tasks->setLabels($task->id(), [Id::generate()]));
+        try {
+            $this->tasks->changeTags($task->id(), [Id::generate()]);
+            self::fail('An unknown tag is refused.');
+        } catch (Refused $refused) {
+            self::assertSame('tag_not_found', $refused->reason());
+            self::assertSame('tagIds', $refused->field());
+        }
     }
 
     public function testAStatusIsRemovedOnlyIntoAnotherStatusOfItsProject(): void

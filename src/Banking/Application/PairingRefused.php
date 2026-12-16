@@ -23,6 +23,8 @@ final class PairingRefused extends \DomainException
     public const string REJECTED = 'rejected';
     public const string POSSIBLE_DUPLICATE = 'possible_duplicate';
     public const string OWN_TRANSFER = 'own_transfer';
+    /** A person marked it the owner's money: a private deposit or withdrawal. */
+    public const string OWNER_MONEY = 'owner_money';
     /**
      * The bank did not vouch for the movement, and the person pairing it did not
      * confirm they checked it in their internet banking.

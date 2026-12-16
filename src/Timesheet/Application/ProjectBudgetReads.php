@@ -9,11 +9,10 @@ declare(strict_types=1);
 namespace Foresi\Timesheet\Application;
 
 use Foresi\Identity\Application\UserRepository;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Timesheet\Domain\BudgetCounting;
 use Foresi\Timesheet\Domain\ProjectBudgetChange;
-use Foresi\Work\Application\VisibleWork;
-use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Application\WorkVisibility;
+use Foresi\Work\Contract\RecordedWork;
 
 /**
  * A project's time budget as whoever sees the project reads it. Used counts
@@ -25,15 +24,15 @@ final readonly class ProjectBudgetReads
 {
     public function __construct(
         private ProjectTimeSettings $settings,
-        private VisibleWork $work,
+        private RecordedWork $work,
         private ProjectBudgetStore $budgets,
-        private WorkVisibility $visibility,
+        private RecordedWork $visibility,
         private UserRepository $users,
     ) {
     }
 
     /**
-     * @throws TimeRefused|WorkRefused unknown for a project the person does not see
+     * @throws Refused unknown for a project the person does not see
      */
     public function budget(string $projectId): ProjectBudget
     {
@@ -72,7 +71,7 @@ final readonly class ProjectBudgetReads
     {
         try {
             return $this->budget($projectId);
-        } catch (TimeRefused|WorkRefused) {
+        } catch (Refused) {
             return null;
         }
     }
@@ -80,7 +79,7 @@ final readonly class ProjectBudgetReads
     /**
      * Which time uses the budget of a project the person sees.
      *
-     * @throws TimeRefused|WorkRefused unknown for a project the person does not see
+     * @throws Refused unknown for a project the person does not see
      */
     public function counting(string $projectId): BudgetCounting
     {

@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Domain;
 
+use Foresi\Identity\Contract\MembershipRef;
 use Doctrine\ORM\Mapping as ORM;
-use Foresi\Identity\Domain\Membership;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -60,9 +60,9 @@ class NotificationPreference
     private ?\DateTimeImmutable $lastDigestAt = null;
 
     public function __construct(
-        #[ORM\ManyToOne(targetEntity: Membership::class)]
+        #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
         #[ORM\JoinColumn(name: 'membership_id', nullable: false, onDelete: 'CASCADE')]
-        private readonly Membership $membership,
+        private readonly MembershipRef $membership,
     ) {
         $this->id = Id::generate();
         $this->mentioned = self::defaultFor(NotificationKind::Mentioned);
@@ -165,7 +165,7 @@ class NotificationPreference
         return $this->id;
     }
 
-    public function membership(): Membership
+    public function membership(): MembershipRef
     {
         return $this->membership;
     }

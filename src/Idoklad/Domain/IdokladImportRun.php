@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Idoklad\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -39,6 +41,7 @@ class IdokladImportRun
 
     /** @var list<array{stage: string, external_id: int, outcome: string, target_id: string|null, reasons: list<string>, values: array<string, int|string|bool|null>}> */
     #[ORM\Column(type: 'json')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private array $report = [];
 
     #[ORM\Column(type: 'string', length: 255, nullable: true)]

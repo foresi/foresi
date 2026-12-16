@@ -8,7 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application;
 
+use Foresi\Invoicing\Contract\Deductible;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;

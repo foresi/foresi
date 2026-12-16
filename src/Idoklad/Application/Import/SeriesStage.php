@@ -11,12 +11,11 @@ namespace Foresi\Idoklad\Application\Import;
 use Foresi\Idoklad\Domain\IdokladNumberFormat;
 use Foresi\Idoklad\Domain\IdokladResource;
 use Foresi\Idoklad\Domain\ImportOutcome;
-use Foresi\Invoicing\Application\NumberCounter;
-use Foresi\Invoicing\Application\SeriesCatalog;
 use Foresi\Invoicing\Contract\DocumentKind;
-use Foresi\Invoicing\Domain\InvalidSeriesFormat;
-use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
+use Foresi\Invoicing\Contract\InvalidSeriesFormat;
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\SeriesFormat;
+use Foresi\Invoicing\Contract\SeriesSummary;
 
 /**
  * iDoklad numeric sequences as Foresi series. iDoklad keeps a sequence per
@@ -53,8 +52,7 @@ final readonly class SeriesStage implements ImportStage
     private const array NOT_USED = [2, 4, 5, 6, 7, 9, 11];
 
     public function __construct(
-        private SeriesCatalog $catalog,
-        private NumberCounter $counter,
+        private InvoiceImports $invoicing,
         private SeriesNames $names,
     ) {
     }
@@ -107,9 +105,9 @@ final readonly class SeriesStage implements ImportStage
 
             $linked = $context->linkedTo(IdokladResource::NumericSequences, $id);
             if (null !== $linked) {
-                $series = $this->catalog->get($linked);
-                if (!$series->format()->collidesWith($format)) {
-                    $context->report(self::KEY, $id, ImportOutcome::Mismatch, $linked, values: $values + ['series_format' => $series->format()->toString()]);
+                $series = $this->invoicing->oneSeries($linked);
+                if (!$series->format->collidesWith($format)) {
+                    $context->report(self::KEY, $id, ImportOutcome::Mismatch, $linked, values: $values + ['series_format' => $series->format->toString()]);
 
                     continue;
                 }
@@ -117,16 +115,16 @@ final readonly class SeriesStage implements ImportStage
             } else {
                 $series = $this->same($kind, $format);
                 $outcome = ImportOutcome::Matched;
-                if (!$series instanceof Series) {
+                if (!$series instanceof SeriesSummary) {
                     $series = $this->create($kind, $format, \is_string($payload['Name'] ?? null) ? $payload['Name'] : '', true === ($payload['IsDefault'] ?? null));
                     $outcome = ImportOutcome::Created;
                 }
-                $context->link(IdokladResource::NumericSequences, $id, $series->id());
+                $context->link(IdokladResource::NumericSequences, $id, $series->id);
             }
 
             $date = new \DateTimeImmutable(\sprintf('%04d-01-01', $year));
-            $this->counter->advanceTo($series, $date, $last);
-            $context->report(self::KEY, $id, $outcome, $series->id(), values: $values + ['next_number' => $this->counter->peek($series, $date)]);
+            $this->invoicing->advanceSeries($series->id, $date, $last);
+            $context->report(self::KEY, $id, $outcome, $series->id, values: $values + ['next_number' => $this->invoicing->peekSeries($series->id, $date)]);
         }
     }
 
@@ -147,10 +145,10 @@ final readonly class SeriesStage implements ImportStage
     /**
      * An active series of the kind whose numbers are the numbers of the format.
      */
-    private function same(DocumentKind $kind, SeriesFormat $format): ?Series
+    private function same(DocumentKind $kind, SeriesFormat $format): ?SeriesSummary
     {
-        foreach ($this->catalog->all($kind) as $series) {
-            if ($series->format()->collidesWith($format)) {
+        foreach ($this->invoicing->series($kind) as $series) {
+            if ($series->format->collidesWith($format)) {
                 return $series;
             }
         }
@@ -161,15 +159,14 @@ final readonly class SeriesStage implements ImportStage
     /**
      * A new series under iDoklad's name, or the first free one after it.
      */
-    private function create(DocumentKind $kind, SeriesFormat $format, string $name, bool $default): Series
+    private function create(DocumentKind $kind, SeriesFormat $format, string $name, bool $default): SeriesSummary
     {
         $name = '' === trim($name) ? $kind->standardSeriesName() : trim($name);
-        $series = new Series($this->names->free($name), $format, $kind);
-        $this->catalog->store($series);
-        if ($default && !array_any($this->catalog->all($kind), static fn (Series $other): bool => $other->isDefault())) {
-            $this->catalog->makeDefault($series);
+        $id = $this->invoicing->addSeries($this->names->free($name), $format, $kind);
+        if ($default && !array_any($this->invoicing->series($kind), static fn (SeriesSummary $other): bool => $other->isDefault)) {
+            $this->invoicing->makeSeriesDefault($id);
         }
 
-        return $series;
+        return $this->invoicing->oneSeries($id);
     }
 }

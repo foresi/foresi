@@ -63,7 +63,7 @@ final class PlannedItemVatMigrationTest extends KernelTestCase
         $this->connection()->insert('cash_flow_planned_item', [
             'id' => self::ID, 'direction' => 'out', 'name' => 'Office rent', 'category' => 'rent', 'amount_minor' => 1_000_000, 'currency' => 'CZK',
             'counterparty_id' => null, 'first_on' => '2026-11-20', 'recurrence_unit' => 'month', 'recurrence_every' => 1, 'last_day_of_month' => 0,
-            'recurrence_end' => 'never', 'end_on' => null, 'end_after' => null, 'included' => 1, 'skipped_on' => '[]',
+            'recurrence_end' => 'never', 'end_on' => null, 'end_after' => null, 'included' => 1, 'skipped_on' => '[]', 'scenario_ids' => '[]',
             'match_account' => null, 'match_variable_symbol' => null, 'match_tolerance_minor' => null, 'created_at' => '2026-11-01 10:00:00',
         ]);
 

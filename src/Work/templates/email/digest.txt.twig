@@ -7,9 +7,12 @@
 {{ project.name }}
 {% for row in project.rows %}
 - {{ row.task }}: {{ row.event }}
+{% if row.url %}
   {{ row.url }}
+{% endif %}
 {% endfor %}
 {% endfor %}
+{% if inboxUrl %}
 
 {{ 'work.notification_mail.open_inbox'|trans({}, null, locale) }}:
 {{ inboxUrl }}
@@ -17,4 +20,5 @@
 --
 {{ 'work.notification_mail.settings'|trans({}, null, locale) }}: {{ settingsUrl }}
 {{ unsubscribeLabel }}: {{ unsubscribeUrl }}
+{% endif %}
 {% endautoescape %}

@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Application;
 
+use Foresi\Work\Contract\ProjectRef;
+use Foresi\Work\Contract\TaskRef;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectVisibility;
 use Foresi\Work\Domain\Section;
@@ -200,9 +202,10 @@ final readonly class WorkScope
      * Whether what is recorded on the task, or on the project without a task,
      * is seen: with the task, or where the whole project is open to the person.
      */
-    public function seesWorkOn(Project $project, ?Task $task): bool
+    public function seesWorkOn(ProjectRef $project, ?TaskRef $task): bool
     {
-        return $task instanceof Task ? $this->seesTask($task) : $this->opens($project);
+        // Work's refs are its entities (WorkBundle::resolvedEntities).
+        return $task instanceof Task ? $this->seesTask($task) : $project instanceof Project && $this->opens($project);
     }
 
     /**

@@ -22,6 +22,16 @@ components:
                         city: { type: string }
                         postal_code: { type: string }
                         country_code: { type: string }
+        FirmBankAccount:
+            type: object
+            description: A bank account of the firm, where its customers pay.
+            properties:
+                id: { type: string, format: uuid }
+                iban: { type: string, example: CZ6508000000192000145399, description: 'The IBAN; an invoice names the account by it in bank_account.' }
+                currency: { type: string, example: CZK }
+                label: { type: string, description: 'A name for people; empty when none was given.' }
+                primary: { type: boolean, description: 'Whether new invoices name this account when they name no other. Exactly one active account is primary.' }
+                archived: { type: boolean, description: 'An archived account is kept, never deleted, and is offered to no new invoice.' }
         FirmVatStatus:
             type: object
             description: A VAT status of the firm from valid_from until the next one begins.

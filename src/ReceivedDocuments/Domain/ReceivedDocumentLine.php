@@ -11,6 +11,8 @@ namespace Foresi\ReceivedDocuments\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Money;
 
 /**
@@ -42,6 +44,7 @@ class ReceivedDocumentLine implements Audited, AuditRooted
         #[ORM\Column(type: 'integer')]
         private int $position,
         #[ORM\Column(type: 'string', length: DocumentLines::MAX_TEXT_LENGTH)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private string $text,
         Money $base,
         #[ORM\Column(name: 'vat_rate', type: 'string', length: 6)]

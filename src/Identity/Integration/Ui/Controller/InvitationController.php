@@ -12,9 +12,11 @@ use Foresi\Identity\Application\AcceptInvitation;
 use Foresi\Identity\Application\InvitationRefused;
 use Foresi\Identity\Application\OpenInvitation;
 use Foresi\Identity\Application\OpenToGuest;
+use Foresi\Identity\Application\PasswordPolicy;
+use Foresi\Identity\Application\PasswordRefused;
+use Foresi\Identity\Application\Provider\ManageSignInProviders;
 use Foresi\Identity\Domain\InvitationState;
 use Foresi\Identity\Domain\InvitationToken;
-use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Mail\SystemInvitationMailer;
 use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Shared\Infrastructure\Security\PublicRoute;
@@ -37,6 +39,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * and is signed in; someone with an account signs in first and then accepts. An
  * unknown, expired, revoked or used link gets a page that says so. The two-factor
  * enrolment follows as on every sign-in.
+ *
+ * A new person may also continue with a sign-in provider the owner turned on
+ * (ADR 0060). Back from it, the account is made without a password, linked to
+ * theirs at the provider, and they are signed in (ProviderSignInController).
  */
 #[OpenToGuest]
 final class InvitationController extends AbstractController
@@ -45,12 +51,19 @@ final class InvitationController extends AbstractController
 
     public const string ROUTE = SystemInvitationMailer::ACCEPT_ROUTE;
     public const string TOKEN = 'invitation';
+    /**
+     * The flash with the message key of a refusal, translated on the page: the page speaks the
+     * language the owner chose for the invited person.
+     */
+    public const string FLASH_ERROR = 'invitation_error';
     private const int MAX_NAME = 255;
 
     public function __construct(
         private readonly AcceptInvitation $accepting,
         private readonly Security $security,
         private readonly PasswordHasherFactoryInterface $hashers,
+        private readonly PasswordPolicy $passwords,
+        private readonly ManageSignInProviders $providers,
         private readonly TranslatorInterface $translator,
         #[Autowire(service: 'limiter.invitation_link')]
         private readonly RateLimiterFactoryInterface $limiter,
@@ -117,31 +130,51 @@ final class InvitationController extends AbstractController
     private function newAccount(string $token, Request $request, OpenInvitation $open, bool $post): Response
     {
         $values = ['name' => $open->invitation->displayName()];
-        $errors = [];
-        if ($post) {
-            $values['name'] = mb_substr(trim($request->request->getString('name')), 0, self::MAX_NAME);
-            $password = $request->request->getString('password');
-            if ('' === $values['name']) {
-                $errors['name'] = $this->translator->trans('invitation.error.name');
+        $errors = $post ? $this->checked($request, $values) : [];
+        if ($post && [] === $errors) {
+            try {
+                $user = $this->accepting->asNewUser($token, $values['name'], $this->hash($request));
+            } catch (InvitationRefused) {
+                return $this->page('unknown', $open, [], Response::HTTP_CONFLICT);
             }
-            if (User::MIN_PASSWORD_LENGTH > mb_strlen($password)) {
-                $errors['password'] = $this->translator->trans('invitation.error.password_short', ['min' => User::MIN_PASSWORD_LENGTH]);
-            } elseif ($password !== $request->request->getString('password_repeat')) {
-                $errors['password_repeat'] = $this->translator->trans('invitation.error.password_mismatch');
-            }
-            if ([] === $errors) {
-                try {
-                    $user = $this->accepting->asNewUser($token, $values['name'], $this->hashers->getPasswordHasher(SecurityUser::class)->hash($password));
-                } catch (InvitationRefused) {
-                    return $this->page('unknown', $open, [], Response::HTTP_CONFLICT);
-                }
-                $this->security->login(SecurityUser::fromUser($user), 'form_login', 'main');
+            $this->security->login(SecurityUser::fromUser($user), 'form_login', 'main');
 
-                return $this->redirectToRoute('app_dashboard');
-            }
+            return $this->redirectToRoute('app_dashboard');
         }
 
-        return $this->page('new_account', $open, ['values' => $values, 'errors' => $errors], [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
+        return $this->page('new_account', $open, ['values' => $values, 'errors' => $errors, 'providers' => $this->providers->enabled()], [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    /**
+     * The errors of the name and the password the person sent; the name goes into the values.
+     *
+     * @param array{name: string} $values
+     *
+     * @return array<string, string>
+     */
+    private function checked(Request $request, array &$values): array
+    {
+        $errors = [];
+        $values['name'] = mb_substr(trim($request->request->getString('name')), 0, self::MAX_NAME);
+        $password = $request->request->getString('password');
+        if ('' === $values['name']) {
+            $errors['name'] = $this->translator->trans('invitation.error.name');
+        }
+        try {
+            $this->passwords->check($password);
+            if ($password !== $request->request->getString('password_repeat')) {
+                $errors['password_repeat'] = $this->translator->trans('invitation.error.password_mismatch');
+            }
+        } catch (PasswordRefused $refused) {
+            $errors['password'] = $this->translator->trans('password.error.'.$refused->reason(), ['min' => $this->passwords->minLength()]);
+        }
+
+        return $errors;
+    }
+
+    private function hash(Request $request): string
+    {
+        return $this->hashers->getPasswordHasher(SecurityUser::class)->hash($request->request->getString('password'));
     }
 
     /**
@@ -153,7 +186,7 @@ final class InvitationController extends AbstractController
             'step' => $step,
             'invitation' => $open?->invitation,
             'organisation' => $open?->organisation,
-            'minPassword' => User::MIN_PASSWORD_LENGTH,
+            'minPassword' => $this->passwords->minLength(),
         ] + $extra, new Response(status: $status));
     }
 }

@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure;
 
 use Foresi\Instance\Application\ZoneFallback;
-use Foresi\Invoicing\Application\InvoicingCountries;
-use Foresi\Invoicing\Application\UnsupportedCountry;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Party\Application\InstanceFirm;
 
 /**

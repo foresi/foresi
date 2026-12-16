@@ -11,10 +11,10 @@ namespace Foresi\Deals\Integration\Activities;
 use Foresi\Activities\Contract\ActivityTarget;
 use Foresi\Deals\Application\DealReads;
 use Foresi\Deals\Application\SalesRefused;
+use Foresi\Deals\Contract\DealScreens;
 use Foresi\Deals\Contract\SalesRecords;
 use Foresi\Deals\Domain\Deal;
-use Foresi\Deals\Infrastructure\Controller\DealController;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -24,7 +24,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final readonly class DealActivityTarget implements ActivityTarget
 {
-    public function __construct(private DealReads $reads, private UrlGeneratorInterface $urls)
+    public function __construct(private DealReads $reads, private ScreenUrls $urls)
     {
     }
 
@@ -52,7 +52,7 @@ final readonly class DealActivityTarget implements ActivityTarget
     {
         $deal = $this->deal($kind, $id);
 
-        return $deal instanceof Deal ? $this->urls->generate(DealController::DEAL_ROUTE, ['id' => $deal->id()]) : null;
+        return $deal instanceof Deal ? $this->urls->of(DealScreens::DEAL, ['id' => $deal->id()]) : null;
     }
 
     private function deal(string $kind, string $id): ?Deal

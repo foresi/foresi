@@ -229,6 +229,11 @@ final class ChangeEmailTest extends TestCase
                 return null;
             }
 
+            public function memberships(array $ids): array
+            {
+                return [];
+            }
+
             public function membershipOf(string $userId): ?Membership
             {
                 return null;
@@ -277,6 +282,11 @@ final class ChangeEmailUsers implements UserRepository
     public function findById(string $id): ?User
     {
         return array_find($this->users, static fn (User $user): bool => $user->id() === $id);
+    }
+
+    public function findByPasswordResetToken(string $tokenHash): ?User
+    {
+        return null;
     }
 
     public function findByPendingEmailToken(string $tokenHash): ?User

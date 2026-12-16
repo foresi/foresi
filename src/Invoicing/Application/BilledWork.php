@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\BilledWorkDraft;
+use Foresi\Invoicing\Contract\InvoiceInput;
 
 /**
  * Port: work another module bills on a new invoice, such as time on projects,

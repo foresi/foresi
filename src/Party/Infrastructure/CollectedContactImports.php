@@ -39,9 +39,11 @@ final readonly class CollectedContactImports implements ContactImports
         return null;
     }
 
-    public function summaryUrl(string $importId): string
+    public function summaryUrl(string $importId): ?string
     {
-        return $this->owner($importId)?->summaryUrl($importId) ?? throw new \LogicException(\sprintf('No installed module knows the import %s.', $importId));
+        $owner = $this->owner($importId) ?? throw new \LogicException(\sprintf('No installed module knows the import %s.', $importId));
+
+        return $owner->summaryUrl($importId);
     }
 
     public function condition(ImportedBy $import, string $partyId): array

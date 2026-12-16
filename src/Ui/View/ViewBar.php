@@ -19,6 +19,7 @@ use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\ViewState;
 use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Shared\Domain\View\Placement;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -28,7 +29,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * nobody saved, with Save (only for who may change the view, D6), Save as new view and
  * Reset; and the views the Settings sheet of the list changes. The forms post to SavedViewController.
  */
-final readonly class ViewBar
+final readonly class ViewBar implements ViewBars
 {
     public function __construct(
         private SavedViews $savedViews,

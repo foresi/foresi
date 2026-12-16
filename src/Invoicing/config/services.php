@@ -7,12 +7,17 @@
 declare(strict_types=1);
 
 use Foresi\Instance\Contract\ScheduledJob;
+use Foresi\Invoicing\Application\Api\InvoiceWrites;
 use Foresi\Invoicing\Application\Api\RecurringWrites;
+use Foresi\Invoicing\Application\Api\SendWrites;
 use Foresi\Invoicing\Application\BilledWork;
 use Foresi\Invoicing\Application\BilledWorkRelease;
 use Foresi\Invoicing\Application\CancelPayment;
+use Foresi\Invoicing\Application\CorrectInvoice;
 use Foresi\Invoicing\Application\CustomerCopies;
 use Foresi\Invoicing\Application\CustomerPicker;
+use Foresi\Invoicing\Application\DocumentChain;
+use Foresi\Invoicing\Application\DocumentExports;
 use Foresi\Invoicing\Application\DocumentLinks;
 use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\DocumentTitles;
@@ -22,12 +27,13 @@ use Foresi\Invoicing\Application\ImportedDocuments;
 use Foresi\Invoicing\Application\ImportIssuedDocument;
 use Foresi\Invoicing\Application\ImportPayment;
 use Foresi\Invoicing\Application\InvoiceBalances;
+use Foresi\Invoicing\Application\InvoiceBundle;
 use Foresi\Invoicing\Application\InvoicePayments;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\InvoiceSendQueue;
 use Foresi\Invoicing\Application\InvoiceSends;
 use Foresi\Invoicing\Application\InvoiceStore;
-use Foresi\Invoicing\Application\InvoicingCountries;
+use Foresi\Invoicing\Application\InvoicingOverview;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Application\IssueInvoice;
 use Foresi\Invoicing\Application\IssueRecurringInvoices;
@@ -37,7 +43,6 @@ use Foresi\Invoicing\Application\LinePricing;
 use Foresi\Invoicing\Application\LinkTokens;
 use Foresi\Invoicing\Application\MailGateway;
 use Foresi\Invoicing\Application\MailHostPolicy;
-use Foresi\Invoicing\Application\MailSecrets;
 use Foresi\Invoicing\Application\MailServers;
 use Foresi\Invoicing\Application\MailTemplates;
 use Foresi\Invoicing\Application\MailVariables;
@@ -54,6 +59,7 @@ use Foresi\Invoicing\Application\RecurringAlertTexts;
 use Foresi\Invoicing\Application\RecurringInvoices;
 use Foresi\Invoicing\Application\RecurringIssueQueue;
 use Foresi\Invoicing\Application\RecurringLifecycle;
+use Foresi\Invoicing\Application\ReminderPreview;
 use Foresi\Invoicing\Application\SaveRecurringInvoice;
 use Foresi\Invoicing\Application\SendInvoice;
 use Foresi\Invoicing\Application\SendLimits;
@@ -62,12 +68,17 @@ use Foresi\Invoicing\Application\SeriesCatalog;
 use Foresi\Invoicing\Application\TrashInvoice;
 use Foresi\Invoicing\Application\UndoImportedDocuments;
 use Foresi\Invoicing\Contract\BankPayments;
+use Foresi\Invoicing\Contract\BilledWorkHolder;
+use Foresi\Invoicing\Contract\BilledWorkInvoices;
 use Foresi\Invoicing\Contract\InvoiceNumbers;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\InvoicingCountry;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Invoicing\Contract\Output\ElectronicFileFormat;
 use Foresi\Invoicing\Contract\Output\PaymentCodeFormat;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Invoicing\Contract\PayableInvoices;
+use Foresi\Invoicing\Infrastructure\Api\ApiBilledWorkInvoices;
 use Foresi\Invoicing\Infrastructure\CollectedBilledWork;
 use Foresi\Invoicing\Infrastructure\CollectedBilledWorkRelease;
 use Foresi\Invoicing\Infrastructure\CollectedPaymentSourceRelease;
@@ -88,6 +99,7 @@ use Foresi\Invoicing\Infrastructure\Doctrine\DoctrineRecurringInvoices;
 use Foresi\Invoicing\Infrastructure\Doctrine\DoctrineSeriesCatalog;
 use Foresi\Invoicing\Infrastructure\Doctrine\OwingInvoiceCondition;
 use Foresi\Invoicing\Infrastructure\Doctrine\PaymentBalances;
+use Foresi\Invoicing\Infrastructure\Form\MailTokenLabels;
 use Foresi\Invoicing\Infrastructure\Mail\DiskSentFiles;
 use Foresi\Invoicing\Infrastructure\Mail\DnsMailHostPolicy;
 use Foresi\Invoicing\Infrastructure\Mail\RateLimitedSends;
@@ -179,10 +191,16 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(BilledWork::class, CollectedBilledWork::class);
     // An invoice in the trash frees its time, and restoring it bills the time again.
     $services->alias(BilledWorkRelease::class, CollectedBilledWorkRelease::class);
+    // Another module's operation issues an invoice of its work as the API answers it (module API 3.14).
+    $services->alias(BilledWorkInvoices::class, ApiBilledWorkInvoices::class);
+    // An edit over the API asks the modules that bill work whether an invoice bills theirs.
+    $services->set(InvoiceWrites::class)->arg('$holders', tagged_iterator(BilledWorkHolder::TAG));
 
     // Lazy: the operations route loader builds every handler, and these writes reach
     // IssueRecurringInvoices and so LinkTokens, which needs the application secret.
     $services->set(RecurringWrites::class)->lazy();
+    // Lazy for the same reason: sending reaches DocumentLinks and so LinkTokens.
+    $services->set(SendWrites::class)->lazy();
 
     // Links to sent documents are derived from the application secret, never stored.
     $services->set(LinkTokens::class)
@@ -225,6 +243,11 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         $services->set('test.document_link_storage', InMemoryStorage::class);
         $services->alias('test.invoice_send_firm_limiter', 'limiter.invoice_send_firm')->public();
         $services->alias('test.document_link_limiter', 'limiter.document_link')->public();
+
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([DocumentExports::class, InvoiceBundle::class, InvoicingOverview::class, MailTokenLabels::class, DocumentChain::class, CorrectInvoice::class, ReminderPreview::class] as $service) {
+            $services->set($service)->public();
+        }
 
         // Inside the test cache, so a test never writes to the real share directory.
         $parameters->set('app.sent_documents_dir', '%kernel.cache_dir%/sent-documents');

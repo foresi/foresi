@@ -31,7 +31,6 @@ use Foresi\Work\Contract\Event\RecurringTaskOccurrenceSkipped;
 use Foresi\Work\Contract\Event\RecurringTaskPaused;
 use Foresi\Work\Contract\Event\RecurringTaskResumed;
 use Foresi\Work\Contract\Field\TaskExtension;
-use Foresi\Work\Domain\Label;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\RecurringTask;
@@ -59,7 +58,6 @@ final readonly class ManageRecurringTasks
         private RecurringTasks $recurring,
         private VisibleWork $work,
         private WorkVisibility $visibility,
-        private Labels $labels,
         private People $people,
         private Fields $fields,
         private AuditActor $actor,
@@ -68,6 +66,7 @@ final readonly class ManageRecurringTasks
         private InstanceClock $instanceClock,
         private ClockInterface $clock,
         private CreateRecurringTasks $run,
+        private ?TaskTags $tags = null,
     ) {
     }
 
@@ -86,9 +85,9 @@ final readonly class ManageRecurringTasks
         $owner = $this->actor->userId() ?? throw new WorkRefused('not_allowed');
         $template = $this->template($project, new RecurringTaskFields(
             $input->title, $input->description, $input->sectionId, $input->responsibleId, $input->priority, $input->private, $input->estimateMinutes,
-            $input->labelIds, $input->watcherIds, $input->subtasks, $input->firstOn, $input->repeat, $input->every, $input->lastDayOfMonth, $input->end,
+            [], $input->watcherIds, $input->subtasks, $input->firstOn, $input->repeat, $input->every, $input->lastDayOfMonth, $input->end,
             $input->endsOn, $input->endsAfter, $input->createDaysBefore, $input->dueDaysAfter, $this->encoded($customFields ?? []),
-        ));
+        ), fn (): array => $this->tagIds([], $input->tagIds, $input->tags));
         $recurring = $this->unit->run(function () use ($project, $template, $owner): RecurringTask {
             $recurring = WorkRefused::unlessNamed(fn (): RecurringTask => new RecurringTask($project, $template, $owner, $this->clock->now()));
             $this->recurring->add($recurring);
@@ -121,7 +120,7 @@ final readonly class ManageRecurringTasks
             $input->priority instanceof Omitted ? $was->priority->value : $input->priority,
             $input->private instanceof Omitted ? $was->private : $input->private,
             $input->estimateMinutes instanceof Omitted ? $was->estimateMinutes : $input->estimateMinutes,
-            $input->labelIds instanceof Omitted ? $was->labelIds : $this->strings($input->labelIds),
+            $was->tagIds,
             $input->watcherIds instanceof Omitted ? $was->watcherIds : $this->strings($input->watcherIds),
             $input->subtasks instanceof Omitted ? $was->subtasks : $this->strings($input->subtasks),
             $input->firstOn instanceof Omitted ? $recurrence->firstIssueOn()->format('Y-m-d') : $input->firstOn,
@@ -134,7 +133,7 @@ final readonly class ManageRecurringTasks
             $input->createDaysBefore instanceof Omitted ? $was->createDaysBefore : $input->createDaysBefore,
             $input->dueDaysAfter instanceof Omitted ? $was->dueDaysAfter : $input->dueDaysAfter,
             null === $customFields ? $was->customFields : $this->encoded($customFields),
-        ));
+        ), fn (): array => $this->tagIds($was->tagIds, $input->tagIds, $input->tags, $input->addTags, $input->removeTags));
         $this->unit->run(function () use ($recurring, $template): void {
             try {
                 $recurring->change($template, $this->instanceClock->today());
@@ -284,9 +283,40 @@ final readonly class ManageRecurringTasks
     }
 
     /**
+     * The tags each task gets: those it has, changed as asked; the D6 writes of a task.
+     *
+     * @param list<string>         $current
+     * @param list<string>|Omitted $ids
+     * @param list<string>|Omitted $names
+     * @param list<string>|Omitted $add
+     * @param list<string>|Omitted $remove
+     *
+     * @return list<string>
+     *
+     * @throws WorkRefused without tags, when tags are asked for
+     */
+    private function tagIds(array $current, array|Omitted $ids, array|Omitted $names, array|Omitted $add = new Omitted(), array|Omitted $remove = new Omitted()): array
+    {
+        $ids = $ids instanceof Omitted ? null : $ids;
+        $names = $names instanceof Omitted ? null : $names;
+        $add = $add instanceof Omitted ? [] : $add;
+        $remove = $remove instanceof Omitted ? [] : $remove;
+        if (null === $ids && null === $names && [] === $add && [] === $remove) {
+            return $current;
+        }
+        if (!$this->tags instanceof TaskTags) {
+            throw new WorkRefused('tags_unavailable');
+        }
+
+        return $this->tags->changed($current, $ids, $names, $add, $remove);
+    }
+
+    /**
+     * @param \Closure(): list<string> $tags the tag ids, resolved last, once all else holds, since naming a new tag creates it
+     *
      * @throws WorkRefused
      */
-    private function template(Project $project, RecurringTaskFields $v): RecurringTaskTemplate
+    private function template(Project $project, RecurringTaskFields $v, \Closure $tags): RecurringTaskTemplate
     {
         $section = null === $v->sectionId ? null : $this->work->section($v->sectionId);
         if ($section instanceof Section && $section->project()->id() !== $project->id()) {
@@ -297,14 +327,6 @@ final readonly class ManageRecurringTasks
         $watcherIds = [];
         foreach ($v->watcherIds as $watcherId) {
             $watcherIds[] = $this->person($watcherId, $project, $section, 'watcher')->id();
-        }
-        $labelIds = [];
-        foreach ($v->labelIds as $labelId) {
-            $label = $this->labels->label($labelId);
-            if (!$label instanceof Label || $label->isDeleted()) {
-                throw new WorkRefused('unknown', 'labelIds');
-            }
-            $labelIds[] = $label->id();
         }
         $title = trim($v->title);
         if ('' === $title || mb_strlen($title) > Task::MAX_TITLE_LENGTH) {
@@ -324,6 +346,8 @@ final readonly class ManageRecurringTasks
             throw new WorkRefused('due_days_after');
         }
 
+        $recurrence = $this->recurrence($v);
+
         return new RecurringTaskTemplate(
             $title,
             $v->description,
@@ -332,11 +356,11 @@ final readonly class ManageRecurringTasks
             Priority::tryFrom($v->priority) ?? throw new WorkRefused('unknown', 'priority'),
             $v->private,
             $v->estimateMinutes,
-            $labelIds,
+            $tags(),
             $watcherIds,
             $v->customFields,
             $subtasks,
-            $this->recurrence($v),
+            $recurrence,
             $v->createDaysBefore,
             $v->dueDaysAfter,
         );

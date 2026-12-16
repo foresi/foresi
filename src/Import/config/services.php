@@ -9,6 +9,7 @@ declare(strict_types=1);
 use Foresi\Import\Application\CancelImport;
 use Foresi\Import\Application\CheckImport;
 use Foresi\Import\Application\ConfigureImport;
+use Foresi\Import\Application\DefaultFieldNormaliser;
 use Foresi\Import\Application\ExportRecords;
 use Foresi\Import\Application\ImportErrorFile;
 use Foresi\Import\Application\ImportFiles;
@@ -20,7 +21,9 @@ use Foresi\Import\Application\RunImport;
 use Foresi\Import\Application\StartImport;
 use Foresi\Import\Application\Target\TargetRegistry;
 use Foresi\Import\Application\UndoImport;
+use Foresi\Import\Contract\FieldNormaliser;
 use Foresi\Import\Contract\ImportTarget;
+use Foresi\Import\Contract\ImportTargets;
 use Foresi\Import\Contract\SourcePreset;
 use Foresi\Import\Domain\ValueNormaliser;
 use Foresi\Import\Infrastructure\Doctrine\DoctrineImports;
@@ -43,8 +46,10 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->load('Foresi\\Import\\', '../')
         ->exclude(['../config/', '../Integration/', '../migrations/', '../ImportBundle.php', '../Infrastructure/Target/CustomFieldTarget.php']);
 
-    // Uploaded import sources; never below public/.
-    $container->parameters()->set('app.import_files_dir', '%kernel.project_dir%/var/imports');
+    // Uploaded import sources; never below public/. APP_IMPORT_DIR moves them, such as onto a data volume.
+    $container->parameters()
+        ->set('env(APP_IMPORT_DIR)', '')
+        ->set('app.import_files_dir', '%env(import_dir:APP_IMPORT_DIR)%');
 
     // Modules plug into the import by implementing its target contract...
     // ...and contribute presets of the known sources they can read.
@@ -58,6 +63,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->arg('$targets', tagged_iterator(ImportTarget::TAG));
     $services->set(PresetRegistry::class)
         ->arg('$presets', tagged_iterator(SourcePreset::TAG));
+    // The ports of the contract for a module that imports from its own source.
+    $services->alias(ImportTargets::class, TargetRegistry::class);
+    $services->alias(FieldNormaliser::class, DefaultFieldNormaliser::class);
 
     if ('test' === $container->env()) {
         // Lets a test make the gate's lock fail once.

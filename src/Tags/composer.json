@@ -1,0 +1,52 @@
+{
+    "name": "foresi/tags",
+    "description": "One list of tags of the firm, with colours, rename, merge and a trash, that any record can carry.",
+    "type": "foresi-module",
+    "license": "AGPL-3.0-only",
+    "homepage": "https://foresi.app",
+    "support": {
+        "issues": "https://github.com/foresi/foresi/issues",
+        "source": "https://github.com/foresi/foresi"
+    },
+    "require": {
+        "doctrine/dbal": "^4.5",
+        "doctrine/migrations": "^3.9",
+        "doctrine/orm": "^3.7.5",
+        "foresi/audit": "self.version",
+        "foresi/identity": "self.version",
+        "foresi/instance": "self.version",
+        "foresi/module-api": "^4.0",
+        "foresi/shared": "self.version",
+        "psr/clock": "^1.0",
+        "symfony/dependency-injection": "^7.4 || ^8.0",
+        "symfony/framework-bundle": "~7.4.27",
+        "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+        "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+        "symfony/routing": "^7.4.27",
+        "symfony/translation-contracts": "^3.8",
+        "zircote/swagger-php": "^7.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Foresi\\Tags\\": ""
+        },
+        "exclude-from-classmap": [
+            "migrations/"
+        ]
+    },
+    "extra": {
+        "foresi": {
+            "module": "tags",
+            "kind": "module",
+            "namespace": "Foresi\\Tags\\",
+            "bundle": "Foresi\\Tags\\TagsBundle",
+            "optional": [
+                "privacy",
+                "ui"
+            ],
+            "scopes": [
+                "tags"
+            ]
+        }
+    }
+}

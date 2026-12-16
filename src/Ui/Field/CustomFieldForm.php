@@ -17,6 +17,8 @@ use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\Field\CustomFieldSubmission;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -30,7 +32,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * chosen clears the value. An amount is typed in the field's one currency, as the
  * person's language writes it.
  */
-final readonly class CustomFieldForm
+final readonly class CustomFieldForm implements CustomFieldForms
 {
     public const string NAME = 'custom_fields';
     public const string TEXT_NAME = 'custom_fields_text';

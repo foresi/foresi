@@ -14,7 +14,7 @@ use Foresi\CashFlow\Contract\ForecastQuery;
 use Foresi\CashFlow\Contract\ForecastRead;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\CashFlow\Contract\ReadFlow;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Instance\Application\InstanceClock;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -68,7 +68,7 @@ final readonly class ForecastReads implements ForecastReader
             throw CashFlowRefused::invalid('to_too_far', 'to', \sprintf('A forecast reaches at most %d months from today.', Forecasts::MAX_MONTHS));
         }
         $czk = new CzkAmounts($this->exchangeRates, $this->logger, $today);
-        $collected = $this->flows->collect($today, $from, $to, $czk, $query->excludeSources, $query->excludeCategories, $query->certainties);
+        $collected = $this->flows->collect($today, $from, $to, $czk, $query->excludeSources, $query->excludeCategories, $query->certainties, scenarios: null === $query->scenario ? null : [$query->scenario]);
         $flows = [];
         foreach ($collected->lines as $line) {
             // What falls between today and the first day happened before the read, as the opening of a forecast holds it.

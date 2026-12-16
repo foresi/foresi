@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        BankMovement:
+            type: object
+            description: Money that moved on a bank account of the firm, as its bank told it, and where it stands.
+            required: [id, account_id, account, direction, amount, booked_on, counter_name, counter_account, variable_symbol, message, state, unmatched_reason, trust, markable, invoices]
+            properties:
+                id: { type: string, format: uuid }
+                account_id: { type: string, format: uuid, description: The bank account of the firm it moved on. }
+                account: { type: string, description: 'The name of the account, or its IBAN when it has none.' }
+                direction: { type: string, enum: [incoming, outgoing] }
+                amount: { $ref: '#/components/schemas/Money', description: 'Positive both ways; direction says which way.' }
+                booked_on: { type: string, format: date }
+                counter_name: { type: string, nullable: true }
+                counter_account: { type: string, nullable: true, description: 'The account of the other side, as the bank wrote it, or its IBAN.' }
+                variable_symbol: { type: string, nullable: true }
+                message: { type: string, nullable: true }
+                state: { type: string, enum: [recorded, unmatched, paired, own_transfer, owner_money, possible_duplicate], description: 'unmatched waits for a pairing; recorded is outgoing and waits for nobody; paired paid an invoice; own_transfer moved between accounts of the firm; owner_money is a private deposit (incoming) or withdrawal (outgoing) of the owner; possible_duplicate may count a movement twice.' }
+                unmatched_reason: { type: string, nullable: true, example: no_symbol, description: 'Why an unmatched movement did not pair by itself; null in any other state.' }
+                trust: { type: string, enum: [verified, unverified, failed], description: How far the source of the movement is trusted. }
+                markable: { type: boolean, description: 'Whether it can be marked as owner_money or own_transfer now.' }
+                invoices: { type: array, description: 'The invoices its payment pays; none unless paired.', items: { type: object, required: [id, number], properties: { id: { type: string, format: uuid }, number: { type: string } } } }
+        BankMovementPage:
+            type: object
+            required: [data, next_cursor]
+            properties:
+                data: { type: array, items: { $ref: '#/components/schemas/BankMovement' } }
+                next_cursor: { type: string, nullable: true }

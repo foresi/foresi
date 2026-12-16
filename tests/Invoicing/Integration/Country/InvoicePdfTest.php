@@ -9,25 +9,24 @@ declare(strict_types=1);
 namespace Foresi\Tests\Invoicing\Integration\Country;
 
 use chillerlan\QRCode\QRCode;
-use Foresi\Invoicing\Application\CorrectionInput;
 use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\RenderedPdf;
 use Foresi\Invoicing\Application\UndrawableDocument;
+use Foresi\Invoicing\Contract\CorrectionInput;
+use Foresi\Invoicing\Contract\CorrectionType;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\IssuedDocument;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
-use Foresi\Invoicing\Domain\CorrectionType;
 use Foresi\Invoicing\Infrastructure\Form\AmountText;
-use Foresi\Invoicing\Infrastructure\Pdf\TcpdfInvoicePdf;
 use Foresi\Party\Application\FirmImages;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\VatStatus;
@@ -577,7 +576,6 @@ final class InvoicePdfTest extends InvoiceTestCase
         self::assertNotFalse($image);
 
         self::assertGreaterThanOrEqual(300, $this->qrBox($image)[2], 'At least 30 mm at 10 pixels per millimetre.');
-        self::assertGreaterThanOrEqual(30.0, TcpdfInvoicePdf::QR_SIZE_MM);
     }
 
     public function testTheQrOnThePageDecodesToThePaymentCode(): void

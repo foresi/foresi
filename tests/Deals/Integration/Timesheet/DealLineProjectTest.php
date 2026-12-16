@@ -24,7 +24,6 @@ use Foresi\Deals\Domain\Deal;
 use Foresi\Deals\Domain\DealLine;
 use Foresi\Deals\Infrastructure\Api\SalesJson;
 use Foresi\Deals\Integration\Timesheet\DealLineRates;
-use Foresi\Deals\Integration\Work\DealProjectFacts;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
@@ -34,7 +33,6 @@ use Foresi\Timesheet\Application\ProjectTimeSettings;
 use Foresi\Timesheet\Integration\Invoicing\RateResolver;
 use Foresi\Timesheet\Integration\Invoicing\RateSource;
 use Foresi\Work\Application\ManageProjects;
-use Foresi\Work\Contract\ProjectSlots;
 use Foresi\Work\Domain\Project;
 
 /**
@@ -147,6 +145,31 @@ final class DealLineProjectTest extends SalesTestCase
         $this->assertRate('1300', RateSource::DealLine);
     }
 
+    public function testTheRatesOfAllLinkedProjectsAreReadAtOnce(): void
+    {
+        $won = $this->projects->create('Won', $this->client->id());
+        $lost = $this->projects->create('Lost', $this->client->id());
+        $trashed = $this->projects->create('Trashed', $this->client->id());
+        $this->hourly($this->deal('DUD'), $this->dud->id());
+        $this->hourly($this->deal('Won'), $won->id());
+        $lostDeal = $this->deal('Lost');
+        $this->hourly($lostDeal, $lost->id());
+        $this->deals()->lose(new LoseDealInput($lostDeal->id(), $this->reasons['price']->id()));
+        $trashedDeal = $this->deal('Trashed');
+        $this->hourly($trashedDeal, $trashed->id());
+        $this->deals()->trash(new TrashDealInput($trashedDeal->id()));
+        $rates = self::getContainer()->get(DealLineRates::class);
+        $rates->reset();
+
+        $read = array_map(
+            static fn (?Money $rate): ?int => $rate?->minor(),
+            ['DUD' => $rates->rateFor($this->dud->id()), 'Won' => $rates->rateFor($won->id()), 'Lost' => $rates->rateFor($lost->id()), 'Trashed' => $rates->rateFor($trashed->id())],
+        );
+
+        self::assertSame(['DUD' => 120_000, 'Won' => 120_000, 'Lost' => null, 'Trashed' => null], $read);
+        self::assertNull($rates->rateFor('01900000-0000-7000-8000-000000000000'));
+    }
+
     public function testOnlyAnHourlyLineOfAKnownActiveProjectLinks(): void
     {
         $deal = $this->deal();
@@ -208,26 +231,6 @@ final class DealLineProjectTest extends SalesTestCase
         self::assertIsArray($audit);
         self::assertSame([$line->id(), ['id' => $this->dud->id(), 'name' => 'DUD'], 90], [$hourly['id'], $hourly['project'], $hourly['logged_billable_minutes']]);
         self::assertSame([null, null], [$audit['project'], $audit['logged_billable_minutes']], 'a line without a project');
-    }
-
-    public function testTheProjectHeaderNamesTheDealWhileItGivesTheRate(): void
-    {
-        $deal = $this->deal('DUD');
-        $this->hourly($deal, $this->dud->id());
-        $facts = self::getContainer()->get(DealProjectFacts::class);
-        $context = ['projectId' => $this->dud->id(), 'clientId' => $this->client->id(), 'return' => '/projects/'.$this->dud->id()];
-
-        $items = [...$facts->items(ProjectSlots::HEADER_FACTS, $context)];
-        self::assertCount(1, $items);
-        self::assertSame(['DUD', 'DUD development'], [$items[0]->data['deal'], $items[0]->data['line']]);
-        self::assertSame([], [...$facts->items(ProjectSlots::SECTIONS, $context)], 'another slot');
-
-        $this->deals()->lose(new LoseDealInput($deal->id(), $this->reasons['price']->id()));
-        self::assertSame([], [...$facts->items(ProjectSlots::HEADER_FACTS, $context)], 'a lost deal gives no rate');
-        $this->deals()->reopen(new ReopenDealInput($deal->id()));
-
-        $this->signIn($this->guest);
-        self::assertSame([], [...$facts->items(ProjectSlots::HEADER_FACTS, $context)], 'a guest works with no deals');
     }
 
     public function testAFollowUpDealCopiesTheLineWithoutItsProject(): void

@@ -1,8 +1,8 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {#
     The person's password, in the security part of their account. Change password opens a dialog
-    from the header (Google Account, GitHub).
-    Variables: email, twoFactor.
+    from the header (Google Account, GitHub); someone without a password sets a first one instead.
+    Variables: email, twoFactor, hasPassword.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
 
@@ -11,7 +11,11 @@
 {% block title %}{{ 'password.title'|trans }}{% endblock %}
 
 {% block actions %}
-    <twig:Ui:Button variant="primary" icon="key-round" :href="path('app_account_password_change')" id="password-change" data-dialog aria-haspopup="dialog">{{ 'password.change'|trans }}</twig:Ui:Button>
+    {% if hasPassword %}
+        <twig:Ui:Button variant="primary" icon="key-round" :href="path('app_account_password_change')" id="password-change" data-dialog aria-haspopup="dialog">{{ 'password.change'|trans }}</twig:Ui:Button>
+    {% else %}
+        <twig:Ui:Button variant="primary" icon="key-round" :href="path('app_account_password_set')" id="password-set" data-dialog aria-haspopup="dialog">{{ 'password.set'|trans }}</twig:Ui:Button>
+    {% endif %}
 {% endblock %}
 
 {% block content %}
@@ -25,7 +29,9 @@
             <p class="m-0 mb-4 text-small text-muted">{{ 'password.intro'|trans }}</p>
             <twig:Ui:DescriptionList :items="[
                 {label: 'password.field.email'|trans, value: email},
-                {label: 'password.field.password'|trans, value: 'password.field.password_value'|trans, note: 'password.field.password_note'|trans},
+                hasPassword
+                    ? {label: 'password.field.password'|trans, value: 'password.field.password_value'|trans, note: 'password.field.password_note'|trans}
+                    : {label: 'password.field.password'|trans, value: 'password.field.password_none'|trans, note: 'password.field.password_none_note'|trans},
                 {label: 'password.field.after'|trans, value: (twoFactor ? 'password.field.after_value_two_factor' : 'password.field.after_value')|trans},
             ]" />
         </twig:Ui:Card>

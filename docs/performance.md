@@ -2,8 +2,8 @@
 
 Foresi measures how fast its pages, its invoice PDF and its import are on a data set of a realistic size. The numbers are compared from one night to the next. Two kinds of check run, and neither is a required check of a pull request:
 
-- **Queries a page**, on every pull request and push to main (job `Queries a page` of `.github/workflows/perf.yml`). This check counts the SQL queries of each page on a tiny data set and on ten times as much. A count is exact on any machine, so it is checked exactly. A page whose count grows with the data runs a query per record (an N+1 query). A page over its budget runs more queries than it did when the budget was set.
-- **The timed baseline**, every night at 03:30 UTC and on demand (`workflow_dispatch`, job `Baseline`). It runs on PostgreSQL 17 with the large data set and measures page latency with [k6](https://grafana.com/docs/k6/latest/), for one person and for ten people at once. It also times the invoice PDF and the import. A broken budget makes the job red, and a scheduled run then opens or comments on one issue labelled `performance`. Nothing blocks a merge.
+- **Queries a page**, on every pull request and push to main (job `Queries a page` of `.github/workflows/perf.yml`). This check counts the SQL queries of each page on a tiny data set and on ten times as much. A count is exact on any machine, so it is checked exactly. A page whose count grows with the data runs a query per record (an N+1 query). A page over its budget runs more queries than it did when the budget was set. The pages are counted at one fixed time of day, in the afternoon of the seeded firm's zone, as some header notices query only after a given hour.
+- **The timed baseline**, every night at 03:30 UTC and on demand (`workflow_dispatch`, job `Baseline`). It runs on PostgreSQL 17 with the large data set and measures page latency with [k6](https://grafana.com/docs/k6/latest/), for one person and for ten people at once. The pages are served by the [official image](docker.md), built from the commit (FrankenPHP in classic mode), as an installation runs it. It also times the invoice PDF and the import. A broken budget makes the job red, and a scheduled run then opens or comments on one issue labelled `performance`. Nothing blocks a merge.
 
 Wall time is never checked on pull requests. Hosted runners vary by 3 % to 17 % from run to run, which is more than the changes worth catching. The nightly summary compares each number with the previous successful night and marks a move of more than 20 % with ⚠, as a warning only.
 
@@ -58,6 +58,8 @@ DATABASE_URL="postgresql://$(whoami)@127.0.0.1:5432/foresi_perf?serverVersion=17
 - `--skip-seed` measures a database seeded before and keeps `var/perf/seed.json`.
 - `--only=pages` or `--only=phpunit` runs one half.
 - `--previous=FILE` compares with an earlier `results.json`.
+- `--server=image` serves the pages from the official image instead of nginx and PHP-FPM: build it first (`docker build -t foresi:perf .`) and set `PERF_IMAGE=foresi:perf`. The container runs on the host network, so it reaches the database of `DATABASE_URL`. FrankenPHP keeps its default number of PHP threads, twice the CPUs. The nightly runs this way.
+- `--worker-report`, with `--server=image`, times the pages once more in FrankenPHP's worker mode (`FRANKENPHP_CONFIG="worker ./public/index.php"`). The numbers go to `var/perf/worker/` and to a section of the summary beside the classic ones. No budget applies to them and they fail nothing: worker mode stays off in the image until an audit shows that no state leaks from one request to the next ([Docker](docker.md#settings-of-the-image)). A check that failed in worker mode is marked in the summary, with the server's log in `var/perf/worker/server.log`.
 
 The import gets a database of its own next to the seeded one, `<name>_import`, because its test rebuilds the schema. Drop both when done:
 

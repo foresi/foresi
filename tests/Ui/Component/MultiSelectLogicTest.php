@@ -82,7 +82,7 @@ final class MultiSelectLogicTest extends TestCase
         yield 'an option with an empty label' => [['options' => [['value' => 'l-1', 'label' => '']]]];
         yield 'an option with a label that is not a text' => [['options' => [['value' => 'l-1', 'label' => 5]]]];
         yield 'an option with a tone that is not a text' => [['options' => [['value' => 'l-1', 'label' => 'Design', 'tone' => 5]]]];
-        yield 'an option with an unknown tone' => [['options' => [['value' => 'l-1', 'label' => 'Design', 'tone' => 'purple']]]];
+        yield 'an option with an unknown tone' => [['options' => [['value' => 'l-1', 'label' => 'Design', 'tone' => 'violet']]]];
     }
 
     /**

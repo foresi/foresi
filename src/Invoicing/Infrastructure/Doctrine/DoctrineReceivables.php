@@ -9,11 +9,11 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\Receivable;
 use Foresi\Invoicing\Application\Receivables;
-use Foresi\Invoicing\Application\UnsupportedCountry;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;

@@ -19,9 +19,10 @@ use Foresi\Shared\Domain\Money;
 final readonly class PaymentRequest
 {
     /**
-     * @param \DateTimeImmutable      $receivedOn     the day, as a date in the country of the firm
-     * @param string|null             $bankMovementId the movement a bank payment came from; null for any other
-     * @param list<AllocationRequest> $allocations    positive parts for a refund too: the direction carries the sign
+     * @param \DateTimeImmutable      $receivedOn       the day, as a date in the country of the firm
+     * @param string|null             $bankMovementId   the movement a bank payment came from; null for any other
+     * @param list<AllocationRequest> $allocations      positive parts for a refund too: the direction carries the sign
+     * @param bool                    $allowOverpayment false refuses an incoming part above what is still to pay on its invoice, checked under its lock
      */
     public function __construct(
         public \DateTimeImmutable $receivedOn,
@@ -32,6 +33,7 @@ final readonly class PaymentRequest
         public string $note,
         public array $allocations,
         public PaymentDirection $direction = PaymentDirection::Incoming,
+        public bool $allowOverpayment = true,
     ) {
     }
 }

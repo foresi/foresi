@@ -11,6 +11,7 @@ namespace Foresi\Tests\Work\Application;
 use Foresi\Attachment\Application\AttachmentPermissions;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Shared\Domain\Id;
+use Foresi\Work\Application\Choice;
 use Foresi\Work\Application\DiscussionFilter;
 use Foresi\Work\Application\DiscussionItem;
 use Foresi\Work\Application\ManageComments;
@@ -25,6 +26,7 @@ use Foresi\Work\Domain\Notification;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\TaskComment;
 use Foresi\Work\Domain\TaskWatcher;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ManageCommentsTest extends WorkTestCase
 {
@@ -178,6 +180,23 @@ final class ManageCommentsTest extends WorkTestCase
         self::assertNull($this->queries->mentionCandidates($this->task->id()));
     }
 
+    public function testAnErasedAuthorAndWatcherIsAFormerUserAndTheirWorkStays(): void
+    {
+        $this->signIn($this->member);
+        $this->comments->add($this->task->id(), 'Started on it');
+        $this->signIn($this->owner);
+        $this->member->user()->erase($this->clock->now());
+        $this->em->flush();
+
+        $former = self::getContainer()->get(TranslatorInterface::class)->trans('people.former_user');
+        self::assertNotSame('[erased]', $former);
+        $comment = $this->queries->discussion($this->task->id(), DiscussionFilter::Comments)[0]->comment ?? null;
+        self::assertSame([$former, 'Started on it'], [$comment?->authorName, $comment?->text]);
+        $watchers = array_map(static fn (Choice $watcher): string => $watcher->name, $this->queries->task($this->task->id())->watchers ?? []);
+        sort($watchers);
+        self::assertSame([$former, 'Olga Owner'], $watchers);
+    }
+
     public function testItsAuthorOrAnOwnerRestoresADeletedCommentWithItsMentionsAndNoNewNotification(): void
     {
         $this->signIn($this->member);
@@ -294,7 +313,7 @@ final class ManageCommentsTest extends WorkTestCase
      */
     private function mentioned(TaskComment $comment): array
     {
-        $names = array_map(static fn (CommentMention $mention): string => $mention->membership()->user()->displayName(), $this->em->getRepository(CommentMention::class)->findBy(['comment' => $comment]));
+        $names = array_map(static fn (CommentMention $mention): string => $mention->membership()->displayName(), $this->em->getRepository(CommentMention::class)->findBy(['comment' => $comment]));
         sort($names);
 
         return $names;
@@ -305,7 +324,7 @@ final class ManageCommentsTest extends WorkTestCase
      */
     private function watchers(): array
     {
-        $names = array_map(static fn (TaskWatcher $watcher): string => $watcher->membership()->user()->displayName(), $this->em->getRepository(TaskWatcher::class)->findBy(['task' => $this->task]));
+        $names = array_map(static fn (TaskWatcher $watcher): string => $watcher->membership()->displayName(), $this->em->getRepository(TaskWatcher::class)->findBy(['task' => $this->task]));
         sort($names);
 
         return $names;

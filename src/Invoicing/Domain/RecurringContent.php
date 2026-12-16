@@ -10,6 +10,8 @@ namespace Foresi\Invoicing\Domain;
 
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Invoicing\Contract\RecurringDelivery;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 

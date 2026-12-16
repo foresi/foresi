@@ -108,6 +108,7 @@ registry:
 nav:
   item:
     firm: Firm
+    firm_bank_accounts: Bank accounts of the firm
 firm:
   title: Firm
   new: Set up the firm

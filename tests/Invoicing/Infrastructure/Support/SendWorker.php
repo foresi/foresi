@@ -10,26 +10,26 @@ namespace Foresi\Tests\Invoicing\Infrastructure\Support;
 
 use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Invoicing\Application\DeliverInvoiceSend;
-use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\IssueInvoice;
-use Foresi\Invoicing\Application\LineInput;
-use Foresi\Invoicing\Application\MailSecrets;
 use Foresi\Invoicing\Application\SendInvoice;
 use Foresi\Invoicing\Application\SendRefused;
 use Foresi\Invoicing\Application\SendRequest;
 use Foresi\Invoicing\Application\TrashInvoice;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\LineInput;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Domain\FirmMailServer;
 use Foresi\Invoicing\Domain\MailEncryption;
 use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\LegalEntity;
@@ -132,6 +132,7 @@ abstract class SendWorker extends KernelTestCase
                     'deliver' => self::deliver($bus, $gateway, $ids['sends'][$slot]),
                     'trash' => $trash->trash($invoice, 'Wrong customer')->isTrashed() ? 'done' : 'not trashed',
                     'send' => '' !== $sending->send(self::request($invoice))->id() ? 'done' : 'no id',
+                    'first' => '' !== $sending->send(self::request($invoice, true))->id() ? 'done' : 'no id',
                     default => throw new \InvalidArgumentException('Unknown job.'),
                 };
             } catch (SendRefused $refused) {
@@ -244,9 +245,12 @@ abstract class SendWorker extends KernelTestCase
         return $mailed ? 'mailed' : 'left alone';
     }
 
-    private static function request(string $invoice): SendRequest
+    /**
+     * @param bool $first as the API sends: refused once a send of the invoice waits or went out
+     */
+    private static function request(string $invoice, bool $first = false): SendRequest
     {
-        return new SendRequest($invoice, ['billing@example.com'], [], false, 'Invoice 20260001', "Invoice 20260001\n{link}");
+        return new SendRequest($invoice, ['billing@example.com'], [], false, 'Invoice 20260001', "Invoice 20260001\n{link}", firstOnly: $first);
     }
 
     private static function enter(): void

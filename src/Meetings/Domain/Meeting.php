@@ -10,6 +10,8 @@ namespace Foresi\Meetings\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -45,10 +47,12 @@ class Meeting implements Audited
     public function __construct(#[ORM\ManyToOne(targetEntity: MeetingSeries::class)]
         #[ORM\JoinColumn(name: 'series_id', nullable: true, onDelete: 'RESTRICT')]
         private ?MeetingSeries $series, #[ORM\Column(type: 'string', length: self::MAX_TITLE)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private string $title, #[ORM\Column(name: 'held_on', type: 'date_immutable')]
         private \DateTimeImmutable $heldOn, /** The time of the day it starts, "HH:MM" in the instance's zone, or null for none. */
         #[ORM\Column(name: 'starts_at', type: 'string', length: 5, nullable: true)]
         private ?string $startsAt, #[ORM\Column(type: 'text')]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private string $minutes, #[ORM\Column(name: 'created_by', type: 'guid')]
         private string $createdBy, #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
         private \DateTimeImmutable $createdAt)

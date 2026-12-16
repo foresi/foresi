@@ -45,7 +45,7 @@ trait RecordMeetings
     private function signIn(?User $user = null): void
     {
         $user ??= $this->user;
-        $this->client->loginUser(new SecurityUser($user->id(), $user->email(), $user->passwordHash()), 'main');
+        $this->client->loginUser(new SecurityUser($user->id(), $user->email(), (string) $user->passwordHash()), 'main');
     }
 
     /**

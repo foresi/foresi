@@ -12,7 +12,11 @@
 {%- elseif shown.kind == 'links' -%}
     {%- for link in shown.links -%}
         {%- if not loop.first %}, {% endif -%}
-        <a href="{{ link.href }}"{% if link.opens == 'page' %} data-turbo="false"{% else %} data-{{ link.opens }} aria-haspopup="dialog"{% endif %} class="underline decoration-control-line underline-offset-2 hover:decoration-ink {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }}">{{ link.text }}</a>
+        {%- if link.href -%}
+            <a href="{{ link.href }}"{% if link.opens == 'page' %} data-turbo="false"{% else %} data-{{ link.opens }} aria-haspopup="dialog"{% endif %} class="underline decoration-control-line underline-offset-2 hover:decoration-ink {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }}">{{ link.text }}</a>
+        {%- else -%}
+            {{ link.text }}
+        {%- endif -%}
     {%- endfor -%}
 {%- else -%}
     {{ shown.text }}

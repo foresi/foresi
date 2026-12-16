@@ -10,6 +10,8 @@ namespace Foresi\Deals\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -36,10 +38,12 @@ class Deal implements Audited
     private string $id;
 
     #[ORM\Column(type: 'string', length: self::MAX_TITLE)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $title;
 
     /** Markdown. */
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $description;
 
     /** A plain string, so a new status needs no data migration. */
@@ -56,6 +60,7 @@ class Deal implements Audited
     private ?string $lostReasonId = null;
 
     #[ORM\Column(name: 'lost_note', type: 'string', length: self::MAX_LOST_NOTE, nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $lostNote = null;
 
     #[ORM\Column(name: 'updated_at', type: 'datetime_immutable')]

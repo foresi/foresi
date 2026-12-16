@@ -2,6 +2,7 @@
 
 Every page of the Foresi documentation, by the reader it is for and by its kind:
 
+- A **tutorial** teaches by doing: one path from start to finish that always works.
 - A **how-to** takes you through a job, step by step.
 - A **reference** lists settings, commands, operations or rules, to look things up in.
 - An **explanation** says why something is the way it is.
@@ -11,7 +12,8 @@ how to set the feature up. The feature pages are under [Using Foresi](#using-for
 
 ## Where to start
 
-- To run Foresi on a server, read [Operations](operations.md).
+- To learn Foresi by using it, follow the [tutorial](tutorial.md): an empty install to a paid invoice, over the API.
+- To run Foresi on a server, read [Operations](operations.md), or [Docker](docker.md) to run its container image.
 - To run it on your own machine, read [Development](development.md).
 - To call its API, read [REST API](api.md). To connect an AI assistant, read [MCP server](mcp.md).
 - To extend it, read [Writing a module](modules.md).
@@ -24,6 +26,8 @@ For whoever runs an instance.
 | Page | Kind | What is in it |
 | --- | --- | --- |
 | [Operations](operations.md) | How-to | Requirements, installation, the worker, scheduled jobs, deploys, rollbacks, monitoring, backups and restores |
+| [Docker](docker.md) | How-to | The container image: install with Docker Compose, its settings, upgrades, backups, a reverse proxy, provenance |
+| [Standalone binary](binary.md) | How-to | A preview: Foresi as one executable file with systemd units, on SQLite or PostgreSQL |
 | [Upgrading](upgrading.md) | How-to | The steps of every upgrade and what each release asks of you |
 | [Logging and error mails](logging.md) | How-to | Where the log is and how errors reach the operator |
 | [Environment variables](reference/environment.md) | Reference | Every variable of an installation with its default |
@@ -44,6 +48,7 @@ For the owners, team members and guests who work in it.
 | --- | --- | --- |
 | [Settings](reference/settings.md) | Reference | Every settings screen: where it is, who may change it, its REST and MCP equivalent |
 | [People](people.md) | Feature | Roles, invitations, your profile, password and sign-in e-mail |
+| [Privacy requests](privacy.md) | Feature | The requests of people about their data: deadlines, what is kept and the export |
 | [Import and export](import.md) | Feature | Records from and to CSV and XLSX files |
 | [Moving from iDoklad](idoklad.md) | How-to | A full move of an iDoklad account, and its undo |
 
@@ -56,6 +61,7 @@ For the owners, team members and guests who work in it.
 | [Automatic reminders](reminders.md) | Feature | When overdue invoices are reminded |
 | [Recurring invoices](recurring.md) | Feature | Templates that issue invoices on a schedule |
 | [Payments and bank pairing](bank-pairing.md) | Feature | Payments by hand, bank mail and statements, and the pairing rule |
+| [MONETA connector](moneta.md) | Feature | Movements and balances of MONETA Money Bank accounts, read through the bank's API |
 | [Received documents](purchasing.md) | Feature | Supplier invoices, receipts and credit notes beside their files |
 | [AI Reader](ai-reader.md) | Feature | An AI model that reads the files of received documents |
 | [Cash flow](cash-flow.md) | Feature | The forecast by weeks and months |
@@ -79,6 +85,7 @@ For the owners, team members and guests who work in it.
 | --- | --- | --- |
 | [Projects and tasks](projects.md) | Feature | Projects, boards, tasks, time, sharing and notifications |
 | [Meetings](meetings.md) | Feature | Meeting series, meetings and minutes |
+| [Tags](tags.md) | Feature | The firm's tags, which records of any module carry |
 | [Calendar](calendar.md) | Feature | Calendar feeds for your own calendar app |
 
 ## Integrators
@@ -87,6 +94,7 @@ For those who connect another system or an AI assistant.
 
 | Page | Kind | What is in it |
 | --- | --- | --- |
+| [Tutorial](tutorial.md) | Tutorial | An empty install to a paid invoice over the REST API, then the same data from an AI assistant |
 | [REST API](api.md) | Reference | Tokens, scopes, endpoints, events, webhooks, errors and limits |
 | [MCP server](mcp.md) | How-to and reference | Connecting an assistant, and every tool |
 | [Mail](mail.md) | Reference | Addresses, limits and the relay webhook of inbound mail |
@@ -100,6 +108,7 @@ For those who connect another system or an AI assistant.
 | [List pages](design/list-pages.md) | Reference | The controls that every list uses |
 | [Overlays](design/overlays.md) | Reference | Where a record opens |
 | [Values](design/values.md) | Reference | One renderer for each type of value |
+| [Error pages](design/error-pages.md) | Reference | What a failed request shows |
 
 Most feature pages end with the events of the module and what other modules may plug into.
 
@@ -171,3 +180,14 @@ its status says so.
 - [0051. Payment codes and electronic files as formats](adr/0051-payment-codes-and-electronic-files-as-formats.md)
 - [0052. Modules contribute their API schemas, MCP instructions and languages](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)
 - [0053. private_key_jwt for OAuth clients with a metadata document](adr/0053-private-key-jwt-for-oauth-clients.md)
+- [0054. MONETA connector](adr/0054-moneta-connector.md)
+- [0055. Cash-flow scenarios](adr/0055-cash-flow-scenarios.md)
+- [0056. Self-host packaging](adr/0056-self-host-packaging.md)
+- [0057. Unbilled time as money](adr/0057-unbilled-time.md)
+- [0058. Personal data and the requests of the people it is about](adr/0058-personal-data-and-requests.md)
+- [0059. Sign in with a passkey](adr/0059-sign-in-with-a-passkey.md)
+- [0060. Sign in with an identity provider](adr/0060-sign-in-with-an-identity-provider.md)
+- [0061. Headless modules, and contracts between business modules](adr/0061-headless-modules-and-contracts-between-business-modules.md)
+- [0062. Redacting a person in the audit log](adr/0062-redacting-a-person-in-the-audit-log.md)
+- [0063. Keeping records to the end of their period](adr/0063-keeping-records-to-the-end-of-their-period.md)
+- [0064. Erasures outlive a restore](adr/0064-erasures-outlive-a-restore.md)

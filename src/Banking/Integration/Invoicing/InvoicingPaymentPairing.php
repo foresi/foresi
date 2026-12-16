@@ -17,8 +17,8 @@ use Foresi\Invoicing\Contract\BankPaymentPart;
 use Foresi\Invoicing\Contract\BankPaymentRefused;
 use Foresi\Invoicing\Contract\BankPayments;
 use Foresi\Shared\Domain\Currency;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Movements pay invoices: an incoming one records a payment by bank transfer, an
@@ -30,7 +30,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AsAlias(PaymentPairing::class)]
 final readonly class InvoicingPaymentPairing implements PaymentPairing
 {
-    public function __construct(private BankPayments $payments, private UrlGeneratorInterface $urls)
+    public function __construct(private BankPayments $payments, private ScreenUrls $urls)
     {
     }
 
@@ -82,9 +82,9 @@ final readonly class InvoicingPaymentPairing implements PaymentPairing
         return $this->payments->invoiceNumbers($paymentIds);
     }
 
-    public function documentUrl(string $documentId): string
+    public function documentUrl(string $documentId): ?string
     {
-        return $this->urls->generate('app_invoice_show', ['id' => $documentId]);
+        return $this->urls->of('app_invoice_show', ['id' => $documentId]);
     }
 
     /**

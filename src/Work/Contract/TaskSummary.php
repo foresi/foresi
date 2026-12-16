@@ -30,7 +30,7 @@ final readonly class TaskSummary
         /** In the trash, from where it can still be restored. */
         public bool $trashed,
         /** The address of the task's page, relative to the site. */
-        public string $url,
+        public ?string $url,
     ) {
     }
 }

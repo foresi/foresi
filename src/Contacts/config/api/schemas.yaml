@@ -3,6 +3,14 @@
 # (Infrastructure\Api\*Json), written by hand. Only components.schemas.
 components:
     schemas:
+        ContactTag:
+            type: object
+            description: A tag of the firm on a contact (docs/tags.md); none without the Tags module.
+            required: [id, name, colour]
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                colour: { type: string, enum: [blue, green, purple, amber, teal, pink, red, gray] }
         Contact:
             type: object
             required: [id, kind, name, roles, registration_country, registration_number, vat_id, email, billing_address, archived, custom_fields]
@@ -18,6 +26,7 @@ components:
                 email: { type: string, nullable: true }
                 billing_address: { allOf: [{ $ref: '#/components/schemas/Address' }], nullable: true }
                 archived: { type: boolean }
+                tags: { type: array, items: { $ref: '#/components/schemas/ContactTag' } }
         ContactDetail:
             allOf:
                 - $ref: '#/components/schemas/Contact'

@@ -14,6 +14,7 @@ use Foresi\Identity\Application\ManageApiTokens;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
  * The SQL queries of each page of the performance baseline (tests/Perf/pages.json), on
@@ -26,44 +27,60 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 #[Group('perf')]
 final class PageQueryCountTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
+    // A header notice queries only from an hour of the day on (RecurringNotices::LATE_HOUR,
+    // in the instance's zone), so the pages are counted at one fixed time past it.
+    private const string NOW = '2026-12-16 12:00:00 UTC';
+
     // The factor of the larger data set.
     private const int SCALE = 10;
 
     /**
-     * The queries each page may run, as measured on the tiny set when the budget was set.
+     * The queries each page may run, as measured on the tiny set at NOW when the budget was
+     * set.
      *
      * @var array<string, int>
      */
     private const array BUDGETS = [
         // A person's membership role is read once a request (DoctrineMembershipDirectory), so
         // the many role checks of a page cost one query between them.
-        'dashboard' => 68,
+        // The firm is read once a request (FirmReads), though a page asks for it many times.
+        'dashboard' => 57,
+        // The contact list reads the tags of its page's rows in one query (spec 36.18).
         'contacts' => 72,
-        'contacts search' => 47,
-        'contact' => 41,
-        'invoices' => 95,
+        'contacts search' => 45,
+        // The contact's page reads its tags and the firm's tags for the picker (spec 36.18).
+        'contact' => 40,
+        'invoices' => 92,
         // An invoice's lines are a list with views, which reads its views and the person's
         // remembered display.
-        'invoice' => 65,
-        'received documents' => 78,
+        'invoice' => 61,
+        'received documents' => 74,
         // The project rows count overdue tasks, so the pages that list projects read the
-        // firm's timezone for today once (InstanceClock).
-        'projects' => 52,
-        'project' => 128,
+        // firm's timezone for today once (InstanceClock). The index reads the tags of its rows in
+        // one query; a project's page reads its tags and the firm's tags its picker offers.
+        'projects' => 49,
+        'project' => 121,
         // My priorities is a seventh shipped view of the task list, which a first visit stores
         // one lookup by system key at a time (SavedViews).
-        'tasks' => 117,
+        'tasks' => 111,
         // The task page asks Meetings whether the task came from a meeting (MeetingTaskFacts):
         // the module check and one lookup of its action items. Its subtasks are a list with
         // views, which reads its views and the person's remembered display.
-        'task' => 100,
-        'time week' => 42,
+        'task' => 90,
+        'time week' => 38,
         // The totals of the report are a list with views beside the entries, whose views are read.
-        'time report' => 71,
-        'deals' => 79,
+        // To an owner it values the unbilled time (ADR 0057): its entries, and the rates of all
+        // of it in one read each of projects, people, time settings, clients and deal lines.
+        'time report' => 75,
+        // The tags of the deals shown are read once for their column (spec 36.18).
+        'deals' => 77,
         // The forecast is a list with views, which are read with the columns the person keeps.
-        'cash flow' => 77,
-        'api contacts' => 10,
+        // The unbilled time is a source (ADR 0057), read and valued as in the time report.
+        'cash flow' => 80,
+        // The tags of the contacts of the answer, in one query (spec 36.18).
+        'api contacts' => 11,
         'api invoices' => 9,
         'api time entries' => 8,
     ];
@@ -72,6 +89,7 @@ final class PageQueryCountTest extends WebTestCase
 
     protected function setUp(): void
     {
+        self::mockTime(self::NOW);
         $this->client = self::createClient();
         $this->client->disableReboot();
     }

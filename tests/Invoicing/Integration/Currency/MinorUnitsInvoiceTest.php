@@ -14,7 +14,7 @@ use Foresi\Country\Integration\Invoicing\CzechRepublic\CzechVatRates;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
-use Foresi\Invoicing\Application\LineInput;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;

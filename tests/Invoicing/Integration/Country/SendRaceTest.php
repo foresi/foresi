@@ -121,6 +121,21 @@ final class SendRaceTest extends KernelTestCase
         }
     }
 
+    #[DataProvider('databases')]
+    public function testTwoFirstSendsAtOnceQueueOne(string $kind): void
+    {
+        [$url, $ids] = $this->seeded($kind, false);
+
+        [$first, $second] = $this->race($url, $ids, ['first', 'first']);
+
+        foreach ($this->stored($url, $ids) as $round => $invoice) {
+            $outcome = [$first[$round], $second[$round]];
+            sort($outcome);
+            self::assertSame(['done', 'refused:already_sent'], $outcome, 'the second waited for the lock of the invoice and saw the first queued');
+            self::assertSame([['status' => 'queued', 'revoked' => false]], $invoice['sends']);
+        }
+    }
+
     private static function suiteUrl(): string
     {
         $url = $_SERVER['DATABASE_URL'] ?? '';

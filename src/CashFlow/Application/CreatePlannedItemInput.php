@@ -23,7 +23,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_create_planned_item',
     scope: 'cashflow:write',
     title: 'Create a planned item',
-    description: 'Plans money a firm expects to receive or pay that no document carries yet, such as rent, software, insurance or tax advances, or a client not invoiced yet. It is kept outside the books and appears in foresi_cash_flow_forecast. Without repeat it falls once on its day; with repeat it recurs from that day every N days, weeks, months or years, until ends_on or after ends_after occurrences. With vat_mode included, excluded or reverse_charge and vat_rate, the VAT counts on the days the firm is a VAT payer: the answer gives net, vat and vat_missing (true while the firm is a payer and no VAT is stated). Find contact ids with foresi_search_contacts.',
+    description: 'Plans money a firm expects to receive or pay that no document carries yet, such as rent, software, insurance or tax advances, or a client not invoiced yet. It is kept outside the books and appears in foresi_cash_flow_forecast. Without repeat it falls once on its day; with repeat it recurs from that day every N days, weeks, months or years, until ends_on or after ends_after occurrences. With vat_mode included, excluded or reverse_charge and vat_rate, the VAT counts on the days the firm is a VAT payer: the answer gives net, vat and vat_missing (true while the firm is a payer and no VAT is stated). Find contact ids with foresi_search_contacts. It belongs to every scenario of the plan unless scenario_ids names its scenarios.',
     status: 201,
     response: 'CashFlowPlannedItem',
 )]
@@ -66,6 +66,9 @@ final readonly class CreatePlannedItemInput
         public string $vatMode = 'none',
         #[Field('The VAT rate in percent, 0 to 100 with at most two decimals, such as "21"; with vat_mode included, excluded or reverse_charge only.')]
         public ?string $vatRate = null,
+        /** @var list<string>|null */
+        #[Field('The ids of the scenarios it belongs to (foresi_list_scenarios); every scenario when left out, an empty list for none.', items: 'string')]
+        public ?array $scenarioIds = null,
     ) {
     }
 }

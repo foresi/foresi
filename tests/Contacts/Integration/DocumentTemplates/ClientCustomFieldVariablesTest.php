@@ -37,9 +37,9 @@ final class ClientCustomFieldVariablesTest extends ContactTestCase
         $definitions = self::getContainer()->get(DocumentVariables::class)->definitions()['client'];
         $names = array_map(static fn (VariableDefinition $definition): string => $definition->name, $definitions);
 
-        self::assertSame(['name', 'address_lines', 'registration_number', 'vat_id', 'persons'], \array_slice($names, 0, 5));
+        self::assertSame(['name', 'address_lines', 'registration_number', 'vat_id', 'persons', 'tags'], \array_slice($names, 0, 6));
         self::assertContains('custom.test_fields_size', $names);
-        self::assertCount(5 + 14, $names, 'every field of the fixture allows templates');
+        self::assertCount(6 + 14, $names, 'every field of the fixture allows templates');
         $size = array_values(array_filter($definitions, static fn (VariableDefinition $definition): bool => 'custom.test_fields_size' === $definition->name))[0];
         self::assertSame('test.field.size', $size->label);
         self::assertSame('test.size.small', $size->example, 'the first option, by its label');

@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Party\Integration\Work;
 
 use Foresi\Party\Application\View\ContactLists;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -19,6 +20,7 @@ final class ContactListsTest extends KernelTestCase
 {
     public function testTheProjectsOfAContactAreAFieldWithTheNameOfARelatedProject(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $keys = array_keys(self::getContainer()->get(ContactLists::class)->list()->fields);
 
         self::assertSame(['projects', 'projects.name'], \array_slice($keys, (int) array_search('projects', $keys, true), 2));

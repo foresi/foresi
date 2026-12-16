@@ -11,8 +11,8 @@ namespace Foresi\Tests\Country\Integration\Invoicing\CzechRepublic;
 use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
 use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Contract\IssuedDocument;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
@@ -91,7 +91,8 @@ final class IsdocWriterTest extends InvoiceTestCase
         self::assertSame('invoice.isdoc', $file->name);
         self::assertSame('text/xml', $file->mime);
         IsdocSchema::assertValid($file->content);
-        self::assertMatchesRegularExpression('/^Foresi \d+\.\d+\.\d+$/', $this->text($this->path($file->content), '/i:Invoice/i:IssuingSystem'));
+        $version = self::getContainer()->getParameter('app.version');
+        self::assertSame('Foresi '.$version, $this->text($this->path($file->content), '/i:Invoice/i:IssuingSystem'));
     }
 
     public function testAmountsAreTheStoredOnes(): void

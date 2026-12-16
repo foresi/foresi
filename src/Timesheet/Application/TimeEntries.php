@@ -45,6 +45,15 @@ interface TimeEntries
     public function lockForInvoicing(array $ids): array;
 
     /**
+     * Locks the entry for the rest of the transaction and reads what is stored
+     * of it now, which another request may have changed since it was read.
+     * Call it inside a transaction.
+     *
+     * @return ?bool whether it is invoiced; null when it is in the trash or gone
+     */
+    public function lock(TimeEntry $entry): ?bool;
+
+    /**
      * The ids of the entries the invoice bills, in no particular order.
      *
      * @return list<string>
@@ -64,4 +73,10 @@ interface TimeEntries
      * Removes for good; the audit log keeps what it was.
      */
     public function remove(TimeEntry $entry): void;
+
+    /**
+     * Saves what changed so far, within the unit of work, before a change that
+     * depends on it, such as a timer stopped before the next one starts.
+     */
+    public function flush(): void;
 }

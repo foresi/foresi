@@ -4,8 +4,11 @@
 # The performance baseline (docs/performance.md), on this machine or in the perf workflow:
 #
 #   1. seeds the PostgreSQL database of DATABASE_URL, which must be empty (tests/Perf/seed.php),
-#   2. serves Foresi the way production does: APP_ENV=prod, OPcache, nginx and PHP-FPM,
-#   3. times the pages with k6, one person and then ten at once (tests/Perf/k6/pages.js),
+#   2. serves Foresi the way production does: APP_ENV=prod, OPcache, nginx and PHP-FPM, or
+#      the official image (Dockerfile, FrankenPHP) with --server=image,
+#   3. times the pages with k6, one person and then ten at once (tests/Perf/k6/pages.js);
+#      with --worker-report it times them again on the image in FrankenPHP's worker mode,
+#      only to report them (var/perf/worker/), never against a budget,
 #   4. runs the PHPUnit groups perf (query counts, PDF) and throughput (the import),
 #   5. writes var/perf/results.json and var/perf/summary.md (tests/Perf/report.php).
 #
@@ -13,7 +16,9 @@
 #
 # Options: --size=small|large (default small), --skip-seed (the database is seeded already,
 # var/perf/seed.json is kept), --only=pages|phpunit, --previous=FILE (an earlier results.json
-# to compare with). It exits non-zero when a budget is broken, after every step has run.
+# to compare with), --server=fpm|image (default fpm; image serves PERF_IMAGE, such as
+# foresi:perf, with Docker on the host network), --worker-report (with --server=image). It
+# exits non-zero when a budget is broken, after every step has run.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -22,16 +27,28 @@ size=small
 seed=1
 only=''
 previous=''
+server=fpm
+worker_report=0
 for arg in "$@"; do
     case "$arg" in
         --size=*) size="${arg#*=}" ;;
         --skip-seed) seed=0 ;;
         --only=*) only="${arg#*=}" ;;
         --previous=*) previous="${arg#*=}" ;;
+        --server=*) server="${arg#*=}" ;;
+        --worker-report) worker_report=1 ;;
         *) echo "Unknown option $arg" >&2; exit 2 ;;
     esac
 done
 [[ "${DATABASE_URL:-}" == postgresql://* ]] || { echo 'Set DATABASE_URL to an empty PostgreSQL database.' >&2; exit 2; }
+[[ "$server" == fpm || "$server" == image ]] || { echo "--server is fpm or image, not $server." >&2; exit 2; }
+if [[ "$server" == image ]]; then
+    [[ -n "${PERF_IMAGE:-}" ]] || { echo 'Set PERF_IMAGE to the image to serve, such as foresi:perf.' >&2; exit 2; }
+    command -v docker > /dev/null || { echo '--server=image needs Docker.' >&2; exit 2; }
+fi
+[[ "$worker_report" == 0 || "$server" == image ]] || { echo '--worker-report needs --server=image.' >&2; exit 2; }
+# How the pages were served, for the report.
+export PERF_SERVER="$server"
 
 import_test=tests/Contacts/Integration/Import/PartyImportThroughputTest.php
 [[ -f "$import_test" ]] || { echo "$import_test is gone; point bin/perf to where the import test moved." >&2; exit 2; }
@@ -54,7 +71,7 @@ if [[ "$seed" == 1 ]]; then
 fi
 [[ -f "$dir/seed.json" ]] || { echo "No $dir/seed.json: seed first." >&2; exit 2; }
 
-serve() {
+serve_fpm() {
     # The built assets and a warm cache, as after a deployment.
     for step in importmap:install 'tailwind:build --minify' asset-map:compile cache:clear cache:warmup; do
         # shellcheck disable=SC2086
@@ -135,16 +152,66 @@ EOF
     exit 1
 }
 
+# The official image, as docs/docker.md runs it, on the host network so that it reaches the
+# database of DATABASE_URL. Its own build has the assets and the warm cache. FrankenPHP keeps
+# its default number of PHP threads (twice the CPUs), in either mode. MODE is classic, or
+# worker for FrankenPHP's worker mode, which the image leaves off (docs/docker.md).
+container=foresi-perf
+stop_image() { docker rm -f "$container" > /dev/null 2>&1 || true; }
+serve_image() {
+    local mode=$1 config=''
+    [[ "$mode" == worker ]] && config='worker ./public/index.php'
+    stop_image
+    trap stop_image EXIT
+    # The database is migrated already: app:upgrade on start finds nothing to do.
+    docker run -d --name "$container" --network host \
+        -e SERVER_NAME=":$port" -e DEFAULT_URI="http://127.0.0.1:$port" \
+        -e DATABASE_URL -e APP_SECRET -e MAIL_SECRET_KEYS -e WEBHOOK_SECRET_KEYS \
+        -e APP_REQUIRE_2FA=false -e FORESI_BACKUP_BEFORE_MIGRATE=0 -e FRANKENPHP_CONFIG="$config" \
+        "$PERF_IMAGE" web > /dev/null
+    for _ in $(seq 1 120); do
+        curl -fsS -o /dev/null "http://127.0.0.1:$port/login" 2> /dev/null && return 0
+        sleep 1
+    done
+    echo "The image did not answer on port $port ($mode mode)." >&2
+    docker logs "$container" >&2 || true
+    exit 1
+}
+
+serve() {
+    if [[ "$server" == image ]]; then
+        serve_image classic
+    else
+        serve_fpm
+    fi
+}
+
+pages() {
+    local out=$1 status=0
+    mkdir -p "$out"
+    for scenario in one ten; do
+        k6 run --quiet -e BASE_URL="http://127.0.0.1:$port" -e SEED="$dir/seed.json" -e SCENARIO="$scenario" \
+            -e API_TOKEN="$api_token" -e OUT="$out/pages-$scenario.json" tests/Perf/k6/pages.js || status=1
+    done
+    return "$status"
+}
+
 if [[ -z "$only" || "$only" == pages ]]; then
     # A read token of the owner for the API pages, fresh for each run.
     owner="$(php -r 'echo json_decode((string) file_get_contents($argv[1]), true)["owner"]["email"];' "$dir/seed.json")"
     api_token="$(APP_ENV=prod APP_DEBUG=0 php bin/console app:api-token:issue "$owner" --name=Perf --scope=read --days=30 --no-ansi | grep -o 'foresi_pat_[A-Za-z0-9_-]*' | head -1)"
     [[ -n "$api_token" ]] || { echo "Could not issue an API token for $owner." >&2; exit 1; }
     serve
-    for scenario in one ten; do
-        k6 run --quiet -e BASE_URL="http://127.0.0.1:$port" -e SEED="$dir/seed.json" -e SCENARIO="$scenario" \
-            -e API_TOKEN="$api_token" -e OUT="$dir/pages-$scenario.json" tests/Perf/k6/pages.js || failed=1
-    done
+    pages "$dir" || failed=1
+    rm -rf "$dir/worker"
+    if [[ "$worker_report" == 1 ]]; then
+        # Reported only: worker mode is off in the image until its state-leak audit, so a slow
+        # or failing page here breaks no budget and fails nothing.
+        serve_image worker
+        pages "$dir/worker" || echo 'Worker mode: a page broke its budget or a check failed (reported only).' >&2
+        docker logs "$container" > "$dir/worker/server.log" 2>&1 || true
+    fi
+    [[ "$server" == image ]] && stop_image
 fi
 
 if [[ -z "$only" || "$only" == phpunit ]]; then

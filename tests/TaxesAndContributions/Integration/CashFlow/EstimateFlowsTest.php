@@ -27,12 +27,13 @@ use Foresi\CashFlow\Contract\ForecastRead;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\CashFlow\Contract\ReadFlow;
 use Foresi\Country\Integration\TaxesAndContributions\CzechRepublic\CzechSoleTrader;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Identity\Application\ApiTokenContext;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\TaxesAndContributions\Application\AddStatusInput;
 use Foresi\TaxesAndContributions\Application\Amounts;
 use Foresi\TaxesAndContributions\Application\DuePayments;
@@ -51,6 +52,7 @@ use Foresi\TaxesAndContributions\Integration\CashFlow\DuplicatePlannedItems;
 use Foresi\TaxesAndContributions\Integration\CashFlow\EstimateFlows;
 use Foresi\TaxesAndContributions\Integration\CashFlow\ForecastAmounts;
 use Foresi\Tests\CashFlow\Support\FakeActualSource;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\TaxesAndContributions\Support\CountingSource;
 use Foresi\Tests\TaxesAndContributions\Support\FirmVat;
 use Foresi\Tests\TaxesAndContributions\Support\FixedToken;
@@ -231,7 +233,7 @@ final class EstimateFlowsTest extends TaxesTestCase
         sort($names);
         self::assertSame(['Income tax advance', 'Social insurance'], $names);
         $listed = array_values(array_filter($estimate->possibleDuplicates, static fn (PossibleDuplicate $item): bool => $item->id === $tax->id()));
-        self::assertSame(['taxes', '/cash-flow/planned-costs/'.$tax->id()], [$listed[0]->category, $listed[0]->url]);
+        self::assertSame(['taxes', ScreenAddress::of('/cash-flow/planned-costs/'.$tax->id())], [$listed[0]->category, $listed[0]->url]);
 
         $this->em->clear();
         $kept = self::getContainer()->get(CashFlowStore::class)->plannedItem($tax->id());
@@ -275,9 +277,9 @@ final class EstimateFlowsTest extends TaxesTestCase
         ]);
         $container = self::getContainer();
 
-        $items = new DuplicatePlannedItems($reader, $container->get(InstanceClock::class), $container->get(UrlGeneratorInterface::class))->activeLevyItems();
+        $items = new DuplicatePlannedItems($reader, $container->get(InstanceClock::class), new ScreenUrls($container->get(UrlGeneratorInterface::class)))->activeLevyItems();
 
-        self::assertSame([['019a0000-0000-7000-8000-0000000000a1', 'Income tax', 'taxes', '/cash-flow/planned-costs/019a0000-0000-7000-8000-0000000000a1'], ['019a0000-0000-7000-8000-0000000000b2', '019a0000-0000-7000-8000-0000000000b2', 'insurance', '/cash-flow/planned-income/019a0000-0000-7000-8000-0000000000b2']], array_map(static fn (PossibleDuplicate $item): array => [$item->id, $item->name, $item->category, $item->url], $items));
+        self::assertSame([['019a0000-0000-7000-8000-0000000000a1', 'Income tax', 'taxes', ScreenAddress::of('/cash-flow/planned-costs/019a0000-0000-7000-8000-0000000000a1')], ['019a0000-0000-7000-8000-0000000000b2', '019a0000-0000-7000-8000-0000000000b2', 'insurance', ScreenAddress::of('/cash-flow/planned-income/019a0000-0000-7000-8000-0000000000b2')]], array_map(static fn (PossibleDuplicate $item): array => [$item->id, $item->name, $item->category, $item->url], $items));
         self::assertSame([0, 1], array_keys($items));
         $query = $reader->queries[0];
         self::assertSame([EstimateFlows::KEY], $query->excludeSources);

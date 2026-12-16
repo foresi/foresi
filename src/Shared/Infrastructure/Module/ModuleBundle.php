@@ -123,6 +123,11 @@ abstract class ModuleBundle extends AbstractBundle
         }
         $this->prependControllers($builder, $this->getPath().'/assets/controllers', '');
         $this->prependIntegrations($builder);
+        // Other modules' entities name the module's entities by interfaces of its contract (ADR 0061).
+        $resolved = $this->resolvedEntities();
+        if ([] !== $resolved) {
+            $builder->prependExtensionConfig('doctrine', ['orm' => ['resolve_target_entities' => $resolved]]);
+        }
         $routing = $this->messageRouting();
         if ([] !== $routing) {
             $builder->prependExtensionConfig('framework', ['messenger' => ['routing' => $routing]]);
@@ -136,6 +141,18 @@ abstract class ModuleBundle extends AbstractBundle
      * @return array<class-string, string>
      */
     protected function messageRouting(): array
+    {
+        return [];
+    }
+
+    /**
+     * The entity of this module behind each interface of its contract that other
+     * modules' entities map an association to, such as Work's ProjectRef. Doctrine
+     * resolves the interface to the entity, so other modules never name the entity.
+     *
+     * @return array<class-string, class-string>
+     */
+    protected function resolvedEntities(): array
     {
         return [];
     }
@@ -195,7 +212,7 @@ abstract class ModuleBundle extends AbstractBundle
             if (is_dir($translations)) {
                 $builder->prependExtensionConfig('framework', ['translator' => ['paths' => [$translations]]]);
             }
-            $this->prependControllers($builder, $integration->directory.'/assets/controllers', '/'.$integration->uses->value);
+            $this->prependControllers($builder, $integration->directory.'/assets/controllers', '/'.$integration->uses->value.(null === $integration->with ? '' : '/'.$integration->with->value));
         }
     }
 

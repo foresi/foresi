@@ -12,12 +12,10 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Shared\Domain\Id;
 use Foresi\Work\Application\Tasks;
-use Foresi\Work\Domain\Label;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\ProjectStatus;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskWatcher;
 
 final readonly class DoctrineTasks implements Tasks
@@ -30,7 +28,10 @@ final readonly class DoctrineTasks implements Tasks
 
     public function task(string $id): ?Task
     {
-        return Id::isValid($id) ? $this->entityManager->getRepository(Task::class)->findOneBy(['id' => $id, 'deletedAt' => null]) : null;
+        // By id, so a task created earlier in the same unit, not saved yet, is found too.
+        $task = Id::isValid($id) ? $this->entityManager->find(Task::class, $id) : null;
+
+        return $task instanceof Task && !$task->isDeleted() ? $task : null;
     }
 
     public function trashed(string $id): ?Task
@@ -83,22 +84,12 @@ final readonly class DoctrineTasks implements Tasks
         return $this->entityManager->getRepository(TaskWatcher::class)->findBy(['task' => $task]);
     }
 
-    public function labels(Task $task): array
-    {
-        return $this->entityManager->getRepository(TaskLabel::class)->findBy(['task' => $task]);
-    }
-
-    public function labelled(Label $label): array
-    {
-        return $this->entityManager->getRepository(TaskLabel::class)->findBy(['label' => $label]);
-    }
-
-    public function add(Task|TaskWatcher|TaskLabel $item): void
+    public function add(Task|TaskWatcher $item): void
     {
         $this->entityManager->persist($item);
     }
 
-    public function remove(Task|TaskWatcher|TaskLabel $item): void
+    public function remove(Task|TaskWatcher $item): void
     {
         $this->entityManager->remove($item);
     }

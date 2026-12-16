@@ -46,7 +46,7 @@ final class BankMovementListsTest extends TestCase
 
         self::assertSame(['direction', 'state', 'account', 'bank_mail'], array_keys($fields));
         self::assertSame(['incoming' => 'bank.movement.tab.incoming', 'outgoing' => 'bank.movement.tab.outgoing'], $fields['direction']->optionLabels);
-        self::assertSame(['recorded', 'unmatched', 'paired', 'own_transfer', 'possible_duplicate'], $fields['state']->options);
+        self::assertSame(['recorded', 'unmatched', 'paired', 'own_transfer', 'owner_money', 'possible_duplicate'], $fields['state']->options);
         self::assertSame('bank.movement.state.own_transfer', $fields['state']->optionLabels['own_transfer']);
         self::assertSame(['account-a', 'account-b'], $fields['account']->options);
         self::assertSame(['account-a' => 'Main', 'account-b' => 'CZ5508000000001234567899'], $fields['account']->optionLabels);

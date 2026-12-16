@@ -17,8 +17,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Each module has its own layer, its contract layer and one integration layer
- * per optional dependency. A module may use the modules it requires; an
- * optional one only from its integration code and only through its contract.
+ * per optional dependency. A module may use the core modules it requires whole,
+ * a business module it requires only through its contract, and an optional one
+ * only from its integration code and only through its contract.
  */
 final class DeptracModulesConfigTest extends TestCase
 {
@@ -78,7 +79,6 @@ final class DeptracModulesConfigTest extends TestCase
               - shared
             timesheet:
               - timesheet_contract
-              - work
               - work_contract
             timesheet_contract:
               - work_contract
@@ -86,7 +86,6 @@ final class DeptracModulesConfigTest extends TestCase
               - invoicing_contract
               - timesheet
               - timesheet_contract
-              - work
               - work_contract
             work:
               - shared
@@ -106,6 +105,17 @@ final class DeptracModulesConfigTest extends TestCase
     public function testOutputIsStable(): void
     {
         self::assertSame(self::EXPECTED, new DeptracModulesConfig()->render(new ModuleGraph(array_reverse($this->modules()))));
+    }
+
+    public function testARequiredBusinessModuleIsUsedOnlyThroughItsContract(): void
+    {
+        $config = new DeptracModulesConfig()->render(new ModuleGraph($this->modules()));
+        $timesheet = substr($config, (int) strpos($config, "    timesheet:\n"));
+
+        // Work is a business module: Timesheet reads its contract, never its insides.
+        self::assertStringStartsWith("    timesheet:\n      - timesheet_contract\n      - work_contract\n    timesheet_contract:", $timesheet);
+        // Shared is the core, which stays open to the modules that require it.
+        self::assertStringContainsString("    work:\n      - shared\n      - shared_contract\n      - work_contract\n", $config);
     }
 
     public function testIntegrationCodeMayUseOnlyTheContractOfTheOptionalModule(): void
@@ -176,7 +186,7 @@ final class DeptracModulesConfigTest extends TestCase
 
         self::assertStringContainsString("    - name: exchange_rate\n", $config);
         self::assertStringContainsString("    exchange_rate:\n      - exchange_rate_contract\n      - shared\n", $config);
-        self::assertStringContainsString("    party:\n      - exchange_rate\n      - exchange_rate_contract\n", $config);
+        self::assertStringContainsString("    party:\n      - exchange_rate_contract\n      - party_contract\n", $config);
         self::assertStringContainsString("    - name: purchasing_integration_exchange_rate\n      collectors:\n        - type: classLike\n          value: ^Foresi\\\\Purchasing\\\\Integration\\\\ExchangeRate\\\\.*\n", $config);
         self::assertStringContainsString("    purchasing_integration_exchange_rate:\n      - exchange_rate_contract\n", $config);
         self::assertStringNotContainsString('exchange-rate', $config);

@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Timesheet\Infrastructure\Api;
 
+use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Infrastructure\Api\JsonValues;
 use Foresi\Timesheet\Application\BudgetChangeRow;
 use Foresi\Timesheet\Application\ProjectBudget;
@@ -20,6 +21,16 @@ use Foresi\Timesheet\Application\TimeEntryRow;
  */
 final readonly class TimesheetJson
 {
+    /**
+     * The project's own hourly rate, null for none.
+     *
+     * @return array{project_id: string, hourly_rate: array{amount_minor: int, currency: string, minor_units: int}|null}
+     */
+    public static function hourlyRate(string $projectId, ?Money $rate): array
+    {
+        return ['project_id' => $projectId, 'hourly_rate' => $rate instanceof Money ? JsonValues::money($rate) : null];
+    }
+
     /**
      * The time budget of a project with its change log; the changes are null for a guest.
      *

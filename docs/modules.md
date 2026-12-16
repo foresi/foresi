@@ -38,7 +38,7 @@ A module is a Composer package of type `foresi-module`, and its `composer.json` 
     "license": "AGPL-3.0-only",
     "require": {
         "php": ">=8.4",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/contacts": "*",
         "foresi/identity": "*",
         "foresi/party": "*",
@@ -73,7 +73,7 @@ The real file also requires the Doctrine and Symfony packages that the code impo
 
 What matters here:
 
-- `"foresi/module-api": "^3.0"` says which versions of the module API the module is written for: 3.0, which made a currency any ISO 4217 code, up to but not including 4.0. Foresi provides the module API as a virtual package, so Composer refuses to install the module into a Foresi that does not provide a version in the range. A module without the range does not boot.
+- `"foresi/module-api": "^4.0"` says which versions of the module API the module is written for: 4.0, which made the business modules meet only through their contracts, up to but not including 5.0. Foresi provides the module API as a virtual package, so Composer refuses to install the module into a Foresi that does not provide a version in the range. A module without the range does not boot.
 - The namespace `Acme\Fleet\` gives everything else its name. The module id is `acme-fleet`, and the bundle is `Acme\Fleet\AcmeFleetBundle`. `extra.foresi.module` and `extra.foresi.bundle` must say exactly that, and `autoload.psr-4` must declare the same namespace. See [Names](#names).
 - The modules you need are ordinary Composer requirements: the module uses Identity, Party, Shared and Ui, so it requires them. A module you can work without goes in `extra.foresi.optional` instead (see [Integrate with an optional module](#integrate-with-an-optional-module)).
 - `scopes` declares the resources an API token can be given: `acme_fleet_vehicles` gives the scopes `acme_fleet_vehicles:read` and `acme_fleet_vehicles:write`. Name each resource for people in the module's translations, as `api_tokens.resource.<resource>`, and the module itself as `api_tokens.module.<id>` when it declares more than one.
@@ -157,7 +157,7 @@ bin/console app:migrations:owners
 
 All surfaces of a module (the screen, REST and MCP) call the same use cases, so a rule is written once. In acme/fleet they are the methods of `Application/Fleet`: `add()`, `all()` and `withoutDriver()`.
 
-A use case refuses what it cannot do by throwing an exception that implements `Foresi\Shared\Contract\Refused`. The core turns it into the answer of each surface: a REST error with its status, a refused MCP call, a message on the screen. `RefusalKind` says which kind of refusal it is (`Invalid`, `Conflict`, `Forbidden` and so on). See [`Application/VehicleRefused.php`](../tests/Fixtures/modules/acme-fleet/Application/VehicleRefused.php).
+A use case refuses what it cannot do by throwing an exception that implements `Foresi\Shared\Contract\Refused`. The core turns it into the answer of each surface: a REST error with its status, a refused MCP call, a message on the screen. `RefusalKind` says which kind of refusal it is (`Invalid`, `Conflict`, `Forbidden`, `RateLimited` and so on). See [`Application/VehicleRefused.php`](../tests/Fixtures/modules/acme-fleet/Application/VehicleRefused.php).
 
 Who may do something is decided in the use case, not in the controller. Fleet is for the staff, so it asks `Foresi\Identity\Contract\StaffCheck` whether the person signed in is an owner or member of the organisation:
 
@@ -452,6 +452,8 @@ Each guide assumes a module with a manifest and a bundle, as in steps 1 and 2 of
    - `scope`: `<resource>:write`.
    - `destructive: true` for an operation that destroys something or cannot be undone.
    - `staffOnly: true` when a guest must never call it, even with the scope.
+   - `mcp: false` (since module API 3.12) when it must be a REST endpoint only, with no MCP tool: a write whose misuse by a tricked agent could not be undone, such as who the firm is. The OpenAPI entry says "REST only: no MCP tool.", and `tool` is still required and unique. It limits what an agent is offered, not what a token can do.
+   - `requiresIdempotencyKey: true` (since module API 3.15) when a call without an idempotency key must be refused, because a repeat could not be told from a second, wanted change, such as a part payment. REST answers `400 idempotency_key_required`, and the MCP tool's schema requires `idempotency_key`.
 4. For a partial update, default each optional field to `new Omitted()`: a field left out keeps its value, and a field sent as `null` clears it (`public string|Omitted|null $phone = new Omitted()`).
 5. Write the `OperationHandler`: `input()` returns the input class, and `handle()` calls the use case and returns an `OperationOutput` with the data and one sentence that says what was done.
 
@@ -482,7 +484,7 @@ components:
 2. Start each name with your module's id in StudlyCase, such as `AcmeFleetVehicle`. Two modules naming one schema stop the container build.
 3. Refer only to your own schemas, to Shared's (`Money`, `Address`, `Reference`, `Problem`, `FieldDefinition`, `SavedView`, `ViewList`) and to those of the modules you require, with `$ref: '#/components/schemas/Money'`.
 4. Name the schema in the `response` of your operation, or in the `ref` of an `#[OA\Response]` of a read controller.
-5. Require `"foresi/module-api": "^3.4"`.
+5. Require `"foresi/module-api": "^4.0"`.
 
 The file holds `components.schemas` only. Paths come from your operations and controllers, and info and security from Foresi.
 
@@ -503,7 +505,7 @@ final readonly class FleetMcpInstructions implements ServerInstructions
 1. Implement `Foresi\Shared\Contract\Mcp\ServerInstructions` in one class; the interface tags it.
 2. Write plain English, one paragraph on one line, at most 400 characters, with no markup. The instructions are part of the prompt of every client, so keep to what changes how it acts.
 3. Name your module's subject first. The paragraphs follow each other: Shared's, then those of the modules in dependency order.
-4. Require `"foresi/module-api": "^3.6"`.
+4. Require `"foresi/module-api": "^4.0"`.
 
 See [`Infrastructure/Mcp/FleetMcpInstructions.php`](../tests/Fixtures/modules/acme-fleet/Infrastructure/Mcp/FleetMcpInstructions.php).
 
@@ -525,7 +527,7 @@ final readonly class GermanLanguage implements LanguageSource
 2. Return a `Language` with an ISO 639-1 code of two lower-case letters, such as `de`, and the language's own name, such as `Deutsch`. Regional variants such as `de-AT` are not supported.
 3. Ship the texts in `translations/messages.de.yaml`. A text that the language lacks is shown in English, key by key.
 4. A code has one source. Two sources for one code stop the container build.
-5. Require `"foresi/module-api": "^3.9"`.
+5. Require `"foresi/module-api": "^4.0"`.
 
 `bin/console app:modules:check` warns about each installed module that has translations but none in a language this instance offers (no `messages*.<code>.yaml`); it does not fail.
 
@@ -588,7 +590,7 @@ An integration is code that a module keeps for another module that it can work w
 4. Templates, translations and Stimulus controllers that only the integration needs go in `Integration/<Other>/templates/`, `translations/` and `assets/controllers/`. The bundle registers them only when the other module is installed.
 5. Configuration that only the integration needs goes in the bundle's `prepend()`, behind `$this->integrationLoaded('calendar', $builder)`.
 
-`bin/console app:modules` shows each integration and whether it is loaded. acme/fleet has no integration; the modules in `src/*/Integration/` of this repository have many.
+`bin/console app:modules` shows each integration and whether it is loaded. acme/fleet has one, `Integration/Tags/`, which lets its vehicles carry tags; the modules in `src/*/Integration/` of this repository have many.
 
 ### Add a setting
 
@@ -603,7 +605,7 @@ Foresi has no settings screen for modules. A setting that the people of a firm c
 
 A module adds custom fields to a record of another module: a contact, a deal, a task, a project or a product ([ADR 0045](adr/0045-custom-fields.md)). A field is a property of an entity of your module, in a table of your module; the record's own table never changes. Foresi shows the field in the card "Additional details" of the record's dialogs and detail, as a column of the record's list that a person adds, filters by it in the filter sheet, the quick filters, saved views and the `filter` of the record's `foresi_search_*` tool, sorts and searches by it when it says so, tells its changes in the record's history under the field's label, names it in the record's update event when its value changes, and offers it in the record's import and export and in the document templates.
 
-1. Require the record's module and module API 3.0 in `composer.json`, such as `"foresi/contacts": "*"` and `"foresi/module-api": "^3.0"` for a contact (its extension interface, `ContactExtension`, is Party's, but the record and its screens are the address book's).
+1. Require the record's module and module API 4.0 in `composer.json`, such as `"foresi/contacts": "*"` and `"foresi/module-api": "^4.0"` for a contact (its extension interface, `ContactExtension`, is Party's, but the record and its screens are the address book's).
 2. Write an entity in `Domain/` that implements the record's extension interface:
 
    | Record | Extension interface | Its id accessor | The list that shows the fields |
@@ -693,6 +695,38 @@ In the document templates (since 1.9), each field with `template` on is a variab
 
 A module that adds an import target of its own for one of these records implements `Foresi\Import\Contract\FieldRecordTarget` instead of `ImportTarget` and returns the record kind from `fieldRecord()`, such as `ContactExtension::RECORD`; the import then adds the fields as above, and the target never sees their values. A document variable source may name a variable by a path, such as `custom.acme_fleet_industry`, and nest its value the same way.
 
+### Declare personal data
+
+Since module API 3.21, an entity says which of its columns hold personal data of a natural person ([ADR 0058](adr/0058-personal-data-and-requests.md)), so that Foresi can answer a person's request for access, portability or erasure from every module at once. Every column of text, JSON or a VAT id of an entity carries one of the attributes of `Foresi\Shared\Contract\Privacy`:
+
+```php
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
+
+#[ORM\Column(type: 'string', length: 255)]
+#[PersonalData]                              // a name, e-mail, phone, address, account or id number
+private string $driverName;
+
+#[ORM\Column(type: 'text')]
+#[PersonalData(PersonalDataKind::FreeText)]  // text people write, which may mention someone
+private string $note;
+
+#[ORM\Column(type: 'string', length: 255)]
+#[PersonalData(PersonalDataKind::File)]      // the storage key of a file about a person
+private string $photoKey;
+
+#[ORM\Column(type: 'string', length: 16)]
+#[NotPersonalData]                           // a plate, a code, a state, a setting
+private string $plate;
+```
+
+- A column of an embeddable takes the attribute of its own property, else the one of the property that embeds it, so `Address` declares its street once for every record.
+- A custom field (`CustomField`) needs none: a text, a long text, a URL, a contact and a user are personal data by default (`FieldKind::personalData()`), the other kinds not. An attribute on its property overrides the default.
+- A column that links a person by id, such as `driverContactId`, needs none: how a record links to a person is what the module's `PersonalDataSource` says.
+
+`Foresi\Shared\Contract\Privacy\PersonalDataSource` (tag `foresi.privacy.source`), one per module that keeps data about people, in `Integration/Privacy/`, finds the module's records about a `DataSubject` (by contact id, user id or e-mail address), writes them to a `PersonalDataExport`, and erases them, each record erased, deleted, or retained on a legal basis until a day (`RecordErasure`). The Privacy module asks the sources when an owner looks at a request and when it generates the export of a person's data ([privacy](privacy.md)). A source writes a record's values with `Foresi\Privacy\Contract\RecordValues` (every mapped field in snake_case, an embedded value nested, a reference as its id, what the audit log leaves out left out unless it is personal data), so every module's records read alike, and finds the mentions of the person in free text with `Foresi\Privacy\Contract\Mentions` (the LIKE patterns of their names and e-mail addresses, escaped with `Mentions::ESCAPE`, and `matches()` for a text it holds). A module that uses them requires `privacy` among its `optional` modules (its source is in `Integration/Privacy/`) and `^3.24`.
+
 ### Run a job on a schedule
 
 Implement `Foresi\Instance\Contract\ScheduledJob`. `name()` is a stable name of at most 64 characters, starting with the module id. `period()` returns the period that now falls in, and the scheduler runs `run()` once per period. A daily job computes its period in the instance's zone, which `period()` receives.
@@ -716,7 +750,7 @@ The manifest is the module's `composer.json`.
 | --- | --- |
 | `name` | Any `vendor/name`. A package of the `foresi` vendor is named `foresi/<id>`. |
 | `type` | `foresi-module`. |
-| `require` | The modules the module cannot work without, and the range of the module API, such as `"foresi/module-api": "^3.0"`. Required; a module without it does not boot. |
+| `require` | The modules the module cannot work without, and the range of the module API, such as `"foresi/module-api": "^4.0"`. Required; a module without it does not boot. |
 | `autoload.psr-4` | The module's namespace, pointing to the package root. It must be the namespace in `extra.foresi.namespace`. |
 | `autoload.exclude-from-classmap` | `migrations/`, and `tests/` if the package has tests. |
 | `extra.foresi.module` | The module id. It must be the id that the namespace gives. |
@@ -763,9 +797,9 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.11.0), and `"provide": {"foresi/module-api": "3.11.0"}` of `foresi/shared` |
-| The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
-| What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.3.0), and `"provide": {"foresi/module-api": "4.3.0"}` of `foresi/shared` |
+| The range a module works with | `"require": {"foresi/module-api": "^4.0"}` of the module |
+| What blocks an upgrade | `composer why-not foresi/module-api 5.0` |
 
 What each version brought:
 
@@ -794,19 +828,36 @@ What each version brought:
 | 3.9 | `Foresi\Shared\Contract\Language\LanguageSource` (tag `foresi.shared.language`), `Language` and `Languages`: a module adds a language to the instance, and a module reads the languages on offer and the instance's default, which is the parameter `foresi.default_language` ([ADR 0052](adr/0052-modules-contribute-api-schemas-mcp-instructions-and-languages.md)). A module that adds a language requires `^3.9`. |
 | 3.10 | Deprecated: a `ProjectTrashSection` of Work without its table, a plain table of its columns and rows; every table of Foresi is a list with views ([list pages](design/list-pages.md), rule 8). It still shows until 4.0, which removes `$columns` and `$rows`. A module gives the section its `$table`, which needs `^3.7`. |
 | 3.11 | `Foresi\CashFlow\Contract\BalanceCheckpoints`: a module records the balance of a firm bank account at the end of a day from a trusted source, such as a bank statement, without a signed-in user. It runs in the caller's transaction, a second record of the day corrects the first, and it refuses an unknown account, a day after today and another currency than the account's with an `\InvalidArgumentException`. A module that records a balance requires `^3.11`. |
+| 3.12 | `Operation::$mcp`: an operation declared with `mcp: false` is a REST endpoint only; the MCP loader makes no tool of it and its OpenAPI entry says so (ADR 0032). It defaults to `true`, so every operation keeps its tool. A module that declares one requires `^3.12`. |
+| 3.13 | `Foresi\Identity\Contract\Owners`: a module lists the owners of the organisation whose membership is active, each with an e-mail address and the locale they read in, to tell them something by mail, such as a bank connection that stopped working. A module that uses it requires `^3.13`. |
+| 3.14 | `Foresi\Invoicing\Contract\BilledWorkInvoices` with `BilledWorkHeader`: a module's operation issues an invoice of the work it bills, its `BilledWork` draft and origin, with the header `POST /api/v1/invoices` takes, and answers as that endpoint, as the time of Timesheet is invoiced over the API. `BilledWorkHolder` (tag `foresi.invoicing.billed_work_holder`): a module says whether an invoice bills its work, so `PATCH /api/v1/invoices/{id}` refuses to replace its lines (`409 billed_work`). A module that uses them requires `^3.14`. |
+| 3.15 | `Operation::$requiresIdempotencyKey`: an operation declared with `requiresIdempotencyKey: true` is refused without an idempotency key, REST `400 idempotency_key_required` naming the `Idempotency-Key` header, which its OpenAPI entry marks required, and its MCP tool's schema requires `idempotency_key`. For a write whose repeat could not be told from a second, wanted one, such as recording a part payment. It defaults to `false`. A module that declares one requires `^3.15`. |
+| 3.16 | Cash-flow scenarios ([ADR 0055](adr/0055-cash-flow-scenarios.md)): `Foresi\CashFlow\Contract\ForecastQuery::$scenario`, the id of the scenario whose planned items a `ForecastReader` counts, the main one when null, and the events `cash-flow.scenario.created`, `changed` and `deleted` in `Foresi\CashFlow\Contract\Event`. A module that reads another scenario or listens to these events requires `^3.16`. |
+| 3.17 | `RefusalKind::RateLimited`: a refusal because a budget of the person or the installation is spent for a while, such as the sends of invoices; REST answers `429` with the reason as the error, MCP the reason as the code. A module that refuses so requires `^3.17`. |
+| 3.18 | Tags ([tags](tags.md)): `Foresi\Tags\Contract\TagTarget` (tag `foresi.tags.target`), a module whose records carry the firm's tags, with `TagAuditRoot`, the record a change of its tags is audited under; the service `Tags`, the tags of a module's records (`of`), setting them (`set`, refused with `Refused`) and the `Relation` its lists filter by (`relation`), with `TagView`. The badge tones `blue`, `purple`, `teal` and `pink` of `Ui:Badge`, beside `green`, `amber`, `red` and `gray`. A module that uses them requires `^3.18`. |
+| 3.19 | Unbilled time in the cash flow ([ADR 0057](adr/0057-unbilled-time.md)): the certainty `FlowCertainty::Work` (`work`), billable time logged and not invoiced yet, between `document` and `schedule`. A source that gives it, or a module that reads the certainties, requires `^3.19`. |
+| 3.20 | `Tags::all()`, the firm's tags for a picker; `Tags::changed()`, the ids a record carries after a write of its tags by ids, by names or by adding and removing (`TagChange`, refused with `tags_conflict` or `tag_not_found`); `Tags::forget()`, the tags of a record deleted for good let go. Work's tasks carry tags. A module that uses them requires `^3.20`. |
+| 3.21 | Personal data ([ADR 0058](adr/0058-personal-data-and-requests.md), [Declare personal data](#declare-personal-data)): `Foresi\Shared\Contract\Privacy`, the attributes `PersonalData` (with `PersonalDataKind`) and `NotPersonalData` on the columns of an entity, and `PersonalDataSource` (tag `foresi.privacy.source`) with `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure` and `ErasureResult`; `FieldKind::personalData()`, the default of a custom field. A module that declares its personal data or provides a source requires `^3.21`. |
+| 3.22 | Tags on any record's page: `Tags::matching()`, the tags a filter names, by id or name; `Tags::historyChange()`, an audit entry of a tag link told by its tag's name; `Tags::RECORD_ROUTE`, `Tags::TOKEN`, `Tags::PICK_ROUTE` and the partial `@Tags/record_tags.html.twig`. `RecordHistory::of()` takes a `$linked` closure, and a `HistoryStep` holds what was `added` and `removed`. `ContactUpdated`, `DealUpdated`, `ProductUpdated` and `ProjectUpdated` carry `changed` (`tags`). A module that uses them requires `^3.22`. |
+| 3.23 | `Tags::changed()` makes a tag of a new name for the application's own work too, with nobody signed in, such as an import that a member of the staff started; before, only a signed-in member of the staff did. A module that imports records with their tags by name requires `^3.23`. |
+| 3.24 | The Privacy module calls the personal data sources: it finds a person's records for an owner and exports them ([privacy](privacy.md)). `Foresi\Privacy\Contract\RecordValues`, the values of a record for the export, and `Foresi\Privacy\Contract\Mentions`, the mentions of a person in free text, for a source in `Integration/Privacy/`. A module that uses them requires `^3.24`. |
+| 4.0 | The business modules meet only through their contracts, and every module runs without screens (a major version, [ADR 0061](adr/0061-headless-modules-and-contracts-between-business-modules.md)). A module keeps its screens in `Integration/Ui/` and lists `ui` in `extra.foresi.optional`, or requires `foresi/ui`; it no longer gets Ui through another module. Deptrac allows another business module only through its `Contract\` namespace. An entity names another module's entity by an interface of the owner's contract, resolved by Doctrine (`ModuleBundle::resolvedEntities()`): `PartyRef`, `FirmBankAccountRef`, `MembershipRef`, `ProjectRef` and `TaskRef`; Party's `PartyRoles` changes a contact's roles. `ScreenUrls::of()` gives a screen's address or null, and the routes others link to are constants of `WorkScreens`, `DealScreens`, `CatalogScreens`, `CashFlowScreens` and `ActivityScreens`; the `url` of `TaskSummary`, `ProjectSummary` and `PairingOption`, of Margin's `CostDocument`, `RevenueDocument` and `TemplateLine` and of Cash flow's `PlannedItemSummary`, and what `Banking\Application\PaymentPairing::documentUrl()`, `Import\Contract\ImportedRecords::summaryUrl()` and `Party\Application\ContactImports::summaryUrl()` return are null without screens (`?string`). Ui publishes `ListTables`, `ListColumns`, `ViewBars`, `RememberedDisplays`, `QuickPins`, `SlotItems`, `CustomFieldForms`, `CustomFieldSubmission`, `MarkdownPreview` and `FileSize`. Work publishes `RecordedWork` with `SeenDql`, `WorkEventReach`, `WorkApi`, `TaskProject`, `TaskIntake::projects()` and `::people()` and `ProjectSummary::$clientName`; `Duration` moved to `Foresi\Shared\Domain`. Invoicing publishes `InvoiceImports`, with the inputs and results of an import (`InvoiceInput`, `LineInput`, `ImportedDocumentInput`, `RecurringInput`, `SeriesFormat`, `SeriesSummary` and the rest) moved from its `Application\` and `Domain\` namespaces into `Contract\`. ExchangeRate publishes `ExchangeRates`, `ExchangeRate` and `RateNotAvailable`; Import `ImportTargets` and `FieldNormaliser`; Tags `TaggedLists`, `TaggedList` and `Tags::filter()` with `TagFilter`, which replaces `Tags::relation()`. Identity's port `PersonRates` gives the hourly rate of a person, which Timesheet keeps. A module written for 3.x moves its screens, uses only the contracts of the business modules it requires and requires `^4.0`. |
+| 4.1 | The Privacy module erases a person's data ([privacy](privacy.md)): `ErasureContext::afterwards()`, work a source leaves until the erasure of every module is stored, such as deleting a file, never run when the erasure fails or is only planned; `FoundRecord::$label` and `::$deletable`, a record the owner may choose to delete whole, such as a file named after the person or a mail server that signs in with their address, and `ErasureContext::deletes()`, whether they chose to; `ErasureResult::Kept` and `RecordErasure::kept()`, a record kept unchanged because the owner chose to keep it; `Foresi\Mail\Contract\RetainedMessages` (tag `foresi.mail.retained_messages`), the mail a module keeps because a record the law makes it keep points at it, such as the source mail of a received document, which erasure leaves unchanged; `FieldDefinition::personalData()` and `::$privacy`, a custom field personal data as its property declares (`PersonalData`, `NotPersonalData`), else as its kind says; `Foresi\Privacy\Contract\PersonalValues`, which erases the values an entity declares `PersonalData` as their kind says (`erase()`, `eraseMentions()`), and `Mentions::replace()` and `::replaceIn()`, a person's names and e-mail addresses in free text replaced by `[erased]`. A source erases its records in `erase()` now; a module that uses them requires `^4.1`. |
+| 4.2 | Retention periods ([privacy](privacy.md#retention-periods)): `Foresi\Privacy\Contract\RetainedDocument`, the kinds of record a firm keeps by law; `RetentionRules` (tag `foresi.privacy.retention_rules`), a country's period of each as a `RetentionPeriod` (years from the end of the record's calendar year, and the law); `Retention`, which a source retains a record through with its kind and date, to the last day of its firm's country's period; `ErasureContext::$retentionEnded`, the source called again with its retained records whose period ended, to erase them now. `Foresi\Party\Contract\RestrictedContacts`, the contacts restricted on an erasure request while their records are kept, which a module offers nothing new and sends no mail. A source that retains records requires `^4.2`. |
+| 4.3 | Work after an upgrade: `Foresi\Instance\Contract\UpgradeStep` (tag `foresi.instance.upgrade_step`), which `app:upgrade` runs once the database is migrated, after every deploy and after a restore, such as the Privacy module applying again the erasures a restored database lacks ([ADR 0064](adr/0064-erasures-outlive-a-restore.md)). A step does nothing when there is nothing to do; one that throws fails the upgrade. `PersonalDataSource::erase()` reports a found record that is no longer there as deleted. A module that uses them requires `^4.3`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.11.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 4.3.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^3.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
 
 ```
-$ bin/console app:modules:check --api=4.0
- [ERROR] These modules are not written for the module API 4.0:
- * acme-fleet (acme/fleet) requires foresi/module-api ^3.0.
+$ bin/console app:modules:check --api=5.0
+ [ERROR] These modules are not written for the module API 5.0:
+ * acme-fleet (acme/fleet) requires foresi/module-api ^4.0.
 ```
 
 The deployment (`ops/deploy.sh`) runs `app:modules:check` after `composer install` and before the migrations, so an incompatible module never touches the database.
@@ -836,7 +887,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 
 | Extension point | Tag | What the core gives |
 | --- | --- | --- |
-| `Operation\Operation`, `Operation\Field` (attributes) | — | A REST endpoint below `/api/v1` and an MCP write tool from one declaration, with the scope check, idempotency and the OpenAPI entry. |
+| `Operation\Operation`, `Operation\Field` (attributes) | — | A REST endpoint below `/api/v1` and an MCP write tool from one declaration, with the scope check, idempotency and the OpenAPI entry; `mcp: false` (since 3.12) keeps it a REST endpoint only; `requiresIdempotencyKey: true` (since 3.15) refuses a call without a key. |
 | `Operation\OperationHandler` | `foresi.shared.operation_handler` | Called with the validated input of its operation, over REST and MCP. |
 | `Operation\OperationOutput` | — | The data of the answer and the sentence an MCP client shows. |
 | `Operation\OperationObserver` (since 1.5) | `foresi.shared.operation_observer` | Told before and after every operation the runner runs, over REST and MCP; `before()` refuses with a `Refused` only, and `after()` may answer a longer summary. |
@@ -860,6 +911,17 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `RecordExtension` and the records' extension interfaces: `Foresi\Party\Contract\Field\ContactExtension`, `Foresi\Deals\Contract\Field\DealExtension`, `Foresi\Work\Contract\Field\TaskExtension`, `Foresi\Work\Contract\Field\ProjectExtension`, `Foresi\Catalog\Contract\Field\ProductExtension`, `Foresi\Meetings\Contract\Field\MeetingExtension` | — | The entity that holds a module's fields of a record, with the record's id and the record kind in `RECORD`. Its changes are audited under the record. |
 | `Fields` (service), `FieldDefinition`, `FieldExpression` | — | The fields of a record kind, their values read once a request and written in the caller's transaction, and the DQL that reads them. |
 | `FieldSource` | `foresi.shared.field_source` | A source of fields of its own, such as fields defined at runtime. The core's source reads the record extensions. |
+
+#### Personal data (`Foresi\Shared\Contract\Privacy`, since 3.21)
+
+| Extension point | Tag | What the core gives |
+| --- | --- | --- |
+| `PersonalData` (attribute), `PersonalDataKind`, `NotPersonalData` (attribute) | — | Whether a column of an entity or an embeddable holds personal data, and of which kind; Foresi's own tests fail on a column of text of its modules that says neither. See [Declare personal data](#declare-personal-data). |
+| `PersonalDataSource` | `foresi.privacy.source` | Asked to find, export and erase a module's records about a `DataSubject` when the firm answers a person's request. |
+| `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure`, `ErasureResult` | — | The person, the records found about them and why, the export a source writes to, and what an erasure did with each record. |
+| `Foresi\Privacy\Contract\RecordValues` (service), `Foresi\Privacy\Contract\Mentions` (since 3.24) | — | The values of a record for the export, as every module writes them, and the mentions of the person in free text. |
+| `Foresi\Privacy\Contract\Retention` (service), `RetainedDocument`, `RetentionPeriod` (since 4.2) | — | Retains a record the law keeps with its kind and date: the legal basis and the last day of the period of the firm's country. |
+| `Foresi\Privacy\Contract\RetentionRules` (since 4.2) | `foresi.privacy.retention_rules` | A country's period of each kind of retained record; the Country module gives the Czech one. |
 
 #### Events (`Foresi\Shared\Contract\Event`)
 
@@ -896,6 +958,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | Extension point | Tag | What the core gives |
 | --- | --- | --- |
 | `ScheduledJob` | `foresi.instance.scheduled_job` | Run once per period by the scheduler; a failed run is tried again on the next tick. |
+| `UpgradeStep` (since 4.3) | `foresi.instance.upgrade_step` | Run by `app:upgrade` once the database is migrated; says what it did, or nothing. |
 
 #### Ports of business modules
 
@@ -919,6 +982,7 @@ Foresi's business modules have ports of their own in their `Contract\` namespace
 | Margin | `MarginCostSource` (`foresi.margin.cost_source`), `MarginRevenueSource` (`foresi.margin.revenue_source`) |
 | Party | `BankAccountUsage` (`foresi.party.bank_account_usage`); what another module keeps for each contact: `ContactDueDays` (`foresi.party.contact_due_days`, the due period of `PartySummary`); `ContactPages`, the page of a contact in the address book, null without it (inject it nullable; Twig `contact_url()`, `contact_edit_url()`, `contact_new_url()`) |
 | Received documents | `Reading\DocumentReader` (`foresi.received_documents.document_reader`) |
+| Tags | `TagTarget` (`foresi.tags.target`, since module API 3.18), a module whose records carry tags; the service `Tags`, with `TagChange` (3.20), `matching()`, `historyChange()` and the record's tags partial (3.22) |
 | Taxes and contributions | `ActualAmountSource`, `ForecastAmountSource`, `LevyPaymentSource`, `PlannedLevySource`, `Regime` (`foresi.taxes_and_contributions.*`) |
 | Timesheet | `ProjectRateSource` (`foresi.timesheet.project_rate_source`); the service `TimeTotals`, the minutes logged on a project |
 | VAT | `VatCountryRules`, `VatDocumentSource`, `VatPaymentSource`, `VatPlanSource`, `PlannedVatSource`, `VatScheduleSource` (`foresi.vat.*`) |
@@ -957,11 +1021,11 @@ Symfony does it the other way round: all code is public unless it is marked `@in
 The contract has a version of its own, the module API version, apart from the release version of Foresi:
 
 - A new interface, a new method of a value, a new tag or a new slot raises its minor version (1.0 to 1.1).
-- Removing any of them, or changing one incompatibly, raises its major version (1.x to 2.0, as the module renames did, and 2.x to 3.0, as the currency did).
+- Removing any of them, or changing one incompatibly, raises its major version (1.x to 2.0, as the module renames did, and 2.x to 3.0, as the currency did, and 3.x to 4.0, as the contracts between business modules did).
 
-The release version follows CONTRIBUTING: before Foresi 1.0, a breaking change to anything, the REST API or an internal included, raises the release's minor version. A module that followed the release version would need a release of its own after each of those, although nothing it uses changed. With the module API version a module breaks only when the contract does, so `^3.0` keeps working across many releases of Foresi.
+The release version follows CONTRIBUTING: before Foresi 1.0, a breaking change to anything, the REST API or an internal included, raises the release's minor version. A module that followed the release version would need a release of its own after each of those, although nothing it uses changed. With the module API version a module breaks only when the contract does, so `^4.0` keeps working across many releases of Foresi.
 
-A module requires the range it was written for, as `"foresi/module-api": "^3.0"`. Composer refuses to install it into a Foresi that provides another major version, the kernel refuses to boot with it, and `app:modules:check --api=<version>` says so before an upgrade.
+A module requires the range it was written for, as `"foresi/module-api": "^4.0"`. Composer refuses to install it into a Foresi that provides another major version, the kernel refuses to boot with it, and `app:modules:check --api=<version>` says so before an upgrade.
 
 ### Deprecation
 

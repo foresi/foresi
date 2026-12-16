@@ -121,6 +121,33 @@ final class RecordHistoryTest extends TestCase
         self::assertEquals([new HistoryStep($this->at(1), self::USER, 'archived', [])], $steps);
     }
 
+    public function testALinkTheCallerNamesIsToldByNameBesideTheFieldsOfItsSave(): void
+    {
+        $linked = static function (string $class, array $changes): ?array {
+            $name = $changes['name'] ?? null;
+            if (AuditedListItem::class !== $class || !\is_array($name)) {
+                return null;
+            }
+
+            $named = $name[1] ?? $name[0];
+
+            return \is_string($named) ? ['name' => $named, 'removed' => null === $name[1]] : null;
+        };
+        $steps = $this->history([
+            $this->entry(AuditedListItem::class, ['name' => [null, 'Urgent']], 1, AuditAction::Created, correlation: 'a'),
+            $this->entry(AuditedListItem::class, ['name' => [null, 'VIP']], 1, AuditAction::Created, correlation: 'a'),
+            $this->entry(AuditedList::class, ['note' => ['', 'A']], 1, correlation: 'a'),
+            $this->entry(AuditedListItem::class, ['name' => ['Urgent', null]], 2, AuditAction::Deleted),
+            // An entry the caller does not name is left out, as without it.
+            $this->entry(AuditedListItem::class, ['position' => [1, 2]], 3),
+        ], linked: $linked);
+
+        self::assertEquals([
+            new HistoryStep($this->at(2), self::USER, null, [], [], ['Urgent']),
+            new HistoryStep($this->at(1), self::USER, null, ['field.note'], ['Urgent', 'VIP']),
+        ], $steps);
+    }
+
     /**
      * @param list<AuditEntry> $entries
      *
@@ -132,12 +159,13 @@ final class RecordHistoryTest extends TestCase
     }
 
     /**
-     * @param list<AuditEntry>                                            $entries
-     * @param (\Closure(array<string, array<mixed>>): (string|null))|null $event
+     * @param list<AuditEntry>                                                                                $entries
+     * @param (\Closure(array<string, array<mixed>>): (string|null))|null                                     $event
+     * @param (\Closure(string, array<string, array<mixed>>): (array{name: string, removed: bool}|null))|null $linked
      *
      * @return list<HistoryStep>
      */
-    private function history(array $entries, ?ActorRole $actor = null, ?\Closure $event = null): array
+    private function history(array $entries, ?ActorRole $actor = null, ?\Closure $event = null, ?\Closure $linked = null): array
     {
         $definitions = [];
         foreach (['open' => true, 'staff' => false] as $key => $guests) {
@@ -150,7 +178,7 @@ final class RecordHistoryTest extends TestCase
         $fields = self::createStub(Fields::class);
         $fields->method('definition')->willReturnCallback(static fn (string $record, string $key): ?FieldDefinition => 'list' === $record ? $definitions[$key] ?? null : null);
 
-        return new RecordHistory($trail, $properties, new VisibleFields($fields, $actor ?? FixedActor::staff()))->of(AuditedList::class, 'a', self::FIELDS, $event);
+        return new RecordHistory($trail, $properties, new VisibleFields($fields, $actor ?? FixedActor::staff()))->of(AuditedList::class, 'a', self::FIELDS, $event, $linked);
     }
 
     /**

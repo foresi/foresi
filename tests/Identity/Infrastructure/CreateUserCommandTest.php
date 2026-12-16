@@ -44,8 +44,8 @@ final class CreateUserCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $status);
         $user = $this->users()->findByEmail('testing@example.com');
         self::assertNotNull($user);
-        self::assertNotSame(self::PASSWORD, $user->passwordHash());
-        self::assertTrue(password_verify(self::PASSWORD, $user->passwordHash()));
+        self::assertNotSame(self::PASSWORD, (string) $user->passwordHash());
+        self::assertTrue(password_verify(self::PASSWORD, (string) $user->passwordHash()));
         self::assertSame(Role::Owner, $this->directory()->roleOf($user->id()));
         self::assertStringNotContainsString(self::PASSWORD, $this->tester->getDisplay());
     }
@@ -149,6 +149,16 @@ final class CreateUserCommandTest extends KernelTestCase
         $status = $this->create(['email' => 'testing@example.com', 'role' => 'owner'], 'short');
 
         self::assertSame(Command::INVALID, $status);
+        self::assertNull($this->users()->findByEmail('testing@example.com'));
+    }
+
+    public function testRejectsAPasswordShorterThanFifteenWhenTwoFactorSignInIsNotRequired(): void
+    {
+        // The tests run without required two-factor sign-in, so the password may be the only factor.
+        $status = $this->create(['email' => 'testing@example.com', 'role' => 'owner'], 'fourteen-chars');
+
+        self::assertSame(Command::INVALID, $status);
+        self::assertStringContainsString('at least 15 characters', $this->tester->getDisplay());
         self::assertNull($this->users()->findByEmail('testing@example.com'));
     }
 

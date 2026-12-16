@@ -30,4 +30,20 @@ interface TaskIntake
      * @throws Refused with Work's reasons, such as "unknown" for a project the person does not see, "archived", "name" or "responsible"
      */
     public function create(string $projectId, string $title, ?string $responsibleId = null, ?\DateTimeImmutable $dueOn = null, bool $private = false): string;
+
+    /**
+     * The active projects a new task of the person can go in, those they last added a
+     * task to first, then by name (since module API 4.0).
+     *
+     * @return list<TaskProject>
+     */
+    public function projects(int $limit = 20): array;
+
+    /**
+     * Who may be responsible for a new task of the project: the active people who see all
+     * of it that is not private (since module API 4.0).
+     *
+     * @return array<string, string>|null names by membership id, by name; null when the person does not see the project
+     */
+    public function people(string $projectId): ?array;
 }

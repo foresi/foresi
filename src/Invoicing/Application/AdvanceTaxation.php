@@ -9,12 +9,11 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\TaxOnReceiptChoice;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceLine;
-use Foresi\Invoicing\Domain\TaxOnReceiptChoice;
-use Foresi\Party\Domain\PartyKind;
 
 /**
  * Whether VAT arises on the payments of an advance invoice, from what the advance
@@ -55,7 +54,7 @@ final readonly class AdvanceTaxation
         return match (true) {
             TaxOnReceiptChoice::Skip === $advance->taxOnReceipt() => TaxOnReceipt::none(TaxOnReceipt::UNKNOWN_SUPPLY),
             TaxOnReceiptChoice::Issue === $advance->taxOnReceipt() => TaxOnReceipt::arises($crossBorder),
-            PartyKind::Person === $advance->customerParty()->kind() => TaxOnReceipt::none(TaxOnReceipt::CONSUMER),
+            $advance->customerParty()->isPerson() => TaxOnReceipt::none(TaxOnReceipt::CONSUMER),
             $reverseCharge && !$crossBorder => TaxOnReceipt::none(TaxOnReceipt::DOMESTIC_REVERSE_CHARGE),
             default => TaxOnReceipt::arises($crossBorder),
         };

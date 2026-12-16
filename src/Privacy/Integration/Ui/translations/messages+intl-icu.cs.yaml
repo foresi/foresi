@@ -1,0 +1,147 @@
+nav:
+  item:
+    privacy: Ochrana údajů
+privacy:
+  title: Žádosti o osobní údaje
+  intro: 'Člověk může firmu požádat o kopii svých údajů, o jejich přenositelnou podobu nebo o jejich výmaz. Každou žádost zapište v den, kdy přišla: firma má na odpověď jeden měsíc.'
+  new: Nová žádost
+  record: Zapsat
+  cancel: Zrušit
+  request: Žádost
+  views: Pohledy na žádosti
+  errors_title: Opravte tato pole
+  overdue: Po termínu
+  extension: '{count, plural, one {Prodlouženo o # měsíc} few {Prodlouženo o # měsíce} other {Prodlouženo o # měsíců}}'
+  tab:
+    open: Otevřené
+    closed: Uzavřené
+  column:
+    subject: Osoba
+    kind: Žádost
+    received: Přijato
+    due: Termín
+    closed: Uzavřeno
+    export: Export
+  kind_label:
+    access: Přístup
+    portability: Přenositelnost
+    erasure: Výmaz
+  state:
+    open: Otevřená
+    closed: Uzavřená
+  subject:
+    unknown: Neznámá osoba
+  empty:
+    title: Žádné otevřené žádosti
+    text: 'Když se člověk firmy zeptá na své údaje, zapište žádost sem, aby se dodržel termín.'
+    closed_title: Žádné uzavřené žádosti
+    closed: Žádost se tu uzavře, jakmile na ni firma odpoví.
+  field:
+    kind: O co žádá
+    kind_help: 'Přístup: kopie jeho údajů. Přenositelnost: údaje, které poskytl, strojově čitelné. Výmaz: výmaz jeho údajů.'
+    contact: Kontakt
+    contact_help: Osoba nebo OSVČ mezi kontakty.
+    contact_placeholder: Napište jméno
+    contact_empty: Žádná osoba tohoto jména
+    user: Uživatel
+    user_help: 'Jeho uživatel, když pro firmu pracuje nebo je jejím hostem. Host s sebou přinese kontakt, který zastupuje.'
+    user_none: Bez uživatele
+    userId: Uživatel
+    received_on: Přijato dne
+    receivedOn: Přijato dne
+    received_on_help: Den, kdy žádost přišla; termín je o měsíc později.
+    state: Stav
+    extension: Prodloužení
+    handled_by: Vyřizuje
+    months: Prodloužit o
+    reason: Důvod
+    reason_help: Člověku je třeba do prvního měsíce sdělit, proč odpověď trvá déle.
+    note: Poznámka
+    note_help: 'Jak byla žádost vyřízena, například kdy byl export odeslán.'
+  extend:
+    title: Prodloužit termín
+    intro: 'Když je žádost složitá nebo je jich mnoho, lze termín prodloužit nejvýše o další dva měsíce (GDPR čl. 12 odst. 3).'
+    months: '{count, plural, one {# měsíc, termín {due}} few {# měsíce, termín {due}} other {# měsíců, termín {due}}}'
+    submit: Prodloužit
+  close:
+    title: Uzavřít žádost
+    intro: Žádost uzavřete, jakmile na ni firma odpověděla. Uzavřenou žádost už nelze měnit.
+    submit: Uzavřít
+  export:
+    title: Export
+    generate: Vytvořit export
+    again: Vytvořit znovu
+    download: Stáhnout export
+    ready: 'Export je připraven ke stažení do {expires}.'
+    about: 'Jeden ZIP se všemi záznamy o osobě, jejich historií, soubory a čitelným README.html. Vytváří se na pozadí a uchovává se {days} dní.'
+    state:
+      none: Žádný
+      generating: Vytváří se
+      ready: Připraven
+      failed: Selhal
+    state_text:
+      none: Export zatím nebyl vytvořen.
+      generating: Export se vytváří. Za chvíli stránku obnovte.
+      ready: Export je připraven.
+      failed: Export se nepodařilo vytvořit. Vytvořte ho znovu.
+  found:
+    title: Co o osobě vedou moduly
+    none: Žádný modul o této osobě nic nevede.
+    module: Modul
+    record: Druh záznamu
+    count: Záznamů
+    about: 'Nalezeno podle kontaktu, uživatele a jejich e-mailových adres a podle zmínek jejich jmen a adres v poznámkách a komentářích.'
+  erasure:
+    title: Vymazat údaje osoby
+    menu: Vymazat údaje osoby
+    intro: 'Každý modul vymaže, co o osobě vede: její údaje nahradí [erased], smaže, co drží jen její údaje, a smaže její soubory. Co firma musí ze zákona uchovat, například daňové a účetní záznamy, zůstane beze změny až do konce lhůty. Vymazání nejde vrátit.'
+    plan_title: Co vymazání udělá
+    done_title: Vymazání
+    done: 'Údaje osoby byly vymazány {at}.'
+    none: Žádný modul o této osobě nic nevede; není co mazat.
+    module: Modul
+    record: Druh záznamu
+    erased: Vymazáno
+    deleted: Smazáno
+    retained: Uchováno
+    kept: Ponecháno na přání
+    history: '{count, plural, one {# záznam historie změn přijde} few {# záznamy historie změn přijdou} other {# záznamů historie změn přijde}} o údaje osoby: čas, kdo změnu udělal a která pole se změnila, zůstávají. Historie toho, co se uchovává ze zákona, zůstává celá až do konce lhůty.'
+    history_done: '{count, plural, one {# záznam historie změn přišel} few {# záznamy historie změn přišly} other {# záznamů historie změn přišlo}} o údaje osoby.'
+    retained_title: Uchováno ze zákona
+    retained_about: 'Zůstává beze změny a skryté až do konce lhůty, kterou stanoví zákon; pak se vymaže. Sdělte osobě, co se uchovává a proč.'
+    until: Do
+    until_unknown: Konec zákonné lhůty
+    basis: Právní důvod
+    choices_title: Záznamy, které firma dál používá
+    choices_about: 'Obsahují adresu osoby, ale firma je potřebuje, například poštovní server, který se jí přihlašuje nebo z ní odesílá. Zůstanou, pokud je nezaškrtnete: pak v nich adresu osoby brzy nahraďte, například přihlašovací jméno nebo odesílatele poštovního serveru. Smazaný záznam je potřeba nastavit znovu: dokud firma nepřidá nový poštovní server, nemůže posílat e-maily.'
+    mentions_title: Text, který osobu zmiňuje
+    mentions_about: 'V těchto záznamech se nahradí její jména a e-mailové adresy. Potom je pročtěte kvůli dalším zmínkám, například přezdívkám nebo jiným tvarům jména, a upravte je ručně. Soubor pojmenovaný po osobě lze smazat celý: zaškrtněte ho.'
+    delete_whole: 'Smazat celé: {module} · {record} {label}'
+    record_id: Záznam
+    confirm: 'Rozumím, že údaje osoby budou vymazány natrvalo.'
+    submit: Vymazat
+  flash:
+    erased: Údaje osoby jsou vymazány. Odpovězte osobě a žádost uzavřete.
+    recorded: Žádost je zapsána.
+    export_started: Export se vytváří.
+    extended: Termín je prodloužen.
+    closed: Žádost je uzavřena.
+  refused:
+    forbidden: Tyto žádosti vyřizují jen majitelé firmy.
+    not_found: Taková žádost neexistuje.
+    kind_unknown: Vyberte, o co osoba žádá.
+    received_on_invalid: Zadejte den jako datum.
+    received_in_future: Den nemůže být po dnešku.
+    subject_required: Vyberte kontakt, kterým osoba je, jejího uživatele, nebo obojí.
+    party_unknown: Takový kontakt neexistuje.
+    party_not_a_person: Vyberte osobu nebo OSVČ; firma není osoba.
+    user_unknown: Takový uživatel neexistuje.
+    closed: Žádost je uzavřena.
+    export_generating: Export se už vytváří.
+    extension_months: Prodlužte termín o jeden nebo dva měsíce.
+    extension_too_long: Termín lze prodloužit nejvýše o dva měsíce celkem.
+    extension_reason_required: Uveďte, proč se termín prodlužuje.
+    not_an_erasure: Údaje osoby maže jen žádost o výmaz.
+    already_erased: Údaje osoby už byly vymazány.
+    confirm_required: Potvrďte, že se údaje vymažou natrvalo.
+    delete_invalid: Záznamy ke smazání vyberte ze seznamu.

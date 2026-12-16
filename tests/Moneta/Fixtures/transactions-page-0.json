@@ -1,0 +1,125 @@
+{
+  "pageCount": 2,
+  "pageNumber": 0,
+  "pageSize": 2,
+  "transactions": [
+    {
+      "amount": {
+        "currency": "CZK",
+        "value": 12500.5
+      },
+      "bankTransactionCode": {
+        "proprietary": {
+          "code": "10000107000",
+          "issuer": "CNB"
+        }
+      },
+      "bookingDate": {
+        "date": "2026-12-07"
+      },
+      "creditDebitIndicator": "CRDT",
+      "enteredDate": {
+        "date": null
+      },
+      "entryDetails": {
+        "transactionDetails": {
+          "references": {
+            "clearingSystemReference": "PAYMENT_ORDER_DOMESTIC",
+            "transactionDescription": "INSTANT PAYMENT "
+          },
+          "relatedParties": {
+            "creditorAccount": {
+              "identification": {
+                "other": {
+                  "identification": "12345679/0600"
+                }
+              }
+            },
+            "debtor": {
+              "name": "Example Customer s.r.o."
+            },
+            "debtorAccount": {
+              "identification": {
+                "other": {
+                  "identification": "35 1234567890/0800"
+                }
+              }
+            }
+          },
+          "remittanceInformation": {
+            "structured": {
+              "creditorReferenceInformation": {
+                "reference": "2026001"
+              }
+            }
+          }
+        }
+      },
+      "entryReference": "0012345679:20261207:00001:2612070000000000001",
+      "reversalIndicator": false,
+      "status": "BOOK",
+      "valueDate": {
+        "date": "2026-12-06"
+      }
+    },
+    {
+      "amount": {
+        "currency": "CZK",
+        "value": 4800
+      },
+      "bankTransactionCode": {
+        "proprietary": {
+          "code": "10000107000",
+          "issuer": "CNB"
+        }
+      },
+      "bookingDate": {
+        "date": "2026-12-06"
+      },
+      "creditDebitIndicator": "DBIT",
+      "enteredDate": {
+        "date": null
+      },
+      "entryDetails": {
+        "transactionDetails": {
+          "references": {
+            "clearingSystemReference": "PAYMENT_ORDER_DOMESTIC",
+            "transactionDescription": "CARD PAYMENT "
+          },
+          "relatedParties": {
+            "creditor": {
+              "name": "Example Supplier a.s."
+            },
+            "creditorAccount": {
+              "identification": {
+                "other": {
+                  "identification": "27 4400556677/0800"
+                }
+              }
+            },
+            "debtorAccount": {
+              "identification": {
+                "other": {
+                  "identification": "12345679/0600"
+                }
+              }
+            }
+          },
+          "remittanceInformation": {
+            "structured": {
+              "creditorReferenceInformation": {
+                "reference": ""
+              }
+            }
+          }
+        }
+      },
+      "entryReference": "0012345679:20261206:00002:2612060000000000002",
+      "reversalIndicator": false,
+      "status": "BOOK",
+      "valueDate": {
+        "date": "2026-12-06"
+      }
+    }
+  ]
+}

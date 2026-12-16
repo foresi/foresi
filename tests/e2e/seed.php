@@ -30,9 +30,9 @@ use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Invoicing\Application\IssueInvoice;
 use Foresi\Invoicing\Application\LinkTokens;
-use Foresi\Invoicing\Application\MailSecrets;
 use Foresi\Invoicing\Application\RecordPayment;
 use Foresi\Invoicing\Application\SendInvoice;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Kernel;
 use Foresi\Party\Application\PartyInput;
@@ -74,6 +74,9 @@ const WORLDS = [
     'api' => ['Example API', 'api@example.com', 'Api Example'],
     // One sent invoice for the public link page; its links go to var/e2e-links.json.
     'public' => ['Example Sender', null, null],
+    // A new instance with no one in it: the tutorial spec creates the owner and a token on the
+    // console and sets up everything else over the API, as docs/tutorial.md does.
+    'tutorial' => ['Example Studio', null, null],
     'paying' => ['Example Paying', 'paying@example.com', 'Paying Example'],
     'movements' => ['Example Bank Movements', 'movements@example.com', 'Movements Example'],
     'recurring' => ['Example Recurring', 'recurring@example.com', 'Recurring Example'],
@@ -101,6 +104,8 @@ const WORLDS = [
     'margin' => ['Example Margin', 'margin@example.com', 'Margin Example'],
     // A client and a deal for the inbox spec, which creates its own inbox address and receives its own mail.
     'inbox' => ['Example Inbox', 'inbox@example.com', 'Inbox Example'],
+    // The passkey spec adds a passkey on a virtual authenticator and signs in with it.
+    'passkeys' => ['Example Passkeys', 'passkeys@example.com', 'Passkeys Example'],
 ];
 
 if (\in_array('--worlds', $argv, true)) {

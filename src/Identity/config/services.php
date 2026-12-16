@@ -9,10 +9,14 @@ declare(strict_types=1);
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Audit\Application\TokenAuditActor;
 use Foresi\Identity\Application\ManageApiTokens;
+use Foresi\Identity\Application\ManagePeople;
+use Foresi\Identity\Application\PasswordPolicy;
 use Foresi\Identity\Application\StaffCheck;
 use Foresi\Identity\Application\UserPhotos;
+use Foresi\Identity\Contract\Owners;
 use Foresi\Identity\Contract\StaffCheck as StaffCheckContract;
 use Foresi\Identity\Infrastructure\Console\McpStdioSignIn;
+use Foresi\Identity\Infrastructure\Doctrine\DoctrineOwners;
 use Foresi\Identity\Infrastructure\Idempotency\DbalIdempotencyKeys;
 use Foresi\Identity\Infrastructure\Photo\FilesystemUserPhotos;
 use Foresi\Identity\Infrastructure\Security\ApiTokenHandler;
@@ -43,6 +47,7 @@ return static function (ContainerConfigurator $container): void {
     // Identity serves the ports of the shared kernel and of Audit: who acts, in which role, through which token.
     // Other modules ask through Foresi\Identity\Contract\StaffCheck (ADR 0044).
     $services->alias(StaffCheckContract::class, StaffCheck::class);
+    $services->alias(Owners::class, DoctrineOwners::class);
     $services->alias(AuditActor::class, SecurityAuditActor::class);
     $services->alias(TokenAuditActor::class, SecurityAuditActor::class);
     $services->alias(ActorRole::class, MembershipActorRole::class);
@@ -53,6 +58,15 @@ return static function (ContainerConfigurator $container): void {
 
     // The people's own photos, outside the web root, on the storage the instance keeps.
     $container->parameters()->set('app.user_photo_dir', '%kernel.share_dir%/user-photos');
+    // Two-factor sign-in is required; an installation whose environment predates the setting keeps it so.
+    $container->parameters()->set('env(APP_REQUIRE_2FA)', 'true');
+    // Every person must use two-factor sign-in unless APP_REQUIRE_2FA is off; then a password may be the only factor.
+    $services->set(PasswordPolicy::class)->arg('$twoFactorRequired', '%env(bool:APP_REQUIRE_2FA)%');
+
+    // A sign-in provider's address is never on the installation's own network (ADR 0060); an operator whose
+    // provider is, such as a Keycloak beside Foresi, sets this to true.
+    $container->parameters()->set('app.sign_in_providers.allow_private_hosts', false);
+
     $services->set(FilesystemUserPhotos::class)->arg('$root', param('app.user_photo_dir'));
     $services->alias(UserPhotos::class, FilesystemUserPhotos::class);
 
@@ -60,6 +74,10 @@ return static function (ContainerConfigurator $container): void {
     $services->set('foresi.mcp_token_handler', ApiTokenHandler::class)->arg('$acceptsOAuth', true);
 
     if ('test' === $container->env()) {
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([ManagePeople::class] as $service) {
+            $services->set($service)->public();
+        }
         // The MCP server on stdio will sign in with it; until then only the tests do.
         $services->set(ApiTokenLogin::class)->public();
         // Inside the test cache, one directory per ParaTest process, never the real share directory.

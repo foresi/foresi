@@ -14,7 +14,9 @@ use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Banking\Contract\MovementChannel;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Contract\MovementTrust;
-use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Party\Contract\FirmBankAccountRef;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -103,9 +105,9 @@ class BankMovement implements Audited
      *                                   state that needs a reason without one, or a reason with another state
      */
     public function __construct(
-        #[ORM\ManyToOne(targetEntity: FirmBankAccount::class)]
+        #[ORM\ManyToOne(targetEntity: FirmBankAccountRef::class)]
         #[ORM\JoinColumn(name: 'firm_bank_account_id', nullable: false, onDelete: 'RESTRICT')]
-        private FirmBankAccount $account,
+        private FirmBankAccountRef $account,
         #[ORM\Column(name: 'inbound_message_id', type: 'guid', nullable: true)]
         private ?string $inboundMessageId,
         #[ORM\Column(type: 'string', length: 16, enumType: MovementDirection::class)]
@@ -114,10 +116,13 @@ class BankMovement implements Audited
         #[ORM\Column(name: 'booked_on', type: 'date_immutable')]
         private \DateTimeImmutable $bookedOn,
         #[ORM\Column(name: 'counter_account', type: 'string', length: self::MAX_COUNTER_ACCOUNT, nullable: true)]
+        #[PersonalData]
         private ?string $counterAccount,
         #[ORM\Column(name: 'counter_iban', type: 'string', length: 34, nullable: true)]
+        #[PersonalData]
         private ?string $counterIban,
         #[ORM\Column(name: 'counter_name', type: 'string', length: self::MAX_COUNTER_NAME, nullable: true)]
+        #[PersonalData]
         private ?string $counterName,
         #[ORM\Column(name: 'variable_symbol', type: 'string', length: self::MAX_SYMBOL, nullable: true)]
         private ?string $variableSymbol,
@@ -126,6 +131,7 @@ class BankMovement implements Audited
         #[ORM\Column(name: 'specific_symbol', type: 'string', length: self::MAX_SYMBOL, nullable: true)]
         private ?string $specificSymbol,
         #[ORM\Column(type: 'string', length: self::MAX_MESSAGE, nullable: true)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private ?string $message,
         #[ORM\Column(name: 'bank_reference', type: 'string', length: self::MAX_BANK_REFERENCE, nullable: true)]
         private ?string $bankReference,
@@ -150,9 +156,10 @@ class BankMovement implements Audited
         if (MovementState::Paired === $state) {
             throw new \InvalidArgumentException('A movement is paired by pairWith(), never recorded so.');
         }
-        foreach ([[$counterAccount, self::MAX_COUNTER_ACCOUNT], [$counterIban, 34], [$counterName, self::MAX_COUNTER_NAME], [$variableSymbol, self::MAX_SYMBOL], [$constantSymbol, self::MAX_SYMBOL], [$specificSymbol, self::MAX_SYMBOL], [$message, self::MAX_MESSAGE], [$bankReference, self::MAX_BANK_REFERENCE]] as [$value, $max]) {
+        foreach (['counter account' => [$counterAccount, self::MAX_COUNTER_ACCOUNT], 'counter IBAN' => [$counterIban, 34], 'counter name' => [$counterName, self::MAX_COUNTER_NAME], 'variable symbol' => [$variableSymbol, self::MAX_SYMBOL], 'constant symbol' => [$constantSymbol, self::MAX_SYMBOL], 'specific symbol' => [$specificSymbol, self::MAX_SYMBOL], 'message' => [$message, self::MAX_MESSAGE], 'bank reference' => [$bankReference, self::MAX_BANK_REFERENCE]] as $field => [$value, $max]) {
             if (null !== $value && mb_strlen($value) > $max) {
-                throw new \InvalidArgumentException('A value of the movement is longer than its column.');
+                // The field and its limit, never the value: it may be personal data.
+                throw new \InvalidArgumentException(\sprintf('A value of the movement is longer than its column: the %s is over %d characters.', $field, $max));
             }
         }
         if (1 !== preg_match('/^[0-9a-f]{64}$/D', $fingerprint)) {
@@ -219,6 +226,58 @@ class BankMovement implements Audited
     }
 
     /**
+     * A person says no invoice is paired with it: it is an own transfer or the
+     * owner's money. Only a movement that waits, unmatched, or an outgoing one
+     * recorded only, is marked; one whose message failed its checks never is.
+     *
+     * @throws \InvalidArgumentException for a state that is no mark
+     * @throws \LogicException           when it cannot be marked
+     */
+    public function mark(MovementState $mark): void
+    {
+        if (!$mark->isMarked()) {
+            throw new \InvalidArgumentException('A movement is marked an own transfer or the owner\'s money.');
+        }
+        if (!$this->isMarkable()) {
+            throw new \LogicException('Only an unmatched or a recorded movement is marked.');
+        }
+        $this->state = $mark;
+        $this->unmatchedReason = null;
+        ++$this->version;
+    }
+
+    /**
+     * Whether a person may mark it: it waits for a pairing, or it is outgoing and
+     * recorded only, and its message did not fail its checks.
+     */
+    public function isMarkable(): bool
+    {
+        return (MovementState::Unmatched === $this->state || (MovementState::Recorded === $this->state && !$this->isIncoming()))
+            && UnmatchedReason::Rejected !== $this->unmatchedReason
+            && MovementTrust::Failed !== $this->trust;
+    }
+
+    /**
+     * The mark is taken back: the movement waits again, unmatched for the reason
+     * given, or, outgoing with no reason, recorded only, as it would have been
+     * recorded had nobody marked it.
+     *
+     * @throws \LogicException when it is not marked, or when an incoming one gets no reason
+     */
+    public function unmark(?UnmatchedReason $reason): void
+    {
+        if (!$this->state->isMarked()) {
+            throw new \LogicException('Only a marked movement is unmarked.');
+        }
+        if (!$reason instanceof UnmatchedReason && $this->isIncoming()) {
+            throw new \LogicException('An incoming movement is unmarked to unmatched, with a reason.');
+        }
+        $this->state = $reason instanceof UnmatchedReason ? MovementState::Unmatched : MovementState::Recorded;
+        $this->unmatchedReason = $reason;
+        ++$this->version;
+    }
+
+    /**
      * Another source told this movement too. What the bank said first stays; the
      * source, its reference and where it came are added, and the trust rises when
      * the other source is trusted more.
@@ -254,7 +313,7 @@ class BankMovement implements Audited
         return $this->id;
     }
 
-    public function account(): FirmBankAccount
+    public function account(): FirmBankAccountRef
     {
         return $this->account;
     }

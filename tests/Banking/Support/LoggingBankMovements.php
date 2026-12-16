@@ -11,6 +11,8 @@ namespace Foresi\Tests\Banking\Support;
 use Foresi\Banking\Application\BankMovements;
 use Foresi\Banking\Application\MovementFilter;
 use Foresi\Banking\Application\MovementInput;
+use Foresi\Banking\Application\MovementRow;
+use Foresi\Banking\Application\Query\MovementSliceFilter;
 use Foresi\Banking\Domain\BankMovement;
 
 /**
@@ -81,6 +83,16 @@ final class LoggingBankMovements implements BankMovements
     public function count(MovementFilter $filter): int
     {
         return $this->movements->count($filter);
+    }
+
+    public function slice(MovementSliceFilter $filter, ?string $afterId, int $limit): array
+    {
+        return $this->movements->slice($filter, $afterId, $limit);
+    }
+
+    public function row(string $id): MovementRow
+    {
+        return $this->movements->row($id);
     }
 
     public function counts(string $text, array $views): array

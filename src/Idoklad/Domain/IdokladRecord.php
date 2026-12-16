@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Idoklad\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -27,6 +29,7 @@ class IdokladRecord
 
     /** The record as JSON, byte for byte as it was encoded after decoding the answer. */
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $payload;
 
     /** When iDoklad last changed the record, in its own time; null when the list does not say. */
@@ -34,6 +37,7 @@ class IdokladRecord
     private ?string $changedAt;
 
     #[ORM\Column(name: 'pdf_key', type: 'string', length: 255, nullable: true)]
+    #[PersonalData(PersonalDataKind::File)]
     private ?string $pdfKey = null;
 
     #[ORM\Column(name: 'pdf_sha256', type: 'string', length: 64, nullable: true, options: ['fixed' => true])]

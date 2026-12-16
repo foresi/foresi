@@ -22,7 +22,6 @@ use Foresi\Invoicing\Application\InvoiceSends;
 use Foresi\Invoicing\Application\InvoiceStore;
 use Foresi\Invoicing\Application\InvoiceSumLine;
 use Foresi\Invoicing\Application\InvoiceSums;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\ListedDocument;
 use Foresi\Invoicing\Application\ListedDocuments;
 use Foresi\Invoicing\Application\PaymentState;
@@ -33,23 +32,24 @@ use Foresi\Invoicing\Application\Query\InvoiceSliceFilter;
 use Foresi\Invoicing\Application\SendMark;
 use Foresi\Invoicing\Application\StoredInvoice;
 use Foresi\Invoicing\Application\UnknownInvoice;
-use Foresi\Invoicing\Application\UnsupportedCountry;
 use Foresi\Invoicing\Application\View\InvoiceLists;
+use Foresi\Invoicing\Application\View\InvoiceSorts;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\RateSummary;
 use Foresi\Invoicing\Contract\TaxTreatment;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\AbandonedNumber;
 use Foresi\Invoicing\Domain\ExportState;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Invoicing\Domain\InvoiceSend;
-use Foresi\Invoicing\Domain\NumberKey;
 use Foresi\Invoicing\Domain\Payment;
 use Foresi\Invoicing\Domain\PaymentAllocation;
 use Foresi\Invoicing\Domain\SendPurpose;
 use Foresi\Invoicing\Domain\SendStatus;
-use Foresi\Invoicing\Infrastructure\Column\IssuedDocumentSource;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -94,7 +94,6 @@ final readonly class DoctrineInvoiceStore implements InvoiceStore, InvoiceQuerie
         private InvoiceSends $sends,
         private InvoicePayments $payments,
         private InstanceClock $instanceClock,
-        private IssuedDocumentSource $source,
         private InvoiceLists $lists,
     ) {
     }
@@ -824,7 +823,7 @@ final readonly class DoctrineInvoiceStore implements InvoiceStore, InvoiceQuerie
     private function order(string $sort): string
     {
         $direction = str_starts_with($sort, '-') ? ' DESC' : ' ASC';
-        $columns = array_unique([$this->source->sorts()[ltrim($sort, '-')] ?? self::ORDER_FALLBACK, self::ORDER_TIE, 'i.id']);
+        $columns = array_unique([InvoiceSorts::of(ltrim($sort, '-')) ?? self::ORDER_FALLBACK, self::ORDER_TIE, 'i.id']);
 
         return implode(', ', array_map(static fn (string $column): string => $column.$direction, $columns));
     }

@@ -10,6 +10,8 @@ namespace Foresi\Tests\Work\Application\View;
 
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Application\View\ListDefinition;
+use Foresi\Tests\Shared\Support\NeedsTags;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Work\Application\View\ProjectLists;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -19,6 +21,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class ProjectListsTest extends KernelTestCase
 {
+    use NeedsTags;
+
     public function testTheListShipsAllAndArchivedWithoutCounts(): void
     {
         $lists = iterator_to_array($this->lists()->lists(), false);
@@ -38,11 +42,12 @@ final class ProjectListsTest extends KernelTestCase
 
     public function testTheFieldsFitAProject(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = $this->lists()->list()->fields;
 
         // The client is Work's Contacts integration's (tests/Work/Integration/Contacts); other modules' fields have a prefix.
         $counts = ['open_tasks', 'overdue_tasks', 'unassigned_tasks', 'next_due'];
-        self::assertSame(['archived', 'visibility', ...$counts, 'name'], array_values(array_filter(array_keys($fields), static fn (string $key): bool => 'client' !== $key && (!str_contains($key, '_') || \in_array($key, $counts, true)))));
+        self::assertSame(['archived', 'visibility', ...$counts, ...(self::tagsInstalled() ? ['tags'] : []), 'name'], array_values(array_filter(array_keys($fields), static fn (string $key): bool => 'client' !== $key && (!str_contains($key, '_') || \in_array($key, $counts, true)))));
         self::assertSame(FieldType::Boolean, $fields['archived']->type);
         self::assertSame('work.projects.field.archived', $fields['archived']->label);
         self::assertSame(FieldType::Enum, $fields['visibility']->type);

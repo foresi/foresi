@@ -67,6 +67,7 @@ final class InvitePeopleTest extends TestCase
         $this->parties = self::createStub(PartyQuery::class);
         $this->mailer = self::createStub(InvitationMailer::class);
         $this->mailer->method('link')->willReturnCallback(static fn (string $token): string => 'https://example.com/invitation/'.$token);
+        $this->mailer->method('acceptable')->willReturn(true);
         $this->memberships = self::createStub(MembershipDirectory::class);
         $this->memberships->method('organisationOf')->willReturn(new Organisation('Example Company', Role::Owner));
     }
@@ -209,11 +210,27 @@ final class InvitePeopleTest extends TestCase
         $this->service()->resend($invitation->id());
     }
 
+    public function testWithoutThePageThatAcceptsNothingIsStoredOrSent(): void
+    {
+        $this->users->method('findByEmail')->willReturn(null);
+        $invitations = self::createMock(Invitations::class);
+        $invitations->expects(self::never())->method('add');
+        $this->invitations = $invitations;
+        $mailer = self::createMock(InvitationMailer::class);
+        $mailer->method('acceptable')->willReturn(false);
+        $mailer->expects(self::never())->method('send');
+        $this->mailer = $mailer;
+        $this->expectRefusal('no_accept_page');
+
+        $this->service()->invite('jana@example.com', 'Jana Example', Role::Member, null, 'en');
+    }
+
     private function expectingMailer(bool $configured): MockObject
     {
         $mailer = self::createMock(InvitationMailer::class);
         $mailer->method('link')->willReturnCallback(static fn (string $token): string => 'https://example.com/invitation/'.$token);
         $mailer->method('isConfigured')->willReturn($configured);
+        $mailer->method('acceptable')->willReturn(true);
         $this->mailer = $mailer;
 
         return $mailer;

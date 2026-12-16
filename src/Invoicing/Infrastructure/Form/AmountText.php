@@ -8,10 +8,10 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Form;
 
+use Foresi\Shared\Application\Format\MoneyText;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
-use Foresi\Ui\Format\MoneyText;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**

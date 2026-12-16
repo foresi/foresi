@@ -7,6 +7,8 @@
 declare(strict_types=1);
 
 use Foresi\Contacts\Application\CreateParty;
+use Foresi\Contacts\Application\ManagePartyAddresses;
+use Foresi\Contacts\Application\ManagePartyBankAccounts;
 use Foresi\Contacts\Contract\ContactCreation;
 use Foresi\Contacts\Contract\ContactPersonWrites;
 use Foresi\Contacts\Contract\ContactsByEmail;
@@ -17,7 +19,8 @@ use Foresi\Contacts\Infrastructure\Identity\RoutedPersonContactPicker;
 use Foresi\Contacts\Infrastructure\Routing\RoutedContactPages;
 use Foresi\Identity\Contract\PersonContactPicker;
 use Foresi\Party\Contract\ContactPages;
-use Foresi\Tests\Contacts\Infrastructure\Support\ExampleContactTab;
+use Foresi\Tests\Contacts\Integration\Ui\Support\ExampleContactTab;
+use Foresi\Ui\Contract\Slot\SlotProvider;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 /*
@@ -40,8 +43,15 @@ return static function (ContainerConfigurator $container): void {
     $services->alias(PersonContactPicker::class, RoutedPersonContactPicker::class);
 
     if ('test' === $container->env()) {
-        // Lets a test add a module's tab to a contact.
-        $services->set(ExampleContactTab::class);
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([ManagePartyAddresses::class, ManagePartyBankAccounts::class] as $service) {
+            $services->set($service)->public();
+        }
+        // A slot of the screens: only with Ui installed.
+        if (interface_exists(SlotProvider::class)) {
+            // Lets a test add a module's tab to a contact.
+            $services->set(ExampleContactTab::class);
+        }
         // Public for the tests, which use the ports directly.
         $services->alias(ContactPersonWrites::class, DoctrineContactPersonWrites::class)->public();
         $services->alias(ContactsByEmail::class, DoctrineContactsByEmail::class)->public();

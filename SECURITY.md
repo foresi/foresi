@@ -15,17 +15,26 @@ A way to make a bank message pay an invoice without a verified notice from the b
 
 ## Verifying a release
 
-From the first release after v0.11.12 on, every [GitHub release](https://github.com/foresi/foresi/releases) carries three files built by the Release workflow from the tagged commit:
+From the first release after v0.11.12 on, every [GitHub release](https://github.com/foresi/foresi/releases) carries these files, built by the Release workflow from the tagged commit:
 
 - `foresi-VERSION.tar.gz`: the source of the release (`git archive` of the tag).
 - `foresi-VERSION.cdx.json`: its software bill of materials in CycloneDX 1.6: the Composer packages of `composer.lock` without the development ones, and the JavaScript packages of `importmap.php`.
-- `foresi-VERSION.sigstore.json`: the signed build provenance of both files (a GitHub artifact attestation, signed keyless through Sigstore).
+- `foresi-VERSION-linux-x86_64` and `foresi-VERSION-linux-aarch64`, each with its `.sha256`: the standalone binary, a preview ([docs/binary.md](docs/binary.md)), in releases from December 2026 on; when one run publishes several releases, only the newest carries it.
+- `foresi-VERSION.sigstore.json`: the signed build provenance of all these files (a GitHub artifact attestation, signed keyless through Sigstore).
 
 Check that a file was built by this repository's Release workflow from the release's commit:
 
 ```bash
 gh attestation verify foresi-VERSION.tar.gz --repo foresi/foresi
 ```
+
+The container image `ghcr.io/foresi/foresi` of a release carries the same signed provenance and the same SBOM, attested to its digest, which the release notes name:
+
+```bash
+gh attestation verify oci://ghcr.io/foresi/foresi:VERSION --repo foresi/foresi
+```
+
+See [docs/docker.md](docs/docker.md#check-where-an-image-comes-from).
 
 The provenance meets SLSA v1.0 Build Level 2: the build runs on a GitHub-hosted runner, and GitHub signs the provenance. It is not Level 3, because the build does not run in an isolated reusable workflow. Composer installs Foresi from Packagist, which serves GitHub's archive of the tag, not these files, and Composer checks no attestation today. The provenance and the SBOM tell you what a release contains and where it was built; they do not change what `composer install` checks.
 

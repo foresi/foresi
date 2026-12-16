@@ -1,0 +1,72 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The readable part of the export of a person's data (ADR 0058): what the ZIP holds, how many records
+    each module keeps, and the information GDPR Art. 15(1) asks for. A file on its own, so its style is inline.
+    Variables: generated_at, request (PrivacyRequest), counts (records by module and kind), files (how many),
+    recipients (ai_reader, webhooks: what is installed beside the firm's staff and mail delivery), locale.
+#}
+{%- set t = 'messages' -%}
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+<head>
+    <meta charset="utf-8">
+    <title>{{ 'privacy.readme.title'|trans({}, t, locale) }}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+        h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+        table { border-collapse: collapse; } th, td { text-align: left; padding: 0.25rem 1rem 0.25rem 0; border-bottom: 1px solid #e5e7eb; }
+        td.count { text-align: right; } code { background: #f3f4f6; padding: 0 0.25rem; }
+    </style>
+</head>
+<body>
+    <h1>{{ 'privacy.readme.title'|trans({}, t, locale) }}</h1>
+    <p>{{ 'privacy.readme.intro'|trans({kind: ('privacy.kind.' ~ request.kind.value)|trans({}, t, locale), received: request.receivedOn|date('Y-m-d'), generated: generated_at|date('Y-m-d H:i T')}, t, locale) }}</p>
+
+    <h2>{{ 'privacy.readme.contents.title'|trans({}, t, locale) }}</h2>
+    <ul>
+        <li><code>data.json</code>: {{ 'privacy.readme.contents.data'|trans({}, t, locale) }}</li>
+        <li><code>README.html</code>: {{ 'privacy.readme.contents.readme'|trans({}, t, locale) }}</li>
+        <li><code>files/</code>: {{ 'privacy.readme.contents.files'|trans({count: files}, t, locale) }}</li>
+    </ul>
+
+    <h2>{{ 'privacy.readme.counts.title'|trans({}, t, locale) }}</h2>
+    {% if counts is empty %}
+        <p>{{ 'privacy.readme.counts.none'|trans({}, t, locale) }}</p>
+    {% else %}
+        <table>
+            <thead><tr><th>{{ 'privacy.readme.counts.module'|trans({}, t, locale) }}</th><th>{{ 'privacy.readme.counts.record'|trans({}, t, locale) }}</th><th>{{ 'privacy.readme.counts.count'|trans({}, t, locale) }}</th></tr></thead>
+            <tbody>
+                {% for module, kinds in counts %}
+                    {% for kind, count in kinds %}
+                        <tr data-module="{{ module }}" data-record="{{ kind }}"><td>{{ module }}</td><td>{{ kind }}</td><td class="count">{{ count }}</td></tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <h2>{{ 'privacy.readme.purposes.title'|trans({}, t, locale) }}</h2>
+    <p>{{ 'privacy.readme.purposes.text'|trans({}, t, locale) }}</p>
+
+    <h2>{{ 'privacy.readme.categories.title'|trans({}, t, locale) }}</h2>
+    <p>{{ 'privacy.readme.categories.text'|trans({}, t, locale) }}</p>
+
+    <h2>{{ 'privacy.readme.recipients.title'|trans({}, t, locale) }}</h2>
+    <ul>
+        <li>{{ 'privacy.readme.recipients.staff'|trans({}, t, locale) }}</li>
+        <li>{{ 'privacy.readme.recipients.mail'|trans({}, t, locale) }}</li>
+        {% for recipient in recipients %}
+            <li data-recipient="{{ recipient }}">{{ ('privacy.readme.recipients.' ~ recipient)|trans({}, t, locale) }}</li>
+        {% endfor %}
+    </ul>
+
+    <h2>{{ 'privacy.readme.retention.title'|trans({}, t, locale) }}</h2>
+    <p>{{ 'privacy.readme.retention.text'|trans({}, t, locale) }}</p>
+
+    <h2>{{ 'privacy.readme.source.title'|trans({}, t, locale) }}</h2>
+    <p>{{ 'privacy.readme.source.text'|trans({}, t, locale) }}</p>
+
+    <h2>{{ 'privacy.readme.rights.title'|trans({}, t, locale) }}</h2>
+    <p>{{ 'privacy.readme.rights.text'|trans({}, t, locale) }}</p>
+</body>
+</html>

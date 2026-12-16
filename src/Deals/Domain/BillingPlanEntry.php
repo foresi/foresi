@@ -11,6 +11,8 @@ namespace Foresi\Deals\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Deals\Contract\BillingDocumentType;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -50,6 +52,7 @@ class BillingPlanEntry implements Audited
     private ?\DateTimeImmutable $expectedOn = null;
 
     #[ORM\Column(type: 'string', length: self::MAX_TEXT)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $text = '';
 
     #[ORM\Column(name: 'fulfilled_type', type: 'string', length: 32, nullable: true, enumType: BillingDocumentType::class)]

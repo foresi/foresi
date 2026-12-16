@@ -26,6 +26,7 @@ use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\PartyRole;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatId;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class AddressBookWritesTest extends KernelTestCase
@@ -205,6 +206,7 @@ final class AddressBookWritesTest extends KernelTestCase
 
     public function testSearchSorts(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $this->create('Beta', number: '12345687');
         $this->create('alpha', number: '12345695');
 

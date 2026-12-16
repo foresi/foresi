@@ -162,7 +162,7 @@ final class CashFlowApiTest extends ApiTestCase
         self::assertIsArray($week);
         self::assertSame(['total' => ['amount_minor' => 1000000, 'currency' => 'CZK', 'minor_units' => 2], 'by_category' => ['rent' => ['amount_minor' => 1000000, 'currency' => 'CZK', 'minor_units' => 2]], 'by_certainty' => ['plan' => ['amount_minor' => 1000000, 'currency' => 'CZK', 'minor_units' => 2]]], $week['outflows']);
         self::assertEquals([], $this->at('data', 'periods', 1, 'inflows', 'by_certainty'));
-        self::assertSame(['document', 'schedule', 'deal', 'plan', 'estimate'], $this->at('data', 'certainty'));
+        self::assertSame(['document', 'work', 'schedule', 'deal', 'plan', 'estimate'], $this->at('data', 'certainty'));
         self::assertSame([
             'source' => 'cash-flow.planned_items',
             'subject' => ['type' => 'planned_item', 'id' => $this->at('data', 'periods', 1, 'items', 0, 'subject', 'id'), 'url' => null],
@@ -272,6 +272,55 @@ final class CashFlowApiTest extends ApiTestCase
         $this->get('/api/v1/cash-flow/forecast', [], $this->issued([ApiScope::from('firm:read')]));
 
         $this->assertProblem(403, 'insufficient_scope');
+    }
+
+    public function testScenariosOverRestAndMcpWithAForecastThatComparesThem(): void
+    {
+        $this->get('/api/v1/cash-flow/scenarios', [], $this->writer);
+        self::assertResponseIsSuccessful();
+        $main = $this->at('data', 0, 'id');
+        self::assertIsString($main);
+        self::assertSame(['Main plan', true, 0, 0], [$this->at('data', 0, 'name'), $this->at('data', 0, 'main'), $this->at('data', 0, 'position'), $this->at('data', 0, 'planned_items')]);
+
+        $this->send('POST', '/api/v1/cash-flow/scenarios', ['name' => 'Everyday life']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertResponseHeaderSame('Location', '/api/v1/cash-flow/scenarios');
+        $life = $this->at('data', 'id');
+        self::assertIsString($life);
+        self::assertSame(['Everyday life', false, 1], [$this->at('data', 'name'), $this->at('data', 'main'), $this->at('data', 'position')]);
+
+        $rent = $this->createdRent();
+        self::assertEqualsCanonicalizing([$main, $life], $this->at('data', 'scenario_ids'));
+        $this->send('POST', '/api/v1/cash-flow/planned-items', ['direction' => 'out', 'name' => 'Holiday', 'category' => 'owner_draws', 'amount' => '25000.00', 'on' => '2026-11-26', 'scenario_ids' => [$life]]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([$life], $this->at('data', 'scenario_ids'));
+        $this->send('POST', '/api/v1/cash-flow/planned-items', ['direction' => 'out', 'name' => 'Nowhere', 'category' => 'other', 'amount' => '1.00', 'on' => '2026-11-26', 'scenario_ids' => ['nope']]);
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'scenario_ids', 'reason' => 'scenario_unknown']);
+
+        $this->send('PATCH', '/api/v1/cash-flow/scenarios/'.$main, ['name' => 'Must pay']);
+        self::assertSame('Must pay', $this->at('data', 'name'));
+        $account = $this->flushed(fn (): string => $this->em()->getRepository(FirmBankAccount::class)->findOneBy(['iban' => self::IBAN])?->id() ?? throw new \LogicException('No account.'));
+        $this->send('POST', '/api/v1/cash-flow/checkpoints', ['bank_account_id' => $account, 'on' => '2026-11-16', 'amount' => '50000.00']);
+
+        $this->get('/api/v1/cash-flow/forecast', ['months' => '3', 'compare' => $life], $this->writer);
+        self::assertResponseIsSuccessful();
+        $forecast = $this->json()['data'];
+        self::assertSame($main, $this->at('data', 'scenario_id'));
+        self::assertSame([$life, 1500000, '2027-01-25', -500000], [$this->at('data', 'comparisons', 0, 'scenario_id'), $this->at('data', 'comparisons', 0, 'closings', 1, 'amount_minor'), $this->at('data', 'comparisons', 0, 'lowest', 'on'), $this->at('data', 'comparisons', 0, 'lowest', 'amount', 'amount_minor')]);
+        self::assertSame(4000000, $this->at('data', 'periods', 1, 'closing', 'amount_minor'), 'Must pay counts the rent only.');
+        $call = $this->tool('foresi_cash_flow_forecast', ['months' => 3, 'compare' => [$life]]);
+        self::assertEquals($forecast, $this->in($call, 'structuredContent', 'data'));
+
+        $listed = $this->tool('foresi_list_scenarios', []);
+        $rows = $this->in($listed, 'structuredContent', 'data', 'scenarios');
+        self::assertIsArray($rows);
+        self::assertSame(['Must pay', 'Everyday life'], array_column($rows, 'name'));
+        $this->send('DELETE', '/api/v1/cash-flow/scenarios/'.$main);
+        $this->assertProblem(409, 'main_scenario');
+        $this->send('DELETE', '/api/v1/cash-flow/scenarios/'.$life);
+        self::assertSame(['id' => $life, 'deleted' => true], $this->json()['data']);
+        $this->get('/api/v1/cash-flow/planned-items/'.$rent, secret: $this->writer);
+        self::assertSame([$main], $this->at('data', 'scenario_ids'));
     }
 
     private function createdRent(): string

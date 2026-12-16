@@ -47,6 +47,7 @@ final readonly class PlannedItemWrites implements PlannedItemCounterparties
         private InstanceClock $instanceClock,
         private ClockInterface $clock,
         private Pairing $pairing,
+        private Scenarios $scenarios,
     ) {
     }
 
@@ -63,6 +64,7 @@ final readonly class PlannedItemWrites implements PlannedItemCounterparties
             PlannedItemRules::checkVatDirection($terms, $direction);
             $firmId = $this->access->firm()->id();
             $item = new PlannedItem($direction, $terms, $this->clock->now());
+            $item->placeIn($this->scenarios->idsFor($input->scenarioIds));
             $this->store->add($item);
             $this->events->record(new PlannedItemCreated($item->id(), $firmId, $this->direction($item), self::decimal($item->amount()), $item->amount()->currency()->code(), $item->isRecurring()));
             // The documents of the counterparty recorded before the item may belong to it.
@@ -116,6 +118,9 @@ final readonly class PlannedItemWrites implements PlannedItemCounterparties
             ), $zone);
             PlannedItemRules::checkVatDirection($terms, $item->direction());
             $item->change($terms);
+            if (!$input->scenarioIds instanceof Omitted) {
+                $item->placeIn($this->scenarios->idsFor($input->scenarioIds));
+            }
             $this->events->record(new PlannedItemChanged($item->id(), $this->access->firm()->id(), $this->direction($item), self::decimal($item->amount()), $item->amount()->currency()->code(), $item->isIncluded()));
             if ($before !== $this->terms($item, $zone)) {
                 $this->reconsiderDocuments([$counterpartyBefore, $item->counterparty()?->id()]);

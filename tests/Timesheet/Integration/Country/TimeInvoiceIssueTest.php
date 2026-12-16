@@ -9,14 +9,14 @@ declare(strict_types=1);
 namespace Foresi\Tests\Timesheet\Integration\Country;
 
 use Foresi\Invoicing\Application\BilledWork;
-use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\IssueInvoice;
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRefused;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Contract\BilledLine;
 use Foresi\Invoicing\Contract\BilledWorkDraft;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
@@ -41,6 +41,7 @@ use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
 use Foresi\Timesheet\Application\TimeRefused;
+use Foresi\Timesheet\Domain\PersonRate;
 use Foresi\Timesheet\Domain\TimeEntry;
 use Foresi\Timesheet\Integration\Invoicing\LineGrouping;
 use Foresi\Timesheet\Integration\Invoicing\TimeInvoicing;
@@ -219,7 +220,7 @@ final class TimeInvoiceIssueTest extends WorkTestCase
         self::getContainer()->get(ProjectTimeSettings::class)->setHourlyRate($this->website->id(), Money::of('40', Currency::of('EUR')));
         self::assertSame('firm_currency', $refusal());
 
-        $this->owner->changeHourlyRate(Money::of('1000', Currency::of('CZK')));
+        $this->em->persist(new PersonRate($this->owner, Money::of('1000', Currency::of('CZK'))));
         self::getContainer()->get(ProjectTimeSettings::class)->setHourlyRate($this->website->id(), null);
         $other = $this->projects->create('Shop', $this->customer->id(), \Foresi\Work\Domain\WorkflowTemplate::Simple);
         self::getContainer()->get(ProjectTimeSettings::class)->setHourlyRate($other->id(), Money::of('40', Currency::of('EUR')));

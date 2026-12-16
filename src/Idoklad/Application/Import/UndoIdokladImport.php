@@ -11,11 +11,8 @@ namespace Foresi\Idoklad\Application\Import;
 use Foresi\Idoklad\Domain\IdokladImportRun;
 use Foresi\Idoklad\Domain\IdokladResource;
 use Foresi\Idoklad\Domain\ImportMode;
-use Foresi\Invoicing\Application\RecurringInvoices;
-use Foresi\Invoicing\Application\UndoBlocker;
-use Foresi\Invoicing\Application\UndoImportedDocuments;
-use Foresi\Invoicing\Application\UnknownRecurringInvoice;
-use Foresi\Invoicing\Domain\RecurringInvoice;
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\UndoBlocker;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -31,10 +28,9 @@ final readonly class UndoIdokladImport
     private const array KEPT = [IdokladResource::Contacts, IdokladResource::NumericSequences];
 
     public function __construct(
-        private UndoImportedDocuments $documents,
+        private InvoiceImports $invoicing,
         private IdokladLinks $links,
         private IdokladImportRuns $runs,
-        private RecurringInvoices $templates,
         private ClockInterface $clock,
     ) {
     }
@@ -48,7 +44,7 @@ final readonly class UndoIdokladImport
             && $run->finishedAt() instanceof \DateTimeImmutable
             && null === $run->error()
             && !$run->undoneAt() instanceof \DateTimeImmutable
-            && $run->startedAt()->modify('+'.UndoImportedDocuments::DAYS.' days') >= $now;
+            && $run->startedAt()->modify('+'.InvoiceImports::UNDO_DAYS.' days') >= $now;
     }
 
     /**
@@ -64,23 +60,14 @@ final readonly class UndoIdokladImport
         $runId = $run->id();
 
         // One transaction: a template that fails keeps the documents and payments too.
-        return $this->documents->undo($runId, function () use ($runId): array {
+        return $this->invoicing->undo($runId, function () use ($runId): array {
             foreach ($this->links->ofRun($runId) as $link) {
                 if (\in_array($link->resource(), self::KEPT, true)) {
                     continue;
                 }
-                if (IdokladResource::RecurringInvoices === $link->resource()) {
-                    try {
-                        $template = $this->templates->get($link->targetId());
-                    } catch (UnknownRecurringInvoice) {
-                        $template = null;
-                    }
-                    if ($template instanceof RecurringInvoice && !$template->isUntouchedImport()) {
-                        continue;
-                    }
-                    if ($template instanceof RecurringInvoice) {
-                        $this->templates->remove($template);
-                    }
+                // A template somebody changed since stays, with its link.
+                if (IdokladResource::RecurringInvoices === $link->resource() && !$this->invoicing->forgetRecurring($link->targetId())) {
+                    continue;
                 }
                 $this->links->remove($link);
             }

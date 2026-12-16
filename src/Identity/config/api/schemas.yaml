@@ -39,6 +39,32 @@ components:
                 state: { type: string, enum: [pending, accepted, revoked, expired] }
                 created_at: { type: string, format: date-time }
                 expires_at: { type: string, format: date-time, description: 'When the link stops working.' }
+        SignInProvider:
+            type: object
+            required: [id, name, kind, issuer, enabled, trusts_provider_mfa]
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string, description: 'The button reads "Continue with" and this name.' }
+                kind: { type: string, enum: [oidc, google, microsoft] }
+                issuer: { type: string, description: 'The OpenID Connect issuer the links are made under.' }
+                enabled: { type: boolean, description: 'Whether it is on the sign-in page and signs people in.' }
+                trusts_provider_mfa: { type: boolean, description: 'Whether a sign-in with the provider''s multi-factor sign-in skips the code here.' }
+        SignInProviderState:
+            allOf:
+                - $ref: '#/components/schemas/SignInProvider'
+                - type: object
+                  required: [affected_people]
+                  properties:
+                      affected_people:
+                          type: array
+                          description: 'The people who sign in only through this provider, with no password and no passkey. While it is off they set a first password with "Forgot password".'
+                          items:
+                              type: object
+                              required: [id, name, email]
+                              properties:
+                                  id: { type: string, format: uuid }
+                                  name: { type: string }
+                                  email: { type: string }
         IssuedInvitation:
             allOf:
                 - $ref: '#/components/schemas/Invitation'

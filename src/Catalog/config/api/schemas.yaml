@@ -3,6 +3,14 @@
 # (Infrastructure\Api\*Json), written by hand. Only components.schemas.
 components:
     schemas:
+        ProductTag:
+            type: object
+            description: A tag of the firm on a product (docs/tags.md); none without the Tags module.
+            required: [id, name, colour]
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                colour: { type: string, enum: [blue, green, purple, amber, teal, pink, red, gray] }
         CatalogProduct:
             type: object
             description: Something the firm sells, with its unit, an optional price per unit without VAT and how it is billed.
@@ -20,3 +28,4 @@ components:
                 archived: { type: boolean }
                 archived_at: { type: string, format: date-time, nullable: true }
                 created_at: { type: string, format: date-time }
+                tags: { type: array, items: { $ref: '#/components/schemas/ProductTag' } }

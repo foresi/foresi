@@ -28,6 +28,9 @@ export INBOUND_WEBHOOK_TRUSTED_AUTHSERV="mx.example.com"
 # dates before it creates a firm would otherwise get UTC, the zone of an instance without
 # one, and between 23:00 and 24:00 UTC its today is the day before the application's.
 export APP_TIMEZONE="Europe/Prague"
+# The instance's address: passkeys belong to its host and are accepted only from it. WebAuthn needs
+# a host name, not an IP address, so the passkey spec opens the server as localhost on this port.
+export DEFAULT_URI="http://localhost:${port}"
 
 # Fresh state: the login throttle and the registry cache live in the file cache.
 rm -rf var/cache/e2e var/e2e

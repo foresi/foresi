@@ -8,8 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Identity\Integration\Ui;
 
+use Foresi\Identity\Application\BreachCheck;
+use Foresi\Identity\Application\CompromisedPasswords;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\User;
+use Foresi\Identity\Infrastructure\Security\BreachedPasswords;
 use Foresi\Identity\Infrastructure\Security\RecoveryCodes;
 use Foresi\Shared\Application\Sealer;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
@@ -201,6 +204,72 @@ final class TwoFactorTest extends WebTestCase
         $this->signOut();
         $this->signIn();
         $this->assertCodeAsked();
+    }
+
+    public function testKeepMeSignedInWaitsForTheCodeAndEndsWithAReset(): void
+    {
+        $this->enrol();
+        $crawler = $this->client->request('GET', '/login');
+        $this->client->submit($crawler->filter('form button[type="submit"]')->form(['_username' => IdentityFixtures::EMAIL, '_password' => IdentityFixtures::PASSWORD, '_remember_me' => '1']));
+        // The password alone never earns the cookie: it would skip the code.
+        self::assertNull($this->client->getCookieJar()->get('remember_me'));
+
+        $this->submitCode($this->currentCode($this->secret));
+        self::assertResponseRedirects('/');
+        self::assertNotNull($this->client->getCookieJar()->get('remember_me'));
+
+        $this->signOut();
+        $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+
+        // A reset of the second factor forgets the kept sign-in like the trusted browsers.
+        $user = $this->user();
+        $user->resetTwoFactor();
+        $this->users()->save($user);
+        $this->signOut();
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public function testABreachedPasswordIsChangedAfterTheCode(): void
+    {
+        self::getContainer()->set(BreachedPasswords::class, new class implements CompromisedPasswords {
+            public function check(string $password): BreachCheck
+            {
+                return IdentityFixtures::PASSWORD === $password ? BreachCheck::Breached : BreachCheck::Clear;
+            }
+        });
+        $this->enrol();
+
+        $this->signIn();
+        $this->assertCodeAsked();
+        $this->submitCode($this->currentCode($this->secret));
+        $this->client->followRedirect();
+
+        self::assertResponseRedirects('/account/password/breached');
+    }
+
+    public function testABreachedPasswordIsChangedBeforeTheEnrolment(): void
+    {
+        self::getContainer()->set(BreachedPasswords::class, new class implements CompromisedPasswords {
+            public function check(string $password): BreachCheck
+            {
+                return IdentityFixtures::PASSWORD === $password ? BreachCheck::Breached : BreachCheck::Clear;
+            }
+        });
+
+        $this->signIn();
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/account/password/breached');
+        $this->client->request('GET', '/account/password/breached');
+        self::assertResponseIsSuccessful();
+        // Required two-factor sign-in allows 12 characters.
+        self::assertSelectorTextContains('#password-breached-form', 'At least 12 characters');
+
+        $crawler = $this->client->request('GET', '/account/password/breached');
+        $this->client->submit($crawler->filter('#password-breached-form')->form(['newPassword' => 'a new passphrase']));
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/account/two-factor');
     }
 
     private function enrol(): void

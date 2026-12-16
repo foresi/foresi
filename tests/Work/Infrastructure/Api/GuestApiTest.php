@@ -46,7 +46,6 @@ final class GuestApiTest extends WorkApiTestCase
         'foresi_get_task',
         'foresi_list_currencies',
         'foresi_list_fields',
-        'foresi_list_labels',
         'foresi_list_project_people',
         'foresi_list_task_comments',
         'foresi_reorder_starred_tasks',

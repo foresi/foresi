@@ -11,6 +11,8 @@ namespace Foresi\Invoicing\Application;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\Event\PaymentRecorded;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\Payment;
 use Foresi\Invoicing\Domain\PaymentAllocation;
@@ -41,6 +43,9 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  * A payment of an advance invoice on which VAT arises gets its tax document in the
  * same transaction, one per advance it pays. A document a rule refuses is left
  * out and the payment stays: the advance then waits for its document by hand.
+ *
+ * A request may refuse an overpayment: then each part pays what is still to pay
+ * on its invoice and no more, checked under its lock against what is paid then.
  *
  * A refund sends money back on invoices with something to refund, never more than
  * that, checked under their locks; it writes nothing off. A refund of an advance
@@ -91,12 +96,14 @@ final readonly class RecordPayment
             }
             $this->checkInvoices($request, $invoices);
             $before = $this->transitions->before(array_values($invoices));
-            if ($request->receivedOn->format('Y-m-d') > $this->today()->format('Y-m-d')) {
+            // A bank books a weekend payment on its next working day: that day is the bank's fact, not a typo.
+            if (PaymentSource::BankMovement !== $request->source && $request->receivedOn->format('Y-m-d') > $this->today()->format('Y-m-d')) {
                 throw new PaymentRefused(PaymentRefused::FUTURE_DATE);
             }
             foreach ($request->allocations as $allocation) {
                 $this->checkSettlement($invoices[$allocation->invoiceId], $allocation);
                 $this->checkRefund($request, $invoices[$allocation->invoiceId], $allocation);
+                $this->checkOverpayment($request, $invoices[$allocation->invoiceId], $allocation);
             }
 
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
@@ -189,6 +196,25 @@ final readonly class RecordPayment
     {
         if (PaymentDirection::Refund === $request->direction && $allocation->amount->minor() > $this->payments->toRefundOf($invoice)->minor()) {
             throw new PaymentRefused(PaymentRefused::REFUND_TOO_LARGE);
+        }
+    }
+
+    /**
+     * Where the request does not allow it, an incoming part may pay what is still
+     * to pay and no more: a repeat of a payment that paid it all is refused as
+     * paid already, not recorded a second time.
+     */
+    private function checkOverpayment(PaymentRequest $request, Invoice $invoice, AllocationRequest $allocation): void
+    {
+        if ($request->allowOverpayment || PaymentDirection::Refund === $request->direction) {
+            return;
+        }
+        $remaining = $this->payments->remainingOf($invoice)->minor();
+        if ($remaining <= 0) {
+            throw new PaymentRefused(PaymentRefused::ALREADY_PAID);
+        }
+        if ($allocation->amount->minor() > $remaining) {
+            throw new PaymentRefused(PaymentRefused::OVERPAID);
         }
     }
 

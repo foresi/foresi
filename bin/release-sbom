@@ -5,7 +5,8 @@
 declare(strict_types=1);
 
 /*
- * Writes the software bill of materials of a release, in CycloneDX 1.6 JSON.
+ * Writes the software bill of materials of a release, in CycloneDX 1.6 JSON, with a
+ * serial number derived from the version.
  *
  *   bin/release-sbom SOURCE VERSION OUTPUT
  *       SOURCE is a directory that holds the release's files (git archive of its tag),
@@ -97,6 +98,22 @@ if (!$found) {
 foreach ($added as $purl) {
     $bom['dependencies'][] = ['ref' => $purl];
 }
+
+// --output-reproducible leaves out the serial number, which tools such as actions/attest
+// require. A name-based UUID (version 5, URL namespace) of the release keeps the SBOM
+// reproducible: the same release always has the same serial number.
+$hash = sha1(hex2bin('6ba7b8119dad11d180b400c04fd430c8').'https://github.com/foresi/foresi/releases/tag/v'.$version);
+$uuid = sprintf(
+    '%s-%s-5%s-%x%s-%s',
+    substr($hash, 0, 8),
+    substr($hash, 8, 4),
+    substr($hash, 13, 3),
+    hexdec($hash[16]) & 0x3 | 0x8,
+    substr($hash, 17, 3),
+    substr($hash, 20, 12),
+);
+$bom = ['$schema' => $bom['$schema'] ?? null, 'bomFormat' => $bom['bomFormat'] ?? 'CycloneDX', 'specVersion' => $bom['specVersion'] ?? '1.6', 'serialNumber' => 'urn:uuid:'.$uuid, ...$bom];
+$bom = array_filter($bom, static fn (mixed $value): bool => null !== $value);
 
 $json = json_encode($bom, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
 

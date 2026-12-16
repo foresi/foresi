@@ -8,11 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Application;
 
-use Foresi\Invoicing\Application\IssueProblem;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\LinePricing;
 use Foresi\Invoicing\Application\LineRules;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;

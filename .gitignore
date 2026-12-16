@@ -44,3 +44,15 @@
 /phpunit.subset.xml
 /phpunit.check.xml
 ###< project (test shards) ###
+
+###> docker ###
+# The secrets of compose.yaml (docs/docker.md).
+/secrets/
+/ci.env
+###< docker ###
+
+###> project (version) ###
+# Written by whatever builds an installation (InstalledVersion); a committed one would freeze it.
+/VERSION
+/REVISION
+###< project (version) ###

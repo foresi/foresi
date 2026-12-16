@@ -18,7 +18,7 @@ use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowFlag;
 use Foresi\CashFlow\Contract\FlowSubject;
 use Foresi\CashFlow\Infrastructure\Screen\ForecastScreen;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;

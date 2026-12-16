@@ -10,6 +10,9 @@ namespace Foresi\Party\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Party\Contract\PartyRef;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -24,13 +27,14 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Table(name: 'party')]
 #[ORM\Index(name: 'idx_party_registration_key', columns: ['registration_key'])]
 #[ORM\Index(name: 'idx_party_vat_id', columns: ['vat_id'])]
-class Party implements Audited
+class Party implements Audited, PartyRef
 {
     #[ORM\Id]
     #[ORM\Column(type: 'guid')]
     private string $id;
 
     #[ORM\Column(name: 'display_name', type: 'string', length: 255)]
+    #[PersonalData]
     private string $displayName;
 
     // Stored as plain nullable columns: Doctrine cannot hydrate a missing embeddable as null.
@@ -38,13 +42,16 @@ class Party implements Audited
     private ?string $registrationCountry;
 
     #[ORM\Column(name: 'registration_number', type: 'string', length: 64, nullable: true)]
+    #[PersonalData]
     private ?string $registrationNumber;
 
     // The comparison form of the registration number, so duplicates are found in SQL.
     #[ORM\Column(name: 'registration_key', type: 'string', length: 192, nullable: true)]
+    #[PersonalData]
     private ?string $registrationKey;
 
     #[ORM\Column(name: 'vat_id', type: 'vat_id', length: 14, nullable: true)]
+    #[PersonalData]
     private ?VatId $vatId;
 
     /** @var list<string> */
@@ -54,13 +61,24 @@ class Party implements Audited
     #[ORM\Column(name: 'archived_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $archivedAt = null;
 
+    // Restricted on the person's erasure request while records the law keeps name them (GDPR Art. 18).
+    #[ORM\Column(name: 'restricted_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $restrictedAt = null;
+
+    // The last day of the restriction; null while its end is not known.
+    #[ORM\Column(name: 'restricted_until', type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $restrictedUntil = null;
+
     #[ORM\Column(name: 'private_note', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $privateNote = '';
 
     #[ORM\Column(type: 'string', length: 64, options: ['default' => ''])]
+    #[PersonalData]
     private string $mobile = '';
 
     #[ORM\Column(type: 'string', length: 255, options: ['default' => ''])]
+    #[PersonalData]
     private string $website = '';
 
     // The registry checks are plain nullable columns, like the registration number: the source is
@@ -79,6 +97,7 @@ class Party implements Audited
 
     /** @var list<string>|null the bank accounts published with the last unreliable payer check */
     #[ORM\Column(name: 'unreliable_payer_accounts', type: 'json', nullable: true)]
+    #[PersonalData]
     private ?array $unreliablePayerAccounts = null;
 
     /**
@@ -91,6 +110,7 @@ class Party implements Audited
         ?RegistrationNumber $registrationNumber,
         ?VatId $vatId,
         #[ORM\Column(type: 'string', length: 64)]
+        #[PersonalData]
         private string $phone,
         array $roles = [],
     ) {
@@ -108,6 +128,11 @@ class Party implements Audited
     public function kind(): PartyKind
     {
         return $this->kind;
+    }
+
+    public function isPerson(): bool
+    {
+        return PartyKind::Person === $this->kind;
     }
 
     public function displayName(): string
@@ -271,6 +296,30 @@ class Party implements Audited
     public function restore(): void
     {
         $this->archivedAt = null;
+    }
+
+    /**
+     * Restricts the contact (GDPR Art. 18) until the last day the law keeps
+     * records that name it, or without a known end: archived, never offered
+     * for a new document, and sent no mail.
+     */
+    public function restrict(\DateTimeImmutable $at, ?\DateTimeImmutable $until): void
+    {
+        $this->archive($at);
+        $this->restrictedAt = $at;
+        $this->restrictedUntil = $until;
+    }
+
+    /** Whether the contact is restricted on this day: from its restriction to its last day, which counts. */
+    public function isRestricted(\DateTimeImmutable $today): bool
+    {
+        return $this->restrictedAt instanceof \DateTimeImmutable
+            && (!$this->restrictedUntil instanceof \DateTimeImmutable || $this->restrictedUntil->format('Y-m-d') >= $today->format('Y-m-d'));
+    }
+
+    public function restrictedUntil(): ?\DateTimeImmutable
+    {
+        return $this->restrictedUntil;
     }
 
     private function clearRegistryChecks(): void

@@ -13,22 +13,23 @@
         "foresi/audit": "self.version",
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/event-dispatcher": "^7.4",
-        "symfony/framework-bundle": "7.4.*",
-        "symfony/http-foundation": "^7.4 || ^8.0",
-        "symfony/http-kernel": "^7.4 || ^8.0",
+        "symfony/framework-bundle": "~7.4.27",
+        "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+        "symfony/http-kernel": "^7.4.27 || ^8.1.15",
         "symfony/messenger": "^7.4.24",
         "symfony/rate-limiter": "7.4.*",
-        "symfony/routing": "^7.4",
-        "symfony/serializer": "7.4.*",
+        "symfony/routing": "^7.4.27",
+        "symfony/serializer": "~7.4.27",
+        "symfony/service-contracts": "^3.8",
+        "symfony/translation": "7.4.*",
         "symfony/translation-contracts": "^3.8",
-        "symfony/validator": "7.4.*",
+        "symfony/validator": "~7.4.26",
         "zircote/swagger-php": "^7.5"
     },
     "autoload": {
@@ -45,7 +46,9 @@
             "optional": [
                 "activities",
                 "document-templates",
-                "import"
+                "import",
+                "tags",
+                "ui"
             ],
             "scopes": [
                 "contacts"

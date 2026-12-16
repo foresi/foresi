@@ -10,7 +10,12 @@ namespace Foresi\Invoicing\Application;
 
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Invoicing\Contract\RecurringHistory;
+use Foresi\Invoicing\Contract\RecurringInput;
+use Foresi\Invoicing\Contract\RecurringRefused;
+use Foresi\Invoicing\Contract\UnknownRecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringContent;
 use Foresi\Invoicing\Domain\RecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringInvoiceLine;

@@ -14,7 +14,7 @@
 
 {% block dialog_body %}
     <form method="post" id="margin-rebill-unpair-form" action="{{ path('app_margin_rebill_unpair', {id: lineId}) }}" class="grid gap-3" data-margin-rebill-unpair-form>
-        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Margin\\Integration\\Invoicing\\RebillController::TOKEN')) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Margin\\Integration\\Invoicing\\Ui\\RebillController::TOKEN')) }}">
         {% if error %}<twig:Ui:Alert tone="error" data-margin-error>{{ error }}</twig:Ui:Alert>{% endif %}
         <p class="m-0 text-text">{{ 'margin.rebill.unpair.text'|trans({name: pairing.plannedItemName, day: pairing.occurrenceOn}) }}</p>
         <p class="m-0 text-muted">{{ 'margin.rebill.unpair.keeps'|trans }}</p>

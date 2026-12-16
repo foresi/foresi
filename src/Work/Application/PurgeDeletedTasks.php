@@ -15,7 +15,7 @@ use Foresi\Work\Domain\TaskComment;
 /**
  * Removes for good the tasks that have been in the trash for more than 30
  * days, each with its subtasks, comments and the people they mention,
- * watchers, stars, labels, shares, notifications and files. The audit log keeps what they were: it
+ * watchers, stars, shares, notifications and files (and their tags, through TaskPurge). The audit log keeps what they were: it
  * is the record of the organisation, as for invoices (ADR 0013). What other
  * modules keep of them lets go of them first (TaskPurge), such as the time
  * logged on them, which stays on their project.
@@ -26,7 +26,7 @@ use Foresi\Work\Domain\TaskComment;
  */
 final readonly class PurgeDeletedTasks
 {
-    public const int DAYS = 30;
+    public const int DAYS = TaskPurge::DAYS;
 
     public function __construct(
         private Tasks $tasks,
@@ -85,7 +85,7 @@ final readonly class PurgeDeletedTasks
                 $this->comments->remove($comment);
             }
             foreach ($tasks as $one) {
-                foreach ([...$this->tasks->watchers($one), ...$this->tasks->labels($one)] as $item) {
+                foreach ($this->tasks->watchers($one) as $item) {
                     $this->tasks->remove($item);
                 }
                 foreach ($this->stars->onTask($one) as $star) {

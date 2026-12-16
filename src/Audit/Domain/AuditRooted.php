@@ -17,7 +17,8 @@ namespace Foresi\Audit\Domain;
 interface AuditRooted
 {
     /**
-     * The audited entity the history of this one is part of.
+     * The audited entity the history of this one is part of, or an AuditRootRef
+     * naming it by class and id.
      */
     public function auditRoot(): object;
 }

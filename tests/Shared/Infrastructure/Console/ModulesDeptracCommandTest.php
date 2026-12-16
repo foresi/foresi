@@ -82,7 +82,7 @@ final class ModulesDeptracCommandTest extends TestCase
     public function testWorksActivitiesIntegrationUsesOnlyTheActivitiesContract(): void
     {
         $config = (string) file_get_contents(\dirname(__DIR__, 4).'/deptrac.modules.yaml');
-        self::assertStringContainsString("    - name: work_integration_activities\n      collectors:\n        - type: classLike\n          value: ^Foresi\\\\Work\\\\Integration\\\\Activities\\\\.*\n", $config);
+        self::assertStringContainsString("    - name: work_integration_activities\n      collectors:\n        - type: classLike\n          value: ^Foresi\\\\Work\\\\Integration\\\\Activities\\\\(?!Ui\\\\).*\n", $config);
         self::assertSame(1, preg_match('/^    work_integration_activities:\n((?:      - [a-z_]+\n)+)/m', $config, $rule));
         $uses = array_map(static fn (string $line): string => substr($line, 8), explode("\n", trim($rule[1], "\n")));
 

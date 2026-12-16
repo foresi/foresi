@@ -22,4 +22,6 @@ enum BankAccountRefusal: string
     /** An archived account cannot be the primary one. */
     case ArchivedPrimary = 'archived_primary';
     case UnknownCurrency = 'unknown_currency';
+    /** Only the owner of the organisation manages the firm's bank accounts. */
+    case OwnerOnly = 'owner_only';
 }

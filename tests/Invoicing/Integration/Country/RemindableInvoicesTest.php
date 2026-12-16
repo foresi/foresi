@@ -81,9 +81,9 @@ final class RemindableInvoicesTest extends InvoiceTestCase
         $due = $this->remindable->due($this->settings(), $this->today(), 50);
 
         self::assertEquals([
-            new RemindableInvoice($second->id(), 2, new \DateTimeImmutable('2026-11-24', new \DateTimeZone(self::ZONE))),
-            new RemindableInvoice($first->id(), 1, null),
-            new RemindableInvoice($sentNormally->id(), 1, null),
+            new RemindableInvoice($second->id(), $this->customer->id(), 2, new \DateTimeImmutable('2026-11-24', new \DateTimeZone(self::ZONE))),
+            new RemindableInvoice($first->id(), $this->customer->id(), 1, null),
+            new RemindableInvoice($sentNormally->id(), $this->customer->id(), 1, null),
         ], $due, 'oldest due first; an invoice send is no reminder');
         self::assertSame([$second->id()], array_map(static fn (RemindableInvoice $invoice): string => $invoice->invoiceId, $this->remindable->due($this->settings(), $this->today(), 1)));
     }

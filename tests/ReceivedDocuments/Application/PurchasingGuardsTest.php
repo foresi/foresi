@@ -16,6 +16,7 @@ use Foresi\Party\Application\LegalEntities;
 use Foresi\Party\Application\NoFirmYet;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Infrastructure\Doctrine\DoctrineLegalEntities;
+use Foresi\Party\Infrastructure\Doctrine\FirmReads;
 use Foresi\ReceivedDocuments\Application\DeleteReceivedDocumentDraft;
 use Foresi\ReceivedDocuments\Application\DocumentLock;
 use Foresi\ReceivedDocuments\Application\PurchasingNotAllowed;
@@ -204,7 +205,7 @@ final class PurchasingGuardsTest extends PurchasingTestCase
      */
     private function watchFirms(): void
     {
-        $this->firms = new WatchedLegalEntities(new DoctrineLegalEntities($this->em));
+        $this->firms = new WatchedLegalEntities(new DoctrineLegalEntities($this->em, new FirmReads()));
         self::getContainer()->set(LegalEntities::class, $this->firms);
     }
 }
@@ -241,6 +242,11 @@ final class WatchedLegalEntities implements LegalEntities
         $this->locked[] = $id;
 
         return $this->real->lock($id);
+    }
+
+    public function lockForSetUp(): void
+    {
+        $this->real->lockForSetUp();
     }
 
     public function add(LegalEntity $firm): void

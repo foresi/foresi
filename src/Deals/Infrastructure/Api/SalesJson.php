@@ -11,6 +11,7 @@ namespace Foresi\Deals\Infrastructure\Api;
 use Foresi\Deals\Application\BillingEntryView;
 use Foresi\Deals\Application\DealDetail;
 use Foresi\Deals\Application\DealLinkView;
+use Foresi\Deals\Application\DealTags;
 use Foresi\Deals\Application\HourlyValue;
 use Foresi\Deals\Application\LineProjects;
 use Foresi\Deals\Application\LostReasonNames;
@@ -31,7 +32,8 @@ use Foresi\Shared\Infrastructure\Api\JsonValues;
 /**
  * Deals, stages and lost reasons as REST and MCP write them (schemas
  * SalesDeal, SalesDealSummary, SalesStage and SalesLostReason). A deal carries
- * its custom fields.
+ * its custom fields and its tags (spec 36.18), each {id, name, colour}, none where
+ * the Tags module is not installed; the tags of a list are read in one go.
  */
 final readonly class SalesJson
 {
@@ -42,6 +44,7 @@ final readonly class SalesJson
         private LostReasonNames $reasonNames,
         private LineProjects $projects,
         private CustomFieldPayload $customFields,
+        private ?DealTags $tags = null,
     ) {
     }
 
@@ -89,6 +92,7 @@ final readonly class SalesJson
                 'not_planned' => array_values(array_map(JsonValues::money(...), $detail->billingPlan->notPlanned)),
                 'not_invoiced' => array_values(array_map(JsonValues::money(...), $detail->billingPlan->notInvoiced())),
             ],
+            'tags' => $this->tags?->of([$deal->id()])[$deal->id()] ?? [],
             'trashed' => $deal->isTrashed(),
             'trashed_at' => JsonValues::timestamp($deal->trashedAt()),
             'created_at' => JsonValues::timestamp($deal->createdAt()),
@@ -143,8 +147,10 @@ final readonly class SalesJson
             $reasons[$reason->id()] = $reason;
         }
         $clients = [];
+        $ids = array_map(static fn (Deal $deal): string => $deal->id(), $deals);
+        $tags = !$this->tags instanceof DealTags || [] === $ids ? [] : $this->tags->of($ids);
 
-        return $this->customFields->attach(DealExtension::RECORD, array_map(function (Deal $deal) use ($stages, $reasons, &$clients): array {
+        return $this->customFields->attach(DealExtension::RECORD, array_map(function (Deal $deal) use ($stages, $reasons, $tags, &$clients): array {
             $reasonId = $deal->lostReasonId();
 
             return [
@@ -157,6 +163,7 @@ final readonly class SalesJson
                 'won_at' => JsonValues::timestamp($deal->wonAt()),
                 'lost_at' => JsonValues::timestamp($deal->lostAt()),
                 'lost_reason' => $this->reasonReference(null === $reasonId ? null : $reasons[$reasonId] ?? null),
+                'tags' => $tags[$deal->id()] ?? [],
                 'created_at' => JsonValues::timestamp($deal->createdAt()),
                 'updated_at' => JsonValues::timestamp($deal->updatedAt()),
             ];

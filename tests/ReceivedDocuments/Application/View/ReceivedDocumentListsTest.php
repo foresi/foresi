@@ -13,6 +13,7 @@ use Foresi\Shared\Application\View\DefaultView;
 use Foresi\Shared\Application\View\Field;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Domain\View\Placement;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -44,6 +45,7 @@ final class ReceivedDocumentListsTest extends KernelTestCase
 
     public function testItsFieldsAreWhatTheSheetFilteredBy(): void
     {
+        ScreenAddress::listFieldsNeeded();
         // The condition of Cash flow's pairing is an integration's, so it is left out of what the module itself declares.
         $fields = array_diff_key($this->lists()->list()->fields, ['pairing_to_confirm' => true]);
 

@@ -5,3 +5,14 @@ system_mail:
 api_tokens:
   resource:
     views: Saved views
+field_text:
+  yes: 'Yes'
+  no: 'No'
+  unknown: Unknown
+duration:
+  hours: '{hours} h'
+  minutes: '{minutes} min'
+# How a date and a date with a time are written, as PHP date() formats, wherever Foresi writes one: screens, mails, documents and the API.
+format:
+  date: 'Y-m-d'
+  datetime: 'Y-m-d H:i'

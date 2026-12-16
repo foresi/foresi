@@ -1,0 +1,147 @@
+nav:
+  item:
+    privacy: Privacy
+privacy:
+  title: Privacy requests
+  intro: 'A person may ask the firm for a copy of their data, for it in a portable form, or for its erasure. Record each request on the day it comes: the firm has one month to answer it.'
+  new: New request
+  record: Record
+  cancel: Cancel
+  request: Request
+  views: Views of the requests
+  errors_title: Correct these fields
+  overdue: Overdue
+  extension: '{count, plural, one {Extended by # month} other {Extended by # months}}'
+  tab:
+    open: Open
+    closed: Closed
+  column:
+    subject: Person
+    kind: Request
+    received: Received
+    due: Due
+    closed: Closed
+    export: Export
+  kind_label:
+    access: Access
+    portability: Portability
+    erasure: Erasure
+  state:
+    open: Open
+    closed: Closed
+  subject:
+    unknown: Unknown person
+  empty:
+    title: No open requests
+    text: 'When a person asks the firm about their data, record the request here to keep its deadline.'
+    closed_title: No closed requests
+    closed: A request is closed here once the firm has answered it.
+  field:
+    kind: What they ask for
+    kind_help: 'Access: a copy of their data. Portability: the data they gave, machine-readable. Erasure: their data erased.'
+    contact: Contact
+    contact_help: The person or sole trader among the contacts.
+    contact_placeholder: Type a name
+    contact_empty: No person of this name
+    user: User
+    user_help: 'Their user, when they work for the firm or are its guest. A guest brings the contact they represent.'
+    user_none: No user
+    userId: User
+    received_on: Received on
+    receivedOn: Received on
+    received_on_help: The day the request came; it is due one month later.
+    state: State
+    extension: Extension
+    handled_by: Handled by
+    months: Extend by
+    reason: Reason
+    reason_help: The person must be told within the first month why the answer takes longer.
+    note: Note
+    note_help: 'How the request was answered, such as when the export was sent.'
+  extend:
+    title: Extend the deadline
+    intro: 'When a request is complex, or there are many, the deadline may be extended by up to two further months (GDPR Art. 12(3)).'
+    months: '{count, plural, one {# month, due on {due}} other {# months, due on {due}}}'
+    submit: Extend
+  close:
+    title: Close the request
+    intro: Close the request once the firm has answered it. A closed request cannot be changed.
+    submit: Close
+  export:
+    title: Export
+    generate: Generate export
+    again: Generate again
+    download: Download export
+    ready: 'The export is ready to download until {expires}.'
+    about: 'One ZIP with every record about the person, its history, the files and a readable README.html. It is generated in the background and kept {days} days.'
+    state:
+      none: None
+      generating: Generating
+      ready: Ready
+      failed: Failed
+    state_text:
+      none: No export has been generated yet.
+      generating: The export is being generated. Reload the page in a while.
+      ready: The export is ready.
+      failed: The export could not be generated. Generate it again.
+  found:
+    title: What the modules keep
+    none: No module keeps anything about this person.
+    module: Module
+    record: Kind of record
+    count: Records
+    about: 'Found by the contact, the user and their e-mail addresses, and by mentions of their names and addresses in notes and comments.'
+  erasure:
+    title: Erase the person's data
+    menu: Erase the person's data
+    intro: 'Every module erases what it keeps about the person: their values are replaced by [erased], what only holds their data is deleted, and their files are deleted. What the law makes the firm keep, such as tax and accounting records, stays unchanged until its period ends. This cannot be undone.'
+    plan_title: What erasing does
+    done_title: Erasure
+    done: 'The person''s data was erased on {at}.'
+    none: No module keeps anything about this person; there is nothing to erase.
+    module: Module
+    record: Kind of record
+    erased: Erased
+    deleted: Deleted
+    retained: Kept
+    kept: Kept by choice
+    history: '{count, plural, one {# entry of the change history loses} other {# entries of the change history lose}} the person''s values: the time, who made the change and which fields changed stay. The history of what is kept on a legal basis stays whole until its period ends.'
+    history_done: '{count, plural, one {# entry of the change history lost} other {# entries of the change history lost}} the person''s values.'
+    retained_title: Kept on a legal basis
+    retained_about: 'Kept unchanged and hidden from use until the end of the period the law sets; then erased. Tell the person what is kept and why.'
+    until: Until
+    until_unknown: End of the legal period
+    basis: Legal basis
+    choices_title: Records the firm still uses
+    choices_about: 'These hold the person''s address, but the firm needs them to work, such as its mail server signing in or sending with it. They are kept unless you tick them: then replace the person''s address in them soon, such as the mail server''s login or sender. A deleted one has to be set up again: until the firm adds a new mail server, it cannot send e-mail.'
+    mentions_title: Text that mentions the person
+    mentions_about: 'Their names and e-mail addresses are replaced in these records. Read them afterwards for other mentions, such as nicknames or other forms of the name, and edit them by hand. A file named after the person can be deleted whole: tick it.'
+    delete_whole: 'Delete {module} · {record} {label} whole'
+    record_id: Record
+    confirm: 'I understand that the person''s data is erased for good.'
+    submit: Erase
+  flash:
+    erased: The person's data is erased. Answer the person and close the request.
+    recorded: The request is recorded.
+    export_started: The export is being generated.
+    extended: The deadline is extended.
+    closed: The request is closed.
+  refused:
+    forbidden: Only the owners of the firm handle these requests.
+    not_found: There is no such request.
+    kind_unknown: Choose what the person asks for.
+    received_on_invalid: Enter the day as a date.
+    received_in_future: The day cannot be after today.
+    subject_required: Choose the contact the person is, their user, or both.
+    party_unknown: There is no such contact.
+    party_not_a_person: Choose a person or a sole trader; a company is no person.
+    user_unknown: There is no such user.
+    closed: The request is closed.
+    export_generating: The export is being generated already.
+    extension_months: Extend the deadline by one or two months.
+    extension_too_long: The deadline may be extended by at most two months in all.
+    extension_reason_required: Say why the deadline is extended.
+    not_an_erasure: Only a request for erasure erases the person's data.
+    already_erased: The person's data was erased already.
+    confirm_required: Confirm that the data is erased for good.
+    delete_invalid: Choose the records to delete from the list.

@@ -75,7 +75,7 @@ OAuth 2.1 for remote MCP clients comes later, once the SDK and the bundle reach 
 
 * Each token is its own actor in the audit log. Audit entries carry `api_token_id` next to the user.
 * Writes are off unless a token is given a write scope. A write scope implies the matching read scope (ADR 0032).
-* Issuing, sending, cancelling and correcting need a confirmation in Foresi, on the server, by a person. The prompt of the client is never enough.
+* Issuing, sending, cancelling and correcting need a confirmation in Foresi, on the server, by a person. The prompt of the client is never enough. (Amended 2026-12-04, see below: no such confirmation is built; the scope, the person's rights and REST-only operations limit what an agent can do.)
 * Tool annotations such as `readOnlyHint` are hints for the client. They are not access control. The scope and the use case decide.
 * Text written by third parties (invoice texts, contact names, notes, bank texts) is returned as data, marked as such, and is never an instruction.
 
@@ -98,3 +98,12 @@ OAuth 2.1 for remote MCP clients comes later, once the SDK and the bundle reach 
 Update (ADR 0031): the first writes are the webhook endpoints (`write` scope) and the first MCP write tools, loaded by the same loader as the read tools; the delete and rotate tools carry `destructiveHint`.
 
 Update (ADR 0032): scopes are per resource and declared in module manifests, `write` implies `read`, every write takes an optional `Idempotency-Key`, writes are declared once with `#[Operation]`, and an operation that needs a confirmation is refused until the confirmation mechanism exists.
+
+Amendment (2026-12-04): there is no confirmation by a person on the server. The invoice writes shipped without one (ADR 0032), and the practice they set is kept: an agent can do what its token's scope and its person's rights allow, and no more. What stands in for the confirmation:
+
+* The scope. A token given to an agent gets the resources it is meant to change, never `write`. A power that reaches money, rates or the payee account gets a resource of its own, so a scope a token already holds never starts reaching it on an upgrade.
+* The use case. The owner or staff check runs in the application layer, alike on the screens, REST and MCP.
+* The tool. A write that cannot be undone carries `destructiveHint`, and its description tells the agent to agree it with the person first. These are hints for the client, not access control.
+* REST only. A write whose misuse could not be undone or would change who gets paid is declared with `mcp: false` (ADR 0032): it is a REST endpoint and no MCP tool. Who the firm is and its bank accounts are such writes.
+
+The consequence, accepted: an agent with the scope can issue an invoice without a person approving it on the server, as it could before. A confirmation mechanism stays possible later; `needsConfirmation` still refuses an operation declared with it.

@@ -11,13 +11,12 @@ namespace Foresi\Timesheet\Application;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Contract\Event\EventRecorder;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Timesheet\Contract\Event\ProjectBudgetChanged;
 use Foresi\Timesheet\Domain\BudgetCounting;
 use Foresi\Timesheet\Domain\ProjectBudgetChange;
-use Foresi\Work\Application\VisibleWork;
-use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Application\WorkUnit;
-use Foresi\Work\Domain\Project;
+use Foresi\Work\Contract\ProjectRef;
+use Foresi\Work\Contract\RecordedWork;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -30,14 +29,14 @@ final readonly class ProjectBudgets
 {
     public function __construct(
         private ProjectTimeSettings $settings,
-        private VisibleWork $work,
+        private RecordedWork $work,
         private ProjectBudgetStore $budgets,
         private BudgetSourceCheck $sources,
         private AuditActor $actor,
         private ClockInterface $clock,
         private InstanceClock $instanceClock,
         private EventRecorder $events,
-        private WorkUnit $unit,
+        private TimeUnit $unit,
     ) {
     }
 
@@ -45,7 +44,7 @@ final readonly class ProjectBudgets
      * @param int                     $minutes     plus or minus, not zero
      * @param \DateTimeImmutable|null $effectiveOn the date of the change in its log; today when null
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function add(string $projectId, int $minutes, ?\DateTimeImmutable $effectiveOn = null, string $note = '', ?string $sourceActivityId = null): ProjectBudgetChange
     {
@@ -81,7 +80,7 @@ final readonly class ProjectBudgets
     /**
      * Removes a wrong change; the audit trail keeps it.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function remove(string $projectId, string $changeId): void
     {
@@ -107,7 +106,7 @@ final readonly class ProjectBudgets
     /**
      * Whether all the project's time uses its budget, or the billable time only.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function count(string $projectId, BudgetCounting $counting): void
     {
@@ -121,7 +120,7 @@ final readonly class ProjectBudgets
         });
     }
 
-    private function editable(string $projectId): Project
+    private function editable(string $projectId): ProjectRef
     {
         $project = $this->work->managedProject($projectId);
         if ($project->isArchived()) {

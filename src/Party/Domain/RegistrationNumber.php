@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Party\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 
 /**
  * A company registration number of a given country. Create it through
@@ -23,6 +24,7 @@ final readonly class RegistrationNumber
         #[ORM\Column(name: 'registration_country', type: 'string', length: 2, options: ['fixed' => true])]
         public string $countryCode,
         #[ORM\Column(name: 'registration_number', type: 'string', length: 64)]
+        #[PersonalData]
         public string $value,
     ) {
         if (1 !== preg_match('/^[A-Z]{2}$/', $countryCode)) {

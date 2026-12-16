@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -65,17 +65,17 @@ class Notification
     private ?\DateTimeImmutable $emailedAt = null;
 
     public function __construct(
-        #[ORM\ManyToOne(targetEntity: Membership::class)]
+        #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
         #[ORM\JoinColumn(name: 'recipient_id', nullable: false, onDelete: 'RESTRICT')]
-        private readonly Membership $recipient,
+        private readonly MembershipRef $recipient,
         #[ORM\ManyToOne(targetEntity: Task::class)]
         #[ORM\JoinColumn(name: 'task_id', nullable: false, onDelete: 'RESTRICT')]
         private readonly Task $task,
         #[ORM\Column(type: 'string', length: 16, enumType: NotificationKind::class)]
         private NotificationKind $kind,
-        #[ORM\ManyToOne(targetEntity: Membership::class)]
+        #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
         #[ORM\JoinColumn(name: 'actor_id', nullable: false, onDelete: 'RESTRICT')]
-        private Membership $actor,
+        private MembershipRef $actor,
         /** The time of the latest event. */
         #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
         private \DateTimeImmutable $createdAt,
@@ -91,7 +91,7 @@ class Notification
      *
      * @throws \DomainException when the row is done: a new event opens a new row
      */
-    public function record(NotificationKind $kind, Membership $actor, \DateTimeImmutable $now): void
+    public function record(NotificationKind $kind, MembershipRef $actor, \DateTimeImmutable $now): void
     {
         if ($this->isDone()) {
             throw new \DomainException('A done notification takes no new event.');
@@ -144,7 +144,7 @@ class Notification
         return $this->id;
     }
 
-    public function recipient(): Membership
+    public function recipient(): MembershipRef
     {
         return $this->recipient;
     }
@@ -165,7 +165,7 @@ class Notification
     /**
      * Who did the latest event.
      */
-    public function actor(): Membership
+    public function actor(): MembershipRef
     {
         return $this->actor;
     }

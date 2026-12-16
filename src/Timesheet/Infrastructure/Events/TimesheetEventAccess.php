@@ -11,7 +11,7 @@ namespace Foresi\Timesheet\Infrastructure\Events;
 use Foresi\Shared\Application\Event\EventReadAccess;
 use Foresi\Shared\Application\Event\EventSubjectAccess;
 use Foresi\Shared\Contract\Event\EventSubject;
-use Foresi\Work\Infrastructure\Events\WorkEventAccess;
+use Foresi\Work\Contract\WorkEventReach;
 
 /**
  * The events of time, such as a change of a project's time budget, are read
@@ -20,7 +20,7 @@ use Foresi\Work\Infrastructure\Events\WorkEventAccess;
  */
 final readonly class TimesheetEventAccess implements EventReadAccess, EventSubjectAccess
 {
-    public function __construct(private WorkEventAccess $work)
+    public function __construct(private WorkEventReach $work)
     {
     }
 

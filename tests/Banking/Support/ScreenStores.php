@@ -14,7 +14,10 @@ use Foresi\Banking\Application\InboundMessages;
 use Foresi\Banking\Application\MessageRow;
 use Foresi\Banking\Application\MovementFilter;
 use Foresi\Banking\Application\MovementInput;
+use Foresi\Banking\Application\MovementRow;
 use Foresi\Banking\Application\ProcessingResult;
+use Foresi\Banking\Application\Query\MovementSliceFilter;
+use Foresi\Banking\Application\UnknownBankMovement;
 use Foresi\Banking\Domain\BankMovement;
 use Foresi\Banking\Domain\InboundMessage;
 use Foresi\Banking\Domain\InboundStatus;
@@ -122,6 +125,16 @@ final class ScreenStores
                 ($this->log)(\sprintf('rows:%d:%d', $offset, $limit));
 
                 return [];
+            }
+
+            public function slice(MovementSliceFilter $filter, ?string $afterId, int $limit): array
+            {
+                return [];
+            }
+
+            public function row(string $id): MovementRow
+            {
+                throw new UnknownBankMovement();
             }
         };
         $this->messages = new readonly class($messageCount, $attention, $log) implements InboundMessages {

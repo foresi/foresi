@@ -113,6 +113,7 @@ invoice:
       title: Too many requests
       text: Please try again in a minute.
   mail:
+    attached: '{file} (attached)'
     default:
       subject: 'Invoice {number} from {firm_name}'
       body: |-
@@ -250,6 +251,9 @@ invoice:
       rate_limited: Too many sends in a short time. Try again in a moment.
       undrawable: The invoice cannot be drawn as a PDF, so it cannot be sent.
       reminder_taken: This reminder of the invoice has been queued already.
+      recipient_not_of_contact: An address is not one of the customer's contact.
+      already_sent: The invoice has been sent or queued for sending already.
+      contact_restricted: The customer asked to have their data erased, so the firm sends them no e-mail. The invoice stays and its payments can still be recorded.
   export_state:
     label: Accountant export
     not_exported: Not exported
@@ -748,6 +752,8 @@ invoice:
       settlement_not_allowed: The difference changed meanwhile, so it was not written off. Check the amount and try again.
       note_too_long: 'Keep the note under {max} characters.'
       no_movement: The payment needs its bank movement.
+      overpaid: The amount is more than is still to pay on the invoice.
+      already_paid: The invoice is paid already.
     error:
       date: Enter a valid date.
       amount: 'Enter an amount, such as 1,210.50.'
@@ -1098,6 +1104,7 @@ recurring:
         bad_address: An e-mail address of the customer is not valid.
         rate_limited: The firm has used up its daily budget of e-mails.
         undrawable: The invoice cannot be drawn as a PDF.
+        contact_restricted: The customer asked to have their data erased, so they get no e-mail.
         unexpected: Sending failed on an unexpected error.
   failure:
     other: The last run could not issue or send it.
@@ -1107,6 +1114,7 @@ recurring:
       bad_address: An e-mail address of the customer is not valid.
       rate_limited: The firm has used up its daily budget of e-mails.
       undrawable: The invoice cannot be drawn as a PDF.
+      contact_restricted: The customer asked to have their data erased, so they get no e-mail.
       unexpected: Sending failed on an unexpected error. Send the invoice from the To send list.
   list:
     title: Recurring invoices
@@ -1594,5 +1602,6 @@ api_tokens:
   resource:
     invoices: Invoices
     payments: Payments
+    invoice_sends: E-mails of invoices
   module:
     invoicing: Invoicing

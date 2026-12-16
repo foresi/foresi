@@ -10,6 +10,7 @@ namespace Foresi\Tests\Identity\Domain;
 
 use Foresi\Identity\Domain\User;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 
 final class UserPasswordTest extends TestCase
 {
@@ -20,7 +21,7 @@ final class UserPasswordTest extends TestCase
 
         $user->changePassword('new-hash');
 
-        self::assertSame('new-hash', $user->passwordHash());
+        self::assertSame('new-hash', (string) $user->passwordHash());
         self::assertSame(1, $user->trustedDeviceVersion());
         // Unlike a reset, the two-factor sign-in itself stays.
         self::assertTrue($user->hasTwoFactor());
@@ -35,7 +36,7 @@ final class UserPasswordTest extends TestCase
             $user->changePassword('');
             self::fail('An empty hash was accepted.');
         } catch (\InvalidArgumentException) {
-            self::assertSame('old-hash', $user->passwordHash());
+            self::assertSame('old-hash', (string) $user->passwordHash());
             self::assertSame(0, $user->trustedDeviceVersion());
         }
     }
@@ -50,6 +51,33 @@ final class UserPasswordTest extends TestCase
 
         self::assertSame(2, $user->trustedDeviceVersion());
         self::assertSame('sealed', $user->totpSecretSealed());
-        self::assertSame('hash', $user->passwordHash());
+        self::assertSame('hash', (string) $user->passwordHash());
+    }
+
+    public function testAPasswordIsDueForTheBreachCheckUntilCheckedAndAgainAfterThirtyDays(): void
+    {
+        $now = new MockClock('2026-12-13 10:00:00')->now();
+        $user = new User('testing@example.com', 'hash', 'Example Person');
+        self::assertNull($user->passwordCheckedAt());
+        self::assertTrue($user->passwordCheckDue($now));
+
+        $user->markPasswordChecked($now);
+
+        self::assertSame($now, $user->passwordCheckedAt());
+        self::assertFalse($user->passwordCheckDue($now));
+        self::assertFalse($user->passwordCheckDue($now->modify('+30 days -1 second')));
+        self::assertTrue($user->passwordCheckDue($now->modify('+30 days')));
+    }
+
+    public function testANewPasswordIsDueForTheBreachCheckAtTheNextSignIn(): void
+    {
+        $now = new MockClock('2026-12-13 10:00:00')->now();
+        $user = new User('testing@example.com', 'hash', 'Example Person');
+        $user->markPasswordChecked($now);
+
+        $user->changePassword('new-hash');
+
+        self::assertNull($user->passwordCheckedAt());
+        self::assertTrue($user->passwordCheckDue($now));
     }
 }

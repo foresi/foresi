@@ -35,9 +35,9 @@ final readonly class DoctrineSuggestionStore implements SuggestionStore
             ->from(Suggestion::class, 's')
             ->leftJoin('s.steps', 'step')
             ->where('s.item = :item')
-            ->orderBy('s.proposedAt', 'ASC')
-            ->addOrderBy('s.id', 'ASC')
-            ->addOrderBy('step.position', 'ASC')
+            ->orderBy('s.proposedAt', \SortDirection::Ascending)
+            ->addOrderBy('s.id', \SortDirection::Ascending)
+            ->addOrderBy('step.position', \SortDirection::Ascending)
             ->setParameter('item', $item->id())
             ->getQuery()
             ->getResult();

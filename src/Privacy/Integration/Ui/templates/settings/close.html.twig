@@ -1,0 +1,40 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    A request closed once the firm has answered it, with a note of how. A closed request cannot be
+    changed. A dialog over the request; the same URL is a page.
+    Variables: request, values, errors, max.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: 'nav.group.settings'|trans}, {label: 'privacy.title'|trans, href: path('privacy_settings')}, {label: 'privacy.request'|trans, href: path('privacy_request', {id: request.id})}, {label: 'privacy.close.title'|trans}] %}
+{% set form_invalid = errors is not empty %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ 'privacy.close.title'|trans }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="privacy-close-form" action="{{ path('privacy_request_close', {id: request.id}) }}" class="grid gap-4" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Privacy\\Integration\\Ui\\Controller\\PrivacyController::TOKEN')) }}">
+        {{ include('@Privacy/settings/_errors.html.twig') }}
+        <p class="m-0 text-small text-muted">{{ 'privacy.close.intro'|trans }}</p>
+        <twig:Ui:Textarea name="note" id="note" :label="'privacy.field.note'|trans" :help="'privacy.field.note_help'|trans" :value="values.note" rows="3" :maxlength="max" />
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="privacy-close-form" variant="primary">{{ 'privacy.close.submit'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set form %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="'privacy.close.title'|trans" icon="check" class="max-w-2xl">
+        {{ form }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('privacy_request', {id: request.id})">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="privacy-close-form" variant="primary">{{ 'privacy.close.submit'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

@@ -10,6 +10,8 @@ namespace Foresi\Party\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -26,13 +28,16 @@ class LegalEntity implements Audited
     private string $id;
 
     #[ORM\Column(type: 'string', length: 255)]
+    #[PersonalData]
     private string $name;
 
     // The name of the stored image, see FirmImages. The stamp is one image holding stamp and signature.
     #[ORM\Column(type: 'string', length: 72, nullable: true)]
+    #[PersonalData(PersonalDataKind::File)]
     private ?string $logo = null;
 
     #[ORM\Column(type: 'string', length: 72, nullable: true)]
+    #[PersonalData(PersonalDataKind::File)]
     private ?string $stamp = null;
 
     public function __construct(
@@ -40,12 +45,14 @@ class LegalEntity implements Audited
         #[ORM\Embedded(class: RegistrationNumber::class, columnPrefix: false)]
         private RegistrationNumber $registrationNumber,
         #[ORM\Column(name: 'vat_id', type: 'vat_id', length: 14, nullable: true)]
+        #[PersonalData]
         private ?VatId $vatId,
         #[ORM\Embedded(class: Address::class, columnPrefix: 'address_')]
         private Address $address,
         #[ORM\Column(name: 'vat_status', type: 'string', length: 32, enumType: VatStatus::class)]
         private VatStatus $vatStatus,
         #[ORM\Column(name: 'register_entry', type: 'string', length: 255)]
+        #[PersonalData]
         private string $registerEntry,
     ) {
         $this->id = Id::generate();

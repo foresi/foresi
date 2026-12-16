@@ -16,9 +16,10 @@ namespace Foresi\Invoicing\Application;
 final readonly class MailMessage
 {
     /**
-     * @param list<string> $to
-     * @param list<string> $cc
-     * @param string       $messageId "<id@domain>", the same on every attempt, so a repeat is recognisable
+     * @param list<string>         $to
+     * @param list<string>         $cc
+     * @param string               $messageId   "<id@domain>", the same on every attempt, so a repeat is recognisable
+     * @param list<MailAttachment> $attachments
      */
     public function __construct(
         public string $from,
@@ -30,6 +31,7 @@ final readonly class MailMessage
         public string $text,
         public string $html,
         public string $messageId,
+        public array $attachments = [],
     ) {
         if ([] === $to) {
             throw new \InvalidArgumentException('A message needs a recipient.');

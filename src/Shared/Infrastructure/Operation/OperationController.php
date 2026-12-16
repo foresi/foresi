@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Shared\Infrastructure\Operation;
 
+use Foresi\Shared\Infrastructure\Api\Idempotency;
+use Foresi\Shared\Infrastructure\Api\ProblemResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -18,7 +20,8 @@ use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
  * The REST endpoint of every declared operation (routes by OperationRoutes): the
  * body is a JSON object of the fields, the path gives the rest, and the answer
  * is {"data": ...} with the declared status, and Location for a created record.
- * What is refused is answered by OperationErrors.
+ * What is refused is answered by OperationErrors; a missing idempotency key
+ * the operation requires here, naming the header.
  */
 #[AsController]
 final readonly class OperationController
@@ -41,7 +44,11 @@ final readonly class OperationController
                 $sent[$field->wire] = $request->attributes->getString($field->name);
             }
         }
-        $output = $this->runner->run($definition, $sent);
+        try {
+            $output = $this->runner->run($definition, $sent, $request->headers->has(Idempotency::HEADER));
+        } catch (IdempotencyKeyRequired $required) {
+            return ProblemResponse::create(400, IdempotencyKeyRequired::CODE, $required->getMessage(), extensions: ['parameter' => Idempotency::HEADER]);
+        }
 
         return new JsonResponse(['data' => $output->data], $definition->operation->status, null === $output->location ? [] : ['Location' => $output->location]);
     }

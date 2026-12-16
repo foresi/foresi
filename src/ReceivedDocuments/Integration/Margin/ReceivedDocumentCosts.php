@@ -16,6 +16,7 @@ use Foresi\Margin\Contract\MarginCostSource;
 use Foresi\ReceivedDocuments\Domain\LineView;
 use Foresi\ReceivedDocuments\Domain\ReceivedDocument;
 use Foresi\ReceivedDocuments\Domain\ReceivedDocumentState;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -29,7 +30,7 @@ final readonly class ReceivedDocumentCosts implements MarginCostSource
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
         private InstanceClock $clock,
     ) {
     }
@@ -57,7 +58,7 @@ final readonly class ReceivedDocumentCosts implements MarginCostSource
             array_map(static fn (LineView $line): CostLine => new CostLine($line->key, $line->text, $line->baseCzk), $document->effectiveLines()),
             $document->isTrashed(),
             trim(($document->evidenceNumber() ?? $document->supplierNumber()).' '.$name),
-            $this->urls->generate('app_received_document', ['id' => $document->id()], UrlGeneratorInterface::ABSOLUTE_PATH),
+            $this->urls->of('app_received_document', ['id' => $document->id()], UrlGeneratorInterface::ABSOLUTE_PATH),
         );
     }
 

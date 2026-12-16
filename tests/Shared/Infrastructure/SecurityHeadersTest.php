@@ -22,7 +22,7 @@ final class SecurityHeadersTest extends ApiTestCase
     public function testASignedInScreenRunsOnlyTheScriptsOfItsNonce(): void
     {
         $this->needsTheScreens();
-        $this->client->loginUser(new SecurityUser($this->user->id(), $this->user->email(), $this->user->passwordHash()), 'main');
+        $this->client->loginUser(new SecurityUser($this->user->id(), $this->user->email(), (string) $this->user->passwordHash()), 'main');
         $crawler = $this->client->request('GET', '/account/profile');
 
         self::assertResponseIsSuccessful();
@@ -95,5 +95,8 @@ final class SecurityHeadersTest extends ApiTestCase
         self::assertSame('same-origin', $headers->get('Referrer-Policy'), $url);
         self::assertSame('same-origin', $headers->get('Cross-Origin-Opener-Policy'), $url);
         self::assertStringContainsString('camera=()', (string) $headers->get('Permissions-Policy'), $url);
+        // Passkeys sign in on the application's own pages (ADR 0059).
+        self::assertStringContainsString('publickey-credentials-get=(self)', (string) $headers->get('Permissions-Policy'), $url);
+        self::assertStringContainsString('publickey-credentials-create=(self)', (string) $headers->get('Permissions-Policy'), $url);
     }
 }

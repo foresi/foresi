@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -34,9 +34,9 @@ class TaskStar
         #[ORM\ManyToOne(targetEntity: Task::class)]
         #[ORM\JoinColumn(name: 'task_id', nullable: false, onDelete: 'CASCADE')]
         private readonly Task $task,
-        #[ORM\ManyToOne(targetEntity: Membership::class)]
+        #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
         #[ORM\JoinColumn(name: 'membership_id', nullable: false, onDelete: 'CASCADE')]
-        private readonly Membership $membership,
+        private readonly MembershipRef $membership,
         #[ORM\Column(type: 'integer')]
         private int $position,
         #[ORM\Column(type: 'datetime_immutable')]
@@ -55,7 +55,7 @@ class TaskStar
         return $this->task;
     }
 
-    public function membership(): Membership
+    public function membership(): MembershipRef
     {
         return $this->membership;
     }

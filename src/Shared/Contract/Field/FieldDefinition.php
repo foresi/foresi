@@ -8,6 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Shared\Contract\Field;
 
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 
 /**
@@ -41,6 +44,7 @@ final readonly class FieldDefinition
         public bool $import = true,
         public bool $searchable = false,
         public ?string $currency = null,
+        public PersonalData|NotPersonalData|null $privacy = null,
     ) {
         if (1 !== preg_match(self::KEY, $key)) {
             throw new \InvalidArgumentException(\sprintf('A field key is snake case without a dot, such as "acme_fleet_industry", not "%s".', $key));
@@ -48,6 +52,22 @@ final readonly class FieldDefinition
         if ((FieldKind::Money === $kind) !== (null !== $currency)) {
             throw new \InvalidArgumentException(\sprintf('The field "%s": a money field names its currency, and only it does.', $key));
         }
+    }
+
+    /**
+     * Whether the field's values are personal data, and of what kind: as its
+     * property declares with PersonalData or NotPersonalData ($privacy), else
+     * as its kind says (FieldKind::personalData()).
+     *
+     * @since module API 4.1
+     */
+    public function personalData(): ?PersonalDataKind
+    {
+        return match (true) {
+            $this->privacy instanceof PersonalData => $this->privacy->kind,
+            $this->privacy instanceof NotPersonalData => null,
+            default => $this->kind->personalData(),
+        };
     }
 
     /**

@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Application;
 
 use Foresi\Identity\Application\People;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Work\Domain\EmailDelivery;
@@ -52,7 +53,7 @@ final readonly class NotificationMailing
     /**
      * The preference of the person, or the defaults when they have none.
      */
-    public function preferenceOf(Membership $membership): NotificationPreference
+    public function preferenceOf(MembershipRef $membership): NotificationPreference
     {
         return $this->preferences->of($membership) ?? new NotificationPreference($membership);
     }
@@ -61,7 +62,7 @@ final readonly class NotificationMailing
      * Whether the person wants the kind mailed at once: asked when the event
      * happens, and again when the mail is due.
      */
-    public function wantsAtOnce(Membership $membership, NotificationKind $kind): bool
+    public function wantsAtOnce(MembershipRef $membership, NotificationKind $kind): bool
     {
         return $kind->isDirect() && EmailDelivery::Immediate === $this->preferenceOf($membership)->mails($kind);
     }

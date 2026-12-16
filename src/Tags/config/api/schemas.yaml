@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        Tag:
+            type: object
+            description: A tag of the firm's one list, with how many records of each kind carry it.
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string, maxLength: 60 }
+                colour: { type: string, enum: [blue, green, purple, amber, teal, pink, red, gray], description: 'A tone of the brand palette.' }
+                records: { type: array, items: { type: object, properties: { kind: { type: string, description: 'The kind of record, such as task.' }, count: { type: integer } } }, description: 'How many records of each kind carry the tag, also those you do not see.' }
+                record_count: { type: integer, description: 'How many records carry the tag in all.' }
+                trashed: { type: boolean }
+                deleted_at: { type: string, format: date-time, nullable: true }
+                created_at: { type: string, format: date-time }

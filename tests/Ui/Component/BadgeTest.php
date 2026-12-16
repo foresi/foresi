@@ -43,6 +43,6 @@ final class BadgeTest extends KernelTestCase
     public function testUnknownToneThrows(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->mountTwigComponent('Ui:Badge', ['tone' => 'purple']);
+        $this->mountTwigComponent('Ui:Badge', ['tone' => 'violet']);
     }
 }

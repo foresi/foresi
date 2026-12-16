@@ -9,19 +9,27 @@ declare(strict_types=1);
 namespace Foresi\Tests\Identity;
 
 use Foresi\Identity\Application\ManageApiTokens;
+use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Identity\Domain\Invitation;
 use Foresi\Identity\Domain\InvitationToken;
 use Foresi\Identity\Domain\Role;
+use Foresi\Identity\Infrastructure\Mail\SystemInvitationMailer;
 use Foresi\Shared\Application\SystemMail;
 use Foresi\Shared\Application\SystemMailer;
 use Foresi\Shared\Application\SystemMailUnavailable;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
 use Foresi\Tests\Shared\Infrastructure\Mail\RecordingSystemMailer;
+use Foresi\Ui\UiBundle;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouteCollection;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The invitations on REST and MCP: the owner with people:write invites, lists,
@@ -53,6 +61,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testTheOwnerInvitesAPersonWhoIsMailedTheLink(): void
     {
+        $this->needsTheAcceptPage();
         $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => ' Jane@Example.com ', 'name' => 'Jane Example', 'role' => 'guest', 'language' => 'cs']);
 
         self::assertResponseStatusCodeSame(201);
@@ -78,6 +87,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testTheOwnerInvitesListsResendsAndRevokesWithTheTools(): void
     {
+        $this->needsTheAcceptPage();
         $invited = $this->tool($this->owner, 'foresi_invite_person', ['email' => 'jane@example.com', 'name' => 'Jane Example', 'idempotency_key' => 'invite-jane']);
         self::assertFalse($invited['isError'] ?? false);
         self::assertSame(['member', 'en', true, null], [$this->in($invited, 'structuredContent', 'data', 'role'), $this->in($invited, 'structuredContent', 'data', 'language'), $this->in($invited, 'structuredContent', 'data', 'mailed'), $this->in($invited, 'structuredContent', 'data', 'link')]);
@@ -115,6 +125,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testWithoutSystemMailTheOwnerGetsTheLinkOnce(): void
     {
+        $this->needsTheAcceptPage();
         self::getContainer()->set(SystemMailer::class, new RecordingSystemMailer(new SystemMailUnavailable()));
 
         $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => 'jane@example.com', 'name' => 'Jane Example']);
@@ -153,8 +164,35 @@ final class InvitationsApiTest extends ApiTestCase
         self::assertSame([], $this->mails());
     }
 
+    public function testWithoutThePageThatAcceptsNothingIsInvitedOrSentAgain(): void
+    {
+        $container = self::getContainer();
+        $owner = $container->get(UserRepository::class)->findByEmail('owner@example.com');
+        self::assertNotNull($owner);
+        $invitation = new Invitation('jane@example.com', 'Jane Example', Role::Member, null, $owner->id(), 'en', InvitationToken::hash(InvitationToken::generate()), new \DateTimeImmutable('2026-12-03 09:00:00'));
+        $id = $this->flushed(function () use ($invitation): string {
+            $this->em()->persist($invitation);
+
+            return $invitation->id();
+        });
+        $routes = new UrlGenerator(new RouteCollection(), new RequestContext());
+        $container->set(SystemInvitationMailer::class, new SystemInvitationMailer($container->get(SystemMailer::class), $container->get(TranslatorInterface::class), $routes, new ScreenUrls($routes), 'Foresi'));
+
+        $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => 'john@example.com', 'name' => 'John Example']);
+        $this->assertProblem(409, 'no_accept_page', ['detail' => 'This installation runs without its screens, so nobody can accept an invitation on it. Its operator adds the person on the command line (bin/console app:user:create) and gives them an API token (app:api-token:issue).']);
+        $this->send($this->owner, 'POST', '/api/v1/invitations/'.$id.'/resend');
+        $this->assertProblem(409, 'no_accept_page');
+
+        self::assertSame([], $this->mails());
+        $this->get('/api/v1/invitations', secret: $this->owner);
+        $data = $this->at('data');
+        self::assertIsArray($data);
+        self::assertSame([$id], array_column($data, 'id'));
+    }
+
     public function testTheOwnerLinksThePersonToTheirContact(): void
     {
+        $this->needsTheAcceptPage();
         $this->send($this->owner, 'POST', '/api/v1/invitations', ['email' => 'jane@example.com', 'name' => 'Jane Example', 'role' => 'guest', 'contact_id' => $this->customerId]);
 
         self::assertResponseStatusCodeSame(201);
@@ -163,6 +201,7 @@ final class InvitationsApiTest extends ApiTestCase
 
     public function testTheInvitationTakesTheOwnersLanguageOrTheDefaultOne(): void
     {
+        $this->needsTheAcceptPage();
         $owner = $this->em()->getRepository(\Foresi\Identity\Domain\User::class)->findOneBy(['email' => 'owner@example.com']);
         self::assertInstanceOf(\Foresi\Identity\Domain\User::class, $owner);
         foreach (['cs', 'en'] as $language) {
@@ -300,5 +339,16 @@ final class InvitationsApiTest extends ApiTestCase
         }
 
         return $value;
+    }
+
+    /**
+     * The link of an invitation opens the page where it is accepted, which the Ui brings.
+     * Without the Ui an invitation has no link, so what it issues cannot be tested.
+     */
+    private function needsTheAcceptPage(): void
+    {
+        if (!class_exists(UiBundle::class)) {
+            self::markTestSkipped('The page that accepts an invitation is the ui module\'s, which is not installed.');
+        }
     }
 }

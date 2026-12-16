@@ -10,14 +10,13 @@ namespace Foresi\Idoklad\Application\Import;
 
 use Foresi\Idoklad\Domain\IdokladResource;
 use Foresi\Idoklad\Domain\ImportOutcome;
-use Foresi\Import\Application\Target\TargetRegistry;
 use Foresi\Import\Contract\BlankCells;
 use Foresi\Import\Contract\FieldDefinition;
+use Foresi\Import\Contract\FieldNormaliser;
 use Foresi\Import\Contract\ImportTarget;
+use Foresi\Import\Contract\ImportTargets;
 use Foresi\Import\Contract\RecordMatch;
 use Foresi\Import\Contract\RowError;
-use Foresi\Import\Domain\NormalisationOptions;
-use Foresi\Import\Domain\ValueNormaliser;
 use Foresi\Invoicing\Contract\InvoicingDefaults;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Party\Application\ImportPartyValues;
@@ -74,8 +73,8 @@ final readonly class ContactsStage implements ImportStage
     private const array CONTACT_PERSON = ['contact_title', 'contact_first_name', 'contact_last_name'];
 
     public function __construct(
-        private TargetRegistry $targets,
-        private ValueNormaliser $normaliser,
+        private ImportTargets $targets,
+        private FieldNormaliser $normaliser,
         private ImportPartyValues $reader,
         private PartyQuery $parties,
         private PartyDetails $details,
@@ -189,10 +188,9 @@ final readonly class ContactsStage implements ImportStage
             }
         }
 
-        $options = new NormalisationOptions();
         $values = [];
         foreach ($raw as $field => $value) {
-            $value = $this->normaliser->normalise($fields[$field], $this->text($value), $options);
+            $value = $this->normaliser->normalise($fields[$field], $this->text($value));
             if ($value instanceof RowError) {
                 $refusals[] = $value;
             } else {

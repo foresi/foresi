@@ -2,7 +2,7 @@
 
 Foresi has a REST API. Scripts and other systems use it to read the data of an organisation and to change its contacts. The decisions behind it are in [ADR 0027](adr/0027-api-and-mcp.md) and [ADR 0032](adr/0032-api-writes.md). Assistants use the [MCP server](mcp.md), which is built on the same code.
 
-The API lists and shows invoices, contacts and payments, and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
+The API lists and shows invoices, contacts and payments, [e-mails invoices](#sending-invoices), [records and cancels payments](#payment-writes), and follows the feed of domain events. It keeps the [cash flow](#cash-flow) of the firm and answers its forecast. It sets up [the firm](#firm) and adds [its bank accounts](#firm-bank-accounts), writes [contacts](#contact-writes) and [webhook endpoints](#webhooks): addresses of your own that receive the events as signed requests.
 
 ## Personal API tokens
 
@@ -59,7 +59,7 @@ A scope says what a token may reach. A token has one or more:
 | `<resource>:read` | Reading one kind of record. |
 | `<resource>:write` | Changing one kind of record, and reading it. |
 
-The resources are `activities`, `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `mail_addresses`, `margin`, `meetings`, `payments`, `projects`, `received_documents`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
+The resources are `activities`, `bank_movements` (the bank movements), `calendar`, `cashflow`, `catalog`, `contacts` (the address book), `deals`, `documents`, `events`, `exchange_rates`, `firm` (the firm of the instance and its VAT statuses), `firm_bank_accounts` (the firm's bank accounts, where customers pay; owners only), `hourly_rates` (the hourly rates of projects; owners only), `inbox`, `inbox_suggestions` (an agent proposes suggestions for your inbox items), `inbox_decisions` (accepting and rejecting them), `invoices`, `invoice_sends` (e-mailing sales documents to customers and reading those e-mails; staff only), `mail_addresses`, `margin`, `meetings`, `payments`, `privacy` (the requests of people about their data; owners only), `projects`, `received_documents`, `tags`, `tasks` (comments and labels included), `taxes`, `time_entries`, `vat`, `views`, `webhooks`, `profile` (the person's own name and language, guests included) and `people` (the invitations of the organisation, owners only); each module declares its own, and only the resources of the installed modules can be given. Every endpoint needs one resource scope, named in the tables below. `GET /api/v1/me` needs a valid token and no scope. A request without the scope it needs is answered `403 insufficient_scope`, and `WWW-Authenticate` names the scope. Tokens issued before scopes per resource keep what they had: `read` reads everything, and `write` now also reads.
 
 ## Using the API
 
@@ -110,7 +110,7 @@ A detail answers `{"data": {...}}`.
 
 ## Endpoints
 
-The endpoints below are `GET`. The writes of invoices are under [Invoice writes](#invoice-writes), recurring invoices under [Recurring invoices](#recurring-invoices), those of contacts under [Contact writes](#contact-writes), those of the firm's VAT statuses under [Firm VAT statuses](#firm-vat-statuses), those of saved views under [Saved views](#saved-views), those of the cash flow under [Cash flow](#cash-flow), those of documents under [Documents](#documents), those of received documents under [Received documents](#received-documents), those of projects, tasks and time under [Work writes](#work-writes), recurring tasks under [Recurring tasks](#recurring-tasks), those of the inbox under [Inbox](#inbox), and those of webhooks under [Webhooks](#webhooks).
+The endpoints below are `GET`. The writes of invoices are under [Invoice writes](#invoice-writes), recurring invoices under [Recurring invoices](#recurring-invoices), those of contacts under [Contact writes](#contact-writes), the setup and changes of the firm under [Firm](#firm), its bank accounts under [Firm bank accounts](#firm-bank-accounts), those of the firm's VAT statuses under [Firm VAT statuses](#firm-vat-statuses), those of saved views under [Saved views](#saved-views), those of the cash flow under [Cash flow](#cash-flow), the bank movements under [Bank movements](#bank-movements), those of documents under [Documents](#documents), those of received documents under [Received documents](#received-documents), those of projects, tasks and time under [Work writes](#work-writes), recurring tasks under [Recurring tasks](#recurring-tasks), those of the inbox under [Inbox](#inbox), and those of webhooks under [Webhooks](#webhooks).
 
 | Endpoint | Scope | What it returns |
 | --- | --- | --- |
@@ -130,26 +130,29 @@ The endpoints below are `GET`. The writes of invoices are under [Invoice writes]
 | `/api/v1/projects` | `projects:read` | Projects the token's person sees, newest first. |
 | `/api/v1/projects/{projectId}` | `projects:read` | One project with its statuses and the sections the person sees. |
 | `/api/v1/projects/{projectId}/budget` | `projects:read` | The time budget of the project: budget, used and left in hours and minutes, `counting`, the sum of the task estimates and the changes, the latest first; `changes` is `null` for a guest. With Timesheet installed. |
+| `/api/v1/projects/{projectId}/hourly-rate` | `hourly_rates:read` | The project's own hourly rate, `{project_id, hourly_rate}` with `hourly_rate` a money object or `null` for none; never the rates of its people or its client. Owners only (`403 owner_only`). With Timesheet installed. |
 | `/api/v1/projects/{projectId}/people` | `tasks:read` | Who may be responsible for a task of the project; `task_id` narrows it to who sees that task. |
 | `/api/v1/tasks` | `tasks:read` | Tasks the token's person sees, subtasks included, newest first or in the `sort` asked for. |
 | `/api/v1/tasks/{taskId}` | `tasks:read` | One task with its description, watchers and subtasks. |
 | `/api/v1/tasks/{taskId}/comments` | `tasks:read` | The comments of a task, oldest first, without paging. |
-| `/api/v1/labels` | `tasks:read` | The labels of the organisation, by name. |
 | `/api/v1/time-entries` | `time_entries:read` | Time the person sees, newest first, a running timer included. |
-| `/api/v1/cash-flow/forecast` | `cashflow:read` | The cash-flow forecast of the firm; see [Cash flow](#cash-flow). |
+| `/api/v1/cash-flow/forecast` | `cashflow:read` | The cash-flow forecast of the firm; see [Cash flow](#cash-flow). `scenario` picks the scenario counted, and `compare=id,id` adds the closings of others in `comparisons`. |
 | `/api/v1/cash-flow/planned-items` | `cashflow:read` | The planned items of the firm, oldest first, without paging. |
 | `/api/v1/cash-flow/planned-items/{plannedItemId}` | `cashflow:read` | One planned item. |
+| `/api/v1/cash-flow/scenarios` | `cashflow:read` | The scenarios of the firm in their order, each with `name`, `main`, `position` and the count of its `planned_items`. |
 | `/api/v1/cash-flow/pairings` | `cashflow:read` | The pairings of received documents with planned occurrences, oldest first, filtered by `state` (`auto`, `confirmed`, `proposed`, `declined`) and `planned_item_id` (paired with the item, or listing it among the candidates). |
 | `/api/v1/calendar/feeds` | `calendar:read` | Your calendar feeds, oldest first, without their addresses; see [Calendar](#calendar). |
 | `/api/v1/mail/addresses` | `mail_addresses:read` | Your inbound mail addresses, oldest first, revoked ones too, without their tokens; `purpose` filters them. See [Mail addresses](#mail-addresses). |
 | `/api/v1/inbox/items` | `inbox:read` | Your inbox items outside the trash, newest first, without their text; `state`, `unmatched` and `suggestions` filter them. See [Inbox](#inbox). |
 | `/api/v1/inbox/items/{itemId}` | `inbox:read` | One of your inbox items with the plain text of its mail. |
-| `/api/v1/catalog/products` | `catalog:read` | The products in name order, without paging; `q` finds a text in the name or description, `archived=true` includes the archived ones. See [Catalog](#catalog). |
+| `/api/v1/catalog/products` | `catalog:read` | The products in name order, without paging; `q` finds a text in the name or description, `archived=true` includes the archived ones, `tag` keeps those with any of [these tags](#the-tags-of-a-record). See [Catalog](#catalog). |
 | `/api/v1/catalog/products/{productId}` | `catalog:read` | One product. |
 | `/api/v1/meetings/series` | `meetings:read` | The meeting series you see, by name; `archived=true` includes the archived ones. See [Meetings](#meetings). |
 | `/api/v1/meetings/series/{seriesId}` | `meetings:read` | One series with its members. |
 | `/api/v1/meetings` | `meetings:read` | The meetings you see, newest first, without their minutes; `q` finds a text in the title or the minutes, and `series_id`, `attendee_id`, `from`, `to`, `link_kind` with `link_id`, and `trashed=true` narrow them. |
 | `/api/v1/meetings/{meetingId}` | `meetings:read` | One meeting with its minutes in Markdown and their `version`. |
+| `/api/v1/tags` | `tags:read` | The tags of the firm by name, each with its records counted by kind; `trashed=true` lists those in the trash instead. See [Tags](#tags). |
+| `/api/v1/tags/{tagId}` | `tags:read` | One tag, also one in the trash. |
 | `/api/v1/deals` | `deals:read` | The deals not in the trash, newest first; see [Deals](#deals). |
 | `/api/v1/deals/{dealId}` | `deals:read` | One deal with its lines, value, links and contact persons. |
 | `/api/v1/deal-stages` | `deals:read` | The stages of a deal, in order. |
@@ -223,9 +226,37 @@ The body of `POST /api/v1/invoices`:
 | `order_number`, `description` | The customer's order number, and what the invoice is for (the first line's text when left out). |
 | `language` | `cs` or `en`; the customer's when left out. |
 
-`PATCH` takes the same fields except `kind` and `currency`, which never change. `lines` replaces every line; left out, the lines stay as they are. `series_id` or `number` renumber the document, which is refused once it was sent, marked by hand (`number_locked`), sent by e-mail (`number_locked_sent`) or queued to be sent (`number_locked_sending`); a variable symbol that followed the number follows the new one. A document in the trash (`trashed`) and a tax document on payment (`tax_document_fixed`) do not change.
+`PATCH` takes the same fields except `kind` and `currency`, which never change. `lines` replaces every line; left out, the lines stay as they are. An invoice that bills logged time ([Invoicing time](#invoicing-time)) refuses `lines` with `409 billed_work`: a line sent here names no stored line, so the time would move to whatever line lands at its place. Change its other fields without `lines`, or its lines in Foresi. `series_id` or `number` renumber the document, which is refused once it was sent, marked by hand (`number_locked`), sent by e-mail (`number_locked_sent`) or queued to be sent (`number_locked_sending`); a variable symbol that followed the number follows the new one. A document in the trash (`trashed`) and a tax document on payment (`tax_document_fixed`) do not change.
 
 What the rules refuse is answered with every problem at once: the first one gives the status, the `reason` and, for `400`, the `parameter`, and `problems` lists them all as `"parameter: reason"`, such as `["variable_symbol: variable_symbol_invalid", "customer_id: customer_unknown"]`. A line is named by its position, such as `lines[0].unit_price`. A state of the data that does not allow the change, such as `number_taken`, `number_locked` or `trashed`, is `409`. The trash refuses a sent document and one already in the trash with `409 not_trashable`, and one with payments with `409 has_payments`; correct a sent document with a correction document in Foresi.
+
+### Invoicing time
+
+Logged time is invoiced in one call, as **Invoice time** and the new invoice form do it in Foresi: the billable time of a customer's projects in a period that is not invoiced yet makes the lines, at the hourly rates of the time ([Projects](projects.md)), and the invoice is issued at once. Lines and prices come from the time, never from the caller. Only an owner may, as on the screen (`403 owner_only`). With Timesheet and Invoicing installed.
+
+| Method and path | Scopes | What it does |
+| --- | --- | --- |
+| `POST /api/v1/time-entries/invoice-preview` | `invoices:read`, `time_entries:read`, `hourly_rates:read` | What the invoice would bill, writing nothing: `lines`, each with its `text`, `quantity` (hours, such as `"1.5000"`), `unit`, `unit_price`, `amount` (without VAT), `minutes` and `entry_ids`; `total`, `expected_total` (the total as a decimal) and `left_out`, the timers that still run (`timer_running`). The header fields are ignored. |
+| `POST /api/v1/time-entries/invoice` | `invoices:write`, `time_entries:write` | Issues the invoice and marks the time invoiced in the same transaction. `201` with the invoice as `POST /api/v1/invoices` answers it, and `Location`. |
+| `GET /api/v1/time-entries/unbilled` | `time_entries:read`, `hourly_rates:read` | The billable time not invoiced yet, finished and not in the trash, by project (by name): `project_id`, `project_name`, `client_id`, `client_name`, `first_worked_on`, `last_worked_on`, `minutes`, `hours` (to a hundredth, as an invoice bills them), `unrated_minutes` (time without a rate, worth nothing until one is set) and `amounts`, one per currency, at the rates invoicing would take now; and their `total`. Narrowed by `client_id`, `project_id` and `until` (`YYYY-MM-DD`, the time worked on or before it). Amounts in different currencies are never added. |
+
+The preview and the invoice take `customer_id`, `from` and `until` (`YYYY-MM-DD`, both included), and optionally `project_ids` (the customer's projects whose time counts; all of them when left out), `entry_ids` (only these entries of the time the preview lists), `grouping` (one line per `project`, `task`, the default, `person` or `entry`) and `rounding` (each entry rounded up to `15` or `30` minutes, or `none`, the default). The invoice also takes `expected_total`, the `expected_total` of the preview, and the header fields of `POST /api/v1/invoices`: `issue_date`, `due_date`, `series_id`, `payment_method`, `bank_account`, `order_number`, `description`, `text_before`, `text_after` and `language`.
+
+Time is billed once: a second call finds `nothing` left. With `expected_total`, an invoice whose time changed since the preview is refused with `total_changed`, which names the `total` now. Moving the invoice to the trash frees its time for another invoice; restoring it bills the same time again. To change a text afterwards, `PATCH /api/v1/invoices/{invoiceId}` without `lines`.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_parameter` | A field breaks a rule; `reason` is `date`, `projects_outside` (with `project_ids`, not the customer's), `entries_outside` (with `entry_ids`, not time of the preview) or `total_invalid`. |
+| 403 | `owner_only` | Only an owner invoices time. |
+| 403 | `insufficient_scope` | The token lacks one of the scopes in the table. |
+| 409 | `nothing` | No billable time is left to invoice in the period. |
+| 409 | `rate_missing` | Some time has no rate; `project_ids` and `person_ids` list the projects and people without one, and `missing` names each pair as `project / person`. Set a rate, or leave the time out with `entry_ids`. |
+| 409 | `currencies`, `firm_currency` | The rates are in more than one currency, or not in the currency the firm invoices in. |
+| 409 | `too_many_lines` | The time makes more lines than an invoice holds: group it by project, or invoice a shorter period. |
+| 409 | `total_changed` | The total is not `expected_total`. Preview again. |
+| 409 | `time_changed`, `time_invoiced` | Time was changed, deleted or invoiced by someone else while the invoice was issued. Nothing is stored. |
+
+The rules of `POST /api/v1/invoices` refuse as there, such as a firm without a bank account for a bank transfer.
 
 ### Recurring invoices
 
@@ -255,6 +286,7 @@ Query parameters of `GET /api/v1/contacts`:
 | `archived` | `true` lists archived contacts. Default `false`. |
 | `registration_number` | Company registration number. |
 | `vat_id` | VAT id. |
+| `tag` | Tags, comma separated, each its id or its name whatever its case: the contacts with any of them ([the tags of a record](#the-tags-of-a-record)). |
 | `view` | The id of a saved view of the list `party.contacts`, or the system key of one it ships, such as `party.contacts.suppliers`: only the contacts it holds. Needs `views:read` too. |
 | `filter` | Conditions as JSON in the format of [Saved views](#saved-views), such as `{"conditions": [{"field": "role", "op": "is", "value": "supplier"}]}`. A condition on `archived` decides it instead of the `archived` parameter. |
 | `limit`, `cursor` | Paging, as above. |
@@ -272,6 +304,93 @@ Query parameters of `GET /api/v1/payments`:
 | `received_from`, `received_to` | Date received range, `YYYY-MM-DD`, both ends included. |
 | `include_cancelled` | `true` also lists cancelled payments. Default `false`. |
 | `limit`, `cursor` | Paging, as above. |
+
+### Sending invoices
+
+A sales document is e-mailed to its customer over the API as the **Send** dialog sends it in Foresi: from the firm's mail server, with a link where the customer opens and downloads it, and a copy to the firm's contact address, or to the token's person when the firm has none. Sending needs `invoice_sends:write` and reading the sends `invoice_sends:read`; `invoices:write` reaches neither, as e-mail leaves the firm and cannot be called back. The owners and members of the organisation only: a guest's token is refused with `403 forbidden`. There is an MCP tool for each (see [Safety](mcp.md#safety)).
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/v1/invoices/{invoiceId}/send` | Queues the document to be e-mailed. `202` with the send, `status` `queued`, and `Location` of its sends. The mail leaves after the answer, so it cannot be undone. **The `Idempotency-Key` header is required** (`400 idempotency_key_required` without it). |
+| `GET /api/v1/invoices/{invoiceId}/sends` | The sends of the document, oldest first, reminders included. |
+
+The fields of a send, all optional:
+
+| Field | Value |
+| --- | --- |
+| `to` | The addresses the mail goes to. Each must be one the customer's contact holds, of any purpose, or the one the document copied from it; another is refused with `recipient_not_of_contact`. The contact's addresses for invoices when left out. |
+| `cc` | The addresses that get a copy, as `to`. The contact's addresses for a copy when left out; `[]` for none. At most 15 addresses in `to` and `cc` together. |
+| `subject` | The firm's template for the kind of document, in its language, when left out. Not blank, one line, without `{link}`, up to 255 characters. |
+| `text` | Markdown, with `{link}` where the link goes; the link is added at the end when the text has none. The firm's template when left out. Up to 10,000 characters. |
+| `resend` | `true` sends a document that was e-mailed already or waits to be. Default `false`. |
+
+A send has `id`, `invoice_id`, `document_number`, `purpose` (`invoice`, or `reminder` for a reminder Foresi sent), `reminder_step`, `status` (`queued`, `sent` once the mail server took it, `failed`, or `cancelled` when the document went to the trash first), `to`, `cc`, `copy_to`, `subject`, `text`, `queued_at`, `sent_at`, `failed_at`, `cancelled_at`, `attempts`, `error_code` (such as `recipient_refused`), `first_opened_at` (when the customer first opened the link) and `opened` (how often). Once a send went out, the document counts as sent: `sent_at` of the invoice is set and its number is fixed.
+
+A document that was e-mailed, or waits to be, is refused with `409 already_sent` unless `resend` is `true`; a failed or cancelled send does not count. It is checked under the lock of the invoice, so two sends at once with two keys queue one. The budgets of sends apply as in Foresi: a person may send 30 a minute and the installation 500 a day ([Sending](sending.md)), and a send over either is refused with `429 rate_limited`, which a retry with the same key may try again later.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | The send was made without an `Idempotency-Key`. |
+| 400 | `invalid_parameter` | A field cannot be used; `parameter` names it and `reason` is `recipient_not_of_contact`, `recipient_invalid` (not an e-mail address), `no_recipient` (none, or a contact without an address for invoices), `too_many_recipients`, `subject_invalid` or `id_invalid`. |
+| 403 | `forbidden` | A guest's token. |
+| 404 | `not_found` | No such document. |
+| 409 | `already_sent` | E-mailed already or waiting to be; send `resend: true` to send it again. |
+| 409 | `trashed` | The document is in the trash. |
+| 409 | `no_mail_server` | The firm has no mail server; an owner sets one up among the firm's e-mail settings. |
+| 409 | `local_link_base`, `insecure_link_base` | The address of the installation (`DEFAULT_URI`) is one the customer could not open, or not https. |
+| 409 | `undrawable` | The PDF of the document cannot be drawn. |
+| 429 | `rate_limited` | The person's or the installation's budget of sends is spent for now. |
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{}' \
+  https://app.example.com/api/v1/invoices/0194d1a2-0000-7000-8000-000000000001/send
+```
+
+Marking a document sent (`POST /api/v1/invoices/{invoiceId}/mark-sent`) is the other way: it records that the customer got it outside Foresi and e-mails nothing.
+
+### Payment writes
+
+A payment received on a sales invoice or an advance invoice is recorded over the API as the **Pay** dialog records it in Foresi, and cancelled as removing it from the invoice does. It is a book entry: no money moves. Both need `payments:write`, which `invoices:write` does not give, and the owners and members of the organisation only: a guest's token is refused with `403 forbidden`.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /api/v1/invoices/{invoiceId}/payments` | Records a payment of the invoice. `201` with the payment as `GET /api/v1/payments/{id}` answers it, `Location`, and `tax_document` and `tax_document_waiting`. **The `Idempotency-Key` header is required** (`400 idempotency_key_required` without it). |
+| `POST /api/v1/payments/{paymentId}/cancel` | Cancels a payment recorded by hand: the invoices it paid are as unpaid as before, and the payment stays, cancelled. The payment, with `cancelled_at` and no allocations, and `tax_documents`. |
+
+The fields of a payment, all optional:
+
+| Field | Value |
+| --- | --- |
+| `amount` | The amount received, a decimal in the currency of the invoice, such as `"1210.50"`. What is still to pay when left out. |
+| `received_on` | The day, `YYYY-MM-DD`, not after today in the country of the firm. Today when left out. |
+| `method` | `bank_transfer`, `cash` or `card`. The payment method of the invoice when left out. |
+| `note` | A note kept with the payment, up to 500 characters. |
+| `allow_overpayment` | `true` records more than is still to pay, such as a customer who paid too much. Default `false`. |
+
+A part payment is fine. More than is still to pay is refused with `409 overpaid`, and a payment of an invoice with nothing left to pay with `409 already_paid`, unless `allow_overpayment` is `true`; both are checked under the lock of the invoice, so a full payment sent twice with two keys is recorded once. A payment of an advance invoice on which VAT arises issues its tax document in the same transaction: `tax_document` is its `id` and `number`. When a rule refuses the document, the payment stands, `tax_document` is `null` and `tax_document_waiting` is `true`: issue it by hand in Foresi. Cancelling such a payment moves its tax document to the trash while the customer never got it; one they got stays and is corrected by a corrective tax document, or waits for one. `tax_documents` lists each with `id`, `number` and `trashed`.
+
+Not over the API: refunds, writing off a small difference, a payment of several invoices, and payments from the bank, which come from matching the bank movements.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | The payment was sent without an `Idempotency-Key`. |
+| 400 | `invalid_parameter` | A field cannot be used; `reason` is `amount_invalid` (not a decimal above zero of the places of the currency), `date_invalid`, `future_date` or `id_invalid`. |
+| 403 | `forbidden` | A guest's token. |
+| 404 | `not_found` | No such invoice or payment. |
+| 409 | `trashed` | The invoice is in the trash. |
+| 409 | `not_payable` | A tax document on payment or a corrective document: record the payment on its invoice. |
+| 409 | `overpaid`, `already_paid` | More than is still to pay, or nothing left to pay. Send `allow_overpayment: true` when the customer really paid more. |
+| 409 | `cancelled` | The payment is cancelled already. |
+| 409 | `bank_matched` | The payment came from a bank movement: undo the match on the bank screen in Foresi. |
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"amount": "1210.00", "method": "bank_transfer"}' \
+  https://app.example.com/api/v1/invoices/0194d1a2-0000-7000-8000-000000000001/payments
+```
 
 ### Events
 
@@ -298,12 +417,12 @@ Query parameters of `GET /api/v1/tasks`:
 | `project_id` | Only the tasks of one project. Without it, the tasks of archived projects are left out. |
 | `assignee` | `me` for the tasks the token's person is responsible for, `none` for those no one is responsible for, or the id of a person. |
 | `priority` | Priorities, comma separated, such as `high,urgent`: a task of any of them. |
-| `label_id` | Label ids, comma separated: a task with any of these labels. |
+| `tag` | Tags, comma separated, each its id or its name whatever its case: a task with any of these tags. A name of no tag matches nothing. |
 | `client_id` | Only the tasks of the projects of this client. |
 | `starred` | `true` for the tasks the token's person starred for My priorities, `false` for the others. |
 | `due_from`, `due_to` | Only the tasks due on or after, on or before a day, `YYYY-MM-DD`: the tasks of a calendar week or month. A task with no due date is left out. |
 | `created_from`, `created_to` | Only the tasks created on or after, on or before a day, `YYYY-MM-DD`. |
-| `updated_from`, `updated_to` | Only the tasks last changed on or after, on or before a day. A task changes when one of its fields or labels does; its comments and time do not change it. |
+| `updated_from`, `updated_to` | Only the tasks last changed on or after, on or before a day. A task changes when one of its fields or tags does; its comments and time do not change it. |
 | `status_type` | `open`, `active`, `done` or `closed`. |
 | `finished` | `true` for tasks in a status of type `done` or `closed`, `false` for the others. |
 | `due` | `overdue` (before today and not finished), `today`, `next_7_days` (today and the seven days after) or `none`. |
@@ -316,7 +435,7 @@ Query parameters of `GET /api/v1/tasks`:
 
 My priorities, the person's own shortlist (see [projects](projects.md)), is `GET /api/v1/tasks?starred=true&sort=my_order`; each task says `starred` for the token's person, and nobody else sees whose star it is. `PUT /api/v1/tasks/{id}/star` stars a task, at the end or before `before_task_id`, `DELETE /api/v1/tasks/{id}/star` takes the star off, and `POST /api/v1/tasks/starred/reorder` with `task_ids`, every task of the shortlist once, puts them in a new order. A finished task leaves the shortlist, so starring one is refused `409 star_finished`.
 
-Query parameters of `GET /api/v1/projects`: `q` (the name), `archived` (`true` lists the archived projects), `client_id`, `view` (a saved view of the list `work.projects`), `filter`, `limit` and `cursor`. Each project carries `open_tasks`, `overdue_tasks` and `unassigned_tasks`, counts of the unfinished tasks and subtasks the token's person sees, and `nearest_due_on`; `filter` and views take them as the fields `open_tasks`, `overdue_tasks`, `unassigned_tasks` (numbers) and `next_due` (a date), such as `{"conditions":[{"field":"overdue_tasks","op":"gt","value":0}]}`. `GET /api/v1/time-entries` takes `project_id`, `task_id`, `person` (`me` or the id of a person), `from` and `until` (`YYYY-MM-DD`, both included), `limit` and `cursor`; a running timer has `minutes` `null` and `running` `true`. Hourly rates and sharing stay on the screens.
+Query parameters of `GET /api/v1/projects`: `q` (the name), `archived` (`true` lists the archived projects), `client_id`, `tag` ([its tags](#the-tags-of-a-record), comma separated), `view` (a saved view of the list `work.projects`), `filter`, `limit` and `cursor`. Each project answers its `tags`. Each project carries `open_tasks`, `overdue_tasks` and `unassigned_tasks`, counts of the unfinished tasks and subtasks the token's person sees, and `nearest_due_on`; `filter` and views take them as the fields `open_tasks`, `overdue_tasks`, `unassigned_tasks` (numbers) and `next_due` (a date), such as `{"conditions":[{"field":"overdue_tasks","op":"gt","value":0}]}`. `GET /api/v1/time-entries` takes `project_id`, `task_id`, `person` (`me` or the id of a person), `from` and `until` (`YYYY-MM-DD`, both included), `limit` and `cursor`; a running timer has `minutes` `null` and `running` `true`. Sharing stays on the screens.
 
 A guest's agent reads the same answers over MCP, as the guest's screens show them: `estimate_minutes` of a task is `null` and the custom fields not open to guests, such as `timesheet_billable_by_default` of a project, are left out, and the people of a project are the organisation's own, not other guests.
 
@@ -372,7 +491,7 @@ These endpoints need the `contacts:write` scope. Each answers `{"data": {...}}` 
 
 | Method and path | Answer |
 | --- | --- |
-| `POST /api/v1/contacts` | `201` with the new contact and `Location`. |
+| `POST /api/v1/contacts` | `201` with the new contact and `Location`. Besides its fields, a contact takes its tags as [the tags of a record](#the-tags-of-a-record) are written, and answers its `tags`. |
 | `PATCH /api/v1/contacts/{contactId}` | The contact as it is now. |
 | `POST /api/v1/contacts/{contactId}/archive` | The archived contact. Archiving it again changes nothing. |
 | `POST /api/v1/contacts/{contactId}/restore` | The restored contact. Restoring it again changes nothing. |
@@ -414,6 +533,94 @@ What a contact write refuses:
 | 409 | `already_linked` | The person is linked to the company already. |
 
 There is no upsert. To keep a contact you may have created before, search for it first (`q` also matches e-mails), and on `duplicate` read the contact in `existing_ids` and update it.
+
+## Firm
+
+The firm of the instance, the company that issues its documents ([ADR 0039](adr/0039-one-firm-per-instance.md)). Nothing is issued before it exists, so a new instance starts by setting it up. `GET /api/v1/firm` reads it (`firm:read`).
+
+The writes need the `firm:write` scope, and only the **owner** of the organisation may use them, as on the firm settings page: anyone else, a team member or a guest, is refused with `403 owner_only`. They are **REST only**: there is no MCP tool for them, because who the firm is goes onto every later invoice (see [Safety](mcp.md#safety)). Do not give `firm:write` to a token meant for an assistant. Bodies are JSON with snake case fields; the answer is the firm as `GET /api/v1/firm` gives it.
+
+| Method and path | Answer |
+| --- | --- |
+| `POST /api/v1/firm` | `201` with the firm and `Location: /api/v1/firm`. The first-run setup; an instance that has its firm refuses it with `409 firm_exists`. |
+| `PATCH /api/v1/firm` | The firm as it is now. A field left out keeps its value; `"vat_id": null` removes the VAT ID and an empty `register_entry` the entry. `404 not_found` before the setup. Documents issued before keep the firm as it was then. |
+
+The fields:
+
+| Field | |
+| --- | --- |
+| `name` | Required on setup. The registered name. |
+| `registration_country` | Required on setup. The country of the registration number, ISO 3166-1 alpha-2, such as `CZ`. |
+| `registration_number` | Required on setup. Checked by the rules of that country. |
+| `vat_status` | Required on setup, and setup only: `registered`, `not_registered` or `identified_person`. Later statuses are added under [Firm VAT statuses](#firm-vat-statuses); `PATCH` refuses it. |
+| `vat_period_length` | Setup only. `month` (when left out) or `quarter`, for a registered payer only. |
+| `vat_valid_from` | Setup only. The first day of that status, `YYYY-MM-DD`; from the start when left out. |
+| `vat_id` | Required for `registered` and `identified_person`. |
+| `register_entry` | The entry in the commercial or trade register, printed on invoices. Optional here, but **an invoice cannot be issued without it**: set it on setup if the firm will invoice. |
+| `street`, `city`, `postal_code`, `country_code` | Required on setup. The address; `country_code` is ISO 3166-1 alpha-2. |
+
+The logo and the stamp are set on the firm settings page.
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"name": "Example s.r.o.", "registration_country": "CZ", "registration_number": "27082440", "vat_status": "registered", "vat_period_length": "quarter", "vat_id": "CZ27082440", "register_entry": "Example register, entry C 1", "street": "Example Street 1", "city": "Example City", "postal_code": "110 00", "country_code": "CZ"}' \
+  "https://app.example.com/api/v1/firm"
+```
+
+Two setups at the same moment make one firm: the other is refused with `409 firm_exists`. Two changes at once follow each other.
+
+What a write refuses:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_parameter` | A field breaks a rule. `parameter` names it and `reason` says which rule: `required`, `too_long`, `country_unsupported` (a country Foresi has no rules for), `registration_number_invalid`, `vat_id_required`, `vat_id_invalid`, `vat_status_invalid`, `period_length_invalid`, `period_length_not_allowed` or `date_invalid`. `vat_status` sent to `PATCH` is refused with `parameter` `vat_status`. |
+| 403 | `owner_only` | The token's person is not the owner. |
+| 403 | `insufficient_scope` | The token lacks `firm:write`. |
+| 404 | `not_found` | `PATCH` before the setup. |
+| 409 | `firm_exists` | `POST` when the instance has its firm. |
+| 409 | `vat_id_missing` | `PATCH` would remove the VAT ID while the status of today needs one. |
+
+## Firm bank accounts
+
+The bank accounts of the firm, where its customers pay. A bank-transfer invoice names one: the primary account when it names none in `bank_account`, so a firm that invoices by bank transfer needs one. They have a scope of their own, `firm_bank_accounts`: `firm:write` does not reach them, because an account decides where the money of every later invoice goes. `write` (everything) does.
+
+Only the **owner** of the organisation reads and adds them, as on the bank settings page: anyone else, a team member or a guest, is refused with `403 owner_only`. They are **REST only**: there is no MCP tool for them (see [Safety](mcp.md#safety)). Do not give `firm_bank_accounts` to a token meant for an assistant.
+
+| Method and path | Scope | Answer |
+| --- | --- | --- |
+| `GET /api/v1/firm/bank-accounts` | `firm_bank_accounts:read` | The accounts, the primary one first, then in the order of the bank settings page, archived ones included. `404 not_found` before the setup of the firm. |
+| `GET /api/v1/firm/bank-accounts/{accountId}` | `firm_bank_accounts:read` | One account. |
+| `POST /api/v1/firm/bank-accounts` | `firm_bank_accounts:write` | `201` with the account and its `Location`. |
+
+An account is `{id, iban, currency, label, primary, archived}`. Exactly one active account is `primary`; an archived one is kept and offered to no new invoice.
+
+The fields of `POST`:
+
+| Field | |
+| --- | --- |
+| `account` | Required. An IBAN, or a domestic account number of the firm's country such as `19-2000145399/0800`; it is stored as an IBAN. |
+| `currency` | Required. The currency of the account, an ISO 4217 code such as `CZK`. |
+| `label` | A name for people, such as `Main`; empty when left out. |
+
+The first account of the firm becomes its primary one. A later account is **never** made primary over the API, so a call cannot move where the customers of later invoices pay: an invoice uses it only when it names its IBAN in `bank_account`. Changing an account, making another primary, archiving and restoring are done on the bank settings page.
+
+```bash
+curl -X POST -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"account": "CZ6508000000192000145399", "currency": "CZK", "label": "Main"}' \
+  "https://app.example.com/api/v1/firm/bank-accounts"
+```
+
+What an add refuses:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_parameter` | `parameter` names the field and `reason` the rule: `invalid_iban` (`account` is neither an IBAN nor a domestic number of the firm's country) or `unknown_currency`. |
+| 403 | `owner_only` | The token's person is not the owner. |
+| 403 | `insufficient_scope` | The token lacks `firm_bank_accounts:write`. |
+| 404 | `not_found` | Before the setup of the firm. |
+| 409 | `duplicate` | The firm has this account already, also when it is archived; `existing_id` names it. |
 
 ## Firm VAT statuses
 
@@ -474,6 +681,26 @@ What a write refuses:
 | 404 | `not_found` | No invitation has this id. |
 | 409 | `member` | The person already belongs to the organisation, even deactivated: reactivate them instead. |
 | 409 | `not_pending` | The invitation was accepted or revoked: invite the person again. |
+| 409 | `no_accept_page` | The installation runs without its screens (the Ui module), so nobody could accept the invitation or sign in. Its operator adds the person with `bin/console app:user:create` and gives them a token with `app:api-token:issue`. |
+
+## Sign-in providers
+
+The owner lists the providers people sign in with and turns one on or off, as on Settings > Sign-in providers ([People](people.md#sign-in-providers)). Listing needs the `people:read` scope, turning one on or off `people:write`, and only the **owner** may use them: anyone else is refused with `403 not_owner`. A provider is added, changed and removed only on the screens, as it takes a client secret.
+
+| Method and path | Answer |
+| --- | --- |
+| `GET /api/v1/sign-in-providers` | `{"data": [...]}`: the providers in the order they were added, each `{id, name, kind, issuer, enabled, trusts_provider_mfa}`. The client secret is never shown. |
+| `POST /api/v1/sign-in-providers/{providerId}/disable` | The provider, off, and `affected_people`. |
+| `POST /api/v1/sign-in-providers/{providerId}/enable` | The provider, on, and `affected_people`. |
+
+`affected_people` lists `{id, name, email}` of the people who sign in only through this provider, with no password and no passkey. While it is off they have no way in until they set a first password with "Forgot password" on the sign-in page, so tell them. Turning a provider off that is off, or on that is on, changes nothing. The MCP tools are `foresi_list_sign_in_providers`, `foresi_disable_sign_in_provider` and `foresi_enable_sign_in_provider`.
+
+What a write refuses:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 403 | `not_owner` | The token's person is not the owner. |
+| 404 | `not_found` | No provider has this id. |
 
 ## Work writes
 
@@ -495,11 +722,15 @@ The writes of projects need `projects:write`, those of tasks and comments `tasks
 | `POST /api/v1/projects/{projectId}/budget-changes` | `201` with the time budget as `GET /api/v1/projects/{projectId}/budget` shows it, and `Location`. |
 | `DELETE /api/v1/projects/{projectId}/budget-changes/{changeId}` | The budget without the change. For a change entered by mistake; the audit log keeps it. |
 | `PUT /api/v1/projects/{projectId}/budget-counting` | The budget as it now counts. |
+| `PUT /api/v1/projects/{projectId}/hourly-rate` | The rate as `GET /api/v1/projects/{projectId}/hourly-rate` shows it. Needs `hourly_rates:write`, which `projects:write` does not give; owners only. |
 | `POST /api/v1/time-entries` | `201` with the entry. |
 | `POST /api/v1/time-entries/timer` | `201` with the running entry. A timer that ran already is stopped and saved first. |
 | `POST /api/v1/time-entries/{entryId}/stop` | The stopped entry. The entry must be the person's running timer. |
+| `PATCH /api/v1/time-entries/{entryId}` | The entry as it is now. |
+| `POST /api/v1/time-entries/{entryId}/trash` | `{"id", "trashed": true}`. The entry goes to the trash for 30 days; a running timer is stopped first. |
+| `POST /api/v1/time-entries/{entryId}/restore` | The entry out of the trash. |
 
-Fields of a task: `project_id` (required on create, it does not change), `title` (required, at most 500 characters), `description` (Markdown), `section_id`, `parent_id` (create only: a subtask of a task of the same project), `status_id` (a status of its project; the first open one when left out), `responsible_id` (a person from `GET /api/v1/projects/{projectId}/people`), `due_on` (`YYYY-MM-DD`), `priority` (`none`, `low`, `medium`, `high` or `urgent`) and `label_ids` (it replaces the labels of the task). `PATCH` changes only the fields sent; `responsible_id`, `due_on` and `section_id` sent as `null` are cleared. A `PATCH` is saved whole or not at all. To complete a task, set `status_id` to a status of type `done` or `closed`; to reopen it, to one of type `open`. A new responsible is told, and the watchers hear of a new status, as on the screens.
+Fields of a task: `project_id` (required on create, it does not change), `title` (required, at most 500 characters), `description` (Markdown), `section_id`, `parent_id` (create only: a subtask of a task of the same project), `status_id` (a status of its project; the first open one when left out), `responsible_id` (a person from `GET /api/v1/projects/{projectId}/people`), `due_on` (`YYYY-MM-DD`), `priority` (`none`, `low`, `medium`, `high` or `urgent`) and its tags. `tag_ids` (ids, as `GET /api/v1/tags` lists them) or `tags` (names, whatever their case; a name of no tag creates it) replaces the tags of the task; on `PATCH`, `add_tags` and `remove_tags`, each names or ids, change only those, and go with neither `tag_ids` nor `tags` (`tags_conflict`). A guest names only tags that exist. A task answers its `tags`, each `{id, name, colour}`, by name, with the Tags module installed; without it, a write that names tags is refused with `tags_unavailable`. `PATCH` changes only the fields sent; `responsible_id`, `due_on` and `section_id` sent as `null` are cleared. A `PATCH` is saved whole or not at all. To complete a task, set `status_id` to a status of type `done` or `closed`; to reopen it, to one of type `open`. A new responsible is told, and the watchers hear of a new status, as on the screens.
 
 ```bash
 curl -X PATCH -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
@@ -507,7 +738,7 @@ curl -X PATCH -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: app
   "https://app.example.com/api/v1/tasks/0193a1b2-0000-7000-8000-000000000010"
 ```
 
-A comment takes `body` (Markdown, at most 20,000 characters) and `internal` (`true` keeps it to the people of the organisation). A project takes `name` (at most 200 characters), `client_id` (a contact), `description` and, on create, `workflow` (`simple` or `development`); its sharing and sections are kept on the screens. A budget change takes `hours` (a decimal number in a string, plus or minus, at most two decimal places, such as `"8"` or `"-2.5"`) or `minutes`, not both, `effective_on` (`YYYY-MM-DD`, today when left out), `note` (at most 500 characters) and `source_activity_id` (an activity linked to the project); the counting takes `counting` (`all` or `billable`). Time takes `project_id`, `task_id`, `worked_on` (`YYYY-MM-DD`), `minutes` or `started_at` and `ended_at` (ISO 8601 with the offset) but not both, `note` (at most 2,000 characters) and `billable` (the default of the project when left out); a timer takes `project_id`, `task_id`, `note` and `billable`.
+A comment takes `body` (Markdown, at most 20,000 characters) and `internal` (`true` keeps it to the people of the organisation). A project takes `name` (at most 200 characters), `client_id` (a contact), `description`, its tags as [the tags of a record](#the-tags-of-a-record) are written, and, on create, `workflow` (`simple` or `development`); its sharing and sections are kept on the screens. A budget change takes `hours` (a decimal number in a string, plus or minus, at most two decimal places, such as `"8"` or `"-2.5"`) or `minutes`, not both, `effective_on` (`YYYY-MM-DD`, today when left out), `note` (at most 500 characters) and `source_activity_id` (an activity linked to the project); the counting takes `counting` (`all` or `billable`). The hourly rate takes `amount`, zero or more as a decimal string with at most two decimal places such as `"1500.00"`, and `currency`, an ISO 4217 code required with an amount; `amount` `null` takes the project's own rate away, so the client's or the person's applies. Time already invoiced keeps its rate, and a currency other than the firm's is accepted here and refused when the time is invoiced. The rate of a deal line linked to the project comes before the project's, the client's and then the person's. Time takes `project_id`, `task_id`, `worked_on` (`YYYY-MM-DD`), `minutes` or `started_at` and `ended_at` (ISO 8601 with the offset) but not both, `note` (at most 2,000 characters) and `billable` (the default of the project when left out); a timer takes `project_id`, `task_id`, `note` and `billable`. `PATCH` of an entry changes only the fields sent of `task_id` (another task of its project, or `null` for none), `worked_on`, `minutes` or `started_at` and `ended_at`, `note` and `billable`; its project and person never change. Without `minutes`, `started_at` and `ended_at` its time stays as it is, a start and an end included. Only whoever logged the entry or an owner changes, trashes and restores it. Invoiced time and a running timer do not change, and time on a task in the trash comes back once the task does. A change locks the entry first, so it never lands on time an invoice billed meanwhile. Trashing an entry in the trash and restoring one that is not are `404 not_found`.
 
 ### Recurring tasks
 
@@ -525,18 +756,20 @@ A recurring task creates an ordinary task of its project on each date of its sch
 | `POST /api/v1/recurring-tasks/{recurringTaskId}/skip` | Leaves out the task of the date `on`, one it falls on whose task is not created yet. |
 | `POST /api/v1/recurring-tasks/{recurringTaskId}/end` | Ends it for good; the tasks it created stay. |
 
-The fields of a create: `project_id` and `title` (required; the title and `description` may hold the [period variables](recurring.md#variables-in-the-texts), such as `{week}`), `first_on` (required, `YYYY-MM-DD`), `repeat` (`day`, `week` by default, `month`, `year`), `every` (1 to 99), `last_day_of_month`, `end` (`never`, `on_date` with `ends_on`, or `after_count` with `ends_after`, 1 to 999), `create_days_before` (0 to 90, 0 by default: on the day), `due_days_after` (0 to 365; left out or `null`, a task is due at the end of its period), and what each task gets: `section_id`, `responsible_id`, `priority`, `private`, `estimate_minutes`, `label_ids`, `watcher_ids`, `subtasks` (at most 50 titles, created as new open subtasks) and `custom_fields`. Besides the refusals below it answers `400 invalid_parameter` with the reasons `schedule`, `create_days_before`, `due_days_after`, `subtasks`, `not_an_occurrence` and `no_date`, and `409` with `recurring_ended` (an ended one stays ended) and `occurrence_created` (the task of that date exists already, or its date has passed).
+The fields of a create: `project_id` and `title` (required; the title and `description` may hold the [period variables](recurring.md#variables-in-the-texts), such as `{week}`), `first_on` (required, `YYYY-MM-DD`), `repeat` (`day`, `week` by default, `month`, `year`), `every` (1 to 99), `last_day_of_month`, `end` (`never`, `on_date` with `ends_on`, or `after_count` with `ends_after`, 1 to 999), `create_days_before` (0 to 90, 0 by default: on the day), `due_days_after` (0 to 365; left out or `null`, a task is due at the end of its period), and what each task gets: `section_id`, `responsible_id`, `priority`, `private`, `estimate_minutes`, its tags as a task takes them (`tag_ids` or `tags`, and on `PATCH` `add_tags` and `remove_tags`; it answers `tags`), `watcher_ids`, `subtasks` (at most 50 titles, created as new open subtasks) and `custom_fields`. Besides the refusals below it answers `400 invalid_parameter` with the reasons `schedule`, `create_days_before`, `due_days_after`, `subtasks`, `not_an_occurrence` and `no_date`, and `409` with `recurring_ended` (an ended one stays ended) and `occurrence_created` (the task of that date exists already, or its date has passed).
 
 What a work write refuses:
 
 | Status | `code` | When |
 | --- | --- | --- |
-| 400 | `invalid_parameter` | A field breaks a rule. `parameter` names it and `reason` says which: `name`, `date`, `client`, `parent`, `responsible`, `comment_empty`, `comment_too_long`, `duration`, `time_note`, `time_task`, `hours_invalid`, `hours_zero`, `budget_note` or `source_not_on_project`. |
+| 400 | `invalid_parameter` | A field breaks a rule. `parameter` names it and `reason` says which: `name`, `date`, `client`, `parent`, `responsible`, `comment_empty`, `comment_too_long`, `duration`, `time_note`, `time_task`, `hours_invalid`, `hours_zero`, `budget_note`, `source_not_on_project`, `amount_invalid` or `currency_unknown`. |
 | 403 | `forbidden` | Only the owners and team members do this, such as starting a project. |
 | 403 | `task_not_yours`, `comment_not_yours`, `time_not_yours` | Only who created it, or an owner, may. |
-| 404 | `not_found` | No such project, section, status, task, label, comment or entry the person sees. |
+| 403 | `owner_only` | Only an owner reads and sets the hourly rate of a project. |
+| 404 | `not_found` | No such project, section, status, task, comment or entry the person sees. |
+| 400 | `invalid_parameter` | A tag write that cannot hold: `reason` `tag_not_found` (`parameter` `tag_ids`, `tags` or `add_tags`: an id of no tag, a tag in the trash, or a name a guest may not create), `tags_conflict` (replacing and adding or removing at once), `name_required`, `name_too_long` or `tags_unavailable` (no Tags module). |
 | 409 | `archived` | The project is archived. |
-| 409 | `parent_in_trash`, `comment_deleted`, `time_invoiced`, `timer_running`, `timer_not_running` | The record is in a state that does not allow it. |
+| 409 | `parent_in_trash`, `comment_deleted`, `time_invoiced`, `time_task_in_trash`, `timer_running`, `timer_not_running` | The record is in a state that does not allow it. |
 | 409 | `budget_below_zero` | The change, or removing it, would take the project's time budget below zero. |
 
 ## Cash flow
@@ -546,10 +779,13 @@ The cash flow of the firm: planned items, bank balance checkpoints, the expected
 | Method and path | Answer |
 | --- | --- |
 | `POST /api/v1/cash-flow/planned-items` | `201` with the new planned item and `Location`. |
-| `PATCH /api/v1/cash-flow/planned-items/{plannedItemId}` | The item as it is now. A field left out keeps its value; an optional field sent as `null` is cleared, so `"repeat": null` makes it one-off. The firm and the direction do not change. |
+| `PATCH /api/v1/cash-flow/planned-items/{plannedItemId}` | The item as it is now. A field left out keeps its value, `scenario_ids` included; an optional field sent as `null` is cleared, so `"repeat": null` makes it one-off. The firm and the direction do not change. |
 | `POST /api/v1/cash-flow/planned-items/{plannedItemId}/skip` | The item with the day `on` among `skipped_on`. The day must be one the item falls on. |
 | `POST /api/v1/cash-flow/planned-items/{plannedItemId}/end` | The recurring item ending on the day `on`. A one-off item is refused with `409 not_recurring`. |
 | `DELETE /api/v1/cash-flow/planned-items/{plannedItemId}` | `{"id": ..., "deleted": true}`. The item and its occurrences are gone. Refused with `409 has_pairings` while a document is paired with one of its occurrences (`auto` or `confirmed`); end a recurring item instead. |
+| `POST /api/v1/cash-flow/scenarios` | `201` with the new scenario: `name`, and `copy_from`, the id of a scenario whose planned items it starts with. Refused with `400 name_invalid`, `409 name_taken` or `400 scenario_unknown`. |
+| `PATCH /api/v1/cash-flow/scenarios/{scenarioId}` | The scenario as it is now: `name`, `main` (only `true`, which makes it the main one) and `position` (from 0). |
+| `DELETE /api/v1/cash-flow/scenarios/{scenarioId}` | `{"id": ..., "deleted": true}`. Its planned items stay. The main scenario is refused with `409 main_scenario`. |
 | `POST /api/v1/cash-flow/pairings` | The pairing of the document (`subject_type`, `subject_id`) with the occurrence `occurrence_on` of `planned_item_id`, `confirmed`. Refused with `400 not_an_occurrence` or `400 direction_mismatch`, and `404` for an unknown item or document. The occurrence chosen is always among the row's `candidates`. Records `cash-flow.document_pairing.changed` when the state, the item or the day changed. |
 | `DELETE /api/v1/cash-flow/pairings/{subjectType}/{subjectId}` | The pairing, now `declined`: Cash flow never pairs the document on its own again. The candidates are kept. `404` for a document with no pairing. |
 | `POST /api/v1/cash-flow/checkpoints` | `201` with the checkpoint: `bank_account_id`, `on` (today or before) and `amount` in the currency of the account. The same account and day again corrects it. |
@@ -724,6 +960,7 @@ Fields of a product:
 | `interval` | 1 to 99, required for `recurring`: billed every `interval` units. Refused for `one_off` and `time_based`. |
 | `cycles` | 1 to 999 times, or `null` for no end. Refused for `one_off` and `time_based`. |
 | `description` | Up to 2,000 characters. |
+| `tag_ids`, `tags`, `add_tags`, `remove_tags` | Its tags, as [the tags of a record](#the-tags-of-a-record) are written; a product answers its `tags`. |
 
 A refused field is answered `400 invalid_parameter` with the `parameter` and a `reason`, such as `interval_required`, `one_off_recurrence`, `time_based_recurrence` or `cycles_invalid`.
 
@@ -749,6 +986,46 @@ curl -X PUT -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: appli
   "https://app.example.com/api/v1/meetings/0192f000-0000-7000-8000-000000000000/minutes"
 ```
 
+## Tags
+
+The firm's tags. What each field means is in [tags.md](tags.md). The writes need `tags:write`, the reads `tags:read`; only the owners and members of the organisation may use them, never a guest. A tag answers with its `id`, `name`, `colour`, `records` (`[{"kind": "acme_fleet_vehicle", "count": 1}]`), `record_count`, `trashed`, `deleted_at` and `created_at`. Which records carry a tag is changed by the module of each record.
+
+| Method and path | Answer |
+| --- | --- |
+| `POST /api/v1/tags` | `201` with the new tag: `name` and an optional `colour` (`blue`, `green`, `purple`, `amber`, `teal`, `pink`, `red`, `gray`); without one it takes the next free colour. A name another tag has, whatever its case, is `409 name_taken` with the `existing_id` of that tag. |
+| `PATCH /api/v1/tags/{tagId}` | The tag with its `name` or `colour` changed, whichever are given. A tag in the trash is `409 trashed`. |
+| `POST /api/v1/tags/{tagId}/merge` | The tag, now on every record of the tags in `merged_tag_ids`, which are deleted for good. It cannot be undone. A tag merged into itself is refused with `merge_into_itself`, a tag that does not exist or is in the trash with `tag_not_found`. |
+| `POST /api/v1/tags/{tagId}/trash` | The tag in the trash, off its records until it is restored; it is removed for good after 30 days. Trashing it again changes nothing. |
+| `POST /api/v1/tags/{tagId}/restore` | The tag back on its records. While another tag has its name, `409 name_taken` with that tag's `existing_id`. |
+
+### The tags of a record
+
+Tasks, contacts, deals, projects and products carry tags with the Tags module installed, each with the scope of its own resource. Each answers its `tags`, `[{"id": "…", "name": "VIP", "colour": "amber"}]`, by name. Its create and `PATCH` take:
+
+| Field | Value |
+| --- | --- |
+| `tag_ids` | The ids of the tags, as `GET /api/v1/tags` lists them: the record carries exactly these. |
+| `tags` | The names of the tags, whatever their case: the record carries exactly these. A name of no tag creates it. |
+| `add_tags`, `remove_tags` | On `PATCH`: names or ids, which change only those. A tag to remove that the record does not carry changes nothing. |
+
+`tag_ids` or `tags` goes with neither `add_tags` nor `remove_tags`. A write that cannot hold is `400 invalid_parameter` with the `reason`: `tag_not_found` (an id of no tag, or of a tag in the trash), `tags_conflict` (replacing and adding or removing at once), `name_required`, `name_too_long`, or `tags_unavailable` when the Tags module is not installed. The list of each takes `tag`: tags, comma separated, each its id or its name whatever its case, for the records with any of them; a name of no tag matches nothing.
+
+## Privacy requests
+
+The requests of people about their data: access, portability and erasure. What each field means is in [privacy.md](privacy.md). The writes need `privacy:write`, the reads `privacy:read`; only the owners of the firm may use them, anyone else is answered `403 forbidden`. A request answers with its `id`, `kind`, `state` (`open`, `closed`), `subject` (`party_id`, `user_id`, `name`), `received_on`, `due_on`, `overdue`, `extension` (`months`, `reason`, or `null`), `handled_by` (`user_id`, `name`), `closing_note`, `closed_at`, `erased_at` (when the person's data was erased, or `null`), `created_at` and `export` (`state`: `none`, `generating`, `ready` or `failed`; `ready_at`, `expires_at` and `download` when it is ready). One request read on its own adds `found`, what each module keeps about the person: `[{"module": "contacts", "record": "contact", "count": 1}]`.
+
+| Method and path | Answer |
+| --- | --- |
+| `GET /api/v1/privacy/requests` | The requests by due day; `state` `open` or `closed` (the last closed first) narrows them. |
+| `GET /api/v1/privacy/requests/{requestId}` | One request, with `found`. |
+| `POST /api/v1/privacy/requests` | `201` with the new request: `kind` (`access`, `portability`, `erasure`), `party_id` (a contact that is a person or a sole trader) and/or `user_id`, and an optional `received_on` (today without it). Refused with `subject_required`, `party_unknown`, `party_not_a_person`, `user_unknown`, `received_on_invalid` or `received_in_future`. |
+| `POST /api/v1/privacy/requests/{requestId}/extend` | The request due `months` (1 or 2) later, with the `reason` the person is told; at most two months in all (`extension_too_long`). |
+| `POST /api/v1/privacy/requests/{requestId}/close` | The request closed, with an optional `note`. A closed request is `409 closed` to every write. |
+| `POST /api/v1/privacy/requests/{requestId}/export` | `202` with the request, its export generating in the background; get the request until its `export.state` is `ready`. While one is generating, `409 export_generating`. |
+| `GET /api/v1/privacy/requests/{requestId}/export` | The ZIP of the export (`application/zip`) while it is ready, 7 days; before, `404 export_not_ready`. |
+| `GET /api/v1/privacy/requests/{requestId}/erasure` | What erasing the person does, rehearsed and rolled back so that nothing changes (`done` `false`); once erased, what it did (`done` `true`, `erased_at`). `counts` (`erased`, `deleted`, `retained`) and `modules`, each with its `records` (`record`, `id`, `result` `erased`, `deleted` or `retained`, `retained_until`, `legal_basis`) and, before the erasure, the `mentions`: the records found because their text names the person, to read afterwards, each with its `label` (such as a file name) and whether it is `deletable` whole. A request of another kind is `409 not_an_erasure`. |
+| `POST /api/v1/privacy/requests/{requestId}/erasure` | Erases the person's data in every module at once, for good, and answers what it did, as the `GET`. `delete` names the deletable mentions to delete whole, each `"<record>:<id>"`, such as `"attachment:0193…"`; any other is only rid of the mentions. Needs an `Idempotency-Key`; REST only, no MCP tool, because an agent never erases irreversibly. The request stays open: answer the person, then close it. Again, `409 already_erased`. The event `privacy.subject.erased` tells webhooks and integrations to erase their copies. |
+
 ## Deals
 
 The deals of the firm with their stages, lines and links. What each field means is in [sales.md](sales.md). The reads need `deals:read`, the writes `deals:write`; only the owners and members of the organisation may use them, never a guest. Bodies are JSON with snake case fields.
@@ -757,7 +1034,7 @@ Reads:
 
 | Method and path | Answer |
 | --- | --- |
-| `GET /api/v1/deals` | The deals not in the trash, newest first, each with its `status`, `client`, `owner_user_id`, `stage`, `won_at`, `lost_at` and `lost_reason`. Filters: `status` (`open`, `won`, `lost`), `stage_id`, `owner_user_id`, `client_party_id` (the deals of a client) and `q` (a text in the title). |
+| `GET /api/v1/deals` | The deals not in the trash, newest first, each with its `status`, `client`, `owner_user_id`, `stage`, `won_at`, `lost_at` and `lost_reason`. Filters: `status` (`open`, `won`, `lost`), `stage_id`, `owner_user_id`, `client_party_id` (the deals of a client), `q` (a text in the title) and `tag` ([its tags](#the-tags-of-a-record)). Each deal answers its `tags`. |
 | `GET /api/v1/deals/{dealId}` | One deal, also one in the trash, with its `contacts`, `lines`, `value`, `links` and `billing_plan`. `billing_plan` holds the `entries` (each with its `id`, `kind`, `line_id`, `amount` of one invoice, `expected_on` or `null`, `text`, `state` `planned`, `overdue` or `invoiced`, and `fulfilled_by` with the `type`, `id` and `label` of its document, or `null`), and per currency what is `not_planned` of the one-off value and `not_invoiced` of the plan. `value` holds `one_off`, `monthly`, `hourly` and `approximate`: the first two are one amount per currency and never converted, `approximate` is true when a weekly or daily line was put on a month's terms, and `hourly` lists each `time_based` line with its `rate`, `expected_hours` and `expected_amount` (the last two `null` without expected hours), never added into the others. A `follows_from` link is outgoing when this deal follows from the other. |
 | `GET /api/v1/deal-stages` | The stages in their order; archived ones with `include_archived=true`. |
 | `GET /api/v1/lost-reasons` | The lost reasons in their order; archived ones with `include_archived=true`. |
@@ -766,8 +1043,8 @@ Writes, each an operation that answers the deal as `GET /api/v1/deals/{dealId}` 
 
 | Method and path | Answer |
 | --- | --- |
-| `POST /api/v1/deals` | `201` with the new deal: `title`, `client_party_id`, and optionally `stage_id`, `owner_user_id`, `description` and `contact_person_ids`. The first stage and the caller are the defaults. |
-| `PATCH /api/v1/deals/{dealId}` | The deal with what was given changed: `title`, `description`, `owner_user_id`, `client_party_id`, `contact_person_ids` (the whole list; an empty list removes them all). Another client takes the `contact_person_ids` of the same call, checked against it, or none; an archived client is refused with `client_archived`, a deal linked to other deals with `client_has_links` (`409`) until its links are removed, and a deal whose line links a project of its client with `client_has_projects` (`409`) until the project is unlinked. |
+| `POST /api/v1/deals` | `201` with the new deal: `title`, `client_party_id`, and optionally `stage_id`, `owner_user_id`, `description`, `contact_person_ids`, and `tag_ids` or `tags` ([the tags of a record](#the-tags-of-a-record)). The first stage and the caller are the defaults. |
+| `PATCH /api/v1/deals/{dealId}` | The deal with what was given changed: `title`, `description`, `owner_user_id`, `client_party_id`, `contact_person_ids` (the whole list; an empty list removes them all), and its tags (`tag_ids`, `tags`, `add_tags`, `remove_tags`). Only a deal out of the trash changes its tags. Another client takes the `contact_person_ids` of the same call, checked against it, or none; an archived client is refused with `client_archived`, a deal linked to other deals with `client_has_links` (`409`) until its links are removed, and a deal whose line links a project of its client with `client_has_projects` (`409`) until the project is unlinked. |
 | `POST /api/v1/deals/{dealId}/stage` | An open deal moved to `stage_id`. A won or lost deal is refused with `deal_not_open`. |
 | `POST /api/v1/deals/{dealId}/win` | The open deal won. |
 | `POST /api/v1/deals/{dealId}/lose` | The open deal lost, with an optional `lost_reason_id` and `note`. |
@@ -845,6 +1122,24 @@ A period the firm does not have is `404 not_found`, and a key that is no month o
 curl -H "Authorization: Bearer $FORESI_API_TOKEN" "https://app.example.com/api/v1/vat/periods?from=2026-11&to=2027-03"
 ```
 
+## Bank movements
+
+The movements on the firm's bank accounts, and the mark a person puts on one that no invoice is paired with: the owner's money (a private deposit or withdrawal) or a transfer between accounts of the firm. How movements come in and pair is in [bank-pairing.md](bank-pairing.md). The reads need `bank_movements:read`, the writes `bank_movements:write`, and the owners and members of the organisation may use them: a guest's token is never accepted.
+
+| Method and path | Answer |
+| --- | --- |
+| `GET /api/v1/bank/movements` | The movements, the latest recorded first, paged by `cursor` and `limit` (1 to 100, 25 by default). Each has `id`, `account_id`, `account`, `direction` (`incoming` or `outgoing`), `amount` (positive both ways), `booked_on`, `counter_name`, `counter_account`, `variable_symbol`, `message`, `state` (`recorded`, `unmatched`, `paired`, `own_transfer`, `owner_money` or `possible_duplicate`), `unmatched_reason` (such as `no_symbol`, `null` unless unmatched), `trust` (`verified`, `unverified` or `failed`), `markable` and `invoices` (`id`, `number` of the invoices its payment pays). Narrowed by `state`, `direction`, `account_id`, `booked_from`, `booked_to` and `q`, which finds a movement by partner, message, symbol, counter account or amount. |
+| `GET /api/v1/bank/movements/{id}` | One movement, as in the list; `404` when the firm has none such. |
+| `PUT /api/v1/bank/movements/{movementId}/mark` | Marks the movement: `mark` is `owner_money` (incoming: a private deposit; outgoing: a private withdrawal) or `own_transfer`. It no longer waits for a pairing and never pairs. Only an unmatched movement, or an outgoing one recorded only, is marked: any other is `409 not_markable` (unpair a paired one first). Answers the movement. |
+| `DELETE /api/v1/bank/movements/{movementId}/mark` | Takes the mark back, also from an own transfer found by its counter account. The movement goes the way it went when it came in: the matcher looks at it again, and the automatic pairing may pair it with the one invoice its variable symbol fits; an outgoing one nothing fits is recorded only. `409 not_marked` without a mark. Answers the movement. |
+
+The audit log keeps every mark and who put it.
+
+```bash
+curl -X PUT -H "Authorization: Bearer $FORESI_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"mark":"owner_money"}' "https://app.example.com/api/v1/bank/movements/$MOVEMENT_ID/mark"
+```
+
 ## Exchange rates
 
 Where the firm's exchange rates to CZK come from: the source a received document takes the rate of its tax point from (see [received documents](purchasing.md#foreign-currency) and [operations](operations.md#exchange-rates)). Reading needs `exchange_rates:read`, changing `exchange_rates:write`, and the owners and members of the organisation may use them: a guest's token is never accepted.
@@ -864,7 +1159,7 @@ Who bears the cost of a received document (what it means is in [margin.md](margi
 | --- | --- |
 | `GET /api/v1/margin?from=2026-10&to=2026-12` | The margin of the clients by month, in CZK (what it counts is in [margin.md](margin.md#the-client-margin-view)). `from` and `to` are months written `YYYY-MM`, at most 24 months apart; the last three months ending with the current one when left out. It has `months`, `rows`, `month_totals`, a `total` and `known_gaps` (`missing_exchange_rate` with the `document_ids` that have no rate yet). A row is one client with revenue or costs in the range, the highest revenue first, then `own` and `unassigned` (always present): `row` (`client:<contact id>`, `own` or `unassigned`), `kind`, `client_id`, `label`, a `cells` entry for every month (`month`, `revenue`, `costs`, `margin`, each `amount_minor` with `currency`, and `unrebilled`, a count) and its `total` (the same figures, `unrebilled` summed). |
 | `GET /api/v1/margin/cell?row=own&month=2026-11` | The documents behind one cell: its `revenue`, `costs` and `margin`, the `revenue_items` (issued documents) and the `cost_items` (cost shares), each with `document_id`, `label`, `text` (the cost line, or `null`), `amount`, `source` (`revenue`, or `line`, `document`, `planned_item`, `supplier`, `unassigned`), `kind` (of a revenue document, or `null`), `url`, `planned_item_id` and `occurrence_on`. |
-| `GET /api/v1/margin/unrebilled?from=2026-10&to=2026-12` | The costs paid and not rebilled (see [Rebilling](margin.md#rebilling)), earliest first, with the same `from` and `to` as the table. Each has `label` (the planned cost), `planned_item_id`, `planned_item_url`, `occurrence_on`, `month`, `recipient_id` (the client), `template_id`, `template_url` and `recurring_line_id`. Every cell and total of the table has `unrebilled`, the number of such costs, and the cell has them listed in `unrebilled`. |
+| `GET /api/v1/margin/unrebilled?from=2026-10&to=2026-12` | The costs paid and not rebilled (see [Rebilling](margin.md#rebilling)), earliest first, with the same `from` and `to` as the table. Each has `label` (the planned cost), `planned_item_id`, `planned_item_url`, `occurrence_on`, `month`, `recipient_id` (the client), `template_id`, `template_url` (`null` on an installation without screens, as every `url` of Margin) and `recurring_line_id`. Every cell and total of the table has `unrebilled`, the number of such costs, and the cell has them listed in `unrebilled`. |
 | `PUT /api/v1/margin/recurring-lines/{recurringLineId}/rebills` | Body `{"planned_item_id": "<id>" \| null}`. Links a line of a recurring invoice template to the planned cost it rebills, or removes the link with `null`. Answers `recurring_line_id`, `planned_item_id`, `planned_item_name`, `planned_item_url`, `created_on` (the day of the link; costs of earlier months are never flagged) and `warnings` (`customer_not_a_recipient`: the customer bears no share of the cost's mapping this month, so no invoice would be paired). Needs `margin:write`. |
 | `POST /api/v1/margin/rebills` | Body `{"invoice_line_id": "<id>", "planned_item_id": "<id>", "occurrence_on": "2026-12-05"}` (`occurrence_on` is any day of the occurrence's period; the occurrence that holds it is paired). `201` with the pairing of an issued invoice line with that occurrence: `invoice_line_id`, `invoice_id`, `planned_item_id`, `planned_item_name`, `planned_item_url`, `occurrence_on` and `manual` (`true`). Needs `margin:write`. |
 | `DELETE /api/v1/margin/rebills/{invoiceLineId}` | Takes away the pairing of the line, one made by hand or on issue; answers `invoice_line_id` and `unpaired: true`. A pairing made by hand is removed when its invoice is trashed and not restored with it. Needs `margin:write`. |
@@ -1031,7 +1326,7 @@ Every write (`POST`, `PATCH` and `DELETE` under `/api/v1`) takes an optional `Id
 - What is saved: a success, and a refusal of the change itself (`403 forbidden`, `404` and `409`). What is not saved, so you can fix the request and send the same key again: `400`, `401`, a missing scope, `429` and any `5xx`.
 - A key belongs to its token and its endpoint, and is kept for 24 hours.
 
-A request without a key is not protected: retrying a `POST` that timed out may create twice.
+A request without a key is not protected: retrying a `POST` that timed out may create twice. A write whose repeat could not be told from a second, wanted one requires a key and is refused without it with `400 idempotency_key_required`, `parameter` `Idempotency-Key`: [recording a payment](#payment-writes), as a part payment sent twice would be two payments, and [e-mailing an invoice](#sending-invoices), which cannot be called back. The OpenAPI document marks the header required there.
 
 ## Webhooks
 

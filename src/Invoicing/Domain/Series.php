@@ -11,6 +11,8 @@ namespace Foresi\Invoicing\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -28,7 +30,7 @@ class Series implements Audited
     /** The name of the invoice series the firm gets without setting one up; the screens translate it. */
     public const string STANDARD = 'standard';
     public const string STANDARD_FORMAT = '{YYYY}{NNNN}';
-    public const int MAX_NAME_LENGTH = 100;
+    public const int MAX_NAME_LENGTH = InvoiceImports::SERIES_NAME_LENGTH;
 
     private const string PERIOD = '/^(\d{4}|'.SeriesFormat::ALL_PERIODS.')$/D';
 

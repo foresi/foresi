@@ -48,7 +48,7 @@ final readonly class AcceptInvitation
     /**
      * @throws InvitationRefused
      */
-    public function asNewUser(string $token, string $name, string $passwordHash): User
+    public function asNewUser(string $token, string $name, ?string $passwordHash): User
     {
         $open = $this->pending($token);
         if ($open->hasAccount) {

@@ -48,6 +48,15 @@ final readonly class MovementRow
     }
 
     /**
+     * Whether a person may mark it as the owner's money or an own transfer: as
+     * BankMovement::isMarkable() says.
+     */
+    public function isMarkable(): bool
+    {
+        return (MovementState::Unmatched === $this->state || (!$this->isIncoming() && MovementState::Recorded === $this->state)) && UnmatchedReason::Rejected !== $this->reason && MovementTrust::Failed !== $this->trust;
+    }
+
+    /**
      * Whether a person may pair it: a movement waiting for a pairing, or an outgoing
      * one recorded only before refunds paired by themselves, whose message did not
      * fail its checks. Outgoing, it may be a refund.

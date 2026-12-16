@@ -47,10 +47,10 @@ final class InstalledModulesTest extends TestCase
         }
         $installed = $this->installed();
 
-        self::assertSame(['attachment', 'audit', 'events', 'identity', 'instance', 'party', 'shared'], $kinds[ModuleKind::Core->value] ?? []);
+        self::assertSame(['attachment', 'audit', 'events', 'identity', 'instance', 'party', 'privacy', 'shared'], $kinds[ModuleKind::Core->value] ?? []);
         self::assertSame(array_values(array_intersect(['ui'], $installed)), $kinds[ModuleKind::Ui->value] ?? []);
         self::assertSame(
-            array_values(array_intersect(['activities', 'ai-reader', 'banking', 'calendar', 'cash-flow', 'catalog', 'contacts', 'country', 'deals', 'document-templates', 'exchange-rate', 'idoklad', 'import', 'inbox', 'invoicing', 'mail', 'margin', 'meetings', 'received-documents', 'taxes-and-contributions', 'timesheet', 'vat', 'webhooks', 'work'], $installed)),
+            array_values(array_intersect(['activities', 'ai-reader', 'banking', 'calendar', 'cash-flow', 'catalog', 'contacts', 'country', 'deals', 'document-templates', 'exchange-rate', 'idoklad', 'import', 'inbox', 'invoicing', 'mail', 'margin', 'meetings', 'moneta', 'received-documents', 'tags', 'taxes-and-contributions', 'timesheet', 'vat', 'webhooks', 'work'], $installed)),
             $kinds[ModuleKind::Module->value] ?? [],
         );
     }
@@ -94,11 +94,11 @@ final class InstalledModulesTest extends TestCase
         $graph = new InstalledModules(\dirname(__DIR__, 4))->graph();
 
         // The resources of each module that declares some, as many as are installed.
-        $resources = ['activities' => ['activities'], 'calendar' => ['calendar'], 'cash-flow' => ['cashflow'], 'catalog' => ['catalog'], 'document-templates' => ['documents'], 'events' => ['events'], 'exchange-rate' => ['exchange_rates'], 'identity' => ['profile', 'people'], 'inbox' => ['inbox', 'inbox_suggestions', 'inbox_decisions'], 'invoicing' => ['invoices', 'payments'], 'mail' => ['mail_addresses'], 'margin' => ['margin'], 'meetings' => ['meetings'], 'contacts' => ['contacts'], 'party' => ['firm'], 'received-documents' => ['received_documents'], 'deals' => ['deals'], 'shared' => ['views'], 'taxes-and-contributions' => ['taxes'], 'vat' => ['vat'], 'webhooks' => ['webhooks'], 'timesheet' => ['time_entries'], 'work' => ['projects', 'tasks']];
+        $resources = ['activities' => ['activities'], 'banking' => ['bank_movements'], 'calendar' => ['calendar'], 'cash-flow' => ['cashflow'], 'catalog' => ['catalog'], 'document-templates' => ['documents'], 'events' => ['events'], 'exchange-rate' => ['exchange_rates'], 'identity' => ['profile', 'people'], 'inbox' => ['inbox', 'inbox_suggestions', 'inbox_decisions'], 'invoicing' => ['invoices', 'payments', 'invoice_sends'], 'mail' => ['mail_addresses'], 'margin' => ['margin'], 'meetings' => ['meetings'], 'contacts' => ['contacts'], 'party' => ['firm', 'firm_bank_accounts'], 'privacy' => ['privacy'], 'received-documents' => ['received_documents'], 'deals' => ['deals'], 'shared' => ['views'], 'tags' => ['tags'], 'taxes-and-contributions' => ['taxes'], 'vat' => ['vat'], 'webhooks' => ['webhooks'], 'timesheet' => ['time_entries', 'hourly_rates'], 'work' => ['projects', 'tasks']];
         $expected = array_merge(...array_values(array_intersect_key($resources, array_flip($this->installed()))));
         sort($expected);
         self::assertSame($expected, $graph->resources());
-        self::assertSame(['firm'], $graph->get(\Foresi\Shared\Domain\Module\ModuleId::of('party'))->scopes);
+        self::assertSame(['firm', 'firm_bank_accounts'], $graph->get(\Foresi\Shared\Domain\Module\ModuleId::of('party'))->scopes);
         self::assertSame([], InstalledModules::manifestFrom(self::composer(), [])->scopes);
         // A guest may change tasks and read projects, and nothing else (ADR 0041).
         $guest = ['identity' => ['profile:write'], 'work' => ['projects:read', 'tasks:write']];
@@ -178,7 +178,7 @@ final class InstalledModulesTest extends TestCase
         self::assertSame('Acme\\Garage\\', $manifest->namespace);
         self::assertSame('Acme\\Garage\\AcmeGarageBundle', $manifest->bundle);
         self::assertSame(['shared', 'party'], array_map(static fn (\Foresi\Shared\Domain\Module\ModuleId $id): string => $id->value, $manifest->requires));
-        self::assertSame('^3.0', $manifest->moduleApi);
+        self::assertSame('^4.0', $manifest->moduleApi);
     }
 
     public function testARequiredModuleIsFoundByItsPackageWhateverItsVendor(): void
@@ -198,7 +198,7 @@ final class InstalledModulesTest extends TestCase
     public function testEveryModuleRequiresTheModuleApi(): void
     {
         foreach ($this->modules()->graph()->all() as $module) {
-            self::assertSame('^3.0', $module->moduleApi, $module->id->value);
+            self::assertSame('^4.0', $module->moduleApi, $module->id->value);
         }
     }
 
@@ -261,7 +261,7 @@ final class InstalledModulesTest extends TestCase
         return array_replace_recursive([
             'name' => 'acme/garage',
             'type' => 'foresi-module',
-            'require' => ['foresi/module-api' => '^3.0', 'foresi/shared' => '*', 'foresi/party' => '*'],
+            'require' => ['foresi/module-api' => '^4.0', 'foresi/shared' => '*', 'foresi/party' => '*'],
             'autoload' => ['psr-4' => ['Acme\\Garage\\' => '']],
             'extra' => ['foresi' => [
                 'module' => 'acme-garage',

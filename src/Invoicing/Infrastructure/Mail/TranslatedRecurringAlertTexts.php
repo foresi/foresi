@@ -30,7 +30,9 @@ final readonly class TranslatedRecurringAlertTexts implements RecurringAlertText
     {
         $locale = $language->value;
         $date = DocumentLanguage::Czech === $language ? $today->format('j. n. Y') : $today->format('Y-m-d');
-        $link = $this->trans('link', ['url' => $this->links->page('app_recurring', ['tab' => 'failing'])], $locale);
+        // Without the screens there is no page to send the person to, and the mail ends with its closing.
+        $url = $this->links->page('app_recurring', ['tab' => 'failing']);
+        $link = null === $url ? null : $this->trans('link', ['url' => $url], $locale);
         if (1 === \count($failures)) {
             $stage = $this->stage($failures[0]['code']);
 
@@ -40,7 +42,7 @@ final readonly class TranslatedRecurringAlertTexts implements RecurringAlertText
                     $this->trans('opening.'.$stage, ['firm' => $firm, 'customer' => $failures[0]['customer'], 'date' => $date], $locale),
                     $this->reason($failures[0]['code'], $locale),
                     $this->trans('closing.'.$stage, [], $locale),
-                    $link,
+                    ...(null === $link ? [] : [$link]),
                 ]),
             ];
         }
@@ -53,7 +55,7 @@ final readonly class TranslatedRecurringAlertTexts implements RecurringAlertText
                 $this->trans('digest.opening', ['firm' => $firm, 'date' => $date], $locale),
                 implode("\n", $lines),
                 $this->trans('digest.closing', [], $locale),
-                $link,
+                ...(null === $link ? [] : [$link]),
             ]),
         ];
     }

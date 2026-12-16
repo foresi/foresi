@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Application;
 
-use Foresi\Invoicing\Application\LineInput;
+use Foresi\Invoicing\Contract\LineInput;
 
 final class SaveRecurringInvoiceTest extends RecurringTestCase
 {

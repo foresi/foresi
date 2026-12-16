@@ -10,11 +10,11 @@ Everything is available through the [REST API](api.md#cash-flow) and the [MCP se
 
 **Money → Cash flow** (`/cash-flow`) reads `Forecasts::of()`, the same forecast as the API, for owners and members.
 
-- **Header**: **Enter balance** opens a dialog (account, day, the balance at its end); **⋯ → Minimum balance** opens a dialog with Save and, once set, Clear.
+- **Header**: **Enter balance** opens a dialog (account, day, the balance at its end); **⋯ → Minimum balance** opens a dialog with Save and, once set, Clear; **⋯ → Scenarios** manages the scenarios (see [Scenarios](#scenarios)).
 - **Alert**: when the forecast is stale or incomplete, a warning names each account without a balance, a balance older than 7 days, a source that failed and a currency without a rate, with its own Enter balance button.
 - **Figures**: the balance today with where it comes from (the entered balance and its day, and whether bank movements were added), the lowest point and its day, the minimum balance with "Below on" the first day under it or "Never below", and the balance at the end of the forecast.
 - **3 months or 12 months**: tabs pick one granularity for the chart and the table alike: thirteen ISO weeks from this one (the first starts today), or twelve calendar months from today (no week in front of them; the first month starts today). In the weeks view the lowest point, the first day under the minimum and the end are those of the thirteen weeks. A link to a week's cell carries its key (`2026-W48`), so the sheet reads the same view.
-- **Filter** (the Filter icon): the filter sheet of the list pages, with one condition, **Source** (Open documents, Recurring invoices, Won deals, Planned items, Tax, insurance and VAT estimate: the certainties `document`, `schedule`, `deal`, `plan` and `estimate`; is, is not, is any of, is none of). It sits on the right of the row of the 3 months and 12 months tabs, as on every list. The chart, the table, the figures and the sheet count only the flows it keeps; the balance today and the bank movements in it are never filtered. The filter travels in the address (`f`), through the 3 months or 12 months tabs and the links to a cell's items. A filter that keeps no flow shows the empty state of the table with Clear the filter. The page stores no view of it.
+- **Filter** (the Filter icon): the filter sheet of the list pages, with one condition, **Source** (Open documents, Unbilled time, Recurring invoices, Won deals, Planned items, Tax, insurance and VAT estimate: the certainties `document`, `work`, `schedule`, `deal`, `plan` and `estimate`; is, is not, is any of, is none of). It sits on the right of the row of the 3 months and 12 months tabs, as on every list. The chart, the table, the figures and the sheet count only the flows it keeps; the balance today and the bank movements in it are never filtered. The filter travels in the address (`f`), through the 3 months or 12 months tabs and the links to a cell's items. A filter that keeps no flow shows the empty state of the table with Clear the filter. The page stores no view of it.
 - **Chart** (`Ui:BalanceChart`): money in (green) and out (sand) of each period as two columns, the closing balance as a line over them, and the minimum balance dashed. It is a server-rendered SVG with the table under it as its accessible equivalent; on a phone it scrolls sideways. Hovering a period shows its money in, out and closing balance in a tooltip.
 - **By period**: the periods of the view, with the opening balance, money in and money out by category, and the closing balance, red when it is below the minimum balance. A cell with money opens its items in the side sheet: the label, a badge for how sure each is (Document, Schedule, Plan, or Estimate in its own outlined badge, so an estimate never reads as a document or a bank movement), where it comes from when that says more (invoice, recurring invoice, received document), the day it is counted on, its flags and the amount in its own currency.
 - **No date**: what a source expects without a day, such as a won deal nobody has dated yet, is a column of its own after the last period, set apart by a rule, with its money in and out by category and no opening or closing: it is in no balance, not in the lowest point, the minimum-balance warning, the end of the forecast or the taxes forecast. Its items read No date, and **Set expected day** on an item opens the dialog of its own module, which moves it into its period. A figure **No date** sums its money in and links to its items; it shows only when there is some.
@@ -35,7 +35,22 @@ A planned item is money a firm expects to receive or pay that no document carrie
 
 A planned occurrence that has passed is not overdue: it was a plan, and what really happened is in the balance.
 
+- Its **scenarios** (`scenario_ids`): the versions of the plan it is counted in; see [Scenarios](#scenarios).
+
 Changes record the events `cash-flow.planned_item.created`, `changed`, `occurrence_skipped`, `ended` and `deleted`, version 1. Their facts are the ids, the direction, and the amount with its currency or the day; the name and the counterparty are no facts.
+
+## Scenarios
+
+A scenario is a named version of the plan ([ADR 0055](adr/0055-cash-flow-scenarios.md)): the planned items it holds. Documents, recurring invoices, estimates and the balance are the same in every scenario; only the planned items differ.
+
+- Every firm has one **main** scenario, without a name until someone gives it one, read as *Main plan*. It holds every item planned before scenarios. The page, the figures, the minimum balance and the modules that read the forecast (the tax estimate) see the main one.
+- A scenario has a **name**, unique in the firm regardless of case, up to 60 characters, and a **position**. It is created empty or with the items of another (`copy_from`); the items are shared, not copied. Moving one to a position renumbers the others. `main: true` makes it the main one; the main one cannot be deleted (`main_scenario`), and deleting another leaves its items, which then count in the scenarios they are still in.
+- A planned item is in any number of scenarios. A new one goes in every scenario unless `scenario_ids` names them; a change without `scenario_ids` keeps them. An item in no scenario counts in no forecast. Different amounts in two scenarios are two items.
+- The forecast takes `scenario` (the main one when left out) and `compare`, the ids of other scenarios. Each comparison has the closing balance of every period (`closings`), `lowest`, `shortfall_on` and `end`, over the same periods and filters; the flows are read once. An unknown id is refused with `scenario_unknown`.
+- On the Cash flow page the main scenario looks as it always has; every other one is a dashed grey line, named in the legend with its end and lowest point, with its closing in the tooltip. With two or more scenarios the filter has **Scenario**: the scenarios kept are drawn, the main one among them, or else the first, as the forecast, and one kept alone is the whole page. The planned-item form ticks the scenarios of an item.
+- **⋯ → Scenarios** on the Cash flow page manages them: add one, empty or with the items of another; rename, move up or down, make main, copy or delete one (after a confirmation). Each row says how many planned items the scenario counts.
+- With two or more scenarios, Planned income and Planned costs show a column **Scenarios**, a badge per scenario (the main one green), and a pinned filter **Scenarios**.
+- Changes record `cash-flow.scenario.created`, `changed` and `deleted`, version 1, with the ids.
 
 ## Categories
 
@@ -49,7 +64,7 @@ A `BalanceSource` of another module may add what was booked after the checkpoint
 
 ## The forecast
 
-`GET /api/v1/cash-flow/forecast` or the MCP tool `foresi_cash_flow_forecast`.
+`GET /api/v1/cash-flow/forecast` or the MCP tool `foresi_cash_flow_forecast`. It counts the planned items of one [scenario](#scenarios), the main one unless `scenario` names another.
 
 - **Today** is the instance's today (`InstanceClock::today()`), so the hour after midnight in Prague is the new Prague day, though UTC is still on the day before.
 - **Periods**: ISO weeks (Monday to Sunday) from `from` (today by default) while a week starts on or before `weeks_until` (the end of next month by default), then calendar months up to the end of the month `months - 1` after the month of `from` (`months` is 12 by default, 1 to 24). The first week starts on `from` and the first month on the day after the last week, so either may be shorter.
@@ -73,6 +88,7 @@ A `BalanceSource` of another module may add what was booked after the checkpoint
 | `invoicing.recurring_invoices` | Invoicing | The occurrences of active recurring invoices not issued yet: the payable amount on the issue day plus the template's due days, certainty `schedule`. | `invoices:read` |
 | `deals.billing_plan` | Sales | The planned invoices of the won deals not in the trash that no invoice or recurring invoice fulfils: a one-off entry on its day, a recurring one every invoice of its line from its day, each paid the client's due days later; category `revenue`, certainty `deal`. An entry without a day is undated. See [Won deals](#won-deals). | `deals:read` |
 | `received-documents.received_documents` | Purchasing | Recorded received documents not fully paid: what remains, on the due date, or on the received date (else the issue date) with the flag `no_due_date`. A credit note comes in. Category `purchases`. | `received_documents:read` |
+| `timesheet.unbilled_time` | Timesheet | The billable time not invoiced yet, finished and not in the trash, one undated flow per project and currency: its hours to a hundredth at the rates invoicing would take now; category `revenue`, certainty `work`, the project's client as the counterparty. Needs Invoicing for the rates. See [Unbilled time](#unbilled-time). | the owner, with `hourly_rates:read` on a token |
 | `taxes-and-contributions.estimate` | Taxes and contributions | The advances and settlements of the owner not paid yet, on their due days, certainty `estimate`, category `taxes` or `insurance` (see [Payments](taxes-and-contributions.md#payments)). | the owner with `taxes:read` |
 | `banking.movements` | Banking | The balance after a checkpoint (see [The balance](#the-balance)) and the bank movements as actuals. | — |
 
@@ -86,6 +102,15 @@ A won deal is in the forecast through its [billing plan](sales.md#billing-plan),
 - **No day**: an entry nobody has dated is not scheduled; Foresi assumes no day, because any delay would be a guess that moves the balance. It is under No date, outside the balance, until it gets a day on the deal or from the item in the sheet.
 - **Past days**: an invoicing day before today is counted in the first period as `overdue`: planned to be invoiced, and not invoiced.
 - **Fulfilled**: an entry linked to its invoice or recurring invoice gives nothing; that document is counted by Invoicing. An invoice moved to the trash, or a recurring invoice that ends or is deleted, unlinks it, and the entry counts again.
+
+## Unbilled time
+
+Billable time that is logged and not invoiced yet is money the firm has earned and will invoice (ADR 0057). It is in the forecast as income without a day, certainty `work`, between an open document and a recurring invoice: the work is done, the invoice is not.
+
+- **Worth**: the time of each project, rounded to a hundredth of an hour per rate as an invoice bills it, at the rate invoicing would take now (deal line, project, client, person). Time without a rate counts in the report but is worth nothing here. A running timer, time not billable and time in the trash are left out.
+- **No day**: when the time is invoiced is a decision Foresi does not guess. It is under No date, outside the balance and outside what other modules read, such as the taxes forecast. Its item leads to the time report of the project's unbilled time.
+- **Invoiced**: invoicing the time moves it out; the invoice is counted as a document. Time invoiced by hand, without the time, stays until it is marked invoiced. A planned item for the same money is not recognised, so leave out one or the other.
+- **Only an owner** reads the items, as they tell the rates; the others see the total of the source.
 
 ## What replaces a plan
 
@@ -154,7 +179,7 @@ interface CashFlowSource
 }
 ```
 
-An `ExpectedFlow` carries the source key, its subject (type, id and API URL), the direction, a positive `Money`, the expected day, the category, the certainty (`document`, `schedule`, `deal`, `plan` or `estimate`), a label, flags (`estimated`, `no_due_date`, `awaited` on a flow dated before today that is not late) and an optional counterparty id. A source returns open flows only, overdue ones included. When `mayReadDetails()` is false, the forecast shows only the totals of its flows, never a document.
+An `ExpectedFlow` carries the source key, its subject (type, id and API URL), the direction, a positive `Money`, the expected day, the category, the certainty (`document`, `work`, `schedule`, `deal`, `plan` or `estimate`), a label, flags (`estimated`, `no_due_date`, `awaited` on a flow dated before today that is not late) and an optional counterparty id. A source returns open flows only, overdue ones included. When `mayReadDetails()` is false, the forecast shows only the totals of its flows, never a document.
 
 A module whose documents or movements stand for planned money also implements `Foresi\CashFlow\Contract\ActualFlowSource` (tag `foresi.cash_flow.actual_source`): `actuals(firmId, from, to)` returns `ActualFlow`s with the source key, the subject, the direction, the amount, the day, and the counterparty id (a document) or the counter account and variable symbol (a bank movement).
 

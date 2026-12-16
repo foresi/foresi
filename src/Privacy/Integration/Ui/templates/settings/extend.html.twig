@@ -1,0 +1,41 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The deadline of a request extended by one or two months, at most two in all, with the reason the
+    person is told (GDPR Art. 12(3)). A dialog over the request; the same URL is a page.
+    Variables: request, values, errors, months (each with the new due day).
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set crumbs = [{label: 'nav.group.settings'|trans}, {label: 'privacy.title'|trans, href: path('privacy_settings')}, {label: 'privacy.request'|trans, href: path('privacy_request', {id: request.id})}, {label: 'privacy.extend.title'|trans}] %}
+{% set form_invalid = errors is not empty %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ 'privacy.extend.title'|trans }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="privacy-extend-form" action="{{ path('privacy_request_extend', {id: request.id}) }}" class="grid gap-4" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Privacy\\Integration\\Ui\\Controller\\PrivacyController::TOKEN')) }}">
+        {{ include('@Privacy/settings/_errors.html.twig') }}
+        <p class="m-0 text-small text-muted">{{ 'privacy.extend.intro'|trans }}</p>
+        <twig:Ui:Select name="months" id="months" :label="'privacy.field.months'|trans" :options="months" :value="values.months" :error="errors.months|default(null)" />
+        <twig:Ui:Textarea name="reason" id="reason" :label="'privacy.field.reason'|trans" :help="'privacy.field.reason_help'|trans" :value="values.reason" :error="errors.reason|default(null)" rows="3" required />
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="privacy-extend-form" variant="primary">{{ 'privacy.extend.submit'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set form %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="'privacy.extend.title'|trans" icon="clock-3" class="max-w-2xl">
+        {{ form }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('privacy_request', {id: request.id})">{{ 'privacy.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="privacy-extend-form" variant="primary">{{ 'privacy.extend.submit'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

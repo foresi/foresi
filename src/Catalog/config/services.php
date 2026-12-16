@@ -7,7 +7,9 @@
 declare(strict_types=1);
 
 use Foresi\Catalog\Application\ProductCatalog;
+use Foresi\Catalog\Application\ProductQueries;
 use Foresi\Catalog\Contract\Products;
+use Foresi\Catalog\Infrastructure\Doctrine\DoctrineProductQueries;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 /*
@@ -21,4 +23,8 @@ return static function (ContainerConfigurator $container): void {
 
     // Other modules, such as Sales, read the products through Foresi\Catalog\Contract\Products.
     $services->alias(Products::class, ProductCatalog::class)->public();
+    if ('test' === $container->env()) {
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        $services->alias(ProductQueries::class, DoctrineProductQueries::class)->public();
+    }
 };

@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Invoicing\Application;
 
 use Foresi\Invoicing\Application\NewInvoiceDefaults;
-use Foresi\Invoicing\Application\UnsupportedCountry;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\VatStatus;
 use Symfony\Component\Clock\Clock;

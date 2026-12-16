@@ -11,13 +11,16 @@ name: Module subsets
 # libraries included, at the versions of composer.lock. Modules that are not installed are
 # deleted from src/ and tests/, so a hidden coupling fails here instead of loading quietly.
 #
-# It does not run on pull requests. The 20 module jobs would take every runner GitHub Free
-# gives the organisation (20 at once) on each pull request, and the CI and E2E jobs of the
-# other pull requests would queue behind them. A pull request runs the full suite in CI; a
-# hidden coupling shows up here after the merge to main or overnight, and a follow-up pull
-# request fixes it.
+# On a pull request it runs only the modules the pull request touches (src/<Module>/ or
+# tests/<Module>/), plus Shared, the module every other one builds on
+# (bin/module-subset touched). All of the modules at once would take every runner GitHub
+# Free gives the organisation (20 at once), and the CI and E2E jobs of the other pull
+# requests would queue behind them. A pull request that touches no module runs none, and
+# the job "Module subsets" passes. A coupling of a module the pull request did not touch
+# still shows up after the merge to main or overnight, where every module runs.
 
 on:
+  pull_request:
   push:
     branches: [main]
   # Every night, so a coupling that came in through a merge shows up by the morning.
@@ -27,10 +30,11 @@ on:
 
 permissions: {}
 
-# Runs on main are never cancelled; a newer one waits for the one still going.
+# Runs on main are never cancelled; a newer one waits for the one still going. A new push
+# to a pull request cancels its run still going.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   modules:
@@ -45,14 +49,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # On a pull request, the merge commit and its first parent, the base branch.
+          fetch-depth: 2
 
       - name: Read src/*/composer.json
         id: list
-        run: echo "modules=$(php bin/module-subset list)" >> "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT}" = pull_request ]; then
+            modules=$(php bin/module-subset touched HEAD^1 HEAD)
+          else
+            modules=$(php bin/module-subset list)
+          fi
+          echo "Modules: ${modules}"
+          echo "modules=${modules}" >> "$GITHUB_OUTPUT"
 
   module:
     name: Module ${{ matrix.module }}
     needs: modules
+    # An empty matrix is an error, so a pull request that touches no module skips the job.
+    if: ${{ needs.modules.outputs.modules != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -63,7 +81,8 @@ jobs:
         module: ${{ fromJSON(needs.modules.outputs.modules) }}
     services:
       postgres:
-        image: postgres:17
+        # From Google's mirror of Docker Hub: Docker Hub pulls from Actions runners failed on 2026-12-16 and blocked every required check.
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
@@ -149,6 +168,8 @@ jobs:
       - name: OpenAPI references
         run: |
           bin/console nelmio:apidoc:dump --format=json > openapi.json
+          # The PHP is in single quotes on purpose: the shell must not expand its variables.
+          # shellcheck disable=SC2016
           php -r '$d = json_decode(file_get_contents("openapi.json"), true, 512, JSON_THROW_ON_ERROR); $s = $d["components"]["schemas"] ?? []; $m = []; array_walk_recursive($d, function ($v, $k) use (&$m, $s) { if ("\$ref" === $k && !isset($s[substr($v, 21)])) { $m[] = $v; } }); if ([] !== $m) { fwrite(STDERR, "Unresolved: ".implode(", ", array_unique($m))."\n"); exit(1); }'
 
       # A module that needs only the core installs no Ui (ADR 0038): the application has no
@@ -188,3 +209,29 @@ jobs:
           php bin/module-subset phpunit "${MODULE}"
           php -d max_execution_time=0 -d memory_limit=2G vendor/bin/paratest -c phpunit.subset.xml \
             --passthru-php="'-d' 'max_execution_time=0' '-d' 'memory_limit=2G'"
+
+  # One job of a fixed name reports the result, so it can be a required check: a required
+  # check skipped by a condition stays pending, while a job that runs and passes reports
+  # success (GitHub Docs, "Handling skipped but required checks"). It passes when every
+  # module passed, or when the pull request touched none and the modules were skipped.
+  result:
+    name: Module subsets
+    needs: [modules, module]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The modules passed
+        env:
+          LIST: ${{ needs.modules.result }}
+          MODULES: ${{ needs.modules.outputs.modules }}
+          RESULT: ${{ needs.module.result }}
+        run: |
+          echo "List: ${LIST}, modules: ${MODULES}, result: ${RESULT}"
+          [ "${LIST}" = success ] || { echo "The modules to test could not be listed."; exit 1; }
+          if [ "${MODULES}" = '[]' ]; then
+            [ "${RESULT}" = skipped ]
+          else
+            [ "${RESULT}" = success ]
+          fi

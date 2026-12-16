@@ -8,25 +8,25 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Pdf;
 
-use Foresi\Invoicing\Application\DocumentFormat;
 use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoicePdf;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\RenderedPdf;
 use Foresi\Invoicing\Application\UndrawableDocument;
+use Foresi\Invoicing\Contract\DocumentFormat;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLine;
 use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\ElectronicFile;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\InvoicingCountry;
 use Foresi\Invoicing\Contract\IssuedDocument;
+use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Invoicing\Contract\Output\PaymentCode;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\RateSummary;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRegime;
-use Foresi\Invoicing\Domain\NumberKey;
 use Foresi\Invoicing\Infrastructure\Form\AmountText;
 use Foresi\Party\Application\FirmImages;
 use Foresi\Shared\Domain\Countries;

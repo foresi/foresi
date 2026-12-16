@@ -21,6 +21,7 @@ use Foresi\Identity\Application\Person;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Application\View\PeopleLists;
 use Foresi\Identity\Contract\PersonContactPicker;
+use Foresi\Identity\Contract\PersonRates;
 use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Identity\Domain\Invitation;
 use Foresi\Identity\Domain\Role;
@@ -29,7 +30,6 @@ use Foresi\Identity\Integration\Ui\Column\PeopleColumns;
 use Foresi\Identity\Integration\Ui\Column\PeopleRow;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Application\View\ListSlot;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Language\Languages;
@@ -37,6 +37,7 @@ use Foresi\Shared\Domain\Currencies;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Infrastructure\Http\TypedAmount;
 use Foresi\Shared\Infrastructure\View\FilterSheet;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\Opens;
 use Foresi\Ui\Contract\WorkingState;
 use Psr\Clock\ClockInterface;
@@ -67,9 +68,6 @@ final class PeopleController extends AbstractController
     private const int MAX_NAME = 255;
     private const string LINK_KEY = 'identity.invitation_link.';
 
-    /**
-     * @param ListTables<WorkingState> $listTable
-     */
     public function __construct(
         private readonly People $people,
         private readonly Invitations $invitations,
@@ -86,6 +84,7 @@ final class PeopleController extends AbstractController
         private readonly FilterSheet $filterSheet,
         private readonly Languages $languages,
         private readonly ?PersonContactPicker $contactPicker = null,
+        private readonly ?PersonRates $rates = null,
     ) {
     }
 
@@ -179,12 +178,15 @@ final class PeopleController extends AbstractController
         $this->denyUnlessOwner();
         $membership = $this->people->membership($id) ?? throw new NotFoundHttpException();
         $party = $membership->party();
-        $rate = $membership->hourlyRate();
-        $values = [
-            'role' => $membership->role()->value,
-            'rate' => TypedAmount::field($rate, $request->getLocale()),
-            'rateCurrency' => ($rate?->currency() ?? Currency::of('CZK'))->code(),
-        ];
+        $values = ['role' => $membership->role()->value];
+        // The rate comes with time tracking, which keeps it; without it there is no field.
+        if ($this->rates instanceof PersonRates) {
+            $rate = $this->rates->of($id);
+            $values += [
+                'rate' => TypedAmount::field($rate, $request->getLocale()),
+                'rateCurrency' => ($rate?->currency() ?? Currency::of('CZK'))->code(),
+            ];
+        }
         $picksContact = $this->contactPicker instanceof PersonContactPicker;
         if ($picksContact) {
             $values += [
@@ -203,10 +205,13 @@ final class PeopleController extends AbstractController
                 }
             }
             $role = Role::tryFrom($values['role']);
-            $currency = Currency::tryFrom($values['rateCurrency']);
-            $rate = $currency instanceof Currency ? TypedAmount::read($values['rate'], $currency, $request->getLocale()) : false;
-            if (false === $rate) {
-                $errors['rate'] = $this->translator->trans('people.refused.rate');
+            $rate = null;
+            if ($this->rates instanceof PersonRates) {
+                $currency = Currency::tryFrom($values['rateCurrency'] ?? '');
+                $rate = $currency instanceof Currency ? TypedAmount::read($values['rate'] ?? '', $currency, $request->getLocale()) : false;
+                if (false === $rate) {
+                    $errors['rate'] = $this->translator->trans('people.refused.rate');
+                }
             }
             if (!$role instanceof Role) {
                 $errors['role'] = $this->translator->trans('people.refused.role');

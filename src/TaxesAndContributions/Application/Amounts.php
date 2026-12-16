@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\TaxesAndContributions\Application;
 
-use Foresi\ExchangeRate\Application\ExchangeRates;
-use Foresi\ExchangeRate\Domain\RateNotAvailable;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
+use Foresi\ExchangeRate\Contract\RateNotAvailable;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;

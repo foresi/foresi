@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Identity\Application;
 
 use Foresi\Audit\Application\AuditActor;
+use Foresi\Identity\Contract\PersonRates;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Party\Application\PartyQuery;
@@ -29,12 +30,14 @@ final readonly class ManagePeople
         private AuditActor $actor,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private ?PersonRates $rates = null,
     ) {
     }
 
     /**
      * @param ?string $contactId    the contact the person represents, null or empty for none
-     * @param ?Money  $hourlyRate   what the person's time is billed at when neither its project nor its client has a rate; null for none
+     * @param ?Money  $hourlyRate   what the person's time is billed at when neither its project nor its client has a rate; null for none.
+     *                              Time tracking keeps it; without it the rate is ignored
      * @param bool    $linksContact whether the change sets the contact at all; when it does not, as without the
      *                              address book's field, the stored contact stays and $contactId is ignored
      *
@@ -51,7 +54,7 @@ final readonly class ManagePeople
             $this->keepAnOwner($membership);
         }
         $membership->changeRole($role, $party);
-        $membership->changeHourlyRate($hourlyRate);
+        $this->rates?->change($membershipId, $hourlyRate);
         $this->people->flush();
     }
 

@@ -17,6 +17,8 @@ A reminder can lose its reason while it waits in the queue. Just before it leave
 
 "Copy to me" sends a second message, with a link of its own, to the firm's contact e-mail (or the signed-in user's), so opening your own copy never marks the customer's link as read.
 
+The API and MCP send through the same steps ([Sending invoices](api.md#sending-invoices)), with two checks the dialog leaves to you: every address must be one the customer's contact holds, and a document that was e-mailed or waits to be is not sent again unless asked. A send of a token counts towards its person's minute limit.
+
 ## Mail templates
 
 **Firm › E-mails › Templates** lists the kinds of mail (invoice, advance invoice, tax document on a payment, corrective tax document, reminder) and shows for each document language whether the firm has its own text or the built-in one. A row opens the template in a side sheet: a tab per language with the subject, the text and the variables to insert by click or drag, Restore the built-in text for a language with its own text, and Save for both languages of that kind.
@@ -99,6 +101,10 @@ php bin/console app:invoice:revoke-link <send-id>
 
 The send id is in the address of the "PDF as sent" link on the invoice's history.
 
+### Without the screens
+
+The page of the link is a screen (the Ui module). An installation without it, run only through the API and MCP, has no page to link to, so the mail carries the PDF as an attachment instead, named after the document's number, such as `2026-0001.pdf`. Where the text has `{link}`, the attachment's name stands in its place, such as "2026-0001.pdf (attached)". A Markdown link to it, such as `[Open]({link})`, keeps only its text, and a text without `{link}` gets nothing added. The firm's copy carries the same file. Reminders and recurring invoices are sent the same way. Without a link the address of the installation (`DEFAULT_URI`) does not matter, so a local or plain http address does not stop a send.
+
 ## What the states mean
 
 | State | Meaning | What it does not mean |
@@ -132,7 +138,7 @@ The PDFs as sent are kept in `<APP_SHARE_DIR>/<environment>/sent-documents` (`va
 
 *This section is subject to professional legal review.*
 
-The send log holds the recipients' addresses, the subject, the text, the PDF as sent and the moment the link was first opened. This is personal data. It is kept with the invoice for the invoice's retention period, as described in [ADR 0011](adr/0011-audit-roots-and-retention.md), because it is the record of what the customer received. Foresi stores no IP address, uses no tracking pixel and builds no profile of a person. After the retention period the addresses and the text may be pseudonymised under the same ADR. During the period the log is not erased on request; the operator states this in their privacy notice, including that opening a link is recorded.
+The send log holds the recipients' addresses, the subject, the text, the PDF as sent and the moment the link was first opened. This is personal data. It is kept with the invoice for the invoice's retention period, as described in [ADR 0011](adr/0011-audit-roots-and-retention.md), because it is the record of what the customer received. Foresi stores no IP address, uses no tracking pixel and builds no profile of a person. After the retention period the addresses and the text may be pseudonymised under the same ADR. During the period the log is not erased on request; the operator states this in their privacy notice, including that opening a link is recorded. When a person's data is erased, the invoices with their lines, sends and payments are kept unchanged as accounting records, the person's recurring invoices are ended with their personal values erased, and their invoicing defaults and a mail server that sends as them are deleted.
 
 ## Accepted differences from the plan
 

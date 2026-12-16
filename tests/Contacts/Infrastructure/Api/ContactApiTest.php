@@ -26,6 +26,7 @@ use Foresi\Party\Domain\VatId;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\Api\Cursor;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Support\InstalledFields;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -56,6 +57,7 @@ final class ContactApiTest extends ApiTestCase
                 'email' => 'alpha@example.com',
                 'billing_address' => ['street' => 'Example Street 1', 'city' => 'Example City', 'postal_code' => '100 00', 'country_code' => 'CZ'],
                 'archived' => false,
+                'tags' => [],
                 'custom_fields' => InstalledFields::unset(self::getContainer(), ContactExtension::RECORD),
             ]],
             'next_cursor' => Cursor::encode($contact->id()),
@@ -85,6 +87,7 @@ final class ContactApiTest extends ApiTestCase
             'email' => null,
             'billing_address' => null,
             'archived' => false,
+            'tags' => [],
             'custom_fields' => InstalledFields::unset(self::getContainer(), ContactExtension::RECORD),
         ], $this->at('data', 0));
     }
@@ -148,6 +151,7 @@ final class ContactApiTest extends ApiTestCase
                 'position' => 'Accountant',
                 'primary' => true,
             ]],
+            'tags' => [],
             'custom_fields' => InstalledFields::unset(self::getContainer(), ContactExtension::RECORD),
         ]], $this->json());
     }
@@ -176,6 +180,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testASavedViewAndAFilterNarrowTheListLikeItsTabs(): void
     {
+        ScreenAddress::listFieldsNeeded();
         [$alpha, $beta, $archived] = $this->flushed(fn (): array => [
             $this->contact('Alpha Example s.r.o.', roles: [PartyRole::Supplier], number: '12345679'),
             $this->contact('Beta Example a.s.', roles: [PartyRole::Partner], number: '25596641'),
@@ -199,6 +204,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testEveryAttributeOfTheCatalogueFiltersTheList(): void
     {
+        ScreenAddress::listFieldsNeeded();
         [$alpha, $beta, $gamma] = $this->flushed(fn (): array => [
             $this->contact('Alpha Example s.r.o.', roles: [PartyRole::Supplier], number: '12345679', email: 'billing@alpha.example.com'),
             $this->contact('Beta Example a.s.', roles: [PartyRole::Partner, PartyRole::Customer], number: '25596641', vatId: 'CZ25596641'),
@@ -230,6 +236,7 @@ final class ContactApiTest extends ApiTestCase
 
     public function testTheRelationsOfAContactFilterTheList(): void
     {
+        ScreenAddress::listFieldsNeeded();
         // Relations to many (spec DS6): has some, has none, or one so named; read in the related rows.
         [$alpha, $beta] = $this->flushed(function (): array {
             $alpha = $this->contact('Alpha Example s.r.o.');
@@ -271,6 +278,10 @@ final class ContactApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
+        if ('an unknown role' === $this->dataName()) {
+            // Its pins or its filter name a field of the data sources of the screens.
+            ScreenAddress::listFieldsNeeded();
+        }
         $this->get('/api/v1/contacts', $query);
 
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => $parameter]);

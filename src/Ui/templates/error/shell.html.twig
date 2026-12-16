@@ -1,0 +1,9 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{# "Not found" and "no access" for a signed-in person, inside the app shell (Foresi\Ui\Error\ErrorPages). #}
+{% extends '@Ui/layout/app.html.twig' %}
+
+{% block title %}{{ ('error_page.' ~ kind ~ '.title')|trans({product: product_name}) }}{% endblock %}
+
+{% block content %}
+    <div class="max-w-[640px]">{% include '@Ui/error/_body.html.twig' %}</div>
+{% endblock %}

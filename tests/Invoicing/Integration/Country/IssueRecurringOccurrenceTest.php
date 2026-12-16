@@ -27,21 +27,23 @@ use Foresi\Invoicing\Application\RecurringInvoices;
 use Foresi\Invoicing\Application\RecurringOccurrence;
 use Foresi\Invoicing\Application\RecurringPage;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\SeriesFormat;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\RecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringInvoiceLine;
 use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
-use Foresi\Invoicing\Domain\TaxPointRule;
 use Foresi\Invoicing\Integration\Margin\IssuedRevenue;
 use Foresi\Margin\Contract\RevenueLine;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\PartyAddress;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Invoicing\Application\RateChangingCountry;
 use Foresi\Tests\Invoicing\Application\RecurringTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -89,7 +91,7 @@ final class IssueRecurringOccurrenceTest extends RecurringTestCase
         $found = $this->revenue()->templateLine($lineId);
 
         self::assertNotNull($found);
-        self::assertSame([$lineId, $template->id(), $this->customer->id(), 'Hosting {month/year}', '/invoices/recurring/'.$template->id()], [$found->id, $found->templateId, $found->customerId, $found->text, $found->url]);
+        self::assertSame([$lineId, $template->id(), $this->customer->id(), 'Hosting {month/year}', ScreenAddress::of('/invoices/recurring/'.$template->id())], [$found->id, $found->templateId, $found->customerId, $found->text, $found->url]);
         self::assertNull($this->revenue()->templateLine(Id::generate()));
     }
 
@@ -97,7 +99,7 @@ final class IssueRecurringOccurrenceTest extends RecurringTestCase
     {
         $container = self::getContainer();
 
-        return new IssuedRevenue($container->get(InvoiceStore::class), $container->get(IssuedDocumentFactory::class), $container->get(UrlGeneratorInterface::class), $this->em, $container->get(InstanceClock::class));
+        return new IssuedRevenue($container->get(InvoiceStore::class), $container->get(IssuedDocumentFactory::class), new ScreenUrls($container->get(UrlGeneratorInterface::class)), $this->em, $container->get(InstanceClock::class));
     }
 
     public function testIssuesWithResolvedTextAndDates(): void

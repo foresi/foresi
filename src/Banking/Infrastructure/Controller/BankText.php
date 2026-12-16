@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Banking\Infrastructure\Controller;
 
 use Foresi\Banking\Application\BankingCountries;
+use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Domain\InboundStatus;
 use Foresi\Banking\Domain\MovementState;
 use Foresi\Banking\Domain\UnmatchedReason;
@@ -102,14 +103,18 @@ final readonly class BankText
     }
 
     /**
-     * Where a movement stands, as a badge: its text and tone.
+     * Where a movement stands, as a badge: its text and tone. The owner's money
+     * says which way it went: a private deposit or a private withdrawal.
      *
      * @return array{text: string, tone: string}
      */
-    public function state(MovementState $state, ?UnmatchedReason $reason): array
+    public function state(MovementState $state, ?UnmatchedReason $reason, ?MovementDirection $direction = null): array
     {
         if (MovementState::Unmatched === $state && $reason instanceof UnmatchedReason) {
             return ['text' => $this->translator->trans('bank.movement.reason.'.$reason->value), 'tone' => UnmatchedReason::Rejected === $reason ? 'red' : 'amber'];
+        }
+        if (MovementState::OwnerMoney === $state && $direction instanceof MovementDirection) {
+            return ['text' => $this->translator->trans('bank.movement.state.owner_money_'.$direction->value), 'tone' => 'gray'];
         }
 
         return [

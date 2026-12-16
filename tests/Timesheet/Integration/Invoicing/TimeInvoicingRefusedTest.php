@@ -18,7 +18,9 @@ final class TimeInvoicingRefusedTest extends TestCase
         $refusal = new TimeInvoicingRefused('rate_missing');
 
         self::assertSame('rate_missing', $refusal->reason);
-        self::assertSame('The time is not invoiced: rate_missing.', $refusal->getMessage());
+        self::assertSame('rate_missing', $refusal->reason());
+        self::assertSame(\Foresi\Shared\Contract\RefusalKind::Conflict, $refusal->kind());
+        self::assertSame('owner_only', new TimeInvoicingRefused('not_allowed')->reason());
     }
 
     public function testOnlyKnownReasonsAreGiven(): void

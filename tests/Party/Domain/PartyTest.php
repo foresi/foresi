@@ -24,6 +24,31 @@ use PHPUnit\Framework\TestCase;
 
 final class PartyTest extends TestCase
 {
+    public function testARestrictedContactIsArchivedAndRestrictedThroughItsLastDay(): void
+    {
+        $party = new Party(PartyKind::Person, 'Jana Example', null, null, '');
+
+        $party->restrict(new \DateTimeImmutable('2026-12-15 10:00'), new \DateTimeImmutable('2036-12-31'));
+
+        self::assertTrue($party->isArchived());
+        self::assertEquals(new \DateTimeImmutable('2026-12-15 10:00'), $party->archivedAt());
+        self::assertTrue($party->isRestricted(new \DateTimeImmutable('2036-12-31 23:59')));
+        self::assertFalse($party->isRestricted(new \DateTimeImmutable('2037-01-01 00:00')));
+        self::assertEquals(new \DateTimeImmutable('2036-12-31'), $party->restrictedUntil());
+    }
+
+    public function testARestrictionWithNoKnownEndLastsAndALaterOneReplacesTheLastDay(): void
+    {
+        $party = new Party(PartyKind::Person, 'Jana Example', null, null, '');
+        self::assertFalse($party->isRestricted(new \DateTimeImmutable('2026-12-15')));
+
+        $party->restrict(new \DateTimeImmutable('2026-12-15'), null);
+        self::assertTrue($party->isRestricted(new \DateTimeImmutable('2126-12-15')));
+
+        $party->restrict(new \DateTimeImmutable('2027-01-15'), new \DateTimeImmutable('2030-12-31'));
+        self::assertFalse($party->isRestricted(new \DateTimeImmutable('2031-01-01')));
+    }
+
     public function testCompanyRequiresRegistrationNumberOrVatId(): void
     {
         $this->expectException(\DomainException::class);

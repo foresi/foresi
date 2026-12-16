@@ -30,7 +30,8 @@ use Foresi\Work\Domain\WorkflowTemplate;
  * task is saved whole or not at all, and is one step of its history. Every
  * method answers the id of what to read back. Without the address book
  * (ProjectClients) a project has no client: a write that names one is refused,
- * while the reads still return the client a project keeps.
+ * while the reads still return the client a project keeps. A project's and a
+ * task's tags (spec 36.18) are written in the same unit of work as the rest.
  */
 final readonly class WorkWrites
 {
@@ -74,9 +75,7 @@ final readonly class WorkWrites
             if ('' !== $input->description) {
                 $this->tasks->describe($task->id(), $input->description);
             }
-            if ([] !== $input->labelIds) {
-                $this->tasks->setLabels($task->id(), $input->labelIds);
-            }
+            $this->changeTags($task->id(), $input->tagIds, $input->tags, new Omitted(), new Omitted());
 
             return $task->id();
         });
@@ -115,9 +114,7 @@ final readonly class WorkWrites
             if (!$input->sectionId instanceof Omitted) {
                 $this->tasks->moveToSection($id, $input->sectionId);
             }
-            if (!$input->labelIds instanceof Omitted) {
-                $this->tasks->setLabels($id, $input->labelIds);
-            }
+            $this->changeTags($id, $input->tagIds, $input->tags, $input->addTags, $input->removeTags);
             if (null !== $customFields) {
                 $this->tasks->setCustomFields($id, $customFields);
             }
@@ -194,7 +191,12 @@ final readonly class WorkWrites
     {
         $this->unlessClientUnavailable($input->clientId);
 
-        return $this->named(fn (): \Foresi\Work\Domain\Project => $this->projects->create($input->name, $input->clientId, WorkflowTemplate::from($input->workflow), $input->description, $customFields))->id();
+        return $this->unit->run(function () use ($input, $customFields): string {
+            $project = $this->named(fn (): \Foresi\Work\Domain\Project => $this->projects->create($input->name, $input->clientId, WorkflowTemplate::from($input->workflow), $input->description, $customFields));
+            $this->changeProjectTags($project->id(), $input->tagIds, $input->tags, new Omitted(), new Omitted());
+
+            return $project->id();
+        });
     }
 
     /**
@@ -209,13 +211,16 @@ final readonly class WorkWrites
             $this->unlessClientUnavailable($input->clientId);
         }
         $project = $this->queries->project($input->projectId) ?? throw new WorkRefused('unknown');
-        $this->named(fn () => $this->projects->edit(
-            $input->projectId,
-            $input->name instanceof Omitted ? $project->row->name : $input->name,
-            $input->clientId instanceof Omitted ? $project->row->clientId : $input->clientId,
-            $input->description instanceof Omitted ? $project->description : $input->description,
-            $customFields,
-        ));
+        $this->unit->run(function () use ($input, $project, $customFields): void {
+            $this->named(fn () => $this->projects->edit(
+                $input->projectId,
+                $input->name instanceof Omitted ? $project->row->name : $input->name,
+                $input->clientId instanceof Omitted ? $project->row->clientId : $input->clientId,
+                $input->description instanceof Omitted ? $project->description : $input->description,
+                $customFields,
+            ));
+            $this->changeProjectTags($input->projectId, $input->tagIds, $input->tags, $input->addTags, $input->removeTags);
+        });
 
         return $input->projectId;
     }
@@ -238,6 +243,42 @@ final readonly class WorkWrites
         $this->projects->restore($input->projectId);
 
         return $input->projectId;
+    }
+
+    /**
+     * A write of a task's tags (spec 36.18, D6), when it names any.
+     *
+     * @param list<string>|Omitted $ids
+     * @param list<string>|Omitted $names
+     * @param list<string>|Omitted $add
+     * @param list<string>|Omitted $remove
+     */
+    private function changeTags(string $taskId, array|Omitted $ids, array|Omitted $names, array|Omitted $add, array|Omitted $remove): void
+    {
+        $add = $add instanceof Omitted ? [] : $add;
+        $remove = $remove instanceof Omitted ? [] : $remove;
+        if ($ids instanceof Omitted && $names instanceof Omitted && [] === $add && [] === $remove) {
+            return;
+        }
+        $this->tasks->changeTags($taskId, $ids instanceof Omitted ? null : $ids, $names instanceof Omitted ? null : $names, $add, $remove);
+    }
+
+    /**
+     * A write of a project's tags (spec 36.18, D6), when it names any.
+     *
+     * @param list<string>|Omitted $ids
+     * @param list<string>|Omitted $names
+     * @param list<string>|Omitted $add
+     * @param list<string>|Omitted $remove
+     */
+    private function changeProjectTags(string $projectId, array|Omitted $ids, array|Omitted $names, array|Omitted $add, array|Omitted $remove): void
+    {
+        $add = $add instanceof Omitted ? [] : $add;
+        $remove = $remove instanceof Omitted ? [] : $remove;
+        if ($ids instanceof Omitted && $names instanceof Omitted && [] === $add && [] === $remove) {
+            return;
+        }
+        $this->projects->changeTags($projectId, $ids instanceof Omitted ? null : $ids, $names instanceof Omitted ? null : $names, $add, $remove);
     }
 
     /**

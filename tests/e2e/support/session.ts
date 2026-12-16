@@ -75,6 +75,9 @@ const WORLD_OF: Record<string, string> = {
   'sales@example.com': 'sales',
   'margin@example.com': 'margin',
   'inbox@example.com': 'inbox',
+  'passkeys@example.com': 'passkeys',
+  // Created by specs/tutorial.spec.ts on the console, as docs/tutorial.md does.
+  'owner@example.com': 'tutorial',
 };
 
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${process.env.E2E_PORT ?? '8099'}`;

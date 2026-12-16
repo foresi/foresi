@@ -113,6 +113,7 @@ invoice:
       title: Příliš mnoho požadavků
       text: Zkuste to prosím znovu za minutu.
   mail:
+    attached: '{file} (v příloze)'
     default:
       subject: 'Faktura {number} od {firm_name}'
       body: |-
@@ -250,6 +251,9 @@ invoice:
       rate_limited: Příliš mnoho odeslání za krátkou dobu. Zkuste to za chvíli.
       undrawable: Fakturu nejde vytisknout do PDF, a proto ani odeslat.
       reminder_taken: Tahle upomínka faktury už je ve frontě k odeslání.
+      recipient_not_of_contact: Adresa nepatří kontaktu zákazníka.
+      already_sent: Faktura už byla odeslána nebo čeká ve frontě k odeslání.
+      contact_restricted: Odběratel požádal o výmaz svých údajů, firma mu proto neposílá žádné e-maily. Faktura zůstává a platby k ní jde dál zaznamenat.
   export_state:
     label: Export pro účetní
     not_exported: Neexportováno
@@ -748,6 +752,8 @@ invoice:
       settlement_not_allowed: Rozdíl se mezitím změnil, proto se neodepsal. Zkontrolujte částku a zkuste to znovu.
       note_too_long: 'Poznámka může mít nejvýše {max} znaků.'
       no_movement: Úhrada potřebuje svůj bankovní pohyb.
+      overpaid: Částka je vyšší, než kolik na faktuře zbývá zaplatit.
+      already_paid: Faktura je už zaplacená.
     error:
       date: Zadejte platné datum.
       amount: 'Zadejte částku, například 1 210,50.'
@@ -1098,6 +1104,7 @@ recurring:
         bad_address: E-mail odběratele není platný.
         rate_limited: Firma vyčerpala denní limit odeslaných e-mailů.
         undrawable: Fakturu nejde vykreslit do PDF.
+        contact_restricted: Odběratel požádal o výmaz svých údajů, proto mu nechodí žádné e-maily.
         unexpected: Odeslání selhalo kvůli neočekávané chybě.
   failure:
     other: Poslední vystavení nebo odeslání se nepovedlo.
@@ -1107,6 +1114,7 @@ recurring:
       bad_address: E-mail odběratele není platný.
       rate_limited: Firma vyčerpala denní limit odeslaných e-mailů.
       undrawable: Fakturu nejde vykreslit do PDF.
+      contact_restricted: Odběratel požádal o výmaz svých údajů, proto mu nechodí žádné e-maily.
       unexpected: Odeslání selhalo kvůli neočekávané chybě. Fakturu odešlete ze seznamu K odeslání.
   list:
     title: Pravidelné faktury
@@ -1594,5 +1602,6 @@ api_tokens:
   resource:
     invoices: Faktury
     payments: Platby
+    invoice_sends: E-maily faktur
   module:
     invoicing: Fakturace

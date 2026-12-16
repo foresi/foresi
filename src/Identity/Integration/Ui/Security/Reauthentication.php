@@ -17,7 +17,6 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorCodeEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -42,7 +41,7 @@ final readonly class Reauthentication
         private PasswordHashing $hashing,
         private TotpAuthenticatorInterface $totp,
         private EventDispatcherInterface $events,
-        private RateLimiterFactory $reauthenticationLimiter,
+        private \Symfony\Component\RateLimiter\RateLimiterFactoryInterface $reauthenticationLimiter,
         private ClockInterface $clock,
     ) {
     }

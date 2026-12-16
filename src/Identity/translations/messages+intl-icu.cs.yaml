@@ -4,6 +4,11 @@ login:
   email: E-mail
   password: Heslo
   submit: Přihlásit se
+  provider: 'Pokračovat přes {name}'
+  or: nebo
+  passkey: Přihlásit se přístupovým klíčem
+  remember: Pamatovat si přihlášení na tomto zařízení 30 dní
+  forgot: Zapomněli jste heslo?
 auth:
   logout: Odhlásit se
 two_factor:
@@ -33,6 +38,7 @@ two_factor:
     continue: Pokračovat
 people:
   title: Lidé
+  former_user: Bývalý uživatel
   tab:
     people: Lidé
     invitations: Pozvánky
@@ -307,9 +313,14 @@ invitation:
     password: Heslo
     password_help: 'Alespoň {min} znaků'
     password_repeat: Heslo znovu
+  error:
+    name: Zadejte své jméno.
+    password_mismatch: Hesla se neshodují.
   new_account:
     intro: 'Zvolte heslo pro {email}. Touto adresou se budete přihlašovat.'
     submit: Vytvořit účet a připojit se
+  or: nebo
+  provider: 'Pokračovat přes {name}'
   sign_in:
     text: '{email} už má účet. Přihlaste se a vrátíte se sem pozvánku přijmout.'
     submit: Přihlásit se
@@ -431,18 +442,123 @@ password:
     new: Nové heslo
     new_help: 'Aspoň {min} znaků, bez pravidel pro symboly a číslice.'
     show: Zobrazit hesla
+    show_one: Zobrazit heslo
+    password_none: Nenastaveno
+    password_none_note: Přihlašujete se přes poskytovatele nebo přístupovým klíčem. Nastavte heslo, abyste se mohli přihlásit i e-mailem.
+  breached:
+    title: Zvolte nové heslo
+    intro: Heslo, kterým jste se přihlásili, se objevilo v úniku dat, takže ho mohou zkoušet i jiní. Než budete pokračovat, zvolte nové. Ostatní zařízení se odhlásí a přijde vám e-mail.
   flash:
     changed: Heslo je změněné. Ostatní zařízení jsme odhlásili.
+    set: Heslo je nastavené. Ostatní zařízení jsme odhlásili.
   error:
     current_wrong: Současné heslo nesedí.
     too_short: 'Heslo má aspoň {min} znaků.'
     too_long: Heslo má nejvýš 4096 znaků.
     compromised: Toto heslo se objevilo v úniku dat, takže ho mohou zkoušet i jiní. Zvolte jiné.
+    no_password: Zatím nemáte heslo. Nastavte si ho.
+    has_password: Heslo už máte. Změňte ho.
   mail:
     subject: 'Vaše heslo do {product} se změnilo'
     changed: 'Heslo k vašemu účtu {email} v {product} se změnilo {time}.'
     signed_out: Všechna ostatní zařízení, kde jste byli přihlášení, jsme odhlásili a prohlížeče, které jste označili jako důvěryhodné, se znovu zeptají na kód.
     not_you: Pokud jste heslo neměnili vy, hned se obraťte na správce své firmy.
+  forgot:
+    title: Obnovení hesla
+    intro: Zadejte e-mail, kterým se přihlašujete, a pošleme vám odkaz pro nastavení nového hesla.
+    submit: Poslat odkaz
+    back: Zpět na přihlášení
+    sent_title: Zkontrolujte e-mail
+    sent: 'Pokud se adresou {email} přihlašuje nějaký účet, je na ni na cestě odkaz pro nastavení nového hesla. Funguje jednou, {minutes} minut.'
+    not_arrived: Nic nepřišlo? Podívejte se do spamu, nebo požádejte znovu za pár minut.
+    invalid: Zadejte e-mailovou adresu, kterou se přihlašujete.
+    throttled: '{minutes, plural, one {Z této sítě přišlo příliš mnoho žádostí. Zkuste to znovu za # minutu.} few {Z této sítě přišlo příliš mnoho žádostí. Zkuste to znovu za # minuty.} other {Z této sítě přišlo příliš mnoho žádostí. Zkuste to znovu za # minut.}}'
+    mail_unavailable: Tato instalace neumí posílat e-maily. Požádejte správce své firmy o pomoc s přihlášením.
+  reset:
+    title: Nastavte nové heslo
+    intro: 'Zvolte nové heslo pro {email}. Všechna zařízení, kde jste přihlášeni, se odhlásí. Pak se přihlásíte novým heslem a kódem, pokud ho používáte.'
+    submit: Nastavit heslo
+    unknown_title: Tento odkaz už nefunguje
+    unknown: 'Už byl použit, nahradil ho novější odkaz, nebo vypršel po {minutes} minutách.'
+    again: Požádat o nový odkaz
+    flash: Heslo je nastavené. Přihlaste se jím.
+  reset_mail:
+    subject: 'Nastavte si nové heslo do {product}'
+    intro: 'Dobrý den, {name}, někdo požádal o nastavení nového hesla k vašemu účtu {email} v {product}.'
+    action: Nastavit nové heslo
+    validity: 'Odkaz funguje jednou, {minutes} minut.'
+    ignore: Pokud jste o to nežádali, tento e-mail ignorujte. Vaše heslo zůstane, jak je.
+  set: Nastavit heslo
+  set_title: Nastavit heslo
+  set_intro: Teď se přihlašujete přes poskytovatele nebo přístupovým klíčem. S heslem se přihlásíte i e-mailem. Ostatní zařízení se odhlásí a přijde vám e-mail.
+  set_save: Nastavit heslo
+passkeys:
+  title: Přístupové klíče
+  intro: Přístupový klíč vás přihlásí otiskem prstu, obličejem nebo PINem zařízení místo hesla a kódu. Funguje jen na tomto webu, takže ho falešná přihlašovací stránka neukradne. Heslo vám zůstává jako druhá cesta dovnitř.
+  note: Klíč, který tu odeberete, zůstane ve vašem zařízení, dokud ho tam nesmažete, ale už vás nepřihlásí.
+  views: Pohledy na přístupové klíče
+  search: Hledat přístupové klíče
+  new: Přidat klíč
+  new_title: Přidat přístupový klíč
+  new_intro: Pojmenujte klíč a pokračujte. Prohlížeč vás vyzve, abyste ho vytvořili otiskem prstu, obličejem, PINem zařízení nebo bezpečnostním klíčem.
+  new_submit: Pokračovat
+  rename_title: Přejmenovat klíč
+  rename_submit: Uložit
+  remove_title: 'Odebrat přístupový klíč {name}?'
+  remove_text: Už vás nepřihlásí. O změně vám přijde e-mail.
+  cancel: Zrušit
+  close: Zavřít
+  full: 'Máte {max} přístupových klíčů, nejvíc, kolik účet může mít. Chcete-li přidat další, jeden odeberte.'
+  never: Nikdy
+  tab:
+    all: Vše
+  column:
+    name: Název
+    kind: Druh
+    added: Přidán
+    last_used: Naposledy použit
+  field:
+    name: Název
+    name_help: 'Třeba zařízení: „Pracovní notebook“ nebo „Telefon“.'
+    synced: Synchronizovaný
+  kind:
+    synced: Synchronizovaný mezi zařízeními
+    device: V jednom zařízení
+  state:
+    regressed: Zkontrolujte tento klíč
+  action:
+    rename: Přejmenovat
+    remove: Odebrat
+  empty:
+    title: Zatím žádné přístupové klíče
+    text: Přidejte klíč a přihlašujte se otiskem prstu, obličejem nebo PINem zařízení.
+    filtered_title: Žádný klíč neodpovídá
+    reset: Zobrazit všechny klíče
+  flash:
+    added: 'Přístupový klíč {name} je přidaný. Už se jím můžete přihlásit.'
+    renamed: Klíč je přejmenovaný.
+    removed: 'Přístupový klíč {name} je odebraný. Už vás nepřihlásí.'
+  error:
+    name_blank: Pojmenujte klíč.
+    name_too_long: 'Název má nejvýš {length} znaků.'
+    too_many: 'Účet má nejvýš {max} přístupových klíčů.'
+    not_verified: Klíč se nepodařilo ověřit. Zkuste to znovu.
+    expired: Klíč nebyl vytvořen včas. Zkuste to znovu.
+    already_added: Tento klíč už je přidaný.
+    unsupported: Tento prohlížeč neumí vytvářet přístupové klíče.
+    cancelled: Žádný klíč nevznikl. Zkuste to znovu, až budete připraveni.
+    sign_in_failed: Klíč vás nepřihlásil. Použijte jiný, nebo e-mail a heslo.
+    sign_in_expired: Klíč nebyl použit včas. Zkuste to znovu.
+    sign_in_cancelled: Žádný klíč nebyl použit. Zkuste to znovu, nebo se přihlaste e-mailem a heslem.
+    last_way_in: Tímto přístupovým klíčem se přihlašujete jako jediným způsobem. Nejdřív si nastavte heslo, pak ho odeberte.
+  mail:
+    not_you: Pokud jste změnu neprovedli vy, hned se obraťte na správce své firmy.
+    added:
+      subject: 'K vašemu účtu v {product} přibyl přístupový klíč'
+      body: 'K vašemu účtu {email} v {product} byl {time} přidán přístupový klíč „{name}“. Může vás přihlásit.'
+    removed:
+      subject: 'Z vašeho účtu v {product} byl odebrán přístupový klíč'
+      body: 'Z vašeho účtu {email} v {product} byl {time} odebrán přístupový klíč „{name}“. Už nepřihlásí.'
 email:
   title: Přihlašovací e-mail
   intro: Touto adresou se přihlašujete a Foresi na ni posílá, co se týká vašeho účtu. Nová adresa začne platit, až otevřete odkaz, který na ni pošleme.
@@ -503,7 +619,10 @@ reauth:
     two_factor: Chystáte se nastavit dvoufázové přihlášení, které rozhoduje o tom, kdo se k vašemu účtu přihlásí.
     api_token: Chystáte se vytvořit API token, který může jednat vaším jménem.
     email: Chystáte se změnit e-mail, kterým se přihlašujete.
+    passkey: Chystáte se změnit přístupové klíče, kterými se přihlašujete.
+    linked_account: Chystáte se změnit účty u jiných poskytovatelů, kterými se přihlašujete.
     default: Chystáte se změnit něco, co chrání váš účet.
+    password: Chystáte se nastavit heslo ke svému účtu.
   window: '{minutes, plural, one {Další # minutu se už ptát nebudeme.} few {Další # minuty se už ptát nebudeme.} other {Dalších # minut se už ptát nebudeme.}}'
   password: Heslo
   code: Kód z ověřovací aplikace
@@ -515,13 +634,162 @@ reauth:
     code_wrong: Kód nesedí. Zkontrolujte, že má telefon správný čas.
     code_reused: Tento kód byl právě použit. Počkejte na další kód.
     throttled: '{minutes, plural, one {Příliš mnoho pokusů. Zkuste to znovu za # minutu.} few {Příliš mnoho pokusů. Zkuste to znovu za # minuty.} other {Příliš mnoho pokusů. Zkuste to znovu za # minut.}}'
+  provider:
+    text: Nemáte heslo ani ověřovací aplikaci, proto se znovu přihlaste přes poskytovatele, se kterým máte účet propojený. Pak se vrátíte sem.
+    continue: 'Pokračovat přes {name}'
+    passkey: Nemáte heslo ani ověřovací aplikaci, proto se odhlaste a znovu přihlaste přístupovým klíčem, pak se na tuto stránku vraťte.
 nav:
   item:
+    sign_in_providers: Poskytovatelé přihlášení
+    linked_accounts: Propojené účty
     people: Lidé
     profile: Profil
     password: Heslo
     email: Přihlašovací e-mail
+    passkeys: Přístupové klíče
     two_factor: Dvoufázové přihlášení
     api: API a MCP
     connected_apps: Připojené aplikace
     dashboard: Přehled
+providers:
+  title: Poskytovatelé přihlášení
+  intro: Lidé se mohou přihlašovat účtem u Googlu, Microsoftu nebo jiného poskytovatele OpenID Connect, kterého vaše firma používá. Každý si svůj účet propojí v Profil > Propojené účty, nebo s ním přijme pozvánku; účet se nikdy nepáruje podle e-mailu.
+  note: Kdo má aplikaci pro ověřování, zadá po poskytovateli ještě její kód, pokud nedůvěřujete vícefázovému přihlášení poskytovatele. Odebráním poskytovatele se zruší propojení všech účtů, které přes něj vznikla.
+  views: Pohledy na poskytovatele přihlášení
+  search: Hledat poskytovatele
+  new: Přidat poskytovatele
+  new_title: Přidat poskytovatele přihlášení
+  new_kind_title: 'Přidat {kind}'
+  edit_title: 'Upravit {name}'
+  choose_intro: Přes kterého poskytovatele se lidé z vaší firmy přihlašují?
+  callback: Adresa pro přesměrování (redirect URI), kterou zaregistrujete u poskytovatele
+  add: Přidat poskytovatele
+  save: Uložit
+  cancel: Zrušit
+  remove_title: 'Odebrat poskytovatele {name}?'
+  remove_text: Jeho tlačítko zmizí z přihlašovací stránky a všechny účty propojené přes něj se odpojí. Lidé se dál přihlásí heslem nebo přístupovým klíčem.
+  full: 'Instance má {max} poskytovatelů přihlášení, nejvíc, kolik může mít. Chcete-li přidat dalšího, jednoho odeberte.'
+  kind:
+    oidc: Jiný poskytovatel OpenID Connect
+    google: Google
+    microsoft: Microsoft
+  kind_help:
+    oidc: Okta, Keycloak, Auth0 nebo jakýkoli poskytovatel určený adresou vydavatele.
+    google: Google Workspace a účty Google.
+    microsoft: Microsoft Entra ID, pracovní účty jednoho adresáře.
+  form_intro:
+    oidc: Zaregistrujte Foresi u poskytovatele jako webovou aplikaci s adresou pro přesměrování níže, pak zadejte vydavatele (issuer) a ID klienta a tajný klíč, které vám poskytovatel dá.
+    google: V Google Cloud Console vytvořte OAuth client ID typu Webová aplikace s adresou pro přesměrování níže, pak zadejte jeho ID klienta a tajný klíč.
+    microsoft: V Microsoft Entra ID zaregistrujte aplikaci jen pro svůj adresář s adresou pro přesměrování níže jako platformou Web, pak zadejte ID adresáře (tenanta) a tajný klíč klienta aplikace.
+  tab:
+    all: Vše
+  column:
+    name: Název
+    kind: Poskytovatel
+    issuer: Vydavatel
+    enabled: Na přihlašovací stránce
+  state:
+    on: Zapnuto
+    off: Vypnuto
+  field:
+    name: Název
+    name_help: 'Na tlačítku bude „Pokračovat přes“ a tento název.'
+    issuer: Vydavatel (issuer)
+    issuer_help: Adresa https, třeba https://example.okta.com.
+    issuer_fixed: Propojení patří tomuto vydavateli, proto se nemění.
+    directory: ID adresáře (tenanta)
+    directory_help: ID nebo doména, třeba example.onmicrosoft.com.
+    client_id: ID klienta
+    client_secret: Tajný klíč klienta
+    client_secret_help: Uloží se zapečetěný a už se nikdy nezobrazí.
+    client_secret_keep: Nechte prázdné, chcete-li ponechat uložený klíč.
+    enabled: Zobrazit na přihlašovací stránce
+    enabled_help: Vypnutý nikoho nepřihlásí; propojení zůstanou.
+    trusts_mfa: Důvěřovat vícefázovému přihlášení poskytovatele
+    trusts_mfa_help: Bez kódu zde, když poskytovatel ohlásí vícefázové.
+  action:
+    edit: Upravit
+    remove: Odebrat
+    turn_on: Zapnout
+    turn_off: Vypnout
+  empty:
+    title: Zatím žádní poskytovatelé přihlášení
+    text: Přidejte Google, Microsoft nebo jiného poskytovatele, aby se lidé přihlašovali účtem, který už pro práci používají.
+    filtered_title: Žádný poskytovatel neodpovídá
+    reset: Zobrazit všechny poskytovatele
+  flash:
+    added: '{name} je přidaný. Lidé si teď mohou propojit své účty.'
+    changed: Poskytovatel je uložený.
+    removed: '{name} je odebraný a účty propojené přes něj jsou odpojené.'
+    turned_on: '{name} je zapnutý.'
+    turned_off: '{name} je vypnutý.'
+  error:
+    name: Pojmenujte poskytovatele, nejvýš 80 znaků.
+    issuer: Zadejte adresu https bez parametrů, nebo u Microsoftu ID či doménu adresáře vaší firmy.
+    client_id: Zadejte ID klienta, nejvýš 255 znaků.
+    client_secret: Zadejte tajný klíč klienta.
+    unreachable: 'Nastavení poskytovatele se nepodařilo načíst. Zkontrolujte adresu a zkuste to znovu. ({why})'
+    issuer_taken: Poskytovatel s tímto vydavatelem už je nastavený.
+    too_many: 'Instance má nejvýš {max} poskytovatelů přihlášení.'
+    sealing_unavailable: 'Server nemá klíč k zapečetění tajného klíče klienta. Požádejte provozovatele, ať nastaví MAIL_SECRET_KEYS.'
+    not_owner: Poskytovatele přihlášení nastavuje jen vlastník.
+    not_found: Tento poskytovatel není k dispozici. Přihlaste se jinak.
+    expired: Přihlášení u poskytovatele trvalo moc dlouho nebo už bylo použito. Zkuste to znovu.
+    cancelled: Přihlášení u poskytovatele bylo zrušeno.
+    failed: Poskytovatel nepotvrdil, kdo jste. Zkuste to znovu, nebo se přihlaste jinak.
+    not_linked: Tento účet tu není propojený s nikým. Přihlaste se jinak a pak ho propojte v Profil > Propojené účty.
+    linked_elsewhere: Tento účet už je propojený s někým jiným.
+    already_linked: Účet u tohoto poskytovatele už máte propojený. Chcete-li propojit jiný, nejdřív ho odpojte.
+    last_way_in: Tímto účtem se člověk přihlašuje jako jediným způsobem. Nejdřív si musí nastavit heslo.
+    only_way_in: Někteří lidé se přihlašují jen přes tohoto poskytovatele. Místo odebrání ho vypněte.
+  turn_on_title: 'Zapnout {name}?'
+  turn_off_title: 'Vypnout {name}?'
+  turn_on_text: Jeho tlačítko se vrátí na přihlašovací stránku a propojené účty lidi zase přihlásí.
+  turn_off_text: Jeho tlačítko zmizí z přihlašovací stránky a nikoho nepřihlásí. Propojení zůstanou, takže po zapnutí se lidé zase přihlásí.
+  only_through:
+    turn_off: '{count, plural, one {# člověk se přihlašuje jen přes tohoto poskytovatele, bez hesla i přístupového klíče. Dokud bude vypnutý, nastaví si první heslo přes „Zapomněli jste heslo?“ na přihlašovací stránce:} few {# lidé se přihlašují jen přes tohoto poskytovatele, bez hesla i přístupového klíče. Dokud bude vypnutý, nastaví si první heslo přes „Zapomněli jste heslo?“ na přihlašovací stránce:} other {# lidí se přihlašuje jen přes tohoto poskytovatele, bez hesla i přístupového klíče. Dokud bude vypnutý, nastaví si první heslo přes „Zapomněli jste heslo?“ na přihlašovací stránce:}}'
+    remove: '{count, plural, one {# člověk se přihlašuje jen přes tohoto poskytovatele, proto ho nejde odebrat. Vypněte ho: první heslo si pak nastaví přes „Zapomněli jste heslo?“ na přihlašovací stránce.} few {# lidé se přihlašují jen přes tohoto poskytovatele, proto ho nejde odebrat. Vypněte ho: první heslo si pak nastaví přes „Zapomněli jste heslo?“ na přihlašovací stránce.} other {# lidí se přihlašuje jen přes tohoto poskytovatele, proto ho nejde odebrat. Vypněte ho: první heslo si pak nastaví přes „Zapomněli jste heslo?“ na přihlašovací stránce.}}'
+linked_accounts:
+  title: Propojené účty
+  intro: Přihlašujte se účtem u poskytovatele, kterého vaše firma nastavila, třeba Googlu nebo Microsoftu. Nejdřív ho tu propojte; heslo a přístupové klíče fungují dál.
+  note: Kdo má aplikaci pro ověřování, zadá po poskytovateli ještě její kód, pokud vaše firma nedůvěřuje vícefázovému přihlášení poskytovatele. O každém propojení i odpojení účtu vám přijde e-mail.
+  views: Pohledy na propojené účty
+  search: Hledat propojené účty
+  new: Propojit účet
+  new_title: Propojit účet
+  new_intro: Vyberte poskytovatele. Přihlásíte se u něj a vrátíte se sem s propojeným účtem.
+  none_left: Účet máte propojený u všech poskytovatelů instance.
+  unlink_title: 'Odpojit váš účet {provider}?'
+  unlink_text: 'Účet {account} vás už nepřihlásí. Přijde vám o tom e-mail.'
+  cancel: Zrušit
+  never: Nikdy
+  no_email: (bez e-mailu)
+  tab:
+    all: Vše
+  column:
+    provider: Poskytovatel
+    account: Účet
+    linked: Propojen
+    last_used: Naposledy použit
+  action:
+    unlink: Odpojit
+  empty:
+    title: Žádné propojené účty
+    text: Propojte účet a přihlašujte se jím.
+    no_providers: Vaše firma zatím nenastavila žádného poskytovatele přihlášení.
+    filtered_title: Žádný propojený účet neodpovídá
+    reset: Zobrazit všechny propojené účty
+  flash:
+    linked: Účet je propojený. Už se jím můžete přihlásit.
+    unlinked: 'Váš účet {provider} je odpojený. Už vás nepřihlásí.'
+  mail:
+    not_you: Pokud jste změnu neprovedli vy, hned se obraťte na správce své firmy.
+    linked:
+      subject: 'K vašemu účtu v {product} byl propojen další účet'
+      body: 'K vašemu účtu {email} v {product} byl {time} propojen účet {provider} {account}. Může vás přihlásit.'
+    unlinked:
+      subject: 'Od vašeho účtu v {product} byl odpojen účet'
+      body: 'Od vašeho účtu {email} v {product} byl {time} odpojen účet {provider} {account}. Už vás nepřihlásí.'
+
+  error:
+    last_way_in: Tímto účtem se přihlašujete jako jediným způsobem. Nejdřív si nastavte heslo, pak ho odpojte.

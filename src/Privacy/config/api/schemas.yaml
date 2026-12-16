@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenAPI schemas of this module (ADR 0052): the shapes of its presenters
+# (Infrastructure\Api\*Json), written by hand. Only components.schemas.
+components:
+    schemas:
+        PrivacyRequest:
+            type: object
+            description: A request of a person about their data (GDPR Art. 15, 17, 20), with the state of its export.
+            properties:
+                id: { type: string, format: uuid }
+                kind: { type: string, enum: [access, portability, erasure] }
+                state: { type: string, enum: [open, closed] }
+                subject: { type: object, description: 'The person: a contact, a user, or both, named by the contact, else the user.', properties: { party_id: { type: string, format: uuid, nullable: true }, user_id: { type: string, format: uuid, nullable: true }, name: { type: string, nullable: true } } }
+                received_on: { type: string, format: date }
+                due_on: { type: string, format: date, description: 'One month after it was received, and as much later as it was extended.' }
+                overdue: { type: boolean, description: 'Open past its due day.' }
+                extension: { type: object, nullable: true, properties: { months: { type: integer, minimum: 1, maximum: 2 }, reason: { type: string } } }
+                handled_by: { type: object, nullable: true, description: 'The owner who recorded it, then who closed it.', properties: { user_id: { type: string, format: uuid }, name: { type: string, nullable: true } } }
+                closing_note: { type: string, nullable: true }
+                closed_at: { type: string, format: date-time, nullable: true }
+                erased_at: { type: string, format: date-time, nullable: true, description: 'When the person''s data was erased, for a request for erasure.' }
+                created_at: { type: string, format: date-time }
+                export:
+                    type: object
+                    properties:
+                        state: { type: string, enum: [none, generating, ready, failed] }
+                        ready_at: { type: string, format: date-time, nullable: true }
+                        expires_at: { type: string, format: date-time, nullable: true, description: 'When the export is removed, 7 days after it was ready.' }
+                        download: { type: string, nullable: true, description: 'Where the ready export is downloaded, a ZIP.' }
+                found: { type: array, description: 'Only when one request is read: how many records of each kind every module keeps about the person.', items: { type: object, properties: { module: { type: string }, record: { type: string }, count: { type: integer } } } }
+        PrivacyErasure:
+            type: object
+            description: 'What erasing the person of a request does (done false: rehearsed and rolled back, nothing changed) or did (done true). Every module''s records about the person, each erased (its personal data replaced), deleted, retained unchanged on a legal basis until a day, or kept unchanged because the owner chose to keep it.'
+            properties:
+                request_id: { type: string, format: uuid }
+                done: { type: boolean }
+                erased_at: { type: string, format: date-time, nullable: true }
+                counts: { type: object, properties: { erased: { type: integer }, deleted: { type: integer }, retained: { type: integer }, kept: { type: integer } } }
+                history_entries: { type: integer, description: 'How many entries of the change history lose (done false) or lost (done true) the person''s values; the time, the actor and the fields changed stay. The history of retained and kept records stays whole.' }
+                modules:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            module: { type: string }
+                            records: { type: array, items: { type: object, properties: { record: { type: string }, id: { type: string }, result: { type: string, enum: [erased, deleted, retained, kept] }, retained_until: { type: string, format: date, nullable: true, description: 'Null while the end of the legal period is not known.' }, legal_basis: { type: string, nullable: true } } } }
+                            mentions: { type: array, description: 'Only before the erasure: the records found because their text mentions the person; their names and addresses are replaced, read them for other mentions.', items: { type: object, properties: { record: { type: string }, id: { type: string }, label: { type: string, nullable: true, description: 'What the module names the record by, such as a file name.' }, deletable: { type: boolean, description: 'The owner may delete it whole: name it in delete of the POST.' } } } }
+                            choices: { type: array, description: 'Only before the erasure: other records the owner may delete whole, such as a mail server that signs in with the person''s address. They are kept unless named in delete of the POST.', items: { type: object, properties: { record: { type: string }, id: { type: string }, label: { type: string, nullable: true, description: 'What the module names the record by.' } } } }

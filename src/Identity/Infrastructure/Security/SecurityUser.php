@@ -33,6 +33,7 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
     public function __construct(
         private string $id,
         private string $email,
+        /** Empty for a person without a password, whom no password signs in. */
         private string $passwordHash,
         #[\SensitiveParameter] private ?string $totpSecret = null,
         private int $trustedDeviceVersion = 0,
@@ -42,7 +43,7 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
 
     public static function fromUser(User $user, #[\SensitiveParameter] ?string $totpSecret = null): self
     {
-        return new self($user->id(), $user->email(), $user->passwordHash(), $totpSecret, $user->trustedDeviceVersion(), $user->sessionVersion());
+        return new self($user->id(), $user->email(), $user->passwordHash() ?? '', $totpSecret, $user->trustedDeviceVersion(), $user->sessionVersion());
     }
 
     /**
@@ -78,6 +79,15 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
         return $this->trustedDeviceVersion;
     }
 
+    /**
+     * Part of the signature of the "keep me signed in" cookie, with the password
+     * and the trusted token version: ending the user's sessions ends the cookie too.
+     */
+    public function getSessionVersion(): int
+    {
+        return $this->sessionVersion;
+    }
+
     public function id(): string
     {
         return $this->id;
@@ -91,9 +101,12 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
         return '' !== $this->email ? $this->email : throw new \LogicException('A user always has an e-mail address.');
     }
 
-    public function getPassword(): string
+    /**
+     * Null without a password, so the firewall refuses every password for the person.
+     */
+    public function getPassword(): ?string
     {
-        return $this->passwordHash;
+        return '' === $this->passwordHash ? null : $this->passwordHash;
     }
 
     public function getRoles(): array

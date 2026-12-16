@@ -9,7 +9,9 @@ declare(strict_types=1);
 use Foresi\Party\Application\AccountNumbers;
 use Foresi\Party\Application\CompanyRegistry;
 use Foresi\Party\Application\ContactImports;
+use Foresi\Party\Application\ContactRoles;
 use Foresi\Party\Application\FirmBankAccounts;
+use Foresi\Party\Application\FirmWrites;
 use Foresi\Party\Application\ImportPartyValues;
 use Foresi\Party\Application\ManageFirmBankAccounts;
 use Foresi\Party\Application\Parties;
@@ -18,12 +20,15 @@ use Foresi\Party\Application\VatPayerReliability;
 use Foresi\Party\Application\VatRegistry;
 use Foresi\Party\Contract\BankAccountUsage;
 use Foresi\Party\Contract\PartyDirectory;
+use Foresi\Party\Contract\PartyRoles;
+use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Party\Domain\DomesticBankAccount;
 use Foresi\Party\Domain\RegistrationNumberValidator;
 use Foresi\Party\Infrastructure\CollectedBankAccountUsage;
 use Foresi\Party\Infrastructure\CollectedContactImports;
 use Foresi\Party\Infrastructure\Directory\DoctrinePartyDirectory;
 use Foresi\Party\Infrastructure\Doctrine\DoctrineFirmBankAccounts;
+use Foresi\Party\Infrastructure\Doctrine\DoctrineRestrictedContacts;
 use Foresi\Party\Infrastructure\Http\FilesystemFirmImages;
 use Foresi\Party\Infrastructure\Registry\CollectedCompanyRegistry;
 use Foresi\Party\Infrastructure\Registry\CollectedVatPayerReliability;
@@ -75,6 +80,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(ContactImports::class, CollectedContactImports::class);
     // Other modules read contacts through the contract (Sales, Outreach).
     $services->alias(PartyDirectory::class, DoctrinePartyDirectory::class);
+    $services->alias(RestrictedContacts::class, DoctrineRestrictedContacts::class)->public();
+    $services->alias(PartyRoles::class, ContactRoles::class);
 
     $services->set(FilesystemFirmImages::class)
         ->arg('$root', param('app.firm_image_dir'));
@@ -101,6 +108,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
         // Public alias in the test env only, so the wiring of the factory can be tested.
         $services->alias('test.registration_number_factory', RegistrationNumberFactory::class)->public();
+        // Public alias in the test env only, for the worker of the parallel firm setup test.
+        $services->alias('test.firm_writes', FirmWrites::class)->public();
     }
 
     if (\in_array($container->env(), ['test', 'e2e'], true)) {

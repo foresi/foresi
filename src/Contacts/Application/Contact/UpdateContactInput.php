@@ -27,7 +27,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_update_contact',
     scope: 'contacts:write',
     title: 'Update a contact',
-    description: 'Changes the fields given of a contact and keeps the rest; an optional field sent as null is cleared. The kind does not change. A registration number or VAT id another contact has already is refused with duplicate and existing_ids.',
+    description: 'Changes the fields given of a contact and keeps the rest; an optional field sent as null is cleared. The kind does not change. A registration number or VAT id another contact has already is refused with duplicate and existing_ids. tag_ids (by id) or tags (by name, a name of no tag creating it) replaces its tags; add_tags and remove_tags, each names or ids, change only those, and go with neither of the two.',
     response: 'ContactDetail',
 )]
 final readonly class UpdateContactInput
@@ -35,6 +35,10 @@ final readonly class UpdateContactInput
     /**
      * @param list<string>|Omitted         $roles
      * @param array<string, mixed>|Omitted $customFields
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
+     * @param list<string>|Omitted         $addTags
+     * @param list<string>|Omitted         $removeTags
      */
     public function __construct(
         #[Field('The id of the contact.', format: 'uuid')]
@@ -70,6 +74,14 @@ final readonly class UpdateContactInput
         #[Field('The custom fields to change, by key, as foresi_list_fields lists them for contacts; null clears one, a field left out keeps its value.', items: Field::ONE_OBJECT)]
         #[CustomFieldsOf(ContactExtension::RECORD)]
         public array|Omitted $customFields = new Omitted(),
+        #[Field('The tags of the contact, by id as foresi_list_tags gives them; replaces those it has.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of the contact, by name whatever its case; replaces those it has, a name of no tag creating it.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
+        #[Field('Tags to add, each a name or an id; a name of no tag creates it. Keeps the others.', items: 'string')]
+        public array|Omitted $addTags = new Omitted(),
+        #[Field('Tags to take away, each a name or an id; one the contact does not carry changes nothing.', items: 'string')]
+        public array|Omitted $removeTags = new Omitted(),
     ) {
     }
 }
