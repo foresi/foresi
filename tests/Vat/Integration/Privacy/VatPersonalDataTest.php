@@ -10,6 +10,8 @@ namespace Foresi\Tests\Vat\Integration\Privacy;
 
 use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\ErasureOutcome;
@@ -17,8 +19,6 @@ use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
-use Foresi\Privacy\Contract\RetainedDocument;
-use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
