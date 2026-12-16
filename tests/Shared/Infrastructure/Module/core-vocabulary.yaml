@@ -43,7 +43,7 @@
   reason: The directory of the application, kernel.project_dir.
 - words: [project]
   in: ['Identity/Integration/Ui/templates/api/mcp-setup.md.twig', 'Identity/translations/*.en.yaml']
-  reason: A project in a coding assistant the person connects, and the hourly rate of a person, which moves to Timesheet in plan 36.10.
+  reason: A project in a coding assistant the person connects, and the hourly rate of a person, which Timesheet keeps (ADR 0060).
 - words: [task, tasks]
   in: ['Instance/*']
   reason: A scheduled job of the operator.

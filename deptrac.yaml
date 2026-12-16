@@ -25,7 +25,7 @@ deptrac:
             - type: directory
               value: src/Shared/Application/View/.*
     # The definitions of lists and their saved views, which a contract may name: Ui's
-    # contract is about lists (plan 36.4).
+    # contract is about lists (ADR 0060).
     - name: SharedView
       collectors:
         - type: directory
