@@ -14,6 +14,7 @@ use Foresi\Banking\Application\TrustVerdict;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Contract\MovementTrust;
 use Foresi\Identity\Domain\ApiScope;
+use Foresi\Invoicing\InvoicingBundle;
 use Foresi\Party\Application\FirmBankAccounts;
 use Foresi\Party\Domain\FirmBankAccount;
 use Foresi\Shared\Domain\Currency;
@@ -83,7 +84,9 @@ final class BankMovementApiTest extends ApiTestCase
 
         $this->send('DELETE', '/api/v1/bank/movements/'.$deposit.'/mark', [], $this->writer);
         self::assertResponseIsSuccessful();
-        self::assertSame(['unmatched', 'no_symbol'], [$this->at('data', 'state'), $this->at('data', 'unmatched_reason')]);
+        // Without a module that pays documents from movements, nothing pairs it, whatever its symbol.
+        $reason = class_exists(InvoicingBundle::class) ? 'no_symbol' : 'no_pairing';
+        self::assertSame(['unmatched', $reason], [$this->at('data', 'state'), $this->at('data', 'unmatched_reason')]);
         $this->send('DELETE', '/api/v1/bank/movements/'.$deposit.'/mark', [], $this->writer);
         $this->assertProblem(409, 'not_marked');
 
@@ -101,7 +104,7 @@ final class BankMovementApiTest extends ApiTestCase
     {
         $movement = $this->movement('100.00', '2026-12-07');
 
-        $this->get('/api/v1/bank/movements', secret: $this->issued([ApiScope::from('payments:read')]));
+        $this->get('/api/v1/bank/movements', secret: $this->issued([ApiScope::from('firm:read')]));
         $this->assertProblem(403, 'insufficient_scope');
         $this->send('PUT', '/api/v1/bank/movements/'.$movement.'/mark', ['mark' => 'owner_money'], $this->issued([ApiScope::from('bank_movements:read')]));
         $this->assertProblem(403, 'insufficient_scope');
