@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Contacts\Integration\Tags;
+namespace Foresi\Tests\Contacts\Integration\Tags\Ui;
 
 use Foresi\Contacts\Infrastructure\View\AddressBookLists;
 use Foresi\Party\Application\View\ContactLists;
@@ -14,6 +14,7 @@ use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\WorkingFilter;
+use Foresi\Tests\Contacts\Integration\Tags\ContactTagsTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**

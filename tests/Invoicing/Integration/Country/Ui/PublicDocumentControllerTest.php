@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Invoicing\Integration\Country;
+namespace Foresi\Tests\Invoicing\Integration\Country\Ui;
 
 use Doctrine\DBAL\Connection;
 use Foresi\Invoicing\Application\AdvanceDocuments;

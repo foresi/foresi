@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Margin\Integration\ReceivedDocuments;
+namespace Foresi\Tests\Margin\Integration\ReceivedDocuments\Ui;
 
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;

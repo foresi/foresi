@@ -12,6 +12,7 @@ use Foresi\Shared\Contract\Refused;
 use Foresi\Tags\Contract\TagAuditRoot;
 use Foresi\Tags\Contract\Tags;
 use Foresi\Tags\Contract\TagView;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Support\Rebuilt;
 use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Work\Application\Api\CreateProjectInput;
@@ -57,7 +58,7 @@ final class ProjectTagTargetTest extends WorkTestCase
 
         self::assertSame('work.projects.title', $this->target()->kindLabel(ProjectTagTarget::KIND));
         self::assertSame('Website', $this->target()->label(ProjectTagTarget::KIND, $project));
-        self::assertSame('/projects/'.$project, $this->target()->url(ProjectTagTarget::KIND, $project));
+        self::assertSame(ScreenAddress::of('/projects/'.$project), $this->target()->url(ProjectTagTarget::KIND, $project));
         self::assertEquals(new TagAuditRoot(Project::class, $project), $this->target()->auditRoot(ProjectTagTarget::KIND, $project));
     }
 

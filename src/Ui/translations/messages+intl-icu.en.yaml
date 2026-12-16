@@ -353,9 +353,6 @@ catalogue:
     closed: Closed
     end: Bottom right
 
-format:
-  date: 'Y-m-d'
-  datetime: 'Y-m-d H:i'
 # The footer of mail the installation sends itself, such as invitations.
 saved_view:
   save: Save

@@ -14,6 +14,7 @@ use Foresi\Margin\Domain\RebillPairing;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\NativeClock;
@@ -192,7 +193,8 @@ final class RebillApiTest extends ApiTestCase
             (array) $this->at('data'),
         ));
         self::assertIsString($this->at('data', 0, 'template_id'));
-        self::assertIsString($this->at('data', 0, 'template_url'));
+        // The template's page is a screen: without them the row has no address.
+        self::assertSame(ScreenAddress::installed(), \is_string($this->at('data', 0, 'template_url')));
 
         // The table and the cell carry it.
         $this->get('/api/v1/margin', ['from' => '2026-12', 'to' => '2026-12'], $this->writer);

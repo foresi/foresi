@@ -14,6 +14,7 @@ use Foresi\Party\Application\PartyNotAllowed;
 use Foresi\Party\Contract\PartyDirectory;
 use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Party\Application\Query\ContactTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 
 /**
  * A document links to a contact; the link shows the contact while it is in
@@ -29,7 +30,7 @@ final class ContactLinkTargetTest extends ContactTestCase
         self::assertSame(['contact'], $target->kinds());
         self::assertTrue($target->exists('contact', $contact->id()));
         self::assertSame('Alpha Example s.r.o.', $target->label('contact', $contact->id()));
-        self::assertSame('/contacts/'.$contact->id(), $target->url('contact', $contact->id()));
+        self::assertSame(ScreenAddress::of('/contacts/'.$contact->id()), $target->url('contact', $contact->id()));
     }
 
     public function testArchivedOrUnknownContactDoesNotExist(): void

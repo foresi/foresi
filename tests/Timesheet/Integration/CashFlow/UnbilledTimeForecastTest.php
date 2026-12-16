@@ -25,6 +25,7 @@ use Foresi\Party\Domain\VatStatus;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Party\Support\FirmAccounts;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
@@ -87,7 +88,7 @@ final class UnbilledTimeForecastTest extends WorkTestCase
         self::assertSame('work', $json['undated']['items'][0]['certainty']);
         self::assertSame(['type' => 'project_unbilled_time', 'id' => $this->website->id(), 'url' => '/api/v1/time-entries/unbilled?project_id='.$this->website->id()], $json['undated']['items'][0]['subject']);
         $items = self::getContainer()->get(ForecastScreen::class)->undatedItems($forecast, \Foresi\CashFlow\Contract\FlowDirection::In, null);
-        self::assertSame('/time/unbilled/'.$this->website->id(), $items['items'][0]['href']);
+        self::assertSame(ScreenAddress::of('/time/unbilled/'.$this->website->id()), $items['items'][0]['href']);
         // The kernel speaks the firm's language, Czech.
         self::assertSame('Nevyfakturovaný čas', $items['items'][0]['certainty']);
 
