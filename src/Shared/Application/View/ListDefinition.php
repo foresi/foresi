@@ -38,6 +38,11 @@ final readonly class ListDefinition
     public array $defaults;
     /** @var list<string> the keys of the fields pinned by default, in their order */
     public array $pinned;
+    /**
+     * @var list<string> the names pinned that none of the list's fields answers to: a field of
+     *                   a screen's data source is absent from an installation without Ui (ADR 0061)
+     */
+    public array $unavailable;
 
     /**
      * @param list<Field>       $fields
@@ -77,14 +82,18 @@ final readonly class ListDefinition
         if (\count($pinned) > self::MAX_PINNED) {
             throw new \InvalidArgumentException(\sprintf('The list "%s" pins at most %d quick filters.', $key, self::MAX_PINNED));
         }
-        $this->pinned = array_values(array_unique(array_map(function (string $name) use ($key): string {
+        $keys = [];
+        $unavailable = [];
+        foreach ($pinned as $name) {
             $field = $this->field($name);
-            if (!$field instanceof Field) {
-                throw new \InvalidArgumentException(\sprintf('The list "%s" pins "%s", which is none of its fields.', $key, $name));
+            if ($field instanceof Field) {
+                $keys[] = $field->key;
+            } else {
+                $unavailable[] = $name;
             }
-
-            return $field->key;
-        }, $pinned)));
+        }
+        $this->pinned = array_values(array_unique($keys));
+        $this->unavailable = $unavailable;
     }
 
     /**

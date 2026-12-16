@@ -10,7 +10,14 @@ namespace Foresi\Tests\Invoicing\Infrastructure\Mail;
 
 use Foresi\Invoicing\Application\RecurringAlertTexts;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Infrastructure\Mail\RouterDocumentLinks;
+use Foresi\Invoicing\Infrastructure\Mail\TranslatedRecurringAlertTexts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The alert texts come from the translations, in the document's language,
@@ -43,10 +50,29 @@ final class TranslatedRecurringAlertTextsTest extends KernelTestCase
         self::assertStringContainsString('(code invoice.problem.unheard_of)', $texts->compose('Example Firm', DocumentLanguage::English, [['customer' => 'X', 'code' => 'invoice.problem.unheard_of']], new \DateTimeImmutable('2026-12-01'))['text'], 'a code without a text of its own is named');
     }
 
-    private function texts(): RecurringAlertTexts
+    public function testWithoutTheScreensTheMailEndsWithItsClosing(): void
+    {
+        $mail = $this->texts(screens: false)->compose('Example Firm', DocumentLanguage::English, [['customer' => 'Example Customer', 'code' => 'send.no_server']], new \DateTimeImmutable('2026-12-01'));
+
+        self::assertStringNotContainsString('http', $mail['text']);
+        self::assertStringEndsNotWith("\n", $mail['text']);
+    }
+
+    /**
+     * The texts on DEFAULT_URI, the recurring templates' page served by the screens
+     * or, without them, by nothing.
+     */
+    private function texts(bool $screens = true): RecurringAlertTexts
     {
         self::bootKernel();
+        $routes = new RouteCollection();
+        if ($screens) {
+            $routes->add('app_recurring', new Route('/invoices/recurring'));
+        }
 
-        return self::getContainer()->get(RecurringAlertTexts::class);
+        return new TranslatedRecurringAlertTexts(
+            self::getContainer()->get(TranslatorInterface::class),
+            new RouterDocumentLinks(new UrlGenerator($routes, new RequestContext()), 'http://localhost', true),
+        );
     }
 }

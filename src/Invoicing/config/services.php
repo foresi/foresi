@@ -15,6 +15,7 @@ use Foresi\Invoicing\Application\BilledWorkRelease;
 use Foresi\Invoicing\Application\CancelPayment;
 use Foresi\Invoicing\Application\CustomerCopies;
 use Foresi\Invoicing\Application\CustomerPicker;
+use Foresi\Invoicing\Application\DocumentExports;
 use Foresi\Invoicing\Application\DocumentLinks;
 use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\DocumentTitles;
@@ -24,11 +25,13 @@ use Foresi\Invoicing\Application\ImportedDocuments;
 use Foresi\Invoicing\Application\ImportIssuedDocument;
 use Foresi\Invoicing\Application\ImportPayment;
 use Foresi\Invoicing\Application\InvoiceBalances;
+use Foresi\Invoicing\Application\InvoiceBundle;
 use Foresi\Invoicing\Application\InvoicePayments;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\InvoiceSendQueue;
 use Foresi\Invoicing\Application\InvoiceSends;
 use Foresi\Invoicing\Application\InvoiceStore;
+use Foresi\Invoicing\Application\InvoicingOverview;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Application\IssueInvoice;
 use Foresi\Invoicing\Application\IssueRecurringInvoices;
@@ -93,6 +96,7 @@ use Foresi\Invoicing\Infrastructure\Doctrine\DoctrineRecurringInvoices;
 use Foresi\Invoicing\Infrastructure\Doctrine\DoctrineSeriesCatalog;
 use Foresi\Invoicing\Infrastructure\Doctrine\OwingInvoiceCondition;
 use Foresi\Invoicing\Infrastructure\Doctrine\PaymentBalances;
+use Foresi\Invoicing\Infrastructure\Form\MailTokenLabels;
 use Foresi\Invoicing\Infrastructure\Mail\DiskSentFiles;
 use Foresi\Invoicing\Infrastructure\Mail\DnsMailHostPolicy;
 use Foresi\Invoicing\Infrastructure\Mail\RateLimitedSends;
@@ -236,6 +240,11 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         $services->set('test.document_link_storage', InMemoryStorage::class);
         $services->alias('test.invoice_send_firm_limiter', 'limiter.invoice_send_firm')->public();
         $services->alias('test.document_link_limiter', 'limiter.document_link')->public();
+
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([DocumentExports::class, InvoiceBundle::class, InvoicingOverview::class, MailTokenLabels::class] as $service) {
+            $services->set($service)->public();
+        }
 
         // Inside the test cache, so a test never writes to the real share directory.
         $parameters->set('app.sent_documents_dir', '%kernel.cache_dir%/sent-documents');

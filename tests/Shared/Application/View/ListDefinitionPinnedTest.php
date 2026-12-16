@@ -30,11 +30,13 @@ final class ListDefinitionPinnedTest extends TestCase
         self::assertSame(['due_date', 'paid'], $this->list(['due', 'due_date', 'paid'])->pinned, 'So is a field pinned under its key and an alias.');
     }
 
-    public function testAPinnedFieldIsOneOfTheList(): void
+    public function testAPinOfAFieldTheListLacksIsLeftOutAndNamed(): void
     {
-        $this->expectExceptionMessageIsOrContains('pins "colour", which is none of its fields');
+        $list = $this->list(['colour', 'customer']);
 
-        $this->list(['colour']);
+        self::assertSame(['customer'], $list->pinned);
+        self::assertSame(['colour'], $list->unavailable, 'A field of a data source is absent without the screens.');
+        self::assertSame([], $this->list(['customer'])->unavailable);
     }
 
     public function testAListPinsAtMostFour(): void
