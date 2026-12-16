@@ -81,7 +81,8 @@ jobs:
         module: ${{ fromJSON(needs.modules.outputs.modules) }}
     services:
       postgres:
-        image: postgres:17
+        # From Google's mirror of Docker Hub: Docker Hub pulls from Actions runners failed on 2026-12-16 and blocked every required check.
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app

@@ -26,7 +26,7 @@
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "psr/simple-cache": "^3.0",
-        "scheb/2fa-bundle": "^8.7",
+        "scheb/2fa-bundle": "^8.10",
         "symfony/cache": "~7.4.27",
         "symfony/console": "7.4.*",
         "symfony/dependency-injection": "^7.4 || ^8.0",
