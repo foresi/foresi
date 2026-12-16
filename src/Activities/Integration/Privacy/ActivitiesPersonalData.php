@@ -15,6 +15,7 @@ use Foresi\Attachment\Application\AttachmentFiles;
 use Foresi\Attachment\Application\AttachmentFileUnreadable;
 use Foresi\Attachment\Application\Attachments;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -24,11 +25,18 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The activities about a person: linked to their contact, owned or created by
  * their user, or whose subject, body or outcome mentions them, with the files
  * attached to them.
+ *
+ * Erasure keeps every activity and replaces the mentions of the person in it.
+ * An activity linked to the person's contact is about them: its links to the
+ * contact are deleted, and so are its attachments, their files once the
+ * erasure is stored. An activity of the person's user is the firm's work and
+ * keeps its files.
  */
 final readonly class ActivitiesPersonalData implements PersonalDataSource
 {
@@ -43,6 +51,7 @@ final readonly class ActivitiesPersonalData implements PersonalDataSource
         private RecordValues $values,
         private Attachments $attachments,
         private AttachmentFiles $files,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -98,7 +107,57 @@ final readonly class ActivitiesPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $erasures = [];
+        $about = [];
+        foreach ($found->all() as $record) {
+            if (self::ACTIVITY !== $record->record) {
+                throw new \LogicException(\sprintf('Activities has no record of the kind "%s".', $record->record));
+            }
+            $activity = $this->em->find(Activity::class, $record->id);
+            if (null === $activity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            if (\in_array($record->by, [FoundBy::Contact, FoundBy::EmailAddress], true)) {
+                $this->personal->erase($activity, $subject);
+                $about[] = $activity->id();
+            } else {
+                $this->personal->eraseMentions($activity, $subject);
+            }
+            $erasures[] = RecordErasure::erased($record->record, $record->id);
+        }
+        foreach (array_chunk($about, self::BATCH) as $batch) {
+            $this->unlink($batch, $subject);
+            foreach ($this->attachments->allOf(Activity::ATTACHMENT_KIND, $batch) as $attachment) {
+                $this->attachments->remove($attachment);
+                $key = $attachment->storageKey();
+                $context->afterwards(fn () => $this->files->remove($key));
+            }
+        }
+
+        return new ErasureOutcome(...$erasures);
+    }
+
+    /**
+     * Deletes the links of the activities to the person's contacts.
+     *
+     * @param list<string> $activities
+     */
+    private function unlink(array $activities, DataSubject $subject): void
+    {
+        if ([] === $subject->partyIds) {
+            return;
+        }
+        /** @var list<ActivityLink> $links */
+        $links = $this->em->createQuery('SELECT l FROM '.ActivityLink::class.' l WHERE IDENTITY(l.activity) IN (:ids) AND l.kind = :kind AND l.targetId IN (:parties)')
+            ->setParameter('ids', $activities)
+            ->setParameter('kind', self::CONTACT)
+            ->setParameter('parties', $subject->partyIds)
+            ->getResult();
+        foreach ($links as $link) {
+            $this->em->remove($link);
+        }
     }
 
     /**

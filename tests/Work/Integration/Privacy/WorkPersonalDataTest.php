@@ -13,13 +13,16 @@ use Foresi\Attachment\Application\Attachments;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Party\Domain\Party;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
@@ -271,19 +274,172 @@ final class WorkPersonalDataTest extends WorkTestCase
         self::assertCount(1, $export->records);
     }
 
-    public function testErasureComesInALaterRelease(): void
+    public function testErasureKeepsTheWorkOfThePersonAndReplacesTheMentions(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $assigned = $this->task('Draft for Marek Member', $this->owner, $this->member);
+        $assigned->describe('Ask member@example.com, then Jana Nováková.');
+        $byGuest = $this->task('Print', $this->owner, $this->guest);
+        $written = $this->persist(new TaskComment($assigned, $this->member, 'Done, MAREK MEMBER.', false, $this->clock->now()));
+        $mentioning = $this->persist(new TaskComment($assigned, $this->owner, 'Thanks, Marek Member!', false, $this->clock->now()));
+        $other = $this->task('Other', $this->owner, $this->owner);
+        $other->describe('Marek is someone else.');
+        $this->em->flush();
 
-        $this->source()->erase($this->subject(), new FoundRecords(), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->erase();
+
+        $this->assertOutcome([
+            ['task', $assigned->id(), 'erased'],
+            ['task', $byGuest->id(), 'erased'],
+            ['task_comment', $written->id(), 'erased'],
+            ['task_comment', $mentioning->id(), 'erased'],
+        ], $outcome->records);
+        $task = $this->em->find(Task::class, $assigned->id());
+        self::assertNotNull($task);
+        self::assertSame('Draft for [erased]', $task->title());
+        self::assertSame('Ask [erased], then [erased].', $task->description());
+        self::assertSame($this->member->id(), $task->responsible()?->id());
+        self::assertSame($this->guest->id(), $this->em->find(Task::class, $byGuest->id())?->responsible()?->id());
+        $comment = $this->em->find(TaskComment::class, $written->id());
+        self::assertSame('Done, [erased].', $comment?->text());
+        self::assertSame($this->member->id(), $comment->author()->id());
+        self::assertSame('Thanks, [erased]!', $this->em->find(TaskComment::class, $mentioning->id())?->text());
+        self::assertSame('Marek is someone else.', $this->em->find(Task::class, $other->id())?->description());
+    }
+
+    public function testErasureReplacesTheMentionsInAProjectForThePersonAndKeepsItsClient(): void
+    {
+        $forClient = $this->namedProject('Client work', $this->client, $this->owner);
+        $forClient->describe('For Jana Nováková, member@example.com.');
+        $named = $this->namedProject('Onboarding of Marek Member', null, $this->owner);
+        $this->em->flush();
+
+        $outcome = $this->erase();
+
+        self::assertContainsEquals(['project', $forClient->id(), 'erased'], $this->results($outcome->records));
+        self::assertContainsEquals(['project', $named->id(), 'erased'], $this->results($outcome->records));
+        $project = $this->em->find(Project::class, $forClient->id());
+        self::assertSame('Client work', $project?->name());
+        self::assertSame('For [erased], [erased].', $project->description());
+        self::assertSame($this->client->id(), $project->client()?->id());
+        self::assertSame('Onboarding of [erased]', $this->em->find(Project::class, $named->id())?->name());
+    }
+
+    public function testErasureDeletesTheRowsThatOnlyLinkThePerson(): void
+    {
+        $task = $this->task('Other', $this->owner, $this->owner);
+        $mentioned = $this->persist(new TaskComment($task, $this->owner, 'See the notes.', false, $this->clock->now()));
+        $kept = $this->persist(new CommentMention($mentioned, $this->owner));
+        $mention = $this->persist(new CommentMention($mentioned, $this->member));
+        $watcher = $this->persist(new TaskWatcher($task, $this->guest));
+        $ownWatcher = $this->persist(new TaskWatcher($task, $this->owner));
+        $share = $this->persist(WorkShare::of($this->internal, $this->guest, $this->clock->now()));
+        $notification = $this->persist(new Notification($this->member, $task, NotificationKind::Assigned, $this->owner, $this->clock->now()));
+        $this->em->flush();
+
+        $outcome = $this->erase();
+
+        $this->assertOutcome([
+            ['comment_mention', $mention->id(), 'deleted'],
+            ['task_watcher', $watcher->id(), 'deleted'],
+            ['work_share', $share->id(), 'deleted'],
+            ['notification', $notification->id(), 'deleted'],
+        ], $outcome->records);
+        self::assertNull($this->em->find(CommentMention::class, $mention->id()));
+        self::assertNull($this->em->find(TaskWatcher::class, $watcher->id()));
+        self::assertNull($this->em->find(WorkShare::class, $share->id()));
+        self::assertNull($this->em->find(Notification::class, $notification->id()));
+        self::assertNotNull($this->em->find(CommentMention::class, $kept->id()));
+        self::assertNotNull($this->em->find(TaskWatcher::class, $ownWatcher->id()));
+        self::assertNotNull($this->em->find(Task::class, $task->id()));
+    }
+
+    public function testErasureKeepsARecurringTaskAndTakesThePersonOffItsWatchers(): void
+    {
+        $responsible = $this->recurring('Weekly', $this->owner, responsible: $this->member);
+        $watched = $this->recurring('Daily', $this->owner, watchers: [$this->owner->id(), $this->guest->id()]);
+        $field = $this->recurring('Plan', $this->owner, subtasks: ['Send it to marek member'], customFields: ['note' => 'Ask Jana Nováková first', 'size' => 3]);
+        $this->em->flush();
+
+        $outcome = $this->erase();
+
+        $this->assertOutcome([
+            ['recurring_task', $responsible->id(), 'erased'],
+            ['recurring_task', $watched->id(), 'erased'],
+            ['recurring_task', $field->id(), 'erased'],
+        ], $outcome->records);
+        self::assertSame($this->member->id(), $this->em->find(RecurringTask::class, $responsible->id())?->responsible()?->id());
+        self::assertSame([$this->owner->id()], $this->em->find(RecurringTask::class, $watched->id())?->watcherIds());
+        $planned = $this->em->find(RecurringTask::class, $field->id());
+        self::assertSame(['note' => 'Ask [erased] first', 'size' => 3], $planned?->customFields());
+        self::assertSame(['Send it to [erased]'], $planned->template()->subtasks);
+    }
+
+    public function testErasureLeavesTheFilesOfTheWorkOfThePerson(): void
+    {
+        $task = $this->task('Draft', $this->member);
+        $brief = $this->attach('task', $task->id(), 'brief.txt', 'The brief');
+        $this->em->flush();
+        $context = new ErasureContext('request', $this->clock->now());
+
+        $this->source()->erase($this->subject(), $this->source()->find($this->subject()), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame([], $context->workAfterwards());
+        $kept = $this->em->find(Attachment::class, $brief->id());
+        self::assertNotNull($kept);
+        self::assertStringEqualsFile(self::getContainer()->get(AttachmentFiles::class)->read($kept->id(), $kept->storageKey(), $kept->sha256()), 'The brief');
+    }
+
+    public function testErasureOfARecordGoneSinceItWasFoundSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('task', $gone, FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+
+        $this->assertOutcome([['task', $gone, 'deleted']], $outcome->records);
+    }
+
+    /**
+     * Finds and erases the subject's records, stores the erasure and forgets
+     * the entities, so that what follows reads the database.
+     */
+    private function erase(): ErasureOutcome
+    {
+        $outcome = $this->source()->erase($this->subject(), $this->source()->find($this->subject()), new ErasureContext('request', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        return $outcome;
+    }
+
+    /**
+     * @param list<array{string, string, string}> $expected
+     * @param list<RecordErasure>                 $records
+     */
+    private function assertOutcome(array $expected, array $records): void
+    {
+        $actual = $this->results($records);
+        sort($expected);
+        sort($actual);
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * @param list<RecordErasure> $records
+     *
+     * @return list<array{string, string, string}>
+     */
+    private function results(array $records): array
+    {
+        return array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->result->value], $records);
     }
 
     private function source(): PersonalDataSource
     {
         $container = self::getContainer();
 
-        return new WorkPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class));
+        return new WorkPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $container->get(PersonalValues::class));
     }
 
     private function export(FoundRecords $found): InMemoryPersonalDataExport

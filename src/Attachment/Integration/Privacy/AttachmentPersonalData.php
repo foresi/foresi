@@ -13,6 +13,7 @@ use Foresi\Attachment\Application\AttachmentFiles;
 use Foresi\Attachment\Application\AttachmentFileUnreadable;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -22,12 +23,18 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The attachments the person's users uploaded or deleted, and those whose file
  * name mentions the person, deleted ones still in the trash too, each with its
  * file. The attachments of a record about the person are the record's module's
  * to export with the record.
+ *
+ * Erasure keeps the attachments and their files, which are the work of the
+ * firm, with who uploaded or deleted them, and replaces the mentions of the
+ * person in their file names. The attachments of a record about the person
+ * are the record's module's to delete, with their files.
  */
 final readonly class AttachmentPersonalData implements PersonalDataSource
 {
@@ -37,6 +44,7 @@ final readonly class AttachmentPersonalData implements PersonalDataSource
         private EntityManagerInterface $em,
         private RecordValues $values,
         private AttachmentFiles $files,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -84,7 +92,22 @@ final readonly class AttachmentPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            if (self::ATTACHMENT !== $record->record) {
+                throw new \LogicException(\sprintf('Attachment has no record of the kind "%s".', $record->record));
+            }
+            $attachment = $this->em->find(Attachment::class, $record->id);
+            if (null === $attachment) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            $this->personal->eraseMentions($attachment, $subject);
+            $erasures[] = RecordErasure::erased($record->record, $record->id);
+        }
+
+        return new ErasureOutcome(...$erasures);
     }
 
     /**

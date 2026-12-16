@@ -14,6 +14,7 @@ use Foresi\Deals\Domain\BillingPlanEntry;
 use Foresi\Deals\Domain\Deal;
 use Foresi\Deals\Domain\DealContact;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Contract\Privacy\DataSubject;
@@ -23,7 +24,9 @@ use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Money;
 
 /**
@@ -31,6 +34,12 @@ use Foresi\Shared\Domain\Money;
  * the deal, their user owns it, or its title, description or lost note
  * mentions them. With each deal come its billing plan entries and its custom
  * fields; an entry whose text mentions the person is found on its own.
+ *
+ * Erasure keeps every deal, its client and owner, and replaces the mentions of
+ * the person in its text, its entries and its custom fields of text. A deal
+ * found by the person's contact is about them: the person is taken off its
+ * contact persons, and its custom fields that are personal data by their kind
+ * (a URL, a contact, a user) are cleared too.
  */
 final readonly class DealsPersonalData implements PersonalDataSource
 {
@@ -44,6 +53,7 @@ final readonly class DealsPersonalData implements PersonalDataSource
         private EntityManagerInterface $em,
         private RecordValues $values,
         private Fields $fields,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -115,7 +125,89 @@ final readonly class DealsPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $erasures = [];
+        $about = [];
+        foreach ($found->all() as $record) {
+            $whole = \in_array($record->by, [FoundBy::Contact, FoundBy::EmailAddress], true);
+            if (self::CUSTOM_FIELDS === $record->record) {
+                $this->eraseFields($record->id, $subject, $whole);
+                $erasures[] = RecordErasure::erased($record->record, $record->id);
+
+                continue;
+            }
+            $class = match ($record->record) {
+                self::DEAL => Deal::class,
+                self::BILLING_ENTRY => BillingPlanEntry::class,
+                default => throw new \LogicException(\sprintf('Deals has no record of the kind "%s".', $record->record)),
+            };
+            $entity = $this->em->find($class, $record->id);
+            if (null === $entity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            if ($whole) {
+                $this->personal->erase($entity, $subject);
+                if ($entity instanceof Deal) {
+                    $about[] = $entity->id();
+                }
+            } else {
+                $this->personal->eraseMentions($entity, $subject);
+            }
+            $erasures[] = RecordErasure::erased($record->record, $record->id);
+        }
+        foreach (array_chunk($about, self::BATCH) as $batch) {
+            $this->removeContactPersons($batch, $subject);
+        }
+
+        return new ErasureOutcome(...$erasures);
+    }
+
+    /**
+     * Erases the custom fields of a deal as their kinds say: the mentions in a
+     * text, and for a deal about the person also a value that identifies.
+     */
+    private function eraseFields(string $dealId, DataSubject $subject, bool $whole): void
+    {
+        $values = $this->fields->values(DealExtension::RECORD, [$dealId])[$dealId] ?? [];
+        $changed = [];
+        foreach ($this->fields->definitions(DealExtension::RECORD) as $definition) {
+            $value = $values[$definition->key] ?? null;
+            if (null === $value) {
+                continue;
+            }
+            $erased = match ($definition->kind->personalData()) {
+                PersonalDataKind::FreeText => Mentions::replaceIn($subject, $value),
+                PersonalDataKind::Identifying => $whole ? null : $value,
+                default => $value,
+            };
+            if ($erased !== $value) {
+                $changed[$definition->key] = $erased;
+            }
+        }
+        if ([] !== $changed) {
+            $this->fields->write(DealExtension::RECORD, $dealId, $changed);
+        }
+    }
+
+    /**
+     * Takes the person's contacts off the contact persons of the deals.
+     *
+     * @param list<string> $deals
+     */
+    private function removeContactPersons(array $deals, DataSubject $subject): void
+    {
+        if ([] === $subject->partyIds) {
+            return;
+        }
+        /** @var list<DealContact> $contacts */
+        $contacts = $this->em->createQuery('SELECT c FROM '.DealContact::class.' c WHERE c.dealId IN (:deals) AND c.personId IN (:parties)')
+            ->setParameter('deals', $deals)
+            ->setParameter('parties', $subject->partyIds)
+            ->getResult();
+        foreach ($contacts as $contact) {
+            $this->em->remove($contact);
+        }
     }
 
     /**
