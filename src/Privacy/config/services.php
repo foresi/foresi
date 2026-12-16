@@ -12,7 +12,9 @@ use Foresi\Privacy\Application\Export\PurgeExpiredExports;
 use Foresi\Privacy\Application\RequestReads;
 use Foresi\Privacy\Application\RequestWrites;
 use Foresi\Privacy\Application\Sources;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Infrastructure\Doctrine\DoctrinePersonalValues;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineRecordValues;
 use Foresi\Privacy\Infrastructure\Export\ZipExportStore;
 use Foresi\Privacy\Infrastructure\Messenger\GenerateExportHandler;
@@ -40,6 +42,7 @@ return static function (ContainerConfigurator $container): void {
 
     // The contract services the sources of other modules call from their Integration/Privacy/.
     $services->alias(RecordValues::class, DoctrineRecordValues::class)->public();
+    $services->alias(PersonalValues::class, DoctrinePersonalValues::class)->public();
 
     if ('test' === $container->env()) {
         // The tests drive the use cases directly.
