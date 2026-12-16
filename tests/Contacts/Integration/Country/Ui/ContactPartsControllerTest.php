@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Contacts\Integration\Country;
+namespace Foresi\Tests\Contacts\Integration\Country\Ui;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Contacts\Application\CreateParty;

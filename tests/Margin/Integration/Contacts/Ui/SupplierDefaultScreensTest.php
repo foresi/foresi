@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Margin\Integration\Contacts;
+namespace Foresi\Tests\Margin\Integration\Contacts\Ui;
 
 use Foresi\Contacts\Contract\ContactTabs;
 use Foresi\Identity\Domain\Membership;

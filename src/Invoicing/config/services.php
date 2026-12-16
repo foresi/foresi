@@ -13,8 +13,10 @@ use Foresi\Invoicing\Application\Api\SendWrites;
 use Foresi\Invoicing\Application\BilledWork;
 use Foresi\Invoicing\Application\BilledWorkRelease;
 use Foresi\Invoicing\Application\CancelPayment;
+use Foresi\Invoicing\Application\CorrectInvoice;
 use Foresi\Invoicing\Application\CustomerCopies;
 use Foresi\Invoicing\Application\CustomerPicker;
+use Foresi\Invoicing\Application\DocumentChain;
 use Foresi\Invoicing\Application\DocumentExports;
 use Foresi\Invoicing\Application\DocumentLinks;
 use Foresi\Invoicing\Application\DocumentOutputs;
@@ -57,6 +59,7 @@ use Foresi\Invoicing\Application\RecurringAlertTexts;
 use Foresi\Invoicing\Application\RecurringInvoices;
 use Foresi\Invoicing\Application\RecurringIssueQueue;
 use Foresi\Invoicing\Application\RecurringLifecycle;
+use Foresi\Invoicing\Application\ReminderPreview;
 use Foresi\Invoicing\Application\SaveRecurringInvoice;
 use Foresi\Invoicing\Application\SendInvoice;
 use Foresi\Invoicing\Application\SendLimits;
@@ -242,7 +245,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         $services->alias('test.document_link_limiter', 'limiter.document_link')->public();
 
         // Only the screens use them, so without Ui the container drops them; the tests use them directly.
-        foreach ([DocumentExports::class, InvoiceBundle::class, InvoicingOverview::class, MailTokenLabels::class] as $service) {
+        foreach ([DocumentExports::class, InvoiceBundle::class, InvoicingOverview::class, MailTokenLabels::class, DocumentChain::class, CorrectInvoice::class, ReminderPreview::class] as $service) {
             $services->set($service)->public();
         }
 

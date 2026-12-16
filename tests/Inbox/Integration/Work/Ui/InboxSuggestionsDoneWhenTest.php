@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Inbox\Integration\Work\Infrastructure;
+namespace Foresi\Tests\Inbox\Integration\Work\Ui;
 
 use Foresi\Activities\Domain\Activity;
 use Foresi\Activities\Domain\ActivityTiming;

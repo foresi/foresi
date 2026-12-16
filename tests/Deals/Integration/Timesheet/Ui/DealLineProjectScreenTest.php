@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Deals\Integration\Timesheet;
+namespace Foresi\Tests\Deals\Integration\Timesheet\Ui;
 
 use Foresi\Deals\Domain\DealLine;
 use Foresi\Tests\Deals\Support\SalesScreenTestCase;

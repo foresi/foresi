@@ -23,6 +23,7 @@ use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Events\Integration\Contacts\Support\RecordedEvents;
 use Foresi\Tests\Identity\Support\IdentityFixtures;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Webhooks\Application\AttemptTrigger;
 use Foresi\Webhooks\Application\SendWebhook;
 use Foresi\Webhooks\Domain\EndpointUrl;
@@ -157,7 +158,8 @@ final class WebhookFanoutTest extends KernelTestCase
         self::assertInstanceOf(SystemMail::class, $mail);
         self::assertSame($this->owner->email(), $mail->to);
         self::assertStringContainsString('hooks.example.com', $mail->subject);
-        self::assertStringContainsString('/settings/webhooks/'.$endpoint, $mail->text);
+        // The endpoint's page is a screen: without them the mail has no link to it.
+        self::assertSame(ScreenAddress::installed(), str_contains($mail->text, '/settings/webhooks/'.$endpoint));
     }
 
     public function testMalformedEndpointIsSkippedAndTheOthersStillReceive(): void

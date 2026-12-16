@@ -24,6 +24,7 @@ use Foresi\Tags\Application\TagWrites;
 use Foresi\Tags\Contract\Tags;
 use Foresi\Tags\Contract\TagView;
 use Foresi\Tests\Catalog\Support\CatalogTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Support\Rebuilt;
 
 /**
@@ -127,7 +128,7 @@ final class ProductTagsTest extends CatalogTestCase
         self::assertTrue($target->canSee('product', $product->id()));
         self::assertTrue($target->canTag('product', $product->id()));
         self::assertSame('Roof audit', $target->label('product', $product->id()));
-        self::assertSame('/catalog/products/'.$product->id(), $target->url('product', $product->id()));
+        self::assertSame(ScreenAddress::of('/catalog/products/'.$product->id()), $target->url('product', $product->id()));
         self::assertSame([Product::class, $product->id()], [$target->auditRoot('product', $product->id())?->class, $target->auditRoot('product', $product->id())?->id]);
         foreach (['contact' => $product->id(), 'product' => 'not-an-id'] as $kind => $id) {
             self::assertFalse($target->canTag($kind, $id));
