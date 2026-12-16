@@ -60,6 +60,8 @@ final readonly class DoctrinePersonalValues implements PersonalValues
      */
     private function change(object $entity, \Closure $erased, array $keep = []): bool
     {
+        // A record only referenced so far, such as through another's relation, is read before its values.
+        $this->em->initializeObject($entity);
         $metadata = $this->em->getClassMetadata($entity::class);
         $changed = false;
         /** @var array<string, array<string, mixed>> $embedded the new values of an embedded object's fields, by its path */

@@ -10,6 +10,7 @@ namespace Foresi\Tests\Invoicing\Integration\Privacy;
 
 use Doctrine\DBAL\Connection;
 use Foresi\Country\CountryBundle;
+use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Invoicing\Application\OriginalDocuments;
 use Foresi\Invoicing\Application\SentFiles;
 use Foresi\Invoicing\Contract\NumberKey;
@@ -36,6 +37,7 @@ use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
+use Foresi\Shared\Contract\Privacy\Retention;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -378,8 +380,8 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         self::assertContains(['payment', $payment->id(), 'retained'], $expected);
         self::assertSame($this->sorted($expected), $this->sorted(array_values(array_filter($this->results($outcome), static fn (array $result): bool => 'retained' === $result[2]))));
         foreach ($outcome->retained() as $retained) {
-            self::assertSame('Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))', $retained->legalBasis);
-            self::assertNull($retained->retainedUntil);
+            // The firm is Czech: ten years from the end of 2026, the year of the invoice, its send and its payment.
+            self::assertSame([CzechRetentionRules::LEGAL_BASIS, '2036-12-31'], [$retained->legalBasis, $retained->retainedUntil?->format('Y-m-d')]);
         }
         self::assertSame($before, $this->rows(['invoice', 'invoice_line', 'invoice_send', 'payment']));
         self::assertSame([], $context->workAfterwards());
@@ -494,6 +496,161 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         $outcome = $this->source()->erase(new DataSubject([$this->person->id()], []), new FoundRecords(new FoundRecord('recurring_invoice', $gone, \Foresi\Shared\Contract\Privacy\FoundBy::Contact), new FoundRecord('invoice', $gone, \Foresi\Shared\Contract\Privacy\FoundBy::Contact)), new ErasureContext(Id::generate(), Clock::get()->now()));
 
         self::assertSame([['recurring_invoice', $gone, 'deleted'], ['invoice', $gone, 'retained']], $this->results($outcome));
+        self::assertSame([CzechRetentionRules::LEGAL_BASIS, null], [$outcome->records[1]->legalBasis, $outcome->records[1]->retainedUntil], 'Without its date its end is not known.');
+    }
+
+    public function testEachRetainedRecordIsKeptToTheEndOfItsPeriodFromItsOwnDate(): void
+    {
+        $issuedLater = $this->issued($this->person, ['Work']);
+        $this->update('invoice', $issuedLater->id(), ['issue_date' => '2027-01-04', 'tax_point_date' => '2026-12-30']);
+        $suppliedLater = $this->issued($this->person, ['Work']);
+        $this->update('invoice', $suppliedLater->id(), ['issue_date' => '2026-12-30', 'tax_point_date' => '2027-01-02']);
+        $corrected = $this->issued($this->person, ['Work']);
+        $this->update('invoice', $corrected->id(), ['decisive_date' => '2028-02-01']);
+        $advance = $this->issued($this->person, ['Work']);
+        $this->update('invoice', $advance->id(), ['issue_date' => '2029-05-05', 'tax_point_date' => null]);
+        $sent = $this->send($issuedLater, [self::EMAIL]);
+        $this->update('invoice_send', $sent->id(), ['created_at' => '2028-12-31 23:00:00', 'sent_at' => '2029-01-01 08:00:00']);
+        $unsent = $this->send($issuedLater, [self::EMAIL]);
+        $this->update('invoice_send', $unsent->id(), ['created_at' => '2030-06-01 10:00:00']);
+        $payment = $this->payment($issuedLater);
+        $this->update('payment', $payment->id(), ['received_on' => '2031-03-01']);
+        $line = $this->lines('invoice_line', 'invoice_id', $issuedLater->id())[0];
+        $this->em->clear();
+        $contact = \Foresi\Shared\Contract\Privacy\FoundBy::Contact;
+        $found = new FoundRecords(
+            new FoundRecord('invoice', $issuedLater->id(), $contact),
+            new FoundRecord('invoice', $suppliedLater->id(), $contact),
+            new FoundRecord('invoice', $corrected->id(), $contact),
+            new FoundRecord('invoice', $advance->id(), $contact),
+            new FoundRecord('invoice_line', $line, $contact),
+            new FoundRecord('invoice_send', $sent->id(), $contact),
+            new FoundRecord('invoice_send', $unsent->id(), $contact),
+            new FoundRecord('payment', $payment->id(), $contact),
+        );
+
+        [$outcome] = $this->erase(new DataSubject([$this->person->id()], []), $found);
+
+        self::assertSame([
+            ['invoice', $issuedLater->id(), 'retained', '2037-12-31'],
+            ['invoice', $suppliedLater->id(), 'retained', '2037-12-31'],
+            ['invoice', $corrected->id(), 'retained', '2038-12-31'],
+            ['invoice', $advance->id(), 'retained', '2039-12-31'],
+            ['invoice_line', $line, 'retained', '2037-12-31'],
+            ['invoice_send', $sent->id(), 'retained', '2039-12-31'],
+            ['invoice_send', $unsent->id(), 'retained', '2040-12-31'],
+            ['payment', $payment->id(), 'retained', '2041-12-31'],
+        ], array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->result->value, $record->retainedUntil?->format('Y-m-d')], $outcome->records));
+        self::assertSame([CzechRetentionRules::LEGAL_BASIS], array_values(array_unique(array_map(static fn (RecordErasure $record): ?string => $record->legalBasis, $outcome->records))));
+    }
+
+    public function testARetainedInvoiceOfThePersonIsErasedWhenItsPeriodEnds(): void
+    {
+        $invoice = $this->issued($this->person, ['Work for Jana Example', 'Travel'], ['description' => 'Training of Jana Example']);
+        $originals = self::getContainer()->get(OriginalDocuments::class);
+        $key = $originals->store($invoice->id(), '%PDF-original');
+        $this->update('invoice', $invoice->id(), ['customer_email' => self::EMAIL, 'customer_phone' => '+420 600 000 000', 'customer_registration_number' => '12345679', 'customer_vat_id' => 'CZ12345679', 'original_pdf_key' => $key, 'original_pdf_sha256' => hash('sha256', '%PDF-original')]);
+        $send = $this->send($invoice, [self::EMAIL, 'accountant@example.com'], ['assistant@example.com'], 'office@example.com', 'Invoice for Jana Example', "Dear Jana Example,\n{link}");
+        $this->update('invoice_send', $send->id(), ['last_error' => 'Mailbox of jana@example.com is full', 'payment_codes' => '[{"format":"spd","payload":"MSG:Jana Example","caption":"QR"}]']);
+        $payment = $this->payment($invoice, note: 'Paid by Jana Example');
+        $other = $this->issued($this->customer, ['Work'], ['textBefore' => 'Ask Jana Example']);
+        $otherSend = $this->send($other, ['accounts@example.com', self::EMAIL], copyTo: self::EMAIL, body: "Dear Example Customer a.s.,\n{link}");
+        $gone = Id::generate();
+        $lines = $this->lines('invoice_line', 'invoice_id', $invoice->id());
+        $before = $this->invoiceRow($invoice->id());
+        $contact = \Foresi\Shared\Contract\Privacy\FoundBy::Contact;
+        $found = new FoundRecords(
+            new FoundRecord('invoice', $invoice->id(), $contact),
+            new FoundRecord('invoice_line', $lines[0], $contact),
+            new FoundRecord('invoice_line', $lines[1], $contact),
+            new FoundRecord('invoice_send', $send->id(), $contact),
+            new FoundRecord('payment', $payment->id(), $contact),
+            new FoundRecord('invoice', $other->id(), $contact),
+            new FoundRecord('invoice_send', $otherSend->id(), $contact),
+            new FoundRecord('invoice', $gone, $contact),
+        );
+        $this->em->clear();
+
+        // Names and addresses were erased elsewhere already: only the contact is known.
+        [$outcome, $context] = $this->erase(new DataSubject([$this->person->id()], []), $found, retentionEnded: true);
+
+        self::assertSame([
+            ['invoice', $invoice->id(), 'erased'],
+            ['invoice_line', $lines[0], 'erased'],
+            ['invoice_line', $lines[1], 'erased'],
+            ['invoice_send', $send->id(), 'erased'],
+            ['payment', $payment->id(), 'erased'],
+            ['invoice', $other->id(), 'erased'],
+            ['invoice_send', $otherSend->id(), 'erased'],
+            ['invoice', $gone, 'deleted'],
+        ], $this->results($outcome));
+        $erased = $this->invoiceRow($invoice->id());
+        self::assertSame(
+            ['[erased]', '[erased]', '[erased]', '[erased]', '[erased]', '[erased]', '[erased]', '[erased]', 'CZ', '', '', 'Training of [erased]', 'Before', null, null],
+            [$erased['customer_name'], $erased['customer_email'], $erased['customer_phone'], $erased['customer_registration_number'], $erased['customer_vat_id'], $erased['customer_address_street'], $erased['customer_address_city'], $erased['customer_address_postal_code'], $erased['customer_address_country_code'], $erased['customer_register_entry'], $erased['customer_web'], $erased['description'], $erased['text_before'], $erased['original_pdf_key'], $erased['original_pdf_sha256']],
+        );
+        foreach (['number', 'issue_date', 'tax_point_date', 'net_minor', 'vat_minor', 'payable_minor', 'bank_account', 'variable_symbol', 'customer_id', 'issuer_name', 'issuer_email', 'issuer_address_street', 'issuer_registration_number', 'issuer_vat_id'] as $kept) {
+            self::assertSame($before[$kept], $erased[$kept], $kept.' stays');
+        }
+        self::assertSame(['Work for [erased]', 'Travel'], $this->lineTexts($invoice->id()));
+
+        $sendRow = $this->sendRow($send->id());
+        self::assertSame(
+            [['[erased]', '[erased]'], ['[erased]'], 'office@example.com', '[erased]', 'Example Firm s.r.o.', 'Invoice for [erased]', "Dear [erased],\n{link}", 'Mailbox of [erased] is full', null, [['format' => 'spd', 'payload' => 'MSG:[erased]', 'caption' => 'QR']], self::IBAN],
+            [$this->json($sendRow['recipients_to']), $this->json($sendRow['recipients_cc']), $sendRow['copy_to'], $sendRow['customer_name'], $sendRow['issuer_name'], $sendRow['subject'], $sendRow['body'], $sendRow['last_error'], $sendRow['copy_error'], $this->json($sendRow['payment_codes']), $sendRow['bank_account']],
+        );
+        self::assertNotNull($sendRow['revoked_at'], 'Its links open no PDF any more.');
+        self::assertSame($before['payable_minor'], $sendRow['amount_minor']);
+        self::assertSame(['Paid by [erased]', 1000], $this->connection()->fetchNumeric('SELECT note, amount_minor FROM payment WHERE id = ?', [$payment->id()]));
+
+        $otherRow = $this->invoiceRow($other->id());
+        self::assertSame(['Ask [erased]', 'Example Customer a.s.', 'billing@example.com'], [$otherRow['text_before'], $otherRow['customer_name'], $otherRow['customer_email']], 'Another customer\'s invoice only loses the mentions.');
+        $otherSendRow = $this->sendRow($otherSend->id());
+        self::assertSame(
+            [['accounts@example.com', '[erased]'], '[erased]', 'Example Customer a.s.', "Dear Example Customer a.s.,\n{link}", null],
+            [$this->json($otherSendRow['recipients_to']), $otherSendRow['copy_to'], $otherSendRow['customer_name'], $otherSendRow['body'], $otherSendRow['revoked_at']],
+        );
+
+        $sentDir = $this->parameter('app.sent_documents_dir');
+        $originalPath = $this->parameter('app.original_documents_dir').'/'.$key;
+        self::assertFileExists($originalPath, 'Files go only once the erasure is stored.');
+        self::assertFileExists($sentDir.'/'.$send->id().'.pdf');
+        self::assertCount(2, $context->workAfterwards());
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+        self::assertFileDoesNotExist($originalPath);
+        self::assertFileDoesNotExist($sentDir.'/'.$send->id().'.pdf');
+        self::assertFileExists($sentDir.'/'.$otherSend->id().'.pdf', 'The PDF of another customer\'s invoice stays.');
+    }
+
+    public function testASendWhoseInvoiceWasErasedBeforeIsErasedByTheNameItHolds(): void
+    {
+        // The invoice's period ended a year before its send's: the send still holds the name.
+        $invoice = $this->issued($this->person, ['Work']);
+        $send = $this->send($invoice, [self::EMAIL], body: "Dear Jana Example,\n{link}");
+        $this->update('invoice', $invoice->id(), ['customer_name' => '[erased]']);
+        $this->em->clear();
+
+        [$outcome, $context] = $this->erase(new DataSubject([$this->person->id()], []), new FoundRecords(new FoundRecord('invoice_send', $send->id(), \Foresi\Shared\Contract\Privacy\FoundBy::Contact)), retentionEnded: true);
+
+        self::assertSame([['invoice_send', $send->id(), 'erased']], $this->results($outcome));
+        $row = $this->sendRow($send->id());
+        self::assertSame([['[erased]'], '[erased]', "Dear [erased],\n{link}"], [$this->json($row['recipients_to']), $row['customer_name'], $row['body']]);
+        self::assertCount(1, $context->workAfterwards());
+    }
+
+    public function testAnInvoiceWithoutAnOriginalLeavesNothingForAfterwards(): void
+    {
+        $invoice = $this->issued($this->person, ['Work']);
+        $this->em->clear();
+
+        [$outcome, $context] = $this->erase(new DataSubject([$this->person->id()], []), new FoundRecords(new FoundRecord('invoice', $invoice->id(), \Foresi\Shared\Contract\Privacy\FoundBy::Contact)), retentionEnded: true);
+
+        self::assertSame([['invoice', $invoice->id(), 'erased']], $this->results($outcome));
+        $row = $this->invoiceRow($invoice->id());
+        self::assertSame(['[erased]', null, null, null], [$row['customer_name'], $row['customer_email'], $row['customer_registration_number'], $row['customer_vat_id']], 'What the copy did not hold stays empty.');
+        self::assertSame([], $context->workAfterwards());
     }
 
     /**
@@ -503,9 +660,9 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
      *
      * @return array{ErasureOutcome, ErasureContext}
      */
-    private function erase(DataSubject $subject, FoundRecords $found, array $deletions = []): array
+    private function erase(DataSubject $subject, FoundRecords $found, array $deletions = [], bool $retentionEnded = false): array
     {
-        $context = new ErasureContext(Id::generate(), Clock::get()->now(), $deletions);
+        $context = new ErasureContext(Id::generate(), Clock::get()->now(), $deletions, $retentionEnded);
         $outcome = $this->em->wrapInTransaction(function () use ($subject, $found, $context): ErasureOutcome {
             $outcome = $this->source()->erase($subject, $found, $context);
             $this->em->flush();
@@ -541,6 +698,43 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         return $rows;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function invoiceRow(string $id): array
+    {
+        $row = $this->connection()->fetchAssociative('SELECT * FROM invoice WHERE id = ?', [$id]);
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sendRow(string $id): array
+    {
+        $row = $this->connection()->fetchAssociative('SELECT * FROM invoice_send WHERE id = ?', [$id]);
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function lineTexts(string $invoiceId): array
+    {
+        return $this->connection()->fetchFirstColumn('SELECT text FROM invoice_line WHERE invoice_id = ? ORDER BY position', [$invoiceId]);
+    }
+
+    private function json(mixed $value): mixed
+    {
+        self::assertIsString($value);
+
+        return json_decode($value, true, flags: \JSON_THROW_ON_ERROR);
+    }
+
     private function rowCount(string $table, string $column, string $value): int
     {
         return \count($this->connection()->fetchFirstColumn('SELECT 1 FROM '.$table.' WHERE '.$column.' = ?', [$value]));
@@ -550,7 +744,7 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
     {
         $container = self::getContainer();
 
-        return new InvoicingPersonalData($this->em, $container->get(RecordValues::class), $container->get(PersonalValues::class), $this->parameter('app.sent_documents_dir'), $this->parameter('app.original_documents_dir'));
+        return new InvoicingPersonalData($this->em, $container->get(RecordValues::class), $container->get(PersonalValues::class), $container->get(Retention::class), $container->get(SentFiles::class), $container->get(OriginalDocuments::class), $this->parameter('app.sent_documents_dir'), $this->parameter('app.original_documents_dir'));
     }
 
     private function parameter(string $name): string

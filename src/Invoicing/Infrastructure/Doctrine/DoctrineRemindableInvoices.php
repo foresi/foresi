@@ -35,7 +35,7 @@ use Foresi\Shared\Domain\Money;
 final readonly class DoctrineRemindableInvoices implements RemindableInvoices
 {
     private const string SQL = <<<'SQL'
-        SELECT i.id, r.steps, r.last_at
+        SELECT i.id, i.customer_id, r.steps, r.last_at
         FROM invoice i
         LEFT JOIN invoicing_party_default d ON d.party_id = i.customer_id
         LEFT JOIN (
@@ -119,16 +119,16 @@ final readonly class DoctrineRemindableInvoices implements RemindableInvoices
         );
 
         return array_map(static function (array $row) use ($zone, $stored): RemindableInvoice {
-            ['id' => $id, 'steps' => $steps, 'last_at' => $lastAt] = $row;
-            if (!\is_string($id)) {
-                throw new \UnexpectedValueException('An invoice row without its id.');
+            ['id' => $id, 'customer_id' => $customerId, 'steps' => $steps, 'last_at' => $lastAt] = $row;
+            if (!\is_string($id) || !\is_string($customerId)) {
+                throw new \UnexpectedValueException('An invoice row without its id or its customer.');
             }
             if (!\is_string($lastAt) || !is_numeric($steps)) {
-                return new RemindableInvoice($id, 1, null);
+                return new RemindableInvoice($id, $customerId, 1, null);
             }
             $last = new \DateTimeImmutable($lastAt, $stored)->setTimezone($zone);
 
-            return new RemindableInvoice($id, (int) $steps + 1, new \DateTimeImmutable($last->format('Y-m-d'), $zone));
+            return new RemindableInvoice($id, $customerId, (int) $steps + 1, new \DateTimeImmutable($last->format('Y-m-d'), $zone));
         }, $rows);
     }
 }

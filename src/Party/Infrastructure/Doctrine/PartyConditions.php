@@ -59,7 +59,7 @@ final readonly class PartyConditions
         [$searched, $bound] = $this->searched($text);
         $where .= $searched;
         $parameters += $bound;
-        [$unrestricted, $bound] = $this->unrestricted('');
+        [$unrestricted, $bound] = $this->unrestricted();
         $where .= ' AND '.$unrestricted;
         $parameters += $bound;
         if ($view instanceof ViewFilter) {
@@ -80,7 +80,7 @@ final readonly class PartyConditions
     {
         [$where, $parameters] = $import instanceof ImportedBy ? $this->imports->condition($import, 'p.id') : ['1 = 1', []];
         [$searched, $bound] = $this->searched($text);
-        [$unrestricted, $restricted] = $this->unrestricted('');
+        [$unrestricted, $restricted] = $this->unrestricted();
 
         return [$where.$searched.' AND '.$unrestricted, $this->untyped($parameters) + $bound + $restricted];
     }
@@ -95,9 +95,8 @@ final readonly class PartyConditions
     public function inView(ViewFilter $view, string $prefix, bool $imported = false): array
     {
         [$condition, $parameters] = $this->compiled($view, $prefix);
-        [$unrestricted, $bound] = $this->unrestricted($prefix);
 
-        return [($imported || [] !== $view->on(ContactLists::ARCHIVED) ? '' : 'p.archivedAt IS NULL AND ').$unrestricted.' AND '.$condition, $parameters + $bound];
+        return [($imported || [] !== $view->on(ContactLists::ARCHIVED) ? '' : 'p.archivedAt IS NULL AND ').$condition, $parameters];
     }
 
     /**
@@ -106,13 +105,11 @@ final readonly class PartyConditions
      *
      * @return array{string, Parameters}
      */
-    private function unrestricted(string $prefix): array
+    private function unrestricted(): array
     {
-        $name = $prefix.'restrictedOn';
-
         return [
-            '(p.restrictedAt IS NULL OR p.restrictedUntil < :'.$name.')',
-            [$name => [\DateTimeImmutable::createFromInterface($this->clock->now())->setTime(0, 0), 'date_immutable']],
+            '(p.restrictedAt IS NULL OR p.restrictedUntil < :restrictedOn)',
+            ['restrictedOn' => [\DateTimeImmutable::createFromInterface($this->clock->now())->setTime(0, 0), 'date_immutable']],
         ];
     }
 

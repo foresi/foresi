@@ -21,6 +21,8 @@ use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
+use Foresi\Shared\Contract\Privacy\RetainedDocument;
+use Foresi\Shared\Contract\Privacy\Retention;
 
 /**
  * The personal data source of the letters, only in the tests: a letter is
@@ -42,7 +44,10 @@ final class FixtureLetterSource implements PersonalDataSource
     /** The erasure also deletes this letter it did not find, as a source deletes a part of a record about the person. */
     public ?string $alsoDeleting = null;
 
-    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal)
+    /** Whether a sent letter is kept for its country's period from the day it was sent, else on KEPT_ON with no end. */
+    public bool $byCountry = false;
+
+    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal, private readonly Retention $retention)
     {
     }
 
@@ -94,8 +99,10 @@ final class FixtureLetterSource implements PersonalDataSource
             if (!$letter instanceof FixtureLetter) {
                 continue;
             }
-            if (FixtureLetterState::Sent === $letter->state) {
-                $erased[] = RecordErasure::retained(self::RECORD, $letter->id, self::KEPT_ON, null);
+            if (FixtureLetterState::Sent === $letter->state && !$context->retentionEnded) {
+                $erased[] = $this->byCountry
+                    ? $this->retention->retained(self::RECORD, $letter->id, RetainedDocument::IssuedInvoice, $letter->sentOn)
+                    : RecordErasure::retained(self::RECORD, $letter->id, self::KEPT_ON, null);
                 continue;
             }
             if (FixtureLetterState::InUse === $letter->state) {

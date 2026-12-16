@@ -10,12 +10,17 @@ namespace Foresi\Tests\Mail\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Mail\Application\InboundFiles;
 use Foresi\Mail\Contract\RetainedMessages;
 use Foresi\Mail\Domain\InboundAddress;
 use Foresi\Mail\Domain\InboundChannel;
 use Foresi\Mail\Domain\MailMessage;
 use Foresi\Mail\Integration\Privacy\MailPersonalData;
+use Foresi\Party\Domain\Address;
+use Foresi\Party\Domain\LegalEntity;
+use Foresi\Party\Domain\RegistrationNumber;
+use Foresi\Party\Domain\VatStatus;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
@@ -25,6 +30,7 @@ use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
+use Foresi\Shared\Contract\Privacy\Retention;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -35,7 +41,8 @@ use Symfony\Component\Clock\NativeClock;
 /**
  * The mail a person's request finds: the messages they sent or whose subject
  * names them, with their raw files, and their own inbound addresses; and how
- * their erasure removes, retains or erases each.
+ * their erasure removes, retains or erases each. The firm is Czech: a message
+ * a record holds is kept ten years from the end of the year it came in.
  */
 final class MailPersonalDataTest extends KernelTestCase
 {
@@ -59,6 +66,7 @@ final class MailPersonalDataTest extends KernelTestCase
         $this->theirs = $this->address($this->userId, 'Jana inbox');
         $this->other = $this->address(Id::generate(), 'Petr inbox');
         $this->address(null, 'Bank feed');
+        $this->em->persist(new LegalEntity('Example Firm', new RegistrationNumber('CZ', '12345679'), null, new Address('Example Street 1', 'Example City', '100 00', 'CZ'), VatStatus::NotRegistered, ''));
         $this->em->flush();
     }
 
@@ -206,13 +214,74 @@ final class MailPersonalDataTest extends KernelTestCase
         $this->em->flush();
         $this->em->clear();
 
-        self::assertEquals(new ErasureOutcome(RecordErasure::retained(MailPersonalData::MESSAGE, $kept->id(), 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))', null)), $outcome);
+        self::assertEquals(new ErasureOutcome(RecordErasure::retained(MailPersonalData::MESSAGE, $kept->id(), CzechRetentionRules::LEGAL_BASIS, new \DateTimeImmutable('2036-12-31'))), $outcome);
         $stored = $this->em->find(MailMessage::class, $kept->id());
         self::assertNotNull($stored);
         self::assertSame('jana.novakova@example.com', $stored->fromAddress());
         self::assertSame('Statement for Jana Nováková', $stored->subject());
         self::assertSame([], $context->workAfterwards());
         self::assertFileExists($this->directory().'/'.$kept->rawKey());
+    }
+
+    public function testErasureKeepsAMessageFromTheEndOfTheYearItCameIn(): void
+    {
+        $this->clock->modify('2027-01-01 00:30:00');
+        $kept = $this->message('jana.novakova@example.com', 'Invoice 2027001', sentAt: new \DateTimeImmutable('2026-12-31 23:50:00'));
+        $this->em->flush();
+
+        $outcome = $this->source([$kept->id()])->erase($this->jana(), new FoundRecords(new FoundRecord(MailPersonalData::MESSAGE, $kept->id(), FoundBy::EmailAddress)), $this->context());
+
+        self::assertEquals(new ErasureOutcome(RecordErasure::retained(MailPersonalData::MESSAGE, $kept->id(), CzechRetentionRules::LEGAL_BASIS, new \DateTimeImmutable('2037-12-31'))), $outcome);
+    }
+
+    public function testWhenItsPeriodEndsAKeptMessageIsRemovedWithItsRawFileWhateverItsSubject(): void
+    {
+        $sent = $this->message('jana.novakova@example.com', 'Invoice 17', "From: jana.novakova@example.com\r\n\r\nHello\r\n");
+        $named = $this->message('petr.example@example.com', 'Invoice of Jana Nováková');
+        $other = $this->message('petr.example@example.com', 'Weekly report');
+        $this->em->flush();
+        $gone = Id::generate();
+        $paths = [$this->directory().'/'.$sent->rawKey(), $this->directory().'/'.$named->rawKey()];
+        $retained = new class implements RetainedMessages {
+            /** @var list<list<string>> */
+            public array $asked = [];
+
+            public function retained(array $messageIds): array
+            {
+                $this->asked[] = $messageIds;
+
+                return $messageIds;
+            }
+        };
+        $context = new ErasureContext(Id::generate(), $this->clock->now(), retentionEnded: true);
+
+        $outcome = new MailPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class), self::getContainer()->get(Retention::class), $this->directory(), [$retained])->erase(new DataSubject([Id::generate()], []), new FoundRecords(
+            new FoundRecord(MailPersonalData::MESSAGE, $sent->id(), FoundBy::Contact),
+            new FoundRecord(MailPersonalData::MESSAGE, $named->id(), FoundBy::Contact),
+            new FoundRecord(MailPersonalData::MESSAGE, $gone, FoundBy::Contact),
+        ), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::deleted(MailPersonalData::MESSAGE, $sent->id()),
+            RecordErasure::deleted(MailPersonalData::MESSAGE, $named->id()),
+            RecordErasure::deleted(MailPersonalData::MESSAGE, $gone),
+        ), $outcome);
+        self::assertSame([], $retained->asked, 'A record holding it keeps it no longer.');
+        self::assertNull($this->em->find(MailMessage::class, $sent->id()));
+        self::assertNull($this->em->find(MailMessage::class, $named->id()));
+        self::assertNotNull($this->em->find(MailMessage::class, $other->id()));
+        self::assertFileExists($paths[0], 'The file goes only once the erasure is stored.');
+        self::assertCount(2, $context->workAfterwards());
+
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+
+        self::assertFileDoesNotExist($paths[0]);
+        self::assertFileDoesNotExist($paths[1]);
+        self::assertFileExists($this->directory().'/'.$other->rawKey());
     }
 
     public function testErasureTakesThePersonOutOfTheSubjectOfAMessageThatMentionsThem(): void
@@ -283,12 +352,12 @@ final class MailPersonalDataTest extends KernelTestCase
         $this->em->flush();
         $this->em->clear();
 
-        $basis = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
+        $until = new \DateTimeImmutable('2036-12-31');
         self::assertEquals(new ErasureOutcome(
             RecordErasure::deleted(MailPersonalData::MESSAGE, $gone),
-            RecordErasure::retained(MailPersonalData::MESSAGE, $kept->id(), $basis, null),
+            RecordErasure::retained(MailPersonalData::MESSAGE, $kept->id(), CzechRetentionRules::LEGAL_BASIS, $until),
             RecordErasure::erased(MailPersonalData::MESSAGE, $mention->id()),
-            RecordErasure::retained(MailPersonalData::MESSAGE, $alsoKept->id(), $basis, null),
+            RecordErasure::retained(MailPersonalData::MESSAGE, $alsoKept->id(), CzechRetentionRules::LEGAL_BASIS, $until),
             RecordErasure::deleted(MailPersonalData::MESSAGE, $sent->id()),
             RecordErasure::deleted(MailPersonalData::MESSAGE, $alsoSent->id()),
         ), $outcome);
@@ -313,7 +382,7 @@ final class MailPersonalDataTest extends KernelTestCase
                 return [];
             }
         };
-        $source = new MailPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class), $this->directory(), [$retained]);
+        $source = new MailPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class), self::getContainer()->get(Retention::class), $this->directory(), [$retained]);
 
         $source->erase($this->jana(), new FoundRecords(new FoundRecord(MailPersonalData::ADDRESS, $this->theirs->id(), FoundBy::User)), $this->context());
 
@@ -375,7 +444,7 @@ final class MailPersonalDataTest extends KernelTestCase
      */
     private function source(array $retained = []): MailPersonalData
     {
-        return new MailPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class), $this->directory(), [new readonly class($retained) implements RetainedMessages {
+        return new MailPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class), self::getContainer()->get(Retention::class), $this->directory(), [new readonly class($retained) implements RetainedMessages {
             /**
              * @param list<string> $ids
              */
@@ -424,13 +493,13 @@ final class MailPersonalDataTest extends KernelTestCase
         return $address;
     }
 
-    private function message(?string $from, string $subject, ?string $raw = 'Subject: test', ?string $rawKey = null): MailMessage
+    private function message(?string $from, string $subject, ?string $raw = 'Subject: test', ?string $rawKey = null, ?\DateTimeImmutable $sentAt = null): MailMessage
     {
         $id = Id::generate();
         if (null !== $raw) {
             $rawKey = self::getContainer()->get(InboundFiles::class)->store($id, $raw);
         }
-        $message = new MailMessage($id, $this->other, InboundChannel::Webhook, hash('sha256', $id), $rawKey ?? $id.'.eml', hash('sha256', (string) $raw), \strlen((string) $raw), null, null, [], $from, $subject, null, $this->clock->now(), 'unknown', null);
+        $message = new MailMessage($id, $this->other, InboundChannel::Webhook, hash('sha256', $id), $rawKey ?? $id.'.eml', hash('sha256', (string) $raw), \strlen((string) $raw), null, null, [], $from, $subject, $sentAt, $this->clock->now(), 'unknown', null);
         $this->em->persist($message);
 
         return $message;

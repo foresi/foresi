@@ -253,6 +253,7 @@ invoice:
       reminder_taken: This reminder of the invoice has been queued already.
       recipient_not_of_contact: An address is not one of the customer's contact.
       already_sent: The invoice has been sent or queued for sending already.
+      contact_restricted: The customer asked to have their data erased, so the firm sends them no e-mail. The invoice stays and its payments can still be recorded.
   export_state:
     label: Accountant export
     not_exported: Not exported
@@ -1103,6 +1104,7 @@ recurring:
         bad_address: An e-mail address of the customer is not valid.
         rate_limited: The firm has used up its daily budget of e-mails.
         undrawable: The invoice cannot be drawn as a PDF.
+        contact_restricted: The customer asked to have their data erased, so they get no e-mail.
         unexpected: Sending failed on an unexpected error.
   failure:
     other: The last run could not issue or send it.
@@ -1112,6 +1114,7 @@ recurring:
       bad_address: An e-mail address of the customer is not valid.
       rate_limited: The firm has used up its daily budget of e-mails.
       undrawable: The invoice cannot be drawn as a PDF.
+      contact_restricted: The customer asked to have their data erased, so they get no e-mail.
       unexpected: Sending failed on an unexpected error. Send the invoice from the To send list.
   list:
     title: Recurring invoices

@@ -35,6 +35,23 @@ final class DoctrinePersonalValuesTest extends PrivacyTestCase
         self::assertSame($this->jana->id(), $stored->partyId);
     }
 
+    public function testEraseLoadsARecordOnlyReferencedSoFar(): void
+    {
+        $letter = $this->letter('Dear Jana Example.', $this->jana->id());
+        $this->em->flush();
+        $this->em->clear();
+        $reference = $this->em->getReference(FixtureLetter::class, $letter->id);
+
+        self::assertTrue($this->personal()->eraseMentions($reference, $this->subject()));
+        $this->personal()->erase($reference, $this->subject());
+        $this->em->flush();
+        $this->em->clear();
+
+        $stored = $this->em->find(FixtureLetter::class, $letter->id);
+        self::assertNotNull($stored);
+        self::assertSame(['Dear [erased].', '[erased]'], [$stored->body, $stored->sender->displayName]);
+    }
+
     public function testEraseKeepsTheNamedProperties(): void
     {
         $letter = $this->letter('Dear Jana Example.', $this->jana->id());
