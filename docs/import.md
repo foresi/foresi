@@ -52,6 +52,10 @@ The custom fields that modules add to contacts ([modules.md](modules.md#add-fiel
 
 The import does not ask for a value of a required field. An empty cell keeps or clears the value as the option says, and an undo puts the earlier value back.
 
+### Tags
+
+Where the Tags module is installed ([tags.md](tags.md)), a contact's tags are one column, "Tags", found by the headers `Štítky`, `Tags` and `Tag`: the names of its tags separated by commas, such as `VIP, Key account`. A name is matched to a tag whatever its case; a name of no tag makes a new one, in the next free colour, and a name longer than 60 characters is a row error. A cell gives the contact exactly the tags it names. An empty cell keeps the tags, or takes them all away when the import clears empty cells. An undo of an update gives the contact back the tags it had, except those moved to the trash since; the tags the import made stay. The export writes the names in the same column, by name, so the file imports again without a change.
+
 ### Undo
 
 An import can be undone for 30 days after it ended, from the import's page. Created records are archived, updated records get their previous values back and archived records are restored. A record that someone changed after the import is not reverted; it is listed instead. An import that failed after it started writing (its worker died, for example) can be undone the same way: rows that were never written are passed over. An undo that failed can be started again; it skips the records it already put back. An import that failed while the file was read or checked wrote nothing and has no undo. After 30 days the file and the staged rows are deleted, undo is no longer possible, and the import record with its counts stays in the history.
@@ -69,7 +73,7 @@ An import stops itself when more than half of the rows of the first chunks fail,
 
 ### Export
 
-The address book exports all or the filtered contacts as CSV (UTF-8 with a byte order mark, `;` as the delimiter) or XLSX, using the same fields as the import, so an export can be imported again. Formulas in cells are neutralised. A custom field is one more column: an option by its label in your language, a date as `2027-01-31`, a date and time as `2027-01-31 14:30`, a number with a decimal point, yes or no in your language, and a contact or a person by identifier.
+The address book exports all or the filtered contacts as CSV (UTF-8 with a byte order mark, `;` as the delimiter) or XLSX, using the same fields as the import, so an export can be imported again. Formulas in cells are neutralised. A custom field is one more column, and so are the contact's tags: an option by its label in your language, a date as `2027-01-31`, a date and time as `2027-01-31 14:30`, a number with a decimal point, yes or no in your language, and a contact or a person by identifier.
 
 ## Running the worker
 

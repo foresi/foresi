@@ -76,6 +76,7 @@ contacts:
       registration_number: 'Client registration number'
       vat_id: 'Client VAT ID'
       persons: 'Client contact persons'
+      tags: 'Client tags, by name (name)'
   card:
     contact: Contact
     billing: Billing address

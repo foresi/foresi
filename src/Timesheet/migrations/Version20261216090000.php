@@ -20,7 +20,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Going down drops the table: the membership still has the rates it had when
  * this ran, without the changes made since.
  */
-final class Version20261215120000 extends AbstractMigration
+final class Version20261216090000 extends AbstractMigration
 {
     public function getDescription(): string
     {

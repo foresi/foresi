@@ -22,8 +22,7 @@ cash_flow:
     below_on: 'Pod ním {day}'
     never_below: Nikdy pod ním
     end: Konec předpovědi
-    undated: Bez data
-    undated_note: '{count, plural, one {# položka} few {# položky} other {# položek}} mimo zůstatek'
+    undated_note: '+{amount} bez data ({count, plural, one {# položka} few {# položky} other {# položek}}) mimo zůstatek'
   alert:
     incomplete_title: Předpověď není úplná
     stale_title: Zůstatek je zastaralý

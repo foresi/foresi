@@ -81,7 +81,10 @@ abstract class RebaseTestCase extends KernelTestCase
         $dropColumns = [];
         $restoreColumns = [];
         $restoreIndexes = [];
+        $restoreTables = [];
+        $renamedAway = [];
         foreach ($this->migrations() as $version) {
+            $previous = clone $schema;
             $before = $this->columnsByTable($schema);
             $known = $this->definitions($schema);
             $migration = $repository->getMigration(new \Doctrine\Migrations\Version\Version($version))->getMigration();
@@ -89,6 +92,7 @@ abstract class RebaseTestCase extends KernelTestCase
             if ($migration instanceof RenamesTables) {
                 // The database holds a renamed table under its new name, rows, columns and all.
                 $schema = TableOwners::renamed($schema, $migration);
+                array_push($renamedAway, ...array_keys($migration->renamedTables()));
                 $renamed = static fn (string $table): string => $migration->renamedTables()[$table] ?? $table;
                 $before = array_combine(array_map($renamed, array_keys($before)), $before);
                 $known = array_combine(array_map($renamed, array_keys($known)), $known);
@@ -99,6 +103,12 @@ abstract class RebaseTestCase extends KernelTestCase
             }
             if (!\in_array($version, $afterBaselines, true)) {
                 continue;
+            }
+            // A table of the history that a migration after the baselines drops is there, as it was before.
+            foreach ($previous->getTables() as $gone) {
+                if (!$schema->hasTable($gone->getName()) && !\in_array($gone->getName(), $dropTables, true)) {
+                    $restoreTables[] = $gone;
+                }
             }
             // What a migration after the baselines drops was there before it: the database is given it back.
             foreach ($known as $table => [$columns, $indexes]) {
@@ -151,6 +161,13 @@ abstract class RebaseTestCase extends KernelTestCase
         }
         foreach ($dropTables as $table) {
             $manager->dropTable($table);
+        }
+        // Only a table that is gone at the end, not one a later migration made again or renamed.
+        $restoreTables = array_values(array_filter($restoreTables, static fn (\Doctrine\DBAL\Schema\Table $table): bool => !$schema->hasTable($table->getName()) && !\in_array($table->getName(), $renamedAway, true)));
+        // A table another one points to first.
+        usort($restoreTables, static fn (\Doctrine\DBAL\Schema\Table $a, \Doctrine\DBAL\Schema\Table $b): int => \count($a->getForeignKeys()) <=> \count($b->getForeignKeys()));
+        foreach ($restoreTables as $table) {
+            $manager->createTable($table);
         }
         $platform = $this->db->getDatabasePlatform();
         foreach ($restoreColumns as [$table, $name, $column]) {

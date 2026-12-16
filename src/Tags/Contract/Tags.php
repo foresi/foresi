@@ -76,7 +76,9 @@ interface Tags
      * (spec 36.18 D6, since module API 3.20), from the ids it carries now; set()
      * then gives them to the record. A value that is the id of a tag names it, any
      * other a name, matched whatever its case. A name of no tag is created, gray
-     * when no colour is free, when the person may create tags (the staff, D2);
+     * when no colour is free, when the person may create tags (the staff, D2), or
+     * for the application's own work with nobody signed in, such as an import
+     * (since module API 3.23);
      * removing what the record does not carry changes nothing. It also serves what
      * gives records their tags without being tagged itself, such as a recurring task.
      *

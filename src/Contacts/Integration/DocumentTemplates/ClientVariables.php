@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Contacts\Integration\DocumentTemplates;
 
+use Foresi\Contacts\Application\ContactTags;
 use Foresi\DocumentTemplates\Contract\DocumentVariableSource;
 use Foresi\DocumentTemplates\Contract\VariableDefinition;
 use Foresi\Party\Contract\Field\ContactExtension;
@@ -21,11 +22,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * "contact". Without one, or when that contact is archived or gone, the source
  * does not apply and Documents names the client variables the template misses.
  * The persons are the contact persons of a company in the order they were linked.
- * The contact's custom fields that allow templates are under client.custom.
+ * With the Tags module, the contact's tags are rows with the name of each, by
+ * name (spec 36.18). The contact's custom fields that allow templates are under
+ * client.custom.
  */
 final readonly class ClientVariables implements DocumentVariableSource
 {
-    public function __construct(private PartyDirectory $directory, private TranslatorInterface $translator, private CustomFieldTemplates $custom)
+    public function __construct(private PartyDirectory $directory, private TranslatorInterface $translator, private CustomFieldTemplates $custom, private ?ContactTags $tags = null)
     {
     }
 
@@ -42,6 +45,7 @@ final readonly class ClientVariables implements DocumentVariableSource
             $this->definition('registration_number', '87654321'),
             $this->definition('vat_id', 'CZ87654321'),
             $this->definition('persons', [['name' => 'Jana Example', 'position' => 'Director', 'email' => 'jana@example.com', 'phone' => '+420 000 000 000']]),
+            ...($this->tags instanceof ContactTags ? [$this->definition('tags', [['name' => 'Key account'], ['name' => 'VIP']])] : []),
             ...array_map(static fn (array $field): VariableDefinition => new VariableDefinition($field['name'], $field['label'], $field['example']), $this->custom->definitions(ContactExtension::RECORD)),
         ];
     }
@@ -70,7 +74,8 @@ final readonly class ClientVariables implements DocumentVariableSource
                 'email' => $person->email ?? '',
                 'phone' => $person->phone ?? '',
             ], $this->directory->personsOf($contact->id)),
-        ] + $this->custom->values(ContactExtension::RECORD, $contact->id);
+        ] + ($this->tags instanceof ContactTags ? ['tags' => array_map(static fn (array $tag): array => ['name' => $tag['name']], $this->tags->on($contact->id))] : [])
+            + $this->custom->values(ContactExtension::RECORD, $contact->id);
     }
 
     /**

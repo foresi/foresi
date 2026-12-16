@@ -27,6 +27,26 @@ final readonly class TagsAccess
     }
 
     /**
+     * Whether a name of no tag makes one: the staff do (D2), and so does the
+     * application's own work with nobody signed in, such as an import of
+     * records that a member of the staff started.
+     */
+    public function mayCreate(): bool
+    {
+        return null === $this->actor->userId() || $this->staff->isStaff();
+    }
+
+    /**
+     * @throws TagsRefused forbidden
+     */
+    public function assertMayCreate(): void
+    {
+        if (!$this->mayCreate()) {
+            throw TagsRefused::forbidden();
+        }
+    }
+
+    /**
      * @throws TagsRefused forbidden
      */
     public function assertStaff(): void
