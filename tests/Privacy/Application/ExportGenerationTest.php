@@ -15,6 +15,7 @@ use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Domain\ExportState;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Domain\Module\ModuleId;
 use Foresi\Shared\Infrastructure\Module\InstalledModules;
 use Foresi\Tests\Privacy\Support\PrivacyTestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -97,8 +98,13 @@ final class ExportGenerationTest extends PrivacyTestCase
         self::assertStringContainsString('received on 2026-12-15', $readme);
         self::assertStringContainsString('up to 10 years', $readme);
         self::assertStringContainsString('lodge a complaint with a supervisory authority', $readme);
-        self::assertStringContainsString('data-recipient="ai_reader"', $readme, 'The reading of received documents is installed in the tests.');
-        self::assertStringContainsString('data-recipient="webhooks"', $readme);
+        foreach (['ai-reader' => 'ai_reader', 'webhooks' => 'webhooks'] as $module => $recipient) {
+            if ($this->installed($module)) {
+                self::assertStringContainsString(sprintf('data-recipient="%s"', $recipient), $readme);
+            } else {
+                self::assertStringNotContainsString(sprintf('data-recipient="%s"', $recipient), $readme);
+            }
+        }
         $zip->close();
     }
 
@@ -221,6 +227,11 @@ final class ExportGenerationTest extends PrivacyTestCase
     private function generation(): ExportGeneration
     {
         return self::getContainer()->get(ExportGeneration::class);
+    }
+
+    private function installed(string $module): bool
+    {
+        return self::getContainer()->get(InstalledModules::class)->graph()->has(ModuleId::of($module));
     }
 
     /**

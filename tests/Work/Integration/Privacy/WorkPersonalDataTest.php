@@ -89,7 +89,7 @@ final class WorkPersonalDataTest extends WorkTestCase
             new FoundRecord('project', $mentioning->id(), FoundBy::Mention),
             new FoundRecord('project', $named->id(), FoundBy::Mention),
         ], $this->sorted($found->of('project'), [$forClient, $own, $mentioning, $named]));
-        self::assertCount(5, $found, 'The four projects and the time fields of the one for the client.');
+        self::assertCount(class_exists(ProjectTimeFields::class) ? 5 : 4, $found, 'The four projects, and the time fields of the one for the client when the timesheet module is installed.');
     }
 
     public function testItFindsTheTasksOfTheResponsibleTheCreatorAndTheMentions(): void
