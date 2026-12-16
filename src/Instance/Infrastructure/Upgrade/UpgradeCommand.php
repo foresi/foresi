@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Instance\Infrastructure\Upgrade;
 
+use Foresi\Instance\Contract\UpgradeStep;
 use Foresi\Shared\Infrastructure\Migration\MigrationHistoryRename;
 use Foresi\Shared\Infrastructure\Migration\MigrationRebase;
 use Foresi\Shared\Infrastructure\Migration\RebaseState;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * Every step that brings a database to the code of this release, in one
@@ -35,7 +37,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
       5. refuses a database that a newer Foresi migrated: run that version, or restore the backup;
       6. dumps the database into the backup directory when migrations are pending (not with --no-backup);
       7. runs the pending migrations in one transaction, all of them or none;
-      8. stores the default views of the installed modules (app:views:sync).
+      8. stores the default views of the installed modules (app:views:sync);
+      9. runs the upgrade steps of the installed modules, such as applying again the erasures of
+         personal data that a restored database lacks.
 
     Running it again changes nothing. The exit code is 0 when the database is up to date, 2 when it is
     on the global migration history and was left alone, and 1 otherwise. See docs/upgrading.md.
@@ -52,6 +56,9 @@ final readonly class UpgradeCommand
         private UpgradeMigrations $migrations,
         private PreMigrateDump $dump,
         private SyncViewsCommand $syncViews,
+        /** @var iterable<UpgradeStep> */
+        #[AutowireIterator(UpgradeStep::TAG)]
+        private iterable $steps,
         #[Autowire(param: 'kernel.environment')]
         private string $environment,
     ) {
@@ -152,6 +159,18 @@ final readonly class UpgradeCommand
 
         if (Command::SUCCESS !== ($this->syncViews)($io)) {
             return Command::FAILURE;
+        }
+        foreach ($this->steps as $step) {
+            try {
+                $done = $step->run();
+            } catch (\Throwable $failure) {
+                $io->error([\sprintf('The upgrade step %s failed; the migrations stay. Fix it and run this command again.', $step->name()), $failure->getMessage()]);
+
+                return Command::FAILURE;
+            }
+            if (null !== $done) {
+                $io->writeln($done);
+            }
         }
         $io->success('The database is up to date with this release.');
 

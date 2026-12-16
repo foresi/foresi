@@ -16,8 +16,11 @@
 #   3. restores the dump into a new database <db>_restored_<time>, then renames
 #      the live database to <db>_before_<time> and the restored one to <db>;
 #   4. moves each live data directory aside to <dir>.before-<time> and puts the
-#      restored one in its place;
-#   5. starts the application and the workers again.
+#      restored one in its place, keeping the erasure ledger of the live one,
+#      which holds the erasures of personal data since the snapshot;
+#   5. runs app:upgrade, which applies those erasures to the restored database
+#      again (ADR 0064);
+#   6. starts the application and the workers again.
 # Nothing is deleted: the previous database and directories stay for comparison
 # until the operator removes them.
 #
@@ -54,6 +57,10 @@ STOP_COMMAND=${STOP_COMMAND:-sudo systemctl stop 'foresi-worker@*' php8.4-fpm}
 START_COMMAND=${START_COMMAND:-sudo systemctl start php8.4-fpm foresi-worker@1}
 # The owner of the restored files (the user PHP-FPM and the workers run as).
 FILE_OWNER=${FILE_OWNER:-www-data:www-data}
+# The erasure ledger (ADR 0064), inside one of the data directories: the live one outlives the restore.
+LEDGER=${LEDGER:-/srv/foresi/shared/var/share/${APP_ENV:-prod}/privacy/erasures.jsonl}
+# Brings the restored database to this release and applies the erasures it lacks, before anyone uses it.
+UPGRADE_COMMAND=${UPGRADE_COMMAND:-sudo -u www-data php /srv/foresi/current/bin/console --env=prod --no-interaction app:upgrade --no-backup}
 
 SNAPSHOT=latest
 BEFORE=""
@@ -119,6 +126,7 @@ ALTER DATABASE "$RESTORED" RENAME TO "$DB";
 SQL
 fi
 
+LIVE_LEDGER=""
 for dir in $SHARED_DATA_DIRS; do
     source_dir="$WORK$dir"
     if [[ ! -d "$source_dir" ]]; then
@@ -128,11 +136,31 @@ for dir in $SHARED_DATA_DIRS; do
     if [[ -d "$dir" ]]; then
         log "moving $dir aside to $dir.before-$STAMP"
         mv "$dir" "$dir.before-$STAMP"
+        if [[ "$LEDGER" == "$dir"/* ]]; then
+            LIVE_LEDGER="$dir.before-$STAMP${LEDGER#"$dir"}"
+        fi
     fi
     log "restoring $dir"
     mv "$source_dir" "$dir"
     chown -R "$FILE_OWNER" "$dir"
 done
+
+# A backup is never rewritten: the live ledger keeps the erasures since the snapshot, so they are applied again.
+if [[ -n "$LIVE_LEDGER" && -f "$LIVE_LEDGER" ]]; then
+    log "keeping the erasures since the snapshot: $LIVE_LEDGER into $LEDGER"
+    mkdir -p "$(dirname "$LEDGER")"
+    merged="$LEDGER.restore-$STAMP"
+    if [[ -f "$LEDGER" ]]; then
+        cat "$LEDGER" "$LIVE_LEDGER" | awk 'NF && !seen[$0]++' > "$merged"
+    else
+        awk 'NF && !seen[$0]++' "$LIVE_LEDGER" > "$merged"
+    fi
+    mv "$merged" "$LEDGER"
+    chown -R "$FILE_OWNER" "$(dirname "$LEDGER")"
+fi
+
+log "bringing the restored database to this release and applying the erasures it lacks: $UPGRADE_COMMAND"
+bash -c "$UPGRADE_COMMAND" || fail "app:upgrade failed and the application stays stopped: fix it, run it again, then $START_COMMAND"
 
 log "starting the application: $START_COMMAND"
 bash -c "$START_COMMAND"

@@ -10,6 +10,8 @@ namespace Foresi\Privacy\Application\Erasure;
 
 use Foresi\Audit\Application\AuditCorrelation;
 use Foresi\Party\Contract\RestrictedContacts;
+use Foresi\Privacy\Application\Erasure\Ledger\ErasureLedger;
+use Foresi\Privacy\Application\Erasure\Ledger\LedgerLine;
 use Foresi\Privacy\Application\PrivacyAccess;
 use Foresi\Privacy\Application\PrivacyRefused;
 use Foresi\Privacy\Application\PrivacyRequests;
@@ -18,6 +20,8 @@ use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Application\Subjects;
 use Foresi\Privacy\Contract\Event\SubjectErased;
 use Foresi\Privacy\Domain\ErasedRecord;
+use Foresi\Privacy\Domain\ErasureRun;
+use Foresi\Privacy\Domain\ErasureRunKind;
 use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestRuleBroken;
@@ -30,6 +34,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Contract\UnitOfWork;
+use Foresi\Shared\Domain\Id;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -54,6 +59,7 @@ final readonly class Erasures
         private HistoryRedaction $histories,
         private AuditCorrelation $correlation,
         private RestrictedContacts $contacts,
+        private ErasureLedger $ledger,
         private UnitOfWork $unit,
         private EventRecorder $events,
         private ClockInterface $clock,
@@ -76,7 +82,7 @@ final readonly class Erasures
         $subject = $this->subjects->of($request);
         $context = new ErasureContext($request->id(), $this->now());
 
-        [$modules, $redacted] = $this->rehearsal->rehearse(fn (): array => $this->eraseAll($subject, $context));
+        [$modules, $redacted] = $this->rehearsal->rehearse(fn (): array => \array_slice($this->eraseAll($subject, $context), 0, 2));
 
         return new ErasurePlan($request->id(), $modules, historyEntries: \count($redacted));
     }
@@ -105,27 +111,22 @@ final readonly class Erasures
         $now = $this->now();
         $context = new ErasureContext($request->id(), $now, $deletions);
 
+        $run = Id::generate();
+        $by = $this->access->userId();
+
         // The entries the erasure writes are one step of each record's history.
-        $this->correlation->within($this->correlation->current() ?? self::CORRELATION.$request->id(), fn () => $this->unit->run(function () use ($request, $subject, $context, $now): void {
-            [$modules, $redacted] = $this->eraseAll($subject, $context);
-            $retained = [];
-            foreach ($modules as $module) {
-                foreach ($module->records as $record) {
-                    $this->requests->addErased(ErasedRecord::of($request->id(), $module->module, $record, $now));
-                    if (ErasureResult::Retained === $record->result) {
-                        $retained[] = $record->retainedUntil;
-                    }
-                }
-            }
-            $this->restrict($subject, $retained, $now);
-            foreach ($redacted as $entry) {
-                $this->requests->addHistoryErasure(new HistoryErasure($request->id(), $entry->entryId, $entry->entityClass, $entry->entityId, $entry->fields, $now, $this->access->userId()));
-            }
-            $this->rule(fn () => $request->erased($this->access->userId(), $now));
+        $found = $this->correlation->within($this->correlation->current() ?? self::CORRELATION.$request->id(), fn (): array => $this->unit->run(function () use ($request, $subject, $context, $now, $run, $by): array {
+            [$modules, $redacted, $found] = $this->eraseAll($subject, $context);
+            $this->store($request->id(), $modules, $redacted, $now, $by, restrict: $subject);
+            $this->requests->addRun(new ErasureRun($run, $request->id(), ErasureRunKind::Request, $subject->partyIds, $subject->userIds, $now));
+            $this->rule(fn () => $request->erased($by, $now));
             $this->events->record(new SubjectErased($request->id(), $subject->partyIds, $subject->userIds));
+
+            return $found;
         }));
 
-        $this->afterwards($request, $context);
+        $this->keep(LedgerLine::of($run, $request->id(), ErasureRunKind::Request, $now, $by, $subject->partyIds, $subject->userIds, $deletions, $found));
+        $this->afterwards($request->id(), $context);
 
         return $this->done($request);
     }
@@ -146,14 +147,60 @@ final readonly class Erasures
         $this->contacts->restrict($subject->partyIds, $now, $until);
     }
 
-    private function afterwards(PrivacyRequest $request, ErasureContext $context): void
+    /**
+     * Stores what the erasure did: the ledger of its records and of the
+     * history it redacted, and the restriction of the person's contacts
+     * while records about them are retained.
+     *
+     * @param list<ModuleErasure> $modules
+     * @param list<RedactedEntry> $redacted
+     */
+    private function store(string $requestId, array $modules, array $redacted, \DateTimeImmutable $at, ?string $by, ?DataSubject $restrict = null): int
+    {
+        $retained = [];
+        $count = 0;
+        foreach ($modules as $module) {
+            foreach ($module->records as $record) {
+                $this->requests->addErased(ErasedRecord::of($requestId, $module->module, $record, $at));
+                if (ErasureResult::Retained === $record->result) {
+                    $retained[] = $record->retainedUntil;
+                } else {
+                    ++$count;
+                }
+            }
+        }
+        if ($restrict instanceof DataSubject) {
+            $this->restrict($restrict, $retained, $at);
+        }
+        foreach ($redacted as $entry) {
+            $this->requests->addHistoryErasure(new HistoryErasure($requestId, $entry->entryId, $entry->entityClass, $entry->entityId, $entry->fields, $at, $by));
+        }
+
+        return $count;
+    }
+
+    /**
+     * Adds the stored erasure to the ledger file the backup carries (ADR 0064).
+     * The erasure is not undone when it cannot: the operator is told at once,
+     * as a backup restored before the line would lack it.
+     */
+    private function keep(LedgerLine $line): void
+    {
+        try {
+            $this->ledger->append($line);
+        } catch (\RuntimeException $failure) {
+            $this->logger->critical('The erasure {run} of privacy request {request} is stored, but not in the erasure ledger: a restore would not apply it again. {reason}', ['run' => $line->id, 'request' => $line->requestId, 'reason' => $failure->getMessage(), 'exception' => $failure]);
+        }
+    }
+
+    private function afterwards(string $requestId, ErasureContext $context): void
     {
         foreach ($context->workAfterwards() as $work) {
             try {
                 $work();
             } catch (\Throwable $failure) {
                 // The erasure is stored; a file left behind is logged for the operator, never undone.
-                $this->logger->error('Work after the erasure of privacy request {request} failed: {reason}', ['request' => $request->id(), 'reason' => $failure->getMessage(), 'exception' => $failure]);
+                $this->logger->error('Work after the erasure of privacy request {request} failed: {reason}', ['request' => $requestId, 'reason' => $failure->getMessage(), 'exception' => $failure]);
             }
         }
     }
@@ -174,33 +221,75 @@ final readonly class Erasures
         }
         $count = 0;
         foreach ($byRequest as $requestId => $modules) {
-            $request = $this->requests->get($requestId);
-            if (!$request instanceof PrivacyRequest) {
+            $subject = $this->subjectOf($requestId);
+            if (!$subject instanceof DataSubject) {
                 continue;
             }
-            $subject = new DataSubject(null === $request->partyId() ? [] : [$request->partyId()], null === $request->userId() ? [] : [$request->userId()]);
             $now = $this->now();
-            $context = new ErasureContext($request->id(), $now, retentionEnded: true);
-            $found = array_map(static fn (array $records): FoundRecords => new FoundRecords(...$records), $modules);
-            $count += $this->correlation->within(self::CORRELATION.$request->id(), fn (): int => $this->unit->run(function () use ($request, $subject, $context, $found, $now): int {
-                [$erasures, $redacted] = $this->eraseAll($subject, $context, $found);
-                $count = 0;
-                foreach ($erasures as $module) {
-                    foreach ($module->records as $record) {
-                        $this->requests->addErased(ErasedRecord::of($request->id(), $module->module, $record, $now));
-                        $count += ErasureResult::Retained === $record->result ? 0 : 1;
-                    }
-                }
-                foreach ($redacted as $entry) {
-                    $this->requests->addHistoryErasure(new HistoryErasure($request->id(), $entry->entryId, $entry->entityClass, $entry->entityId, $entry->fields, $now, null));
-                }
+            $run = Id::generate();
+            $context = new ErasureContext($requestId, $now, retentionEnded: true);
+            $given = array_map(static fn (array $records): FoundRecords => new FoundRecords(...$records), $modules);
+            $count += $this->correlation->within(self::CORRELATION.$requestId, fn (): int => $this->unit->run(function () use ($requestId, $subject, $context, $given, $now, $run): int {
+                [$erasures, $redacted] = $this->eraseAll($subject, $context, $given);
+                $this->requests->addRun(new ErasureRun($run, $requestId, ErasureRunKind::RetentionEnd, $subject->partyIds, $subject->userIds, $now));
 
-                return $count;
+                return $this->store($requestId, $erasures, $redacted, $now, null);
             }));
-            $this->afterwards($request, $context);
+            $this->keep(LedgerLine::of($run, $requestId, ErasureRunKind::RetentionEnd, $now, null, $subject->partyIds, $subject->userIds, [], $given));
+            $this->afterwards($requestId, $context);
         }
 
         return $count;
+    }
+
+    /**
+     * Applies an erasure of the ledger again, unless it ran or was applied
+     * here (ADR 0064): after a restore, the database lacks the erasures that
+     * ran since its backup. Each module erases what it found then, as it did;
+     * a record no longer there counts as deleted.
+     *
+     * @return bool whether it was applied
+     */
+    public function replay(LedgerLine $line): bool
+    {
+        if ([] !== $this->requests->knownRuns([$line->id])) {
+            return false;
+        }
+        // The person's names and addresses, which the ledger does not hold, are still in the restored database.
+        $subject = ErasureRunKind::Request === $line->kind ? $this->subjects->ofIds($line->partyIds, $line->userIds) : new DataSubject($line->partyIds, $line->userIds);
+        $now = $this->now();
+        $context = new ErasureContext($line->requestId, $now, $line->deletions, ErasureRunKind::RetentionEnd === $line->kind);
+        $this->correlation->within(self::CORRELATION.$line->requestId, fn () => $this->unit->run(function () use ($line, $subject, $context, $now): void {
+            [$modules, $redacted] = $this->eraseAll($subject, $context, $line->foundRecords());
+            $request = ErasureRunKind::Request === $line->kind ? $this->requests->get($line->requestId) : null;
+            $this->store($line->requestId, $modules, $redacted, $line->at, $line->by, ErasureRunKind::Request === $line->kind ? $subject : null);
+            if ($request instanceof PrivacyRequest && !$request->erasedAt() instanceof \DateTimeImmutable) {
+                try {
+                    $request->erased($line->by, $line->at);
+                } catch (RequestRuleBroken) {
+                    // A request closed in the restored database stays as it is; its person is erased all the same.
+                }
+            }
+            $this->requests->addRun(new ErasureRun($line->id, $line->requestId, $line->kind, $line->partyIds, $line->userIds, $line->at, $now));
+        }));
+        $this->afterwards($line->requestId, $context);
+
+        return true;
+    }
+
+    /**
+     * The person a request erased: its own when the request is still here,
+     * else the one its last run erased.
+     */
+    private function subjectOf(string $requestId): ?DataSubject
+    {
+        $request = $this->requests->get($requestId);
+        if ($request instanceof PrivacyRequest) {
+            return new DataSubject(null === $request->partyId() ? [] : [$request->partyId()], null === $request->userId() ? [] : [$request->userId()]);
+        }
+        $run = $this->requests->lastRun($requestId);
+
+        return $run instanceof ErasureRun ? new DataSubject($run->partyIds(), $run->userIds()) : null;
     }
 
     /**
@@ -209,17 +298,18 @@ final readonly class Erasures
      *
      * @param array<string, FoundRecords>|null $given the records to erase by module id, else what every module finds
      *
-     * @return array{list<ModuleErasure>, list<RedactedEntry>}
+     * @return array{list<ModuleErasure>, list<RedactedEntry>, array<string, FoundRecords>} what each module did, the history redacted and what each found
      */
     private function eraseAll(DataSubject $subject, ErasureContext $context, ?array $given = null): array
     {
         $sources = $this->sources->all();
+        $given ??= $this->sources->find($subject);
         $modules = [];
         $about = [];
         $mentioned = [];
         $whole = [];
         // Every module finds first, so none finds what another has erased already.
-        foreach ($given ?? $this->sources->find($subject) as $module => $found) {
+        foreach ($given as $module => $found) {
             if (!isset($sources[$module])) {
                 // A module removed since it retained the records: nothing is left to erase.
                 continue;
@@ -243,7 +333,7 @@ final readonly class Erasures
         }
 
         // A record found about the person in any module is about them.
-        return [$modules, $this->histories->redact($subject, $about + $mentioned, $whole)];
+        return [$modules, $this->histories->redact($subject, $about + $mentioned, $whole), $given];
     }
 
     /**

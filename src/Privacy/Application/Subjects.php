@@ -75,29 +75,40 @@ final readonly class Subjects
 
     public function of(PrivacyRequest $request): DataSubject
     {
-        $party = null === $request->partyId() ? null : $this->parties->find($request->partyId());
-        $user = null === $request->userId() ? null : $this->users->findById($request->userId());
+        return $this->ofIds(null === $request->partyId() ? [] : [$request->partyId()], null === $request->userId() ? [] : [$request->userId()]);
+    }
+
+    /**
+     * The person of these contacts and users, with the names and e-mail
+     * addresses they have now, such as in a restored database (ADR 0064).
+     *
+     * @param list<string> $partyIds
+     * @param list<string> $userIds
+     */
+    public function ofIds(array $partyIds, array $userIds): DataSubject
+    {
         $names = [];
         $emails = [];
-        if ($party instanceof Party) {
-            $names[] = $party->displayName();
-            $emails = array_map(static fn (PartyEmail $email): string => $email->address(), $this->details->emails($party));
+        foreach ($partyIds as $partyId) {
+            $party = $this->parties->find($partyId);
+            if ($party instanceof Party) {
+                $names[] = $party->displayName();
+                $emails = [...$emails, ...array_map(static fn (PartyEmail $email): string => $email->address(), $this->details->emails($party))];
+            }
         }
-        if ($user instanceof User) {
-            $names[] = $user->displayName();
-            $emails[] = $user->email();
-            $pending = $user->pendingEmail(\DateTimeImmutable::createFromInterface($this->clock->now()));
-            if (null !== $pending) {
-                $emails[] = $pending;
+        foreach ($userIds as $userId) {
+            $user = $this->users->findById($userId);
+            if ($user instanceof User) {
+                $names[] = $user->displayName();
+                $emails[] = $user->email();
+                $pending = $user->pendingEmail(\DateTimeImmutable::createFromInterface($this->clock->now()));
+                if (null !== $pending) {
+                    $emails[] = $pending;
+                }
             }
         }
 
-        return new DataSubject(
-            null === $request->partyId() ? [] : [$request->partyId()],
-            null === $request->userId() ? [] : [$request->userId()],
-            $emails,
-            $names,
-        );
+        return new DataSubject($partyIds, $userIds, $emails, $names);
     }
 
     /**

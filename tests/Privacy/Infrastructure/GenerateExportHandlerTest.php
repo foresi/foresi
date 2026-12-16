@@ -104,6 +104,20 @@ final class GenerateExportHandlerTest extends PrivacyTestCase
                 return [];
             }
 
+            public function addRun(\Foresi\Privacy\Domain\ErasureRun $run): void
+            {
+            }
+
+            public function knownRuns(array $ids): array
+            {
+                return [];
+            }
+
+            public function lastRun(string $requestId): ?\Foresi\Privacy\Domain\ErasureRun
+            {
+                return null;
+            }
+
             public function addHistoryErasure(HistoryErasure $erasure): void
             {
             }

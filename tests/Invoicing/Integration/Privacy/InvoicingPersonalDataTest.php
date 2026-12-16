@@ -495,8 +495,7 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
 
         $outcome = $this->source()->erase(new DataSubject([$this->person->id()], []), new FoundRecords(new FoundRecord('recurring_invoice', $gone, \Foresi\Shared\Contract\Privacy\FoundBy::Contact), new FoundRecord('invoice', $gone, \Foresi\Shared\Contract\Privacy\FoundBy::Contact)), new ErasureContext(Id::generate(), Clock::get()->now()));
 
-        self::assertSame([['recurring_invoice', $gone, 'deleted'], ['invoice', $gone, 'retained']], $this->results($outcome));
-        self::assertSame([CzechRetentionRules::LEGAL_BASIS, null], [$outcome->records[1]->legalBasis, $outcome->records[1]->retainedUntil], 'Without its date its end is not known.');
+        self::assertSame([['recurring_invoice', $gone, 'deleted'], ['invoice', $gone, 'deleted']], $this->results($outcome), 'A kept record gone since it was found keeps nothing, so it restricts the contact no longer.');
     }
 
     public function testEachRetainedRecordIsKeptToTheEndOfItsPeriodFromItsOwnDate(): void
