@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Timesheet\Application;
 
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -65,5 +66,27 @@ final class TimeSearchTest extends WorkTestCase
         self::assertSame([60, 1], $report('outline'));
         self::assertSame([30, 1], $report('Beta'));
         self::assertSame([0, 0], $report('%'));
+    }
+
+    public function testTheTimeOfAnErasedPersonStaysWithTheFirmUnderAFormerUser(): void
+    {
+        $time = self::getContainer()->get(ManageTime::class);
+        $queries = self::getContainer()->get(TimeQueries::class);
+        $this->signIn($this->member);
+        $time->log($this->website->id(), null, new \DateTimeImmutable('2026-11-09'), 45, note: 'Drafted the outline');
+        $this->signIn($this->owner);
+        $time->log($this->website->id(), null, new \DateTimeImmutable('2026-11-09'), 15, note: 'Reviewed');
+        $this->member->user()->erase($this->clock->now());
+        $this->em->flush();
+        $this->em->clear();
+
+        $report = $queries->report(TimeReportFilter::ofView(new ViewFilter(), ''), TimeGrouping::Person);
+        $former = self::getContainer()->get(TranslatorInterface::class)->trans('people.former_user');
+
+        self::assertSame(60, $report->totalMinutes);
+        self::assertSame([$former => 45, 'Olga Owner' => 15], array_column(array_map(static fn ($total): array => [$total->label, $total->minutes], $report->totals), 1, 0));
+        $names = array_map(static fn ($row): string => $row->personName, $report->entries);
+        sort($names);
+        self::assertSame([$former, 'Olga Owner'], $names);
     }
 }

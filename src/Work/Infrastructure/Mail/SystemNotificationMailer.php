@@ -10,6 +10,7 @@ namespace Foresi\Work\Infrastructure\Mail;
 
 use Foresi\Identity\Application\MembershipDirectory;
 use Foresi\Identity\Contract\MembershipRef;
+use Foresi\Identity\Domain\Membership;
 use Foresi\Shared\Application\Markdown;
 use Foresi\Shared\Application\SystemMail;
 use Foresi\Shared\Application\SystemMailer;
@@ -75,7 +76,7 @@ final readonly class SystemNotificationMailer implements NotificationMailer
         $projects = [];
         foreach ($notifications as $notification) {
             $task = $notification->task();
-            $event = $this->translator->trans('work.history.entry', ['who' => $notification->actor()->displayName(), 'what' => $this->translator->trans('work.notifications.event.'.$notification->kind()->value, [], null, $locale)], null, $locale);
+            $event = $this->translator->trans('work.history.entry', ['who' => $this->actorName($notification->actor(), $locale), 'what' => $this->translator->trans('work.notifications.event.'.$notification->kind()->value, [], null, $locale)], null, $locale);
             if ($notification->events() > 1) {
                 $event = $this->translator->trans('work.notifications.more', ['event' => $event, 'count' => $notification->events() - 1], null, $locale);
             }
@@ -131,5 +132,15 @@ final readonly class SystemNotificationMailer implements NotificationMailer
     private function organisation(MembershipRef $recipient): ?string
     {
         return $this->directory->organisationOf($recipient->userId())?->name;
+    }
+
+    /**
+     * An erased person is a former user in the recipient's language (ADR 0058).
+     */
+    private function actorName(MembershipRef $actor, string $locale): string
+    {
+        return $actor instanceof Membership && $actor->user()->isErased()
+            ? $this->translator->trans('people.former_user', [], null, $locale)
+            : $actor->displayName();
     }
 }

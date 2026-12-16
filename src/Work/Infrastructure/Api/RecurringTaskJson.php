@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Infrastructure\Api;
 
+use Foresi\Identity\Application\UserNames;
 use Foresi\Shared\Domain\Schedule\PeriodText;
 use Foresi\Shared\Infrastructure\Api\JsonValues;
 use Foresi\Work\Application\ManageRecurringTasks;
@@ -23,7 +24,7 @@ use Foresi\Work\Domain\Task;
  */
 final readonly class RecurringTaskJson
 {
-    public function __construct(private ManageRecurringTasks $recurring, private ?TaskTags $tags = null)
+    public function __construct(private ManageRecurringTasks $recurring, private UserNames $names, private ?TaskTags $tags = null)
     {
     }
 
@@ -55,7 +56,7 @@ final readonly class RecurringTaskJson
         return self::item($recurring) + [
             'description' => $recurring->description(),
             'section' => $section instanceof \Foresi\Work\Domain\Section ? ['id' => $section->id(), 'name' => $section->name()] : null,
-            'responsible' => $responsible instanceof \Foresi\Identity\Domain\Membership ? ['id' => $responsible->id(), 'name' => $responsible->user()->displayName()] : null,
+            'responsible' => $responsible instanceof \Foresi\Identity\Domain\Membership ? ['id' => $responsible->id(), 'name' => $this->names->of($responsible)] : null,
             'priority' => $recurring->priority()->value,
             'private' => $recurring->isPrivate(),
             'estimate_minutes' => $recurring->estimateMinutes(),

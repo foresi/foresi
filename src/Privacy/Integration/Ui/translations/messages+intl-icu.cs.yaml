@@ -105,6 +105,8 @@ privacy:
     deleted: Smazáno
     retained: Uchováno
     kept: Ponecháno na přání
+    history: '{count, plural, one {# záznam historie změn přijde} few {# záznamy historie změn přijdou} other {# záznamů historie změn přijde}} o údaje osoby: čas, kdo změnu udělal a která pole se změnila, zůstávají. Historie toho, co se uchovává ze zákona, zůstává celá až do konce lhůty.'
+    history_done: '{count, plural, one {# záznam historie změn přišel} few {# záznamy historie změn přišly} other {# záznamů historie změn přišlo}} o údaje osoby.'
     retained_title: Uchováno ze zákona
     retained_about: 'Zůstává beze změny a skryté až do konce lhůty, kterou stanoví zákon; pak se vymaže. Sdělte osobě, co se uchovává a proč.'
     until: Do

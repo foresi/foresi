@@ -18,6 +18,7 @@ use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Application\Subjects;
 use Foresi\Privacy\Domain\ErasedRecord;
 use Foresi\Privacy\Domain\ExportState;
+use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestState;
 use Foresi\Privacy\Infrastructure\Messenger\GenerateExportHandler;
@@ -96,6 +97,15 @@ final class GenerateExportHandlerTest extends PrivacyTestCase
             public function erasedOf(string $requestId): array
             {
                 return [];
+            }
+
+            public function addHistoryErasure(HistoryErasure $erasure): void
+            {
+            }
+
+            public function historyErasures(string $requestId): int
+            {
+                return 0;
             }
         };
         $generation = new ExportGeneration($unreadable, $container->get(Subjects::class), $container->get(Sources::class), $container->get(RecordHistories::class), $this->store(), $container->get(Readme::class), $container->get(InstalledModules::class), $container->get(UnitOfWork::class), $this->clock, new NullLogger());

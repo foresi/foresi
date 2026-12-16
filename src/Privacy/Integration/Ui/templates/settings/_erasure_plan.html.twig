@@ -1,7 +1,8 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {#
     What an erasure does, or did, module by module: a table of how many records of each kind are
-    erased, deleted and kept, then what is kept on a legal basis and until when, then the records
+    erased, deleted and kept, how many entries of the change history lose the person's values,
+    then what is kept on a legal basis and until when, then the records
     whose text mentions the person, for the owner to read; before the erasure (choose), a deletable one,
     such as a file named after the person, has a box to delete it whole. Other records the owner may
     delete whole, such as a mail server that signs in with the person's address, are kept unless ticked.
@@ -26,6 +27,9 @@
             {key: 'kept', label: 'privacy.erasure.kept'|trans, align: 'right'},
         ]" :rows="rows" />
     </div>
+    {% if plan.historyEntries > 0 %}
+        <p class="m-0 mt-2 text-small text-muted" data-erasure-history>{{ (plan.isDone ? 'privacy.erasure.history_done' : 'privacy.erasure.history')|trans({count: plan.historyEntries}) }}</p>
+    {% endif %}
     {% set retained = plan.retained %}
     {% if retained is not empty %}
         <h3 class="m-0 mt-4 text-base font-semibold">{{ 'privacy.erasure.retained_title'|trans }}</h3>

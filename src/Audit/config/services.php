@@ -7,7 +7,9 @@
 declare(strict_types=1);
 
 use Foresi\Audit\Application\AuditCorrelation;
+use Foresi\Audit\Application\AuditRedaction;
 use Foresi\Audit\Application\AuditTrail;
+use Foresi\Audit\Infrastructure\Dbal\DbalAuditRedaction;
 use Foresi\Audit\Infrastructure\Doctrine\DoctrineAuditTrail;
 use Foresi\Audit\Infrastructure\Doctrine\DoctrineConflictRetry;
 use Foresi\Shared\Application\ConflictRetry;
@@ -35,5 +37,6 @@ return static function (ContainerConfigurator $container): void {
         // The generic audit query; the fake import target answers changedSince()
         // with it, while targets of the application check their own entities.
         $services->alias(AuditTrail::class, DoctrineAuditTrail::class)->public();
+        $services->alias(AuditRedaction::class, DbalAuditRedaction::class)->public();
     }
 };

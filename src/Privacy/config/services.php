@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 use Foresi\Privacy\Application\Erasure\Erasures;
+use Foresi\Privacy\Application\Erasure\HistoryRedaction;
 use Foresi\Privacy\Application\Export\ExportGeneration;
 use Foresi\Privacy\Application\Export\ExportStore;
 use Foresi\Privacy\Application\Export\PurgeExpiredExports;
@@ -15,6 +16,7 @@ use Foresi\Privacy\Application\RequestWrites;
 use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Infrastructure\Doctrine\DoctrineHistoryRedaction;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrinePersonalValues;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineRecordValues;
 use Foresi\Privacy\Infrastructure\Export\ZipExportStore;
@@ -53,6 +55,7 @@ return static function (ContainerConfigurator $container): void {
         $services->get(Sources::class)->public();
         $services->get(GenerateExportHandler::class)->public();
         $services->alias(ExportStore::class, ZipExportStore::class)->public();
+        $services->alias(HistoryRedaction::class, DoctrineHistoryRedaction::class)->public();
         // A source only the tests have (tests/Privacy/Fixtures), so Privacy is tested without another module's.
         $services->set(Foresi\Tests\Privacy\Fixtures\FixtureLetterSource::class)->public();
         // Inside the test cache, one directory per ParaTest process (TEST_TOKEN): the tests clear

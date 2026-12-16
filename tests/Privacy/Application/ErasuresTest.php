@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Privacy\Application;
 
+use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Events\Infrastructure\Dbal\EventLogTable;
 use Foresi\Privacy\Application\Api\CloseRequestInput;
 use Foresi\Privacy\Application\Erasure\ErasurePlan;
@@ -15,6 +16,7 @@ use Foresi\Privacy\Application\Erasure\Erasures;
 use Foresi\Privacy\Application\Erasure\ModuleErasure;
 use Foresi\Privacy\Application\PrivacyRefused;
 use Foresi\Privacy\Domain\ErasedRecord;
+use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
@@ -105,6 +107,59 @@ final class ErasuresTest extends PrivacyTestCase
         self::assertSame(['request_id' => $request->id(), 'party_ids' => [$this->jana->id()], 'user_ids' => []], json_decode($event, true, flags: \JSON_THROW_ON_ERROR));
 
         $this->assertRefused('already_erased', fn (): ErasurePlan => $this->erasures()->erase($request->id()));
+    }
+
+    public function testErasingRedactsTheHistoryOfWhatItErasedAndLeavesWhatTheLawKeeps(): void
+    {
+        [$draft, $sent, $mention] = $this->letters3();
+        $kept = $this->letter('Template signed by Jana Example.', $this->jana->id());
+        $kept->state = FixtureLetterState::InUse;
+        $this->em->flush();
+        $request = $this->request('erasure');
+        $before = $this->history($draft);
+
+        $plan = $this->erasures()->plan($request->id());
+
+        self::assertGreaterThan(0, $plan->historyEntries);
+        self::assertSame($before, $this->history($draft), 'The plan changes no history.');
+        self::assertSame(0, $this->em->getRepository(HistoryErasure::class)->count([]));
+
+        $done = $this->erasures()->erase($request->id());
+
+        $created = $this->history($draft)[0];
+        self::assertSame('created', $created['action']);
+        self::assertSame([null, 'Dear [erased].'], $created['changes']['body'], 'Free text loses the names.');
+        self::assertSame([null, '[erased]'], $created['changes']['sender.displayName']);
+        self::assertSame([null, '[erased]'], $created['changes']['sender.address.street'], 'A record about the person loses every identifying value.');
+        self::assertSame([null, 'CZ'], $created['changes']['sender.address.countryCode'], 'What is not personal data stays.');
+        self::assertSame([null, $this->jana->id()], $created['changes']['partyId'], 'Links stay.');
+        $erasure = array_values(array_filter($this->history($draft), static fn (array $entry): bool => 'updated' === $entry['action']));
+        self::assertCount(1, $erasure, 'The erasure is one step of the history.');
+        self::assertSame(['Dear [erased].', 'Dear [erased].'], $erasure[0]['changes']['body'], 'The entry the erasure wrote loses the old values too.');
+        self::assertSame(Erasures::CORRELATION.$request->id(), $erasure[0]['correlation']);
+
+        self::assertSame([null, 'Sent to Jana Example.'], $this->history($sent)[0]['changes']['body'], 'The history of a retained record stays whole.');
+        self::assertSame([null, 'Template signed by Jana Example.'], $this->history($kept->id)[0]['changes']['body'], 'And of a record kept by choice.');
+
+        $mentioned = $this->history($mention)[0]['changes'];
+        self::assertSame([null, 'Ask [erased] about it.'], $mentioned['body']);
+        self::assertSame([null, '[erased]'], $mentioned['sender.displayName'], 'A mention loses the names wherever they are.');
+        self::assertSame([null, '1 Example Street'], $mentioned['sender.address.street'], 'A record that only mentions the person keeps the rest.');
+
+        $ledger = $this->em->getRepository(HistoryErasure::class)->findBy(['requestId' => $request->id()]);
+        self::assertCount($done->historyEntries, $ledger);
+        self::assertSame($plan->historyEntries, $done->historyEntries, 'The erasure redacts what the plan showed.');
+        $ofDraft = array_values(array_filter($ledger, static fn (HistoryErasure $entry): bool => $draft === $entry->entityId() && $created['id'] === $entry->auditEntryId()));
+        self::assertCount(1, $ofDraft);
+        self::assertSame(['body', 'sender.displayName', 'sender.address.street'], $ofDraft[0]->fields());
+        self::assertSame(FixtureLetter::class, $ofDraft[0]->entityClass());
+        self::assertSame($this->owner->user()->id(), $ofDraft[0]->erasedBy());
+        self::assertSame('2026-12-15T10:00:00+00:00', $ofDraft[0]->erasedAt()->format(\DATE_ATOM));
+        self::assertNotContains($sent, array_map(static fn (HistoryErasure $entry): string => $entry->entityId(), $ledger));
+        $stored = $this->em->getConnection()->fetchFirstColumn('SELECT fields FROM privacy_erasure');
+        self::assertStringNotContainsString('Jana', implode(' ', array_filter($stored, \is_string(...))), 'The ledger holds no value.');
+
+        self::assertSame($done->historyEntries, $this->erasures()->plan($request->id())->historyEntries);
     }
 
     public function testTheOwnerChoosesWhetherARecordTheFirmStillUsesGoes(): void
@@ -246,6 +301,21 @@ final class ErasuresTest extends PrivacyTestCase
         $this->em->flush();
 
         return [$draft->id, $sent->id, $mention->id];
+    }
+
+    /**
+     * @return list<array{id: string, action: string, changes: array<string, array<mixed>>, correlation: string|null}> oldest first
+     */
+    private function history(string $entityId): array
+    {
+        $this->em->clear();
+
+        return array_map(static fn (AuditEntry $entry): array => [
+            'id' => $entry->id(),
+            'action' => $entry->action()->value,
+            'changes' => $entry->changes(),
+            'correlation' => $entry->correlationId(),
+        ], $this->em->getRepository(AuditEntry::class)->findBy(['entityId' => $entityId], ['occurredAt' => 'ASC', 'action' => 'ASC']));
     }
 
     private function module(ErasurePlan $plan, string $id): ModuleErasure
