@@ -29,10 +29,10 @@ set -euo pipefail
 
 mode=${1:-}
 dir=${2:-}
-[ -n "$dir" ] && { [ "$mode" = plan ] || [ "$mode" = publish ]; } || {
+if [ -z "$dir" ] || { [ "$mode" != plan ] && [ "$mode" != publish ]; }; then
 	echo "Usage: release.sh plan|publish DIR" >&2
 	exit 2
-}
+fi
 
 # The version a commit cuts in CHANGELOG.md, if any.
 changelog_cut() {

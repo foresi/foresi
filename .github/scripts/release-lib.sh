@@ -8,7 +8,7 @@ commit_type() {
 
 # Succeeds when the subject marks a breaking change with "!".
 is_breaking() {
-	printf '%s\n' "$1" | grep -Eq '^[a-z]+(\([a-z0-9._-]+\))?!: '
+	grep -Eq '^[a-z]+(\([a-z0-9._-]+\))?!: ' <<<"$1"
 }
 
 # Succeeds when merging this subject publishes a release.

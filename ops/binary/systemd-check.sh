@@ -60,7 +60,9 @@ curl -sS "http://127.0.0.1:$port/health"
 echo
 
 log "foresi-console"
-foresi-console app:worker:receivers | grep -q scheduler_foresi || fail "foresi-console app:worker:receivers failed."
+# Read whole before grep: grep -q stops at its match, which fails the writer under pipefail.
+receivers=$(foresi-console app:worker:receivers) || fail "foresi-console app:worker:receivers failed."
+grep -q scheduler_foresi <<<"$receivers" || fail "foresi-console app:worker:receivers failed."
 stat -c '%U %a %n' /var/lib/foresi /var/lib/foresi/app /var/lib/foresi/foresi.db
 [[ "$(stat -c %U /var/lib/foresi/foresi.db)" == foresi ]] || fail "The database is not owned by foresi."
 
