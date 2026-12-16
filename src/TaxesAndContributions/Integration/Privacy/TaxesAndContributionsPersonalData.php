@@ -9,7 +9,10 @@ declare(strict_types=1);
 namespace Foresi\TaxesAndContributions\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\ErasureOutcome;
@@ -22,6 +25,7 @@ use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\TaxesAndContributions\Application\TaxesAccess;
 use Foresi\TaxesAndContributions\Domain\OwnerProfile;
 use Foresi\TaxesAndContributions\Domain\StatusPeriod;
+use Foresi\TaxesAndContributions\Domain\YearInputs;
 
 /**
  * The owner profile (ADR 0058): the taxes and contributions of the owner of
@@ -30,20 +34,22 @@ use Foresi\TaxesAndContributions\Domain\StatusPeriod;
  * who is an owner now.
  *
  * Erasure keeps it unchanged: it is what the owner's taxes and contributions
- * are counted and paid from, a tax record.
+ * are counted and paid from, a tax record, kept for the period of the firm's
+ * country from the end of what it covers: the last year of the profile's
+ * inputs, and the day before the next status of its kind. When that period
+ * ends, the inputs of the years are erased and the statuses deleted.
  */
 final readonly class TaxesAndContributionsPersonalData implements PersonalDataSource
 {
     public const string PROFILE = 'owner_profile';
     public const string STATUS = 'owner_status_period';
 
-    /** What keeps the owner profile and its statuses unchanged. */
-    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
-
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
         private TaxesAccess $access,
+        private PersonalValues $personal,
+        private Retention $retention,
     ) {
     }
 
@@ -82,10 +88,73 @@ final readonly class TaxesAndContributionsPersonalData implements PersonalDataSo
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        return new ErasureOutcome(...array_map(
-            static fn (FoundRecord $record): RecordErasure => RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null),
-            $found->all(),
-        ));
+        $statuses = [];
+        foreach ($this->statuses() as $status) {
+            $statuses[$status->id()] = $status;
+        }
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            $entity = match ($record->record) {
+                self::PROFILE => $this->em->find(OwnerProfile::class, (int) $record->id),
+                self::STATUS => $statuses[$record->id] ?? null,
+                default => throw new \LogicException(\sprintf('Taxes and contributions keep no record "%s".', $record->record)),
+            };
+            if (null === $entity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+            } elseif ($context->retentionEnded) {
+                $erasures[] = $this->eraseRetained($subject, $record, $entity);
+            } else {
+                $dated = $entity instanceof OwnerProfile ? $this->profileEnd($entity) : $this->statusEnd($entity, $statuses);
+                // A profile without a year, or a status still in force, covers today, the last day known.
+                $erasures[] = $this->retention->retained($record->record, $record->id, RetainedDocument::TaxRecord, $dated ?? $context->at);
+            }
+        }
+
+        return new ErasureOutcome(...$erasures);
+    }
+
+    /**
+     * The last day of the last year the profile holds inputs of, or null for none.
+     */
+    private function profileEnd(OwnerProfile $profile): ?\DateTimeImmutable
+    {
+        $years = array_map(static fn (YearInputs $inputs): int => $inputs->year(), $profile->years());
+
+        return [] === $years ? null : new \DateTimeImmutable(max($years).'-12-31');
+    }
+
+    /**
+     * The day before the next status of the same kind, or null while none follows.
+     *
+     * @param array<string, StatusPeriod> $statuses
+     */
+    private function statusEnd(StatusPeriod $status, array $statuses): ?\DateTimeImmutable
+    {
+        $later = [];
+        foreach ($statuses as $other) {
+            if ($other->kind() === $status->kind() && $other->validFrom() > $status->validFrom()) {
+                $later[] = $other->validFrom();
+            }
+        }
+
+        return [] === $later ? null : min($later)->modify('-1 day');
+    }
+
+    /**
+     * A record retained until its period ended, erased as a record the firm
+     * need not keep: the inputs of the years go, and a status, the owner's
+     * own, is deleted.
+     */
+    private function eraseRetained(DataSubject $subject, FoundRecord $record, OwnerProfile|StatusPeriod $entity): RecordErasure
+    {
+        if ($entity instanceof StatusPeriod) {
+            $this->em->remove($entity);
+
+            return RecordErasure::deleted($record->record, $record->id);
+        }
+        $this->personal->erase($entity, $subject);
+
+        return RecordErasure::erased($record->record, $record->id);
     }
 
     /**

@@ -6,6 +6,7 @@
 
 declare(strict_types=1);
 
+use Foresi\Privacy\Application\Erasure\CountryRetention;
 use Foresi\Privacy\Application\Erasure\Erasures;
 use Foresi\Privacy\Application\Erasure\HistoryRedaction;
 use Foresi\Privacy\Application\Export\ExportGeneration;
@@ -16,6 +17,8 @@ use Foresi\Privacy\Application\RequestWrites;
 use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\Retention;
+use Foresi\Privacy\Contract\RetentionRules;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineHistoryRedaction;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrinePersonalValues;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineRecordValues;
@@ -44,6 +47,8 @@ return static function (ContainerConfigurator $container): void {
     $services->set(Sources::class)->arg('$sources', tagged_iterator(PersonalDataSource::TAG));
 
     // The contract services the sources of other modules call from their Integration/Privacy/.
+    $services->set(CountryRetention::class)->arg('$rules', tagged_iterator(RetentionRules::TAG));
+    $services->alias(Retention::class, CountryRetention::class)->public();
     $services->alias(RecordValues::class, DoctrineRecordValues::class)->public();
     $services->alias(PersonalValues::class, DoctrinePersonalValues::class)->public();
 

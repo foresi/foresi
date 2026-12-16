@@ -35,9 +35,17 @@ interface PrivacyRequests
     public function addErased(ErasedRecord $record): void;
 
     /**
-     * @return list<ErasedRecord> what the erasure of the request did, by module, record and id
+     * @return list<ErasedRecord> what the erasure of the request did last with each record, by module, record and id
      */
     public function erasedOf(string $requestId): array;
+
+    /**
+     * The records retained until a day before today and not erased since,
+     * the latest row of each, by request.
+     *
+     * @return list<ErasedRecord>
+     */
+    public function retentionEnded(\DateTimeImmutable $today): array;
 
     public function addHistoryErasure(HistoryErasure $erasure): void;
 

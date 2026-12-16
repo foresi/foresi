@@ -131,6 +131,9 @@
 - words: [mail_addresses]
   in: ['Privacy/translations/*', 'Privacy/Integration/Ui/translations/*']
   reason: The e-mail addresses of the person, by which their records are found.
+- words: [document, invoice, payment, bank_movement, bankmovement, received_document, receiveddocument]
+  in: ['Privacy/Contract/RetainedDocument.php', 'Privacy/Contract/Retention.php', 'Privacy/Contract/RetentionRules.php', 'Privacy/Application/Erasure/CountryRetention.php']
+  reason: The kinds of record the law makes a firm keep whoever asks for their erasure (GDPR Art. 17(3)(b)), which a country gives a period and a module names when it keeps one (ADR 0063).
 - words: [project]
   in: ['Privacy/PrivacyBundle.php']
   reason: The directory of the application, kernel.project_dir.

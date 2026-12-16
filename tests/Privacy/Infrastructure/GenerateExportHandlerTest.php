@@ -99,6 +99,11 @@ final class GenerateExportHandlerTest extends PrivacyTestCase
                 return [];
             }
 
+            public function retentionEnded(\DateTimeImmutable $today): array
+            {
+                return [];
+            }
+
             public function addHistoryErasure(HistoryErasure $erasure): void
             {
             }

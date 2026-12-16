@@ -189,3 +189,4 @@ its status says so.
 - [0060. Sign in with an identity provider](adr/0060-sign-in-with-an-identity-provider.md)
 - [0061. Headless modules, and contracts between business modules](adr/0061-headless-modules-and-contracts-between-business-modules.md)
 - [0062. Redacting a person in the audit log](adr/0062-redacting-a-person-in-the-audit-log.md)
+- [0063. Keeping records to the end of their period](adr/0063-keeping-records-to-the-end-of-their-period.md)

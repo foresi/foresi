@@ -12,12 +12,15 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Contract\Mentions;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
@@ -31,21 +34,23 @@ use Foresi\Vat\Domain\PeriodEntry;
  * are counted from the documents of other modules.
  *
  * Erasure keeps them all unchanged: a settled period and its payment are tax
- * records.
+ * records, kept for the period of the firm's country from the last day of
+ * the VAT period, or, for a payment assigned to no period, from the day it
+ * was assigned. When that period ends, the note of a settled period becomes
+ * PersonalData::ERASED; the amounts, the days and the user who settled or
+ * assigned, whom Identity keeps as a former user, stay.
  */
 final readonly class VatPersonalData implements PersonalDataSource
 {
     public const string PERIOD = 'vat_period_entry';
     public const string PAYMENT_ASSIGNMENT = 'vat_payment_assignment';
 
-    /** What keeps the periods and the payments assigned to them unchanged. */
-    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
-
     private const int BATCH = 500;
 
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private Retention $retention,
     ) {
     }
 
@@ -84,10 +89,51 @@ final readonly class VatPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        return new ErasureOutcome(...array_map(
-            static fn (FoundRecord $record): RecordErasure => RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null),
-            $found->all(),
-        ));
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            $entity = match ($record->record) {
+                self::PERIOD => $this->em->find(PeriodEntry::class, $record->id),
+                self::PAYMENT_ASSIGNMENT => $this->em->find(PaymentAssignment::class, $record->id),
+                default => throw new \LogicException(\sprintf('VAT keeps no record "%s".', $record->record)),
+            };
+            if (null === $entity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+            } elseif ($context->retentionEnded) {
+                $erasures[] = $this->eraseRetained($record, $entity);
+            } else {
+                $dated = $this->periodEnd($entity->periodKey()) ?? ($entity instanceof PaymentAssignment ? $entity->assignedAt() : null);
+                $erasures[] = $this->retention->retained($record->record, $record->id, RetainedDocument::TaxRecord, $dated);
+            }
+        }
+
+        return new ErasureOutcome(...$erasures);
+    }
+
+    /**
+     * The last day of the VAT period of a key, a month ("2026-11") or a
+     * quarter ("2026-Q4"), or null for no period.
+     */
+    private function periodEnd(?string $key): ?\DateTimeImmutable
+    {
+        // A quarter ends with its third month: "2026-Q4" is "2026-12".
+        $month = null === $key ? false : \DateTimeImmutable::createFromFormat('!Y-m', str_replace(['Q1', 'Q2', 'Q3', 'Q4'], ['03', '06', '09', '12'], $key));
+
+        return false === $month ? null : $month->modify('last day of this month');
+    }
+
+    /**
+     * A record retained until its period ended, erased as a record the firm
+     * need not keep. The person's names are erased by now, so the note of a
+     * settled period, which may name them, is replaced whole; an assigned
+     * payment holds nothing of theirs but the user.
+     */
+    private function eraseRetained(FoundRecord $record, PeriodEntry|PaymentAssignment $entity): RecordErasure
+    {
+        if ($entity instanceof PeriodEntry && null !== $entity->settledNote()) {
+            $this->em->getClassMetadata(PeriodEntry::class)->setFieldValue($entity, 'settledNote', PersonalData::ERASED);
+        }
+
+        return RecordErasure::erased($record->record, $record->id);
     }
 
     /**

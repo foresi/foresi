@@ -20,6 +20,7 @@ use Foresi\Invoicing\Domain\InvoiceSend;
 use Foresi\Invoicing\Domain\LinkAudience;
 use Foresi\Invoicing\Domain\SendPurpose;
 use Foresi\Party\Application\PartyDetails;
+use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Party\Domain\PartyEmail;
 use Foresi\Shared\Application\ConflictRetry;
 use Foresi\Shared\Application\TransactionalWork;
@@ -37,6 +38,9 @@ use Psr\Clock\ClockInterface;
  *
  * Without the screens there is no page for a link to open, so the worker attaches
  * the PDF kept here instead, and {link} names the attachment.
+ *
+ * A customer whose contact is restricted on a person's erasure request gets
+ * nothing, whoever sends: the firm keeps the invoice, not the right to mail them.
  *
  * The PDF of a reminder asks for what is still owed, so a part-paid invoice is
  * reminded of what is left, in the QR code too.
@@ -74,6 +78,7 @@ final readonly class SendInvoice
         private ClockInterface $clock,
         private DocumentOutputs $outputs,
         private PartyDetails $contacts,
+        private RestrictedContacts $restricted,
     ) {
     }
 
@@ -85,6 +90,7 @@ final readonly class SendInvoice
      */
     public function send(SendRequest $request): InvoiceSend
     {
+        $this->checkRestricted($request->invoiceId);
         [$to, $cc] = $this->recipients($request);
         if ($request->contactOnly) {
             $this->checkContact($request->invoiceId, [...$to, ...$cc]);
@@ -290,6 +296,18 @@ final readonly class SendInvoice
             if (!\in_array(mb_strtolower($address), $known, true)) {
                 throw new SendRefused(SendRefused::NOT_OF_CONTACT, [$address]);
             }
+        }
+    }
+
+    /**
+     * @throws SendRefused    when the customer's contact is restricted today
+     * @throws UnknownInvoice
+     */
+    private function checkRestricted(string $invoiceId): void
+    {
+        $customer = $this->store->get($invoiceId)->customerParty()->id();
+        if ([] !== $this->restricted->of([$customer], \DateTimeImmutable::createFromInterface($this->clock->now()))) {
+            throw new SendRefused(SendRefused::CONTACT_RESTRICTED);
         }
     }
 

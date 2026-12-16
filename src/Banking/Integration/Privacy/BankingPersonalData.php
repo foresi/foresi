@@ -14,13 +14,17 @@ use Foresi\Banking\Domain\BankMovement;
 use Foresi\Banking\Domain\InboundMessage;
 use Foresi\Banking\Domain\ReceivedStatement;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
@@ -34,7 +38,12 @@ use Foresi\Shared\Domain\Id;
  * is what finds it.
  *
  * Erasure keeps them all unchanged: a movement, a statement and the bank mail
- * it came from are accounting records.
+ * it came from are accounting records, kept for the period of the firm's
+ * country from the day the movement was booked, the last day of the
+ * statement's period or the day the mail came. When that period ends, the
+ * counterparty and the message of a movement and the failure of a bank mail
+ * become PersonalData::ERASED; the amounts, the days and the user who uploaded
+ * a statement, whom Identity keeps as a former user, stay.
  */
 final readonly class BankingPersonalData implements PersonalDataSource
 {
@@ -42,15 +51,14 @@ final readonly class BankingPersonalData implements PersonalDataSource
     public const string STATEMENT = 'bank_statement';
     public const string INBOUND_MESSAGE = 'inbound_message';
 
-    /** What keeps the movements, the statements and the bank mails unchanged. */
-    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
-
     /** Ids per query at most, well below the parameter limits of the databases. */
     private const int CHUNK = 500;
 
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personal,
+        private Retention $retention,
     ) {
     }
 
@@ -89,10 +97,121 @@ final readonly class BankingPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        return new ErasureOutcome(...array_map(
-            static fn (FoundRecord $record): RecordErasure => RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null),
-            $found->all(),
-        ));
+        $movements = $this->byId($this->load(BankMovement::class, $found, self::MOVEMENT));
+        $statements = $this->byId($this->load(ReceivedStatement::class, $found, self::STATEMENT));
+        $messages = $this->byId($this->load(InboundMessage::class, $found, self::INBOUND_MESSAGE));
+        if ($context->retentionEnded) {
+            return $this->eraseRetained($subject, $found, $movements, $statements, $messages);
+        }
+        $received = $this->receivedAt(array_keys($messages));
+
+        return new ErasureOutcome(...array_map(fn (FoundRecord $record): RecordErasure => match ($record->record) {
+            self::MOVEMENT => $this->retained($record, $movements[$record->id] ?? null, static fn (BankMovement $movement): \DateTimeImmutable => $movement->bookedOn()),
+            self::STATEMENT => $this->retained($record, $statements[$record->id] ?? null, static fn (ReceivedStatement $statement): \DateTimeImmutable => $statement->periodTo() ?? $statement->receivedAt()),
+            self::INBOUND_MESSAGE => $this->retained($record, $messages[$record->id] ?? null, static fn (InboundMessage $message): ?\DateTimeImmutable => $received[$message->id()] ?? null),
+            default => throw new \LogicException(\sprintf('Banking keeps no record "%s".', $record->record)),
+        }, $found->all()));
+    }
+
+    /**
+     * A found record kept for the period of its country from its date, or
+     * deleted when it is no longer there.
+     *
+     * @template T of object
+     *
+     * @param T|null                           $entity
+     * @param \Closure(T): ?\DateTimeImmutable $dated
+     */
+    private function retained(FoundRecord $record, ?object $entity, \Closure $dated): RecordErasure
+    {
+        return null === $entity
+            ? RecordErasure::deleted($record->record, $record->id)
+            : $this->retention->retained($record->record, $record->id, RetainedDocument::BankMovement, $dated($entity));
+    }
+
+    /**
+     * The records retained until their period ended, erased as records the
+     * firm need not keep. The person's names are erased by now, so a message
+     * or a failure that may name them is replaced whole.
+     *
+     * @param array<string, BankMovement>      $movements
+     * @param array<string, ReceivedStatement> $statements
+     * @param array<string, InboundMessage>    $messages
+     */
+    private function eraseRetained(DataSubject $subject, FoundRecords $found, array $movements, array $statements, array $messages): ErasureOutcome
+    {
+        $erasures = [];
+        foreach ($found->all() as $record) {
+            $entity = match ($record->record) {
+                self::MOVEMENT => $movements[$record->id] ?? null,
+                self::STATEMENT => $statements[$record->id] ?? null,
+                self::INBOUND_MESSAGE => $messages[$record->id] ?? null,
+                default => throw new \LogicException(\sprintf('Banking keeps no record "%s".', $record->record)),
+            };
+            if (null === $entity) {
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
+            if ($entity instanceof BankMovement) {
+                $this->personal->erase($entity, $subject);
+                $this->eraseWhole($entity, 'message');
+            } elseif ($entity instanceof InboundMessage) {
+                $this->eraseWhole($entity, 'failureDetail');
+            }
+            $erasures[] = RecordErasure::erased($record->record, $record->id);
+        }
+
+        return new ErasureOutcome(...$erasures);
+    }
+
+    /**
+     * Replaces a text the entity holds by PersonalData::ERASED, through its
+     * mapping, as PersonalValues erases a value; a missing text stays missing.
+     */
+    private function eraseWhole(object $entity, string $field): void
+    {
+        $metadata = $this->em->getClassMetadata($entity::class);
+        if (null !== $metadata->getFieldValue($entity, $field)) {
+            $metadata->setFieldValue($entity, $field, PersonalData::ERASED);
+        }
+    }
+
+    /**
+     * When the mails of the bank mails came, by the id of the bank mail.
+     *
+     * @param list<string> $ids
+     *
+     * @return array<string, \DateTimeImmutable>
+     */
+    private function receivedAt(array $ids): array
+    {
+        $received = [];
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            $rows = $this->em->getConnection()->fetchAllKeyValue('SELECT i.id, m.received_at FROM inbound_message i JOIN mail_message m ON m.id = i.mail_message_id WHERE i.id IN (?)', [$chunk], [ArrayParameterType::STRING]);
+            foreach ($rows as $id => $at) {
+                $received[$this->text($id)] = new \DateTimeImmutable($this->text($at));
+            }
+        }
+
+        return $received;
+    }
+
+    /**
+     * @template T of BankMovement|ReceivedStatement|InboundMessage
+     *
+     * @param list<T> $entities
+     *
+     * @return array<string, T>
+     */
+    private function byId(array $entities): array
+    {
+        $byId = [];
+        foreach ($entities as $entity) {
+            $byId[$entity->id()] = $entity;
+        }
+
+        return $byId;
     }
 
     /**

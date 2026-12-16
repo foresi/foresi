@@ -31,6 +31,8 @@ final class SendRefused extends \RuntimeException
     public const string NOT_OF_CONTACT = 'recipient_not_of_contact';
     /** A send of the invoice went out or waits to, and the request asked to be the first. */
     public const string ALREADY_SENT = 'already_sent';
+    /** The customer's contact is restricted on a person's erasure request (GDPR Art. 18): the firm sends it no mail. */
+    public const string CONTACT_RESTRICTED = 'contact_restricted';
 
     /**
      * @param list<string> $details what the reason is about, such as the address or the unknown tokens

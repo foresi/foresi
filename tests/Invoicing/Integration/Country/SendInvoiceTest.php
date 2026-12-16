@@ -38,6 +38,7 @@ use Foresi\Invoicing\Domain\PaymentSource;
 use Foresi\Invoicing\Domain\SendPurpose;
 use Foresi\Invoicing\Infrastructure\Mail\RateLimitedSends;
 use Foresi\Invoicing\Infrastructure\Mail\RouterDocumentLinks;
+use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Party\Domain\EmailPurpose;
 use Foresi\Party\Domain\PartyEmail;
 use Foresi\Shared\Domain\Currency;
@@ -123,6 +124,24 @@ final class SendInvoiceTest extends SendingTestCase
 
         self::assertSame(SendRefused::TRASHED, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice)));
         $this->assertNothingStoredOrQueued();
+    }
+
+    public function testASendToARestrictedCustomerIsRefusedWhileTheRestrictionLasts(): void
+    {
+        $invoice = $this->issue->issue($this->input());
+        $contacts = self::getContainer()->get(RestrictedContacts::class);
+        // Today is 3 November 2026: the restriction lasts through its last day.
+        $contacts->restrict([$this->customer->id()], new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-03'));
+        $this->em->flush();
+
+        self::assertSame(SendRefused::CONTACT_RESTRICTED, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice)));
+        self::assertSame(SendRefused::CONTACT_RESTRICTED, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice, ['to' => []])), 'before anything else is asked');
+        $this->assertNothingStoredOrQueued();
+
+        $contacts->restrict([$this->customer->id()], new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-02'));
+        $this->em->flush();
+
+        self::assertSame('queued', $this->row($this->sent($invoice)->id())['status'], 'Once the restriction ended the firm sends again.');
     }
 
     public function testNoServerIsRefused(): void

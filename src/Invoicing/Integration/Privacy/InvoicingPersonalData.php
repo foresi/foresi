@@ -10,7 +10,11 @@ namespace Foresi\Invoicing\Integration\Privacy;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Invoicing\Application\OriginalDocuments;
+use Foresi\Invoicing\Application\SentFiles;
+use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Invoicing\Domain\FirmInvoicing;
 use Foresi\Invoicing\Domain\FirmMailServer;
@@ -21,15 +25,19 @@ use Foresi\Invoicing\Domain\PartyInvoicingDefault;
 use Foresi\Invoicing\Domain\Payment;
 use Foresi\Invoicing\Domain\RecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringInvoiceLine;
+use Foresi\Party\Domain\Address;
 use Foresi\Privacy\Contract\Mentions;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
@@ -44,10 +52,19 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * first of Contact, User, EmailAddress and Mention.
  *
  * Erasure keeps the invoices with their lines, sends and payments unchanged:
- * they are accounting and tax records. The person's recurring invoices are
- * ended and their personal values erased, their invoicing defaults and a mail
- * server that sends as them are deleted, the firm's contact address is cleared
- * when it is theirs, and every other record only loses the mentions of them.
+ * they are accounting and tax records, retained to the end of the period the
+ * firm's country sets, counted from the date of each. The person's recurring
+ * invoices are ended and their personal values erased, their invoicing
+ * defaults and a mail server that sends as them are deleted, the firm's
+ * contact address is cleared when it is theirs, and every other record only
+ * loses the mentions of them.
+ *
+ * When the period of a retained record ends, it is erased as any other: an
+ * invoice of the person's contact loses the copy of the customer and its
+ * original PDF, a send of it its recipients, the customer's name and its PDF,
+ * and every retained record the mentions of the person. The names and the
+ * address are known by then only from those copies of the customer, so they
+ * are read before anything is erased. Amounts, numbers and dates stay.
  */
 final readonly class InvoicingPersonalData implements PersonalDataSource
 {
@@ -82,16 +99,21 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
 
     private const int BATCH = 500;
 
-    /** What keeps an invoice and what belongs to it unchanged. */
-    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
-
-    /** The records erasure keeps unchanged. */
-    private const array RETAINED = [self::INVOICE, self::INVOICE_LINE, self::INVOICE_SEND, self::PAYMENT];
+    /** The records erasure keeps unchanged, as the kind of document each is kept as. */
+    private const array RETAINED = [
+        self::INVOICE => RetainedDocument::IssuedInvoice,
+        self::INVOICE_LINE => RetainedDocument::IssuedInvoice,
+        self::INVOICE_SEND => RetainedDocument::Delivery,
+        self::PAYMENT => RetainedDocument::Payment,
+    ];
 
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
         private PersonalValues $personal,
+        private Retention $retention,
+        private SentFiles $sentFiles,
+        private OriginalDocuments $originals,
         #[Autowire(param: 'app.sent_documents_dir')]
         private string $sentDocuments,
         #[Autowire(param: 'app.original_documents_dir')]
@@ -146,24 +168,162 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
         /** @var array<string, array<string, object>> $entities by kind and id */
         $entities = [];
         foreach (self::ENTITIES as $kind => $class) {
-            if (!\in_array($kind, self::RETAINED, true)) {
-                $entities[$kind] = $this->entities($class, array_map(static fn (FoundRecord $record): string => $record->id, $found->of($kind)));
-            }
+            $entities[$kind] = $this->entities($class, array_map(static fn (FoundRecord $record): string => $record->id, $found->of($kind)));
         }
+        // Read before anything is erased: the copies of the customer are what still name the person.
+        $named = $context->retentionEnded ? $this->named($subject, $entities) : $subject;
 
         $erasures = [];
         foreach ($found->all() as $record) {
-            if (\in_array($record->record, self::RETAINED, true)) {
-                $erasures[] = RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null);
-                continue;
-            }
             $entity = $entities[$record->record][$record->id] ?? null;
-            $erasures[] = null === $entity
-                ? RecordErasure::deleted($record->record, $record->id)
-                : $this->eraseOne($subject, $record, $entity, $context);
+            $document = self::RETAINED[$record->record] ?? null;
+            $erasures[] = match (true) {
+                null === $document => null === $entity ? RecordErasure::deleted($record->record, $record->id) : $this->eraseOne($subject, $record, $entity, $context),
+                $context->retentionEnded => null === $entity ? RecordErasure::deleted($record->record, $record->id) : $this->eraseRetained($named, $record, $entity, $context),
+                default => $this->retention->retained($record->record, $record->id, $document, $this->dated($entity)),
+            };
         }
 
         return new ErasureOutcome(...$erasures);
+    }
+
+    /**
+     * The day a retained record's period counts from; none for a record gone
+     * meanwhile, whose end is then not known.
+     */
+    private function dated(?object $entity): ?\DateTimeImmutable
+    {
+        return match (true) {
+            // A country counts the period from the taxable supply, from the accounting period of the
+            // document, or from the day a correction is decisive for: the latest of them keeps the
+            // document as long as any of them asks.
+            // A date the document lacks is null, which max() ranks below any date.
+            $entity instanceof Invoice => max([$entity->issueDate(), $entity->taxPointDate(), $entity->decisiveDate()]),
+            $entity instanceof InvoiceLine => $this->dated($entity->invoice()),
+            // Delivered when it left; one that never left is a record of the try, made when it was asked for.
+            $entity instanceof InvoiceSend => $entity->sentAt() ?? $entity->createdAt(),
+            $entity instanceof Payment => $entity->receivedOn(),
+            default => null,
+        };
+    }
+
+    /**
+     * Erases a retained record whose period has ended, as a record erasure
+     * need not keep: the values that are the person's own when it is about
+     * them, else the mentions of them only.
+     */
+    private function eraseRetained(DataSubject $named, FoundRecord $record, object $entity, ErasureContext $context): RecordErasure
+    {
+        match (true) {
+            $entity instanceof Invoice && $this->isAbout($entity, $named) => $this->eraseCustomer($named, $entity, $context),
+            $entity instanceof InvoiceSend => $this->eraseSend($named, $entity, $context),
+            $entity instanceof Payment => $this->erasePayment($named, $entity),
+            default => $this->personal->eraseMentions($entity, $named),
+        };
+
+        return RecordErasure::erased($record->record, $record->id);
+    }
+
+    /**
+     * The copy of the customer is rebuilt with its personal values erased,
+     * its country kept, and the original PDF another system drew, which shows
+     * the customer too, goes once the erasure is stored. The issuer is the
+     * firm, and the bank account the firm's own, which the customer paid to.
+     */
+    private function eraseCustomer(DataSubject $named, Invoice $invoice, ErasureContext $context): void
+    {
+        $this->personal->erase($invoice, $named, ['customer', 'issuer', 'bankAccount']);
+        $customer = $invoice->customer();
+        $erased = static fn (?string $value): ?string => null === $value || '' === $value ? $value : PersonalData::ERASED;
+        $original = $invoice->originalPdfKey();
+        $invoice->eraseCustomer(new DocumentParty(
+            PersonalData::ERASED,
+            $erased($customer->registrationNumber),
+            $erased($customer->vatId),
+            new Address($erased($customer->address->street) ?? '', $erased($customer->address->city) ?? '', $erased($customer->address->postalCode) ?? '', $customer->address->countryCode),
+            $erased($customer->registerEntry) ?? '',
+            $erased($customer->email),
+            $erased($customer->phone) ?? '',
+            $erased($customer->web) ?? '',
+            // Images of the firm's own library, never deleted (FirmImages).
+            $customer->logo,
+            $customer->stamp,
+        ));
+        if (null !== $original) {
+            $id = $invoice->id();
+            $context->afterwards(fn () => $this->originals->remove($id));
+        }
+    }
+
+    /**
+     * A send is frozen when it is queued, so its values are replaced in its
+     * row. A send of the person's invoice loses its recipients, the customer's
+     * name, its PDF and its links; any other only the person's addresses and
+     * the mentions of them. The firm's own values stay.
+     */
+    private function eraseSend(DataSubject $named, InvoiceSend $send, ErasureContext $context): void
+    {
+        $about = $this->isAbout($send->invoice(), $named);
+        $recipient = static fn (string $address): string => $about || $named->hasEmailAddress($address) ? PersonalData::ERASED : $address;
+        $copyTo = $send->copyTo();
+        $codes = $this->em->getClassMetadata(InvoiceSend::class)->getFieldValue($send, 'paymentCodes');
+        $this->connection()->update('invoice_send', [
+            'recipients_to' => array_map($recipient, $send->to()),
+            'recipients_cc' => array_map($recipient, $send->cc()),
+            'copy_to' => null !== $copyTo && $named->hasEmailAddress($copyTo) ? PersonalData::ERASED : $copyTo,
+            'customer_name' => $about ? PersonalData::ERASED : $send->customerName(),
+            'subject' => mb_substr((string) Mentions::replace($named, $send->subject()), 0, InvoiceSend::MAX_SUBJECT),
+            'body' => mb_substr((string) Mentions::replace($named, $send->body()), 0, InvoiceSend::MAX_BODY),
+            'last_error' => $this->shortened(Mentions::replace($named, $send->lastError())),
+            'copy_error' => $this->shortened(Mentions::replace($named, $send->copyError())),
+            'payment_codes' => Mentions::replaceIn($named, $codes),
+        ], ['id' => $send->id()], ['recipients_to' => Types::JSON, 'recipients_cc' => Types::JSON, 'payment_codes' => Types::JSON]);
+        if ($about) {
+            $send->revoke($context->at);
+            $id = $send->id();
+            $context->afterwards(fn () => $this->sentFiles->remove($id));
+        }
+    }
+
+    private function erasePayment(DataSubject $named, Payment $payment): void
+    {
+        // The note is frozen with the payment, so it is replaced in its row.
+        $this->connection()->update('payment', ['note' => mb_substr((string) Mentions::replace($named, $payment->note()), 0, Payment::MAX_NOTE)], ['id' => $payment->id()]);
+    }
+
+    private function shortened(?string $error): ?string
+    {
+        return null === $error ? null : mb_substr($error, 0, InvoiceSend::MAX_ERROR);
+    }
+
+    /**
+     * The subject with the names and the addresses the retained copies of the
+     * customer still hold of them, from their invoices and the sends of those.
+     *
+     * @param array<string, array<string, object>> $entities by kind and id
+     */
+    private function named(DataSubject $subject, array $entities): DataSubject
+    {
+        $names = $subject->names;
+        $addresses = $subject->emailAddresses;
+        foreach ($entities[self::INVOICE] as $invoice) {
+            if ($invoice instanceof Invoice && $this->isAbout($invoice, $subject)) {
+                $names[] = $invoice->customer()->name;
+                $addresses[] = $invoice->customer()->email ?? '';
+            }
+        }
+        foreach ($entities[self::INVOICE_SEND] as $send) {
+            if ($send instanceof InvoiceSend && $this->isAbout($send->invoice(), $subject)) {
+                $names[] = $send->customerName();
+            }
+        }
+
+        return new DataSubject($subject->partyIds, $subject->userIds, $addresses, $names);
+    }
+
+    private function isAbout(Invoice $invoice, DataSubject $subject): bool
+    {
+        return \in_array($invoice->customerParty()->id(), $subject->partyIds, true);
     }
 
     private function eraseOne(DataSubject $subject, FoundRecord $record, object $entity, ErasureContext $context): RecordErasure

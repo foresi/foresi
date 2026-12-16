@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "96420646d41e265202dab9b0a397ba7b",
+    "content-hash": "e907c0667c7f0920d3792d2c53e98fb6",
     "packages": [
         {
             "name": "brick/math",
@@ -2624,7 +2624,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Country",
-                "reference": "1425e5a241586cd525264ac641e5553447cf279f"
+                "reference": "82ad2901ce6c00c7c222f616e82f477382607c3e"
             },
             "require": {
                 "chillerlan/php-qrcode": "^6.0.1",
@@ -2651,6 +2651,7 @@
                         "exchange-rate",
                         "invoicing",
                         "mail",
+                        "privacy",
                         "received-documents",
                         "taxes-and-contributions",
                         "vat"
@@ -3922,7 +3923,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "ef95e855c2ec26957365d3e901a1f8b686ba184b"
+                "reference": "033ea603f0a0077f48dee42fb721510281b02f30"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -4003,7 +4004,7 @@
                 "symfony/validator": "<7.4.26 || >=8.0,<8.1.14 || >=8.2,<8.2.1"
             },
             "provide": {
-                "foresi/module-api": "4.1.0"
+                "foresi/module-api": "4.2.0"
             },
             "type": "foresi-module",
             "extra": {

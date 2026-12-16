@@ -12,6 +12,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Contract\Mentions;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\ErasureOutcome;
@@ -42,7 +44,13 @@ final class FixtureLetterSource implements PersonalDataSource
     /** The erasure also deletes this letter it did not find, as a source deletes a part of a record about the person. */
     public ?string $alsoDeleting = null;
 
-    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal)
+    /** Whether a sent letter is kept for its country's period from the day it was sent, else on KEPT_ON with no end. */
+    public bool $byCountry = false;
+
+    /** Whether a sent letter is still kept when its period has ended, as a module may keep it on another duty. */
+    public bool $keepingAfterEnd = false;
+
+    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal, private readonly Retention $retention)
     {
     }
 
@@ -94,8 +102,10 @@ final class FixtureLetterSource implements PersonalDataSource
             if (!$letter instanceof FixtureLetter) {
                 continue;
             }
-            if (FixtureLetterState::Sent === $letter->state) {
-                $erased[] = RecordErasure::retained(self::RECORD, $letter->id, self::KEPT_ON, null);
+            if (FixtureLetterState::Sent === $letter->state && (!$context->retentionEnded || $this->keepingAfterEnd)) {
+                $erased[] = $this->byCountry
+                    ? $this->retention->retained(self::RECORD, $letter->id, RetainedDocument::IssuedInvoice, $letter->sentOn)
+                    : RecordErasure::retained(self::RECORD, $letter->id, self::KEPT_ON, null);
                 continue;
             }
             if (FixtureLetterState::InUse === $letter->state) {
