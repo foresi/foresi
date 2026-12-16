@@ -27,6 +27,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
  * Exports contacts through the import target: the file has the columns the
@@ -40,6 +41,7 @@ final class ContactExportController extends AbstractController
         private readonly ContactImports $imports,
         private readonly ClockInterface $clock,
         private readonly ContactViews $contactViews,
+        private readonly LocaleSwitcher $locales,
     ) {
     }
 
@@ -80,8 +82,11 @@ final class ContactExportController extends AbstractController
             return $this->redirectToRoute('app_contacts');
         }
 
-        $response = new StreamedResponse(function () use ($ids, $format): void {
-            $this->export->write(PartyImportTarget::KEY, $ids, $format, 'php://output');
+        // The header is in the person's language, as the import screens map it; the file is written
+        // after the request has ended, so the locale is set again for it rather than left to the kernel.
+        $locale = $request->getLocale();
+        $response = new StreamedResponse(function () use ($ids, $format, $locale): void {
+            $this->locales->runWithLocale($locale, fn () => $this->export->write(PartyImportTarget::KEY, $ids, $format, 'php://output'));
         });
         $response->headers->set('Content-Type', SourceFormat::Xlsx === $format ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=utf-8');
         $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, 'contacts-'.$this->clock->now()->format('Ymd').'.'.$format->value));
