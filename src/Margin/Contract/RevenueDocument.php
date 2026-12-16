@@ -16,7 +16,7 @@ use Foresi\Shared\Domain\Money;
  * correction_document), the customer is a contact id, the tax point is a day
  * in the zone the range was asked in, and the net is in CZK whole hellers,
  * negative for a correction that lowers revenue. The url is where a person
- * opens it.
+ * opens it, null on an installation without the screens (since module API 4.0).
  */
 final readonly class RevenueDocument
 {
@@ -30,7 +30,7 @@ final readonly class RevenueDocument
         public string $customerId,
         public \DateTimeImmutable $taxPointOn,
         public Money $netCzk,
-        public string $url,
+        public ?string $url,
         public array $lines,
     ) {
     }

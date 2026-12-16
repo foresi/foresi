@@ -12,6 +12,7 @@ use Foresi\Banking\Application\PairingRefused;
 use Foresi\Banking\Integration\Invoicing\InvoicingPaymentPairing;
 use Foresi\Invoicing\Contract\BankPaymentRefused;
 use Foresi\Invoicing\Contract\BankPayments;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -26,7 +27,7 @@ final class InvoicingPaymentPairingTest extends TestCase
             $locked[] = $id;
         });
 
-        new InvoicingPaymentPairing($payments, self::createStub(UrlGeneratorInterface::class))->lock(['first', 'second']);
+        new InvoicingPaymentPairing($payments, new ScreenUrls(self::createStub(UrlGeneratorInterface::class)))->lock(['first', 'second']);
 
         self::assertSame(['first', 'second'], $locked);
     }
@@ -49,7 +50,7 @@ final class InvoicingPaymentPairingTest extends TestCase
         $payments->method('lock')->willThrowException(new BankPaymentRefused($invoicing, 'problem', ['number' => '2026-001']));
 
         try {
-            new InvoicingPaymentPairing($payments, self::createStub(UrlGeneratorInterface::class))->lock(['first']);
+            new InvoicingPaymentPairing($payments, new ScreenUrls(self::createStub(UrlGeneratorInterface::class)))->lock(['first']);
             self::fail('The pairing is refused.');
         } catch (PairingRefused $refused) {
             self::assertSame($pairing, $refused->reason);

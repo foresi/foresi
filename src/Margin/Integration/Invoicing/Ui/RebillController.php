@@ -15,6 +15,7 @@ use Foresi\Margin\Application\RebillPairings;
 use Foresi\Margin\Application\RevenueSources;
 use Foresi\Margin\Contract\RevenueDocument;
 use Foresi\Margin\Domain\MarginRefused;
+use Foresi\Margin\Integration\Ui\Controller\MarginPageController;
 use Foresi\Shared\Contract\RefusalKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,7 +63,7 @@ final class RebillController extends AbstractController
                     $this->addFlash('warning', $this->translator->trans('margin.rebill.warning.'.$warning));
                 }
 
-                return $this->redirect($line->url, Response::HTTP_SEE_OTHER);
+                return $this->redirect($this->back($line->url), Response::HTTP_SEE_OTHER);
             } catch (MarginRefused $refused) {
                 $error = $this->told($refused);
             }
@@ -71,7 +72,7 @@ final class RebillController extends AbstractController
 
         return $this->render('@Margin/invoicing/link.html.twig', [
             'line' => $line,
-            'back' => $line->url,
+            'back' => $this->back($line->url),
             'linked' => null !== $current,
             'options' => $this->options(),
             'values' => $values,
@@ -96,7 +97,7 @@ final class RebillController extends AbstractController
                     $pairing = $this->pairings->pair($id, $values['plannedItemId'], $values['occurrenceOn']);
                     $this->addFlash('success', $this->translator->trans('margin.rebill.flash.paired', ['name' => $pairing->plannedItemName]));
 
-                    return $this->redirect($document->url, Response::HTTP_SEE_OTHER);
+                    return $this->redirect($this->back($document->url), Response::HTTP_SEE_OTHER);
                 } catch (MarginRefused $refused) {
                     $error = $this->told($refused);
                 }
@@ -107,7 +108,7 @@ final class RebillController extends AbstractController
         return $this->render('@Margin/invoicing/pair.html.twig', [
             'lineId' => $id,
             'number' => $document->number,
-            'back' => $document->url,
+            'back' => $this->back($document->url),
             'options' => $this->options(),
             'values' => $values,
             'error' => $error,
@@ -127,7 +128,7 @@ final class RebillController extends AbstractController
                 $this->pairings->unpair($id);
                 $this->addFlash('success', $this->translator->trans('margin.rebill.flash.unpaired'));
 
-                return $this->redirect($document->url, Response::HTTP_SEE_OTHER);
+                return $this->redirect($this->back($document->url), Response::HTTP_SEE_OTHER);
             } catch (MarginRefused $refused) {
                 $error = $this->told($refused);
             }
@@ -137,7 +138,7 @@ final class RebillController extends AbstractController
         return $this->render('@Margin/invoicing/unpair.html.twig', [
             'lineId' => $id,
             'number' => $document->number,
-            'back' => $document->url,
+            'back' => $this->back($document->url),
             'pairing' => $pairing,
             'error' => $error,
         ], new Response(status: $status));
@@ -201,5 +202,14 @@ final class RebillController extends AbstractController
         if (!$this->isCsrfTokenValid(self::TOKEN, $request->request->getString('_token'))) {
             throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
+    }
+
+    /**
+     * Back to the page of the document or template, or to the margin page where
+     * Invoicing serves none (module API 4.0).
+     */
+    private function back(?string $url): string
+    {
+        return $url ?? $this->generateUrl(MarginPageController::ROUTE);
     }
 }

@@ -62,7 +62,7 @@ Timesheet keeps it in `person_hourly_rate`, one row per membership, and serves I
 
 ### Consequences
 
-* The module API goes to 4.0.0. It is a major version: `Tags::relation()` is replaced by `Tags::filter()`, some `url` properties became nullable, and `TaskIntake` gained methods. Every module of this repository requires `^4.0`.
+* The module API goes to 4.0.0. It is a major version: `Tags::relation()` is replaced by `Tags::filter()`, the screen addresses in contracts became nullable (`?string`): the `url` of `TaskSummary`, `ProjectSummary` and `PairingOption`, of Margin's `CostDocument`, `RevenueDocument` and `TemplateLine`, and what `Banking\Application\PaymentPairing::documentUrl()`, `Import\Contract\ImportedRecords::summaryUrl()` and `Party\Application\ContactImports::summaryUrl()` return, and `TaskIntake` gained methods. Every module of this repository requires `^4.0`.
 * A module with screens requires `foresi/ui` itself or lists it as optional; it no longer gets it through another module.
 * The module subsets test each module without Ui as well.
 * Adding a use of another business module's internals fails Deptrac. The way is a contract of that module, with a minor version of the module API.

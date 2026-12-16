@@ -35,7 +35,7 @@
             {% if importedBy %}
                 <twig:Ui:Alert tone="info" data-imported-by>
                     <span>{{ importedBy.text }}</span>
-                    <a href="{{ importedBy.href }}" class="ml-1 font-semibold text-current underline underline-offset-2 {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }}">{{ 'contacts.imported_by.summary'|trans }}</a>
+                    {% if importedBy.href %}<a href="{{ importedBy.href }}" class="ml-1 font-semibold text-current underline underline-offset-2 {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }}">{{ 'contacts.imported_by.summary'|trans }}</a>{% endif %}
                     <a href="{{ path('app_contacts') }}" class="ml-1 font-semibold text-current underline underline-offset-2 {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }}">{{ 'contacts.empty_filtered.reset'|trans }}</a>
                 </twig:Ui:Alert>
             {% endif %}

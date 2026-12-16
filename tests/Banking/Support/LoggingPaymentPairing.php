@@ -64,7 +64,7 @@ final readonly class LoggingPaymentPairing implements PaymentPairing
         return $this->pairing->documentsOf($paymentIds);
     }
 
-    public function documentUrl(string $documentId): string
+    public function documentUrl(string $documentId): ?string
     {
         return $this->pairing->documentUrl($documentId);
     }

@@ -182,7 +182,7 @@ final readonly class MarginScreen
      *     revenue: array{items: list<array<string, mixed>>, total: string},
      *     costs: array{items: list<array<string, mixed>>, total: string},
      *     margin: string,
-     *     unrebilled: list<array{item: string, itemHref: ?string, day: string, templateHref: string}>,
+     *     unrebilled: list<array{item: string, itemHref: ?string, day: string, templateHref: ?string}>,
      *     showRevenue: bool
      * }
      */
