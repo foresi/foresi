@@ -14,7 +14,7 @@ use Foresi\Shared\Application\View\ListDefinitionSource;
 use Foresi\Shared\Infrastructure\View\Api\ViewJson;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpKernel\Bundle\BundleInterface;
+use Symfony\Component\DependencyInjection\Kernel\BundleInterface;
 
 /**
  * Every list keeps its fields, its columns and its default views while the data of its
@@ -106,7 +106,7 @@ final class ListFieldsParityTest extends WebTestCase
         \assert(is_iterable($sources));
         $owners = [];
         foreach ($sources as $source) {
-            \assert($source instanceof ListDefinitionSource);
+            self::assertInstanceOf(ListDefinitionSource::class, $source);
             foreach ($source->lists() as $list) {
                 $owners[$list->key] = $this->module($source::class);
             }
