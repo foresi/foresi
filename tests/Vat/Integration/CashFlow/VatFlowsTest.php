@@ -29,6 +29,7 @@ use Foresi\Identity\Domain\ApiScope;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Contract\VatPeriodLength;
 use Foresi\Party\Domain\VatStatus;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Vat\Support\VatTestCase;
 use Foresi\Vat\Application\PeriodWrites;
 use Foresi\Vat\Application\ReopenPeriodInput;
@@ -206,7 +207,7 @@ final class VatFlowsTest extends VatTestCase
         };
         $container = self::getContainer();
 
-        new DuplicateVatItems($reader, $container->get(InstanceClock::class), $container->get(UrlGeneratorInterface::class))->activeVatItems();
+        new DuplicateVatItems($reader, $container->get(InstanceClock::class), new ScreenUrls($container->get(UrlGeneratorInterface::class)))->activeVatItems();
 
         $query = $reader->queries[0];
         self::assertSame([[VatFlows::KEY], [FlowCertainty::Plan], '2027-01-05', '2028-01-05'], [$query->excludeSources, $query->certainties, $query->from->format('Y-m-d'), $query->to->format('Y-m-d')]);

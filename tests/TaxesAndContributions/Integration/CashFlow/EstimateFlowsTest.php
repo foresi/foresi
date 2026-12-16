@@ -33,6 +33,7 @@ use Foresi\Identity\Domain\ApiScope;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\TaxesAndContributions\Application\AddStatusInput;
 use Foresi\TaxesAndContributions\Application\Amounts;
 use Foresi\TaxesAndContributions\Application\DuePayments;
@@ -275,7 +276,7 @@ final class EstimateFlowsTest extends TaxesTestCase
         ]);
         $container = self::getContainer();
 
-        $items = new DuplicatePlannedItems($reader, $container->get(InstanceClock::class), $container->get(UrlGeneratorInterface::class))->activeLevyItems();
+        $items = new DuplicatePlannedItems($reader, $container->get(InstanceClock::class), new ScreenUrls($container->get(UrlGeneratorInterface::class)))->activeLevyItems();
 
         self::assertSame([['019a0000-0000-7000-8000-0000000000a1', 'Income tax', 'taxes', '/cash-flow/planned-costs/019a0000-0000-7000-8000-0000000000a1'], ['019a0000-0000-7000-8000-0000000000b2', '019a0000-0000-7000-8000-0000000000b2', 'insurance', '/cash-flow/planned-income/019a0000-0000-7000-8000-0000000000b2']], array_map(static fn (PossibleDuplicate $item): array => [$item->id, $item->name, $item->category, $item->url], $items));
         self::assertSame([0, 1], array_keys($items));

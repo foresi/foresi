@@ -19,6 +19,7 @@ use Foresi\Margin\Application\PlannedAllocationsView;
 use Foresi\Margin\Application\SetPlannedAllocationInput;
 use Foresi\Margin\Domain\MarginRefused;
 use Foresi\Margin\Infrastructure\Screen\MappingForm;
+use Foresi\Margin\Integration\Ui\Controller\MarginPageController;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Contract\Refused;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -80,7 +81,7 @@ final class PlannedMappingController extends AbstractController
                 if (null === $error) {
                     $this->addFlash('success', $this->translator->trans(self::NONE === $values['kind'] ? 'margin.planned.flash.ended' : 'margin.planned.flash.set'));
 
-                    return $this->redirect($item->url, Response::HTTP_SEE_OTHER);
+                    return $this->redirect($item->url ?? $this->generateUrl(MarginPageController::ROUTE), Response::HTTP_SEE_OTHER);
                 }
                 $item = $this->item($id);
             }
@@ -91,7 +92,7 @@ final class PlannedMappingController extends AbstractController
             'itemId' => $id,
             'item' => $item,
             'name' => $view->name,
-            'back' => $item->url,
+            'back' => $item->url ?? $this->generateUrl(MarginPageController::ROUTE),
             'hasMapping' => array_any($view->versions, static fn (\Foresi\Margin\Application\PlannedAllocationVersionView $version): bool => $version->mapping instanceof \Foresi\Margin\Application\MappingView),
             'asksSupplier' => null === $item->counterpartyId,
             'supplier' => $supplier,

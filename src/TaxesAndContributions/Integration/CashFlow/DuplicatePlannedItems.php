@@ -14,9 +14,9 @@ use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\ForecastQuery;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\TaxesAndContributions\Contract\PlannedLevySource;
 use Foresi\TaxesAndContributions\Contract\PossibleDuplicate;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The planned items entered by hand for taxes and insurance, which the
@@ -33,7 +33,7 @@ final readonly class DuplicatePlannedItems implements PlannedLevySource
     public function __construct(
         private ForecastReader $reader,
         private InstanceClock $clock,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
     ) {
     }
 
@@ -49,7 +49,7 @@ final readonly class DuplicatePlannedItems implements PlannedLevySource
                 continue;
             }
             $route = FlowDirection::In === $flow->direction ? 'app_cash_flow_planned_income_item' : 'app_cash_flow_planned_costs_item';
-            $items[$subject->id] = new PossibleDuplicate($subject->id, $flow->label ?? $subject->id, $flow->category->value, $this->urls->generate($route, ['id' => $subject->id]));
+            $items[$subject->id] = new PossibleDuplicate($subject->id, $flow->label ?? $subject->id, $flow->category->value, $this->urls->of($route, ['id' => $subject->id]));
         }
 
         return array_values($items);
