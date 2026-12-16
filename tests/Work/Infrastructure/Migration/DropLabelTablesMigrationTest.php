@@ -15,16 +15,20 @@ use Doctrine\Migrations\Exception\AbortMigration;
 use Doctrine\Migrations\Version\Version;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Tests\Shared\Support\NeedsTags;
 use Foresi\Work\Migrations\Version20261215120000;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The label tables go a release after their rows became tags (spec 36.18, PR 4); a
  * Foresi without the Tags module that still has labels keeps them, and going down
- * makes the tables again from the tags.
+ * makes the tables again from the tags. Work does not need the Tags module, so a
+ * Foresi without it and without labels drops the empty tables as well.
  */
 final class DropLabelTablesMigrationTest extends KernelTestCase
 {
+    use NeedsTags;
+
     private const string LABEL = '0193a000-0000-7000-8000-000000000001';
     private const string TASK = '0193a000-0000-7000-8000-0000000000a1';
     private const string USER = '0193a000-0000-7000-8000-0000000000ee';
@@ -50,6 +54,7 @@ final class DropLabelTablesMigrationTest extends KernelTestCase
 
     public function testTheLabelTablesGo(): void
     {
+        self::needsTags();
         $this->labelTables();
         $this->db()->insert('label', ['id' => self::LABEL, 'name' => 'Urgent', 'colour' => 'red', 'live_name' => 'urgent']);
         $this->db()->insert('task_label', ['id' => self::LABEL, 'task_id' => self::TASK, 'label_id' => self::LABEL]);
@@ -65,14 +70,24 @@ final class DropLabelTablesMigrationTest extends KernelTestCase
         $this->up();
 
         self::assertFalse($this->exists('label'));
-        self::assertTrue($this->exists('tags_tag'));
+        self::assertFalse($this->exists('task_label'));
+    }
+
+    public function testEmptyLabelTablesGoWithoutTheTags(): void
+    {
+        $this->labelTables();
+        $this->withoutTags();
+
+        $this->up();
+
+        self::assertFalse($this->exists('label'));
+        self::assertFalse($this->exists('task_label'));
     }
 
     public function testLabelsThatNeverBecameTagsStay(): void
     {
         $this->labelTables();
-        $this->db()->executeStatement('DROP TABLE tags_link');
-        $this->db()->executeStatement('DROP TABLE tags_tag');
+        $this->withoutTags();
         $migration = $this->migration();
 
         $migration->preUp($this->schema());
@@ -85,6 +100,7 @@ final class DropLabelTablesMigrationTest extends KernelTestCase
 
     public function testGoingDownMakesTheLabelsAgainFromTheTags(): void
     {
+        self::needsTags();
         $tag = fn (string $id, string $name, string $colour, ?string $deletedAt): int|string => $this->db()->insert('tags_tag', ['id' => $id, 'name' => $name, 'live_name' => null === $deletedAt ? mb_convert_case($name, \MB_CASE_FOLD_SIMPLE) : null, 'colour' => $colour, 'created_at' => '2026-12-01 09:00:00', 'created_by' => self::USER, 'deleted_at' => $deletedAt, 'deleted_by' => null === $deletedAt ? null : self::USER]);
         $tag(self::LABEL, 'Urgent', 'red', null);
         $tag('0193a000-0000-7000-8000-000000000002', 'Key Account', 'blue', null);
@@ -109,8 +125,7 @@ final class DropLabelTablesMigrationTest extends KernelTestCase
 
     public function testGoingDownWithoutTheTagsMakesEmptyTables(): void
     {
-        $this->db()->executeStatement('DROP TABLE tags_link');
-        $this->db()->executeStatement('DROP TABLE tags_tag');
+        $this->withoutTags();
 
         $this->down();
 
@@ -173,6 +188,15 @@ final class DropLabelTablesMigrationTest extends KernelTestCase
     {
         $this->db()->executeStatement('CREATE TABLE label (id VARCHAR(36) NOT NULL, name VARCHAR(60) NOT NULL, colour VARCHAR(16) NOT NULL, live_name VARCHAR(60) DEFAULT NULL, deleted_at TIMESTAMP(0) DEFAULT NULL, deleted_by VARCHAR(36) DEFAULT NULL, PRIMARY KEY (id))');
         $this->db()->executeStatement('CREATE TABLE task_label (id VARCHAR(36) NOT NULL, task_id VARCHAR(36) NOT NULL, label_id VARCHAR(36) NOT NULL, PRIMARY KEY (id), CONSTRAINT fk_task_label_label FOREIGN KEY (label_id) REFERENCES label (id))');
+    }
+
+    /**
+     * A Foresi without the Tags module: there is no table of tags.
+     */
+    private function withoutTags(): void
+    {
+        $this->db()->executeStatement('DROP TABLE IF EXISTS tags_link');
+        $this->db()->executeStatement('DROP TABLE IF EXISTS tags_tag');
     }
 
     private function dropLabelTables(): void
