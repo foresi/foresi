@@ -9,8 +9,10 @@ declare(strict_types=1);
 namespace Foresi\Ui\Column;
 
 use Foresi\Shared\Application\View\ViewRules;
+use Foresi\Shared\Contract\View\ListAttributeSource;
 use Foresi\Ui\Contract\Attribute;
 use Foresi\Ui\Contract\Column;
+use Foresi\Ui\Contract\ColumnPresentation;
 use Foresi\Ui\Contract\DataSource;
 use Foresi\Ui\Contract\ListColumns;
 use Foresi\Ui\Contract\ListDisplay;
@@ -20,7 +22,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The columns of every list, one per attribute of its data source (DataSource, spec DS1), and
+ * The columns of every list, one per attribute of its data source (DataSource, spec DS1) or
+ * list attribute (ListAttributeSource, shown as a ColumnPresentation says), and
  * how one list shows them: the registry's defaults, or a view's display payload read leniently,
  * as a stored view may name a column a disabled module took away.
  *
@@ -37,13 +40,19 @@ final class ListColumnRegistry implements ListColumns
     private array $lists = [];
 
     /**
-     * @param iterable<DataSource> $sources
+     * @param iterable<DataSource>          $sources
+     * @param iterable<ListAttributeSource> $attributes
+     * @param iterable<ColumnPresentation>  $presentations
      */
     public function __construct(
         #[AutowireIterator(DataSource::TAG)]
         private readonly iterable $sources,
         private readonly TranslatorInterface $translator,
         private readonly AttributeCells $cells,
+        #[AutowireIterator(ListAttributeSource::TAG)]
+        private readonly iterable $attributes = [],
+        #[AutowireIterator(ColumnPresentation::TAG)]
+        private readonly iterable $presentations = [],
     ) {
     }
 
@@ -157,14 +166,33 @@ final class ListColumnRegistry implements ListColumns
         if (isset($this->lists[$list])) {
             return $this->lists[$list];
         }
-        $columns = [];
+        $attributes = [];
         foreach ($this->sources as $source) {
             foreach ($source->attributes($list) as $attribute) {
-                if (isset($columns[$attribute->key])) {
-                    throw new \LogicException(\sprintf('The list "%s" has two attributes "%s".', $list, $attribute->key));
-                }
-                $columns[$attribute->key] = new Column($attribute, fn (mixed $row, array $context): mixed => $this->cells->cell($attribute, $row, $context));
+                $attributes[] = $attribute;
             }
+        }
+        $looks = [];
+        foreach ($this->presentations as $presentation) {
+            foreach ($presentation->presentation($list) as $look) {
+                $looks[$look->key] = $look;
+            }
+        }
+        foreach ($this->attributes as $source) {
+            // The data sources' attributes are read above, with their cells.
+            if ($source instanceof DataSourceAttributes) {
+                continue;
+            }
+            foreach ($source->attributes($list) as $data) {
+                $attributes[] = Attribute::of($data, $looks[$data->key] ?? null);
+            }
+        }
+        $columns = [];
+        foreach ($attributes as $attribute) {
+            if (isset($columns[$attribute->key])) {
+                throw new \LogicException(\sprintf('The list "%s" has two attributes "%s".', $list, $attribute->key));
+            }
+            $columns[$attribute->key] = new Column($attribute, fn (mixed $row, array $context): mixed => $this->cells->cell($attribute, $row, $context));
         }
         // usort is stable since PHP 8.0, so equal positions keep the declared order.
         usort($columns, static fn (Column $a, Column $b): int => $a->defaultPosition <=> $b->defaultPosition);
