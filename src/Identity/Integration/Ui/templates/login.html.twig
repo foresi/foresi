@@ -4,7 +4,8 @@
     passkeys in the e-mail field's autofill, and Sign in with a passkey asks in a dialog of the browser
     (passkey-sign-in controller). The passkey button waits hidden until the browser shows it can.
     Each sign-in provider the owner turned on has its own button, a link that starts the trip to the
-    provider (ADR 0060). Variables: lastUsername, error, providers.
+    provider (ADR 0060). Forgot password? leads to the reset by e-mail, where the installation sends mail.
+    Variables: lastUsername, error, providers, passwordReset.
 #}
 {% extends '@Ui/layout/auth.html.twig' %}
 
@@ -18,6 +19,9 @@
     <div class="grid gap-3" data-controller="passkey-sign-in"
         data-passkey-sign-in-options-url-value="{{ path('app_login_passkey_options') }}"
         data-passkey-sign-in-cancelled-value="{{ 'passkeys.error.sign_in_cancelled'|trans }}">
+        {% for message in app.flashes('success') %}
+            <twig:Ui:Alert tone="success" data-login-flash>{{ message }}</twig:Ui:Alert>
+        {% endfor %}
         {% if error %}
             {# A passkey's and a provider's refusals are Foresi's own words; the password's are Symfony's. #}
             <twig:Ui:Alert tone="error" id="login-error">{{ error.messageKey starts with 'passkeys.' or error.messageKey starts with 'providers.' ? error.messageKey|trans(error.messageData) : error.messageKey|trans(error.messageData, 'security') }}</twig:Ui:Alert>
@@ -27,6 +31,9 @@
         <form method="post" action="{{ path('app_login') }}" class="grid gap-3" novalidate>
             <twig:Ui:TextInput name="_username" id="username" type="email" :label="'login.email'|trans" :value="lastUsername" :errorRef="errorRef" required autocomplete="username webauthn" autofocus />
             <twig:Ui:TextInput name="_password" id="password" type="password" :label="'login.password'|trans" :errorRef="errorRef" required autocomplete="current-password" />
+            {% if passwordReset %}
+                <p class="m-0 text-right text-small"><a href="{{ path('app_password_forgot') }}" id="forgot-password">{{ 'login.forgot'|trans }}</a></p>
+            {% endif %}
             {# Keep me signed in, for the password and the passkey alike: the passkey's form copies it. #}
             <twig:Ui:Checkbox name="_remember_me" id="remember-me" value="1" :label="'login.remember'|trans" data-passkey-sign-in-target="remember" />
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">

@@ -42,6 +42,17 @@ After the change:
 
 After a successful sign-in with a password, Foresi checks that password against the known data breaches, once every 30 days and at the first sign-in after a change. When it appears in a breach, the person is asked to choose a new one before reaching any page (NIST SP 800-63B: a change is forced on evidence of compromise). Two-factor sign-in still asks for its code first. The page asks only for the new password, since the person has just given the current one, and refuses the breached one. After the change the person goes on to the page they first asked for, and everything listed above applies, the e-mail included. Signing out stays possible; the next sign-in asks again. When the breach list cannot be reached or does not answer within a few seconds, the person is let in and the check is tried at the next sign-in.
 
+#### Forgot password
+
+**Forgot password?** on the sign-in page asks for the e-mail the person signs in with and sends a link that sets a new password. It follows the OWASP Forgot Password Cheat Sheet and Symfony's ResetPasswordBundle:
+
+- **The same answer for every address.** The page always says that a link is on its way if an account signs in with the address. A link goes only to an active member of the organisation; for an unknown address, a pending invitation or a removed person nothing is sent. The mail is queued, so the answer takes as long either way.
+- **The link works once, for 60 minutes.** It carries 32 random bytes, of which Foresi keeps only the SHA-256. A newer request replaces the link, and changing the password or the sign-in e-mail ends it. The link is built on the installation's address (`DEFAULT_URI`), never on the host the request came through. Opening it only shows the form, so a mail scanner that opens every link changes nothing.
+- **Limits.** Three links an hour per address; over that the answer stays the same and no mail goes out. Ten requests in 15 minutes per network address; over that the page asks to wait. Opening links shares the limit of invitation links (30 a minute per network address).
+- **After the new password.** It follows the same rule as any password. Every session of the person ends, including "Keep me signed in", browsers trusted to skip the code ask for it again, and the person gets the e-mail of a changed password. They are not signed in: they sign in with the new password and, if they have one, their second factor, which a reset never skips. A lost second factor is still reset by an owner or the operator (see [Managing people](#managing-people)).
+
+The link is offered only where the installation sends system mail. An installation without its screens (the Ui module) has no sign-in page and no page to set a password on, so it offers no reset at all (`no_reset_page`); people there use API tokens. There is no REST or MCP call for it: both act for a person already signed in with a token.
+
 ### Sign-in e-mail
 
 **Profile > Sign-in e-mail** changes the address the person signs in with. After **Confirm it's you**, a dialog takes the new address and Foresi sends a link to it. The link works for 24 hours and once. Until it is opened the person keeps signing in with the current address, and the page shows the change waiting, with **Cancel change** in the header. A new start replaces the waiting change and its link; five starts an hour are allowed.

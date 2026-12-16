@@ -1,0 +1,30 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Forgot password, on the sign-in layout. Steps: ask (the e-mail), sent (the same answer for every
+    address, so nobody learns who has an account) and unavailable (the installation sends no mail).
+    Variables: step, email, error (message or null), minutes (sent).
+#}
+{% extends '@Ui/layout/auth.html.twig' %}
+
+{% set form_invalid = error is not null %}
+
+{% block title %}{{ (step == 'sent' ? 'password.forgot.sent_title' : 'password.forgot.title')|trans }}{% endblock %}
+
+{% block content %}
+    <div class="grid gap-3" data-password-forgot="{{ step }}">
+        {% if step == 'ask' %}
+            <p class="m-0 text-text">{{ 'password.forgot.intro'|trans }}</p>
+            <form method="post" action="{{ path('app_password_forgot') }}" class="grid gap-3" novalidate>
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\PasswordResetController::FORGOT_TOKEN')) }}">
+                <twig:Ui:TextInput name="email" id="email" type="email" :label="'login.email'|trans" :value="email" :error="error" required autocomplete="username" autofocus />
+                <twig:Ui:Button type="submit" variant="primary" class="w-full">{{ 'password.forgot.submit'|trans }}</twig:Ui:Button>
+            </form>
+        {% elseif step == 'sent' %}
+            <p class="m-0 text-text">{{ 'password.forgot.sent'|trans({email: email, minutes: minutes}) }}</p>
+            <p class="m-0 text-small text-muted">{{ 'password.forgot.not_arrived'|trans }}</p>
+        {% else %}
+            <p class="m-0 text-text">{{ 'password.forgot.mail_unavailable'|trans }}</p>
+        {% endif %}
+        <p class="m-0 text-center text-small"><a href="{{ path('app_login') }}" id="back-to-sign-in">{{ 'password.forgot.back'|trans }}</a></p>
+    </div>
+{% endblock %}
