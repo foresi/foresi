@@ -72,15 +72,25 @@ final readonly class Erasures
      * Erases the request's person's data, as the plan showed; the request
      * stays open for the owner to answer the person and close it.
      *
-     * @throws PrivacyRefused forbidden, not_found, closed, not_an_erasure, already_erased
+     * @param list<string> $delete the deletable records the owner chose to delete whole, each "<record>:<id>", such as "attachment:0193…"
+     *
+     * @throws PrivacyRefused forbidden, not_found, closed, not_an_erasure, already_erased, delete_invalid
      */
-    public function erase(string $requestId): ErasurePlan
+    public function erase(string $requestId, array $delete = []): ErasurePlan
     {
         $request = $this->reads->request($requestId);
         $this->rule($request->assertErasable(...));
+        $deletions = [];
+        foreach ($delete as $chosen) {
+            $parts = explode(':', $chosen, 2);
+            if (2 !== \count($parts) || '' === $parts[0] || '' === $parts[1]) {
+                throw PrivacyRefused::invalid('delete_invalid', 'delete', 'Name each record to delete as "<record>:<id>", as the plan gives it.');
+            }
+            $deletions[] = [$parts[0], $parts[1]];
+        }
         $subject = $this->subjects->of($request);
         $now = $this->now();
-        $context = new ErasureContext($request->id(), $now);
+        $context = new ErasureContext($request->id(), $now, $deletions);
 
         $this->unit->run(function () use ($request, $subject, $context, $now): void {
             foreach ($this->eraseAll($subject, $context) as $module) {

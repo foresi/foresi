@@ -3,7 +3,7 @@
     The erasure of a request's person: what every module does with its records, rehearsed and
     rolled back, and the confirmation that erases for good. A dialog over the request; the same URL
     is a page.
-    Variables: request, plan (ErasurePlan), errors.
+    Variables: request, plan (ErasurePlan), errors, chosen (the deletable records ticked).
 #}
 {% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
 
@@ -18,7 +18,7 @@
         <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Privacy\\Integration\\Ui\\Controller\\PrivacyController::TOKEN')) }}">
         {{ include('@Privacy/settings/_errors.html.twig') }}
         <p class="m-0 text-small text-muted">{{ 'privacy.erasure.intro'|trans }}</p>
-        <div>{{ include('@Privacy/settings/_erasure_plan.html.twig', {plan: plan}) }}</div>
+        <div>{{ include('@Privacy/settings/_erasure_plan.html.twig', {plan: plan, choose: true, chosen: chosen}) }}</div>
         <twig:Ui:Checkbox name="confirm" id="confirm" value="1" :label="'privacy.erasure.confirm'|trans" />
     </form>
 {% endblock %}

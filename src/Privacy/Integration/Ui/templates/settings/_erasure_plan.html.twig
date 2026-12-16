@@ -2,8 +2,9 @@
 {#
     What an erasure does, or did, module by module: a table of how many records of each kind are
     erased, deleted and kept, then what is kept on a legal basis and until when, then the records
-    whose text mentions the person, for the owner to read.
-    Variables: plan (ErasurePlan).
+    whose text mentions the person, for the owner to read; before the erasure (choose), a deletable one,
+    such as a file named after the person, has a box to delete it whole.
+    Variables: plan (ErasurePlan), choose (bool), chosen (the "<record>:<id>" ticked).
 #}
 {% if plan.modules is empty %}
     <p class="m-0 text-muted" data-erasure-none>{{ 'privacy.erasure.none'|trans }}</p>
@@ -42,7 +43,14 @@
         <ul class="m-0 mt-2 grid list-none gap-0.5 p-0 text-small" data-erasure-mentions>
             {% for module in plan.modules %}
                 {% for found in module.mentions %}
-                    <li>{{ module.module }} · {{ found.record }} <span class="text-muted">{{ found.id }}</span></li>
+                    {% set key = found.record ~ ':' ~ found.id %}
+                    <li data-erasure-mention="{{ key }}">
+                        {%- if choose|default(false) and found.deletable -%}
+                            <twig:Ui:Checkbox name="delete[]" :id="'delete-' ~ found.id" :value="key" :checked="key in chosen|default([])" :label="'privacy.erasure.delete_whole'|trans({module: module.module, record: found.record, label: found.label ?? found.id})" />
+                        {%- else -%}
+                            {{ module.module }} · {{ found.record }} <span class="text-muted">{{ found.label ?? found.id }}</span>
+                        {%- endif -%}
+                    </li>
                 {% endfor %}
             {% endfor %}
         </ul>

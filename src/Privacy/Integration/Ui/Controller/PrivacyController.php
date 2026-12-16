@@ -159,7 +159,7 @@ final class PrivacyController extends AbstractController
                 $errors['form'] = $this->translator->trans('privacy.refused.confirm_required');
             } else {
                 try {
-                    $this->erasures->erase($id);
+                    $this->erasures->erase($id, array_values(array_filter($request->request->all('delete'), \is_string(...))));
                     $this->addFlash('success', $this->translator->trans('privacy.flash.erased'));
 
                     return $this->redirectToRoute('privacy_request', ['id' => $id], Response::HTTP_SEE_OTHER);
@@ -182,6 +182,7 @@ final class PrivacyController extends AbstractController
             'request' => $view->request,
             'plan' => $plan,
             'errors' => $errors,
+            'chosen' => $request->isMethod('POST') ? $request->request->all('delete') : [],
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 

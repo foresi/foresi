@@ -110,7 +110,8 @@ privacy:
     until_unknown: End of the legal period
     basis: Legal basis
     mentions_title: Text that mentions the person
-    mentions_about: 'Their names and e-mail addresses are replaced in these records. Read them afterwards for other mentions, such as nicknames or other forms of the name, and edit them by hand.'
+    mentions_about: 'Their names and e-mail addresses are replaced in these records. Read them afterwards for other mentions, such as nicknames or other forms of the name, and edit them by hand. A file named after the person can be deleted whole: tick it.'
+    delete_whole: 'Delete {module} · {record} {label} whole'
     record_id: Record
     confirm: 'I understand that the person''s data is erased for good.'
     submit: Erase
@@ -138,3 +139,4 @@ privacy:
     not_an_erasure: Only a request for erasure erases the person's data.
     already_erased: The person's data was erased already.
     confirm_required: Confirm that the data is erased for good.
+    delete_invalid: Choose the records to delete from the list.

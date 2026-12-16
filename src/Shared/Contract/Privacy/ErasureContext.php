@@ -23,11 +23,34 @@ final readonly class ErasureContext
     /** @var \ArrayObject<int, \Closure(): void> */
     private \ArrayObject $afterwards;
 
+    /** @var array<string, true> by record kind and id */
+    private array $deletions;
+
+    /**
+     * @param list<array{string, string}> $deletions the deletable found records, by kind and id, the owner chose to delete whole (since module API 4.1)
+     */
     public function __construct(
         public string $requestId,
         public \DateTimeImmutable $at,
+        array $deletions = [],
     ) {
         $this->afterwards = new \ArrayObject();
+        $chosen = [];
+        foreach ($deletions as [$record, $id]) {
+            $chosen[$record."\0".$id] = true;
+        }
+        $this->deletions = $chosen;
+    }
+
+    /**
+     * Whether the owner chose to delete this deletable found record whole
+     * (FoundRecord::$deletable), rather than have its mentions replaced.
+     *
+     * @since module API 4.1
+     */
+    public function deletes(string $record, string $id): bool
+    {
+        return isset($this->deletions[$record."\0".$id]);
     }
 
     /**

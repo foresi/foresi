@@ -110,7 +110,8 @@ privacy:
     until_unknown: Konec zákonné lhůty
     basis: Právní důvod
     mentions_title: Text, který osobu zmiňuje
-    mentions_about: 'V těchto záznamech se nahradí její jména a e-mailové adresy. Potom je pročtěte kvůli dalším zmínkám, například přezdívkám nebo jiným tvarům jména, a upravte je ručně.'
+    mentions_about: 'V těchto záznamech se nahradí její jména a e-mailové adresy. Potom je pročtěte kvůli dalším zmínkám, například přezdívkám nebo jiným tvarům jména, a upravte je ručně. Soubor pojmenovaný po osobě lze smazat celý: zaškrtněte ho.'
+    delete_whole: 'Smazat celé: {module} · {record} {label}'
     record_id: Záznam
     confirm: 'Rozumím, že údaje osoby budou vymazány natrvalo.'
     submit: Vymazat
@@ -138,3 +139,4 @@ privacy:
     not_an_erasure: Údaje osoby maže jen žádost o výmaz.
     already_erased: Údaje osoby už byly vymazány.
     confirm_required: Potvrďte, že se údaje vymažou natrvalo.
+    delete_invalid: Záznamy ke smazání vyberte ze seznamu.

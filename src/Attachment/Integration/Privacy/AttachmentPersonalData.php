@@ -11,6 +11,7 @@ namespace Foresi\Attachment\Integration\Privacy;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Attachment\Application\AttachmentFiles;
 use Foresi\Attachment\Application\AttachmentFileUnreadable;
+use Foresi\Attachment\Application\Attachments;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Privacy\Contract\Mentions;
 use Foresi\Privacy\Contract\PersonalValues;
@@ -33,8 +34,10 @@ use Foresi\Shared\Contract\Privacy\RecordErasure;
  *
  * Erasure keeps the attachments and their files, which are the work of the
  * firm, with who uploaded or deleted them, and replaces the mentions of the
- * person in their file names. The attachments of a record about the person
- * are the record's module's to delete, with their files.
+ * person in their file names. An attachment whose name mentions the person
+ * is deletable: the owner sees its name and may choose to delete it with its
+ * file. The attachments of a record about the person are the record's
+ * module's to delete, with their files.
  */
 final readonly class AttachmentPersonalData implements PersonalDataSource
 {
@@ -45,17 +48,14 @@ final readonly class AttachmentPersonalData implements PersonalDataSource
         private RecordValues $values,
         private AttachmentFiles $files,
         private PersonalValues $personal,
+        private Attachments $attachments,
     ) {
     }
 
     public function find(DataSubject $subject): FoundRecords
     {
         $found = [];
-        if ([] !== $subject->userIds) {
-            foreach ($this->ids('a.uploadedBy IN (:users) OR a.deletedBy IN (:users)', ['users' => $subject->userIds]) as $id) {
-                $found[] = new FoundRecord(self::ATTACHMENT, $id, FoundBy::User);
-            }
-        }
+        // The mentions first: a file named after the person is one the owner may delete, whoever uploaded it.
         $patterns = Mentions::patterns($subject);
         if ([] !== $patterns) {
             $conditions = [];
@@ -64,8 +64,13 @@ final readonly class AttachmentPersonalData implements PersonalDataSource
                 $conditions[] = 'LOWER(a.fileName) LIKE :mention'.$index." ESCAPE '".Mentions::ESCAPE."'";
                 $parameters['mention'.$index] = $pattern;
             }
-            foreach ($this->ids(implode(' OR ', $conditions), $parameters) as $id) {
-                $found[] = new FoundRecord(self::ATTACHMENT, $id, FoundBy::Mention);
+            foreach ($this->named(implode(' OR ', $conditions), $parameters) as $id => $name) {
+                $found[] = new FoundRecord(self::ATTACHMENT, $id, FoundBy::Mention, $name, true);
+            }
+        }
+        if ([] !== $subject->userIds) {
+            foreach (array_keys($this->named('a.uploadedBy IN (:users) OR a.deletedBy IN (:users)', ['users' => $subject->userIds])) as $id) {
+                $found[] = new FoundRecord(self::ATTACHMENT, (string) $id, FoundBy::User);
             }
         }
 
@@ -103,6 +108,14 @@ final readonly class AttachmentPersonalData implements PersonalDataSource
 
                 continue;
             }
+            if ($record->deletable && $context->deletes($record->record, $record->id)) {
+                $key = $attachment->storageKey();
+                $this->attachments->remove($attachment);
+                $context->afterwards(fn () => $this->files->remove($key));
+                $erasures[] = RecordErasure::deleted($record->record, $record->id);
+
+                continue;
+            }
             $this->personal->eraseMentions($attachment, $subject);
             $erasures[] = RecordErasure::erased($record->record, $record->id);
         }
@@ -115,13 +128,18 @@ final readonly class AttachmentPersonalData implements PersonalDataSource
      *
      * @return list<string>
      */
-    private function ids(string $condition, array $parameters): array
+    /**
+     * @param array<string, mixed> $parameters
+     *
+     * @return array<string, string> the file names of the attachments, by id
+     */
+    private function named(string $condition, array $parameters): array
     {
-        /** @var list<string> $ids */
-        $ids = $this->em->createQuery('SELECT a.id FROM '.Attachment::class.' a WHERE '.$condition.' ORDER BY a.id')
-            ->setParameters($parameters)
-            ->getSingleColumnResult();
+        $named = [];
+        foreach ($this->em->createQuery('SELECT a.id, a.fileName FROM '.Attachment::class.' a WHERE '.$condition.' ORDER BY a.id')->setParameters($parameters)->getArrayResult() as $row) {
+            $named[(string) $row['id']] = (string) $row['fileName'];
+        }
 
-        return $ids;
+        return $named;
     }
 }

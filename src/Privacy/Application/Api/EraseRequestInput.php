@@ -22,7 +22,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_erase_privacy_request',
     scope: 'privacy:write',
     title: 'Erase the person of a privacy request',
-    description: 'Erases the data of the person of an open request for erasure, in every module at once, for good: each record erased (its personal data replaced by [erased]), deleted, or retained unchanged on a legal basis until a day, such as an issued invoice. Get GET /api/v1/privacy/requests/{requestId}/erasure first, which shows what this does without changing anything. The request stays open; close it once the person is answered. Owners only; REST only.',
+    description: 'Erases the data of the person of an open request for erasure, in every module at once, for good: each record erased (its personal data replaced by [erased]), deleted, or retained unchanged on a legal basis until a day, such as an issued invoice. Get GET /api/v1/privacy/requests/{requestId}/erasure first, which shows what this does without changing anything, and name in delete the deletable records to delete whole. The request stays open; close it once the person is answered. Owners only; REST only.',
     destructive: true,
     response: 'PrivacyErasure',
     staffOnly: true,
@@ -34,6 +34,9 @@ final readonly class EraseRequestInput
     public function __construct(
         #[Field('The id of the request.', format: 'uuid')]
         public string $requestId,
+        /** @var list<string> */
+        #[Field('The deletable records among the mentions of the plan (deletable true) to delete whole rather than replace the mentions in, each "<record>:<id>", such as a file whose name mentions the person; left out, none.', items: 'string')]
+        public array $delete = [],
     ) {
     }
 }

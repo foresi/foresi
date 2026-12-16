@@ -10,6 +10,7 @@ namespace Foresi\Tests\Attachment\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Attachment\Application\Attachments;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Attachment\Infrastructure\Storage\DiskAttachmentFiles;
 use Foresi\Attachment\Integration\Privacy\AttachmentPersonalData;
@@ -88,12 +89,37 @@ final class AttachmentPersonalDataTest extends KernelTestCase
         ], $this->found(new DataSubject(['01900000-0000-7000-8000-00000000c001'], [], ['jana@example.com'], ['Jana Example'])));
     }
 
-    public function testAnUploadThatMentionsThePersonIsFoundOnceByTheUser(): void
+    public function testAnUploadThatMentionsThePersonIsFoundOnceAsAFileTheOwnerMayDelete(): void
     {
         $upload = $this->attachment('Jana Example.pdf', self::USER);
         $this->em->flush();
 
-        self::assertSame(['attachment '.$upload->id().' user'], $this->found(new DataSubject([], [self::USER], [], ['Jana Example'])));
+        self::assertSame(['attachment '.$upload->id().' mention'], $this->found(new DataSubject([], [self::USER], [], ['Jana Example'])));
+        $found = $this->source()->find(new DataSubject([], [self::USER], [], ['Jana Example']))->all()[0];
+        self::assertSame(['Jana Example.pdf', true], [$found->label, $found->deletable]);
+    }
+
+    public function testErasureDeletesAFileNamedAfterThePersonWhenTheOwnerChoseTo(): void
+    {
+        $chosen = $this->attachment('CV of Jana Nováková.pdf', self::OTHER_USER, 'cv');
+        $kept = $this->attachment('Offer for Jana Nováková.pdf', self::OTHER_USER, 'offer');
+        $this->em->flush();
+        $path = $this->files->locate($chosen->id(), $chosen->storageKey());
+        $subject = new DataSubject(['01900000-0000-7000-8000-00000000c001'], [], [], ['Jana Nováková']);
+        $context = new ErasureContext(Id::generate(), $this->clock->now(), [['attachment', $chosen->id()], ['attachment', $kept->id().'-not']]);
+
+        $outcome = $this->source()->erase($subject, $this->source()->find($subject), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEqualsCanonicalizing(['attachment '.$chosen->id().' deleted', 'attachment '.$kept->id().' erased'], array_map(static fn (RecordErasure $record): string => $record->record.' '.$record->id.' '.$record->result->value, $outcome->records));
+        self::assertNull($this->em->find(Attachment::class, $chosen->id()));
+        self::assertSame('Offer for [erased].pdf', $this->em->find(Attachment::class, $kept->id())?->fileName());
+        self::assertFileExists($path, 'The file goes only once the erasure is stored.');
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+        self::assertFileDoesNotExist($path);
     }
 
     public function testFindsNothingOfAContactWithoutAUserOrName(): void
@@ -223,7 +249,7 @@ final class AttachmentPersonalDataTest extends KernelTestCase
 
     private function source(): AttachmentPersonalData
     {
-        return new AttachmentPersonalData($this->em, self::getContainer()->get(RecordValues::class), $this->files, self::getContainer()->get(PersonalValues::class));
+        return new AttachmentPersonalData($this->em, self::getContainer()->get(RecordValues::class), $this->files, self::getContainer()->get(PersonalValues::class), self::getContainer()->get(Attachments::class));
     }
 
     private function attachment(string $fileName, string $uploadedBy, string $content = 'content'): Attachment

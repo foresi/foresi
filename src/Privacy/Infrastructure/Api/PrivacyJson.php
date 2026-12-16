@@ -84,7 +84,7 @@ final class PrivacyJson
                     'retained_until' => $record->retainedUntil?->format('Y-m-d'),
                     'legal_basis' => $record->legalBasis,
                 ], $module->records),
-                'mentions' => array_map(static fn (FoundRecord $found): array => ['record' => $found->record, 'id' => $found->id], $module->mentions),
+                'mentions' => array_map(static fn (FoundRecord $found): array => ['record' => $found->record, 'id' => $found->id, 'label' => $found->label, 'deletable' => $found->deletable], $module->mentions),
             ], $plan->modules),
         ];
     }

@@ -29,6 +29,6 @@ final readonly class EraseRequestHandler implements OperationHandler
     {
         \assert($input instanceof EraseRequestInput);
 
-        return new OperationOutput(PrivacyJson::erasure($this->erasures->erase($input->requestId)), 'Erased the person\'s data; answer the person and close the request.');
+        return new OperationOutput(PrivacyJson::erasure($this->erasures->erase($input->requestId, $input->delete)), 'Erased the person\'s data; answer the person and close the request.');
     }
 }
