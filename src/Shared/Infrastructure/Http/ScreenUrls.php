@@ -12,7 +12,7 @@ use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * The address of a screen, for code that runs with or without screens (ADR 0060):
+ * The address of a screen, for code that runs with or without screens (ADR 0061):
  * a record's link in the API, a calendar entry or an e-mail. An instance without
  * Ui, or without the module whose screen it is, has no such route, and the
  * address is null.

@@ -38,7 +38,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(InvoiceNumbers::class, CollectedInvoiceNumbers::class);
     // Time has a rate, and so a value, when the billing of time (Integration/Invoicing/) gives one (ADR 0057).
     $services->alias(TimeRates::class, CollectedTimeRates::class);
-    // The people screens of Identity edit the hourly rate of a person, which time tracking keeps (ADR 0060).
+    // The people screens of Identity edit the hourly rate of a person, which time tracking keeps (ADR 0061).
     $services->alias(PersonRates::class, TimesheetPersonRates::class);
 
     if ('test' === $container->env()) {

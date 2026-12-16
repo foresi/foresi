@@ -32,7 +32,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * the name of one when the relation gives it. One hop: a target's relations are not followed.
  *
  * They come right after the list's own fields, before those of other catalogues, whichever
- * order the modules load in: Ui is an optional module and may load after them (ADR 0060).
+ * order the modules load in: Ui is an optional module and may load after them (ADR 0061).
  */
 #[AsTaggedItem(priority: 100)]
 final readonly class AttributeFieldCatalog implements ListFieldCatalog

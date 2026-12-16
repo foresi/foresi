@@ -25,7 +25,7 @@ use Foresi\Shared\Domain\Module\ModuleManifest;
  *   screens the module adds to <other>'s, when it lists Ui as optional too.
  *
  * A module may use the core modules it requires whole, and a business module
- * it requires only through that module's contract (ADR 0060).
+ * it requires only through that module's contract (ADR 0061).
  * An optional dependency it may use only from its integration code
  * and only through that module's contract, together with the contract of a
  * module that dependency requires and the module lists as optional too (Country
@@ -33,7 +33,7 @@ use Foresi\Shared\Domain\Module\ModuleManifest;
  * contract may use the contracts of the required modules and the core it
  * requires, and the contract of a core module its own module; a module with Ui
  * optional may name Ui's contract in its own, for what other modules' screens
- * implement, such as the columns of a list (ADR 0060). deptrac.yaml
+ * implement, such as the columns of a list (ADR 0061). deptrac.yaml
  * narrows that to the module's domain, such as the payload of an event in
  * Shared's contract (ADR 0044).
  *

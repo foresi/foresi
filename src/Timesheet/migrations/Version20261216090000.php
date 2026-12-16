@@ -14,7 +14,7 @@ use Doctrine\Migrations\AbstractMigration;
 
 /**
  * The hourly rate of a person moves from Identity's membership to Timesheet,
- * which bills time at it (ADR 0060). The rates are copied; the membership keeps
+ * which bills time at it (ADR 0061). The rates are copied; the membership keeps
  * its columns for one release, unused, and a later release drops them.
  *
  * Going down drops the table: the membership still has the rates it had when

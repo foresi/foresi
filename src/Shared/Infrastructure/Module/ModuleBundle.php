@@ -123,7 +123,7 @@ abstract class ModuleBundle extends AbstractBundle
         }
         $this->prependControllers($builder, $this->getPath().'/assets/controllers', '');
         $this->prependIntegrations($builder);
-        // Other modules' entities name the module's entities by interfaces of its contract (ADR 0060).
+        // Other modules' entities name the module's entities by interfaces of its contract (ADR 0061).
         $resolved = $this->resolvedEntities();
         if ([] !== $resolved) {
             $builder->prependExtensionConfig('doctrine', ['orm' => ['resolve_target_entities' => $resolved]]);

@@ -17,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The owner sets the hourly rate of a person on Identity's people screen, and
- * time tracking keeps it (ADR 0060).
+ * time tracking keeps it (ADR 0061).
  */
 final class PersonRateTest extends WebTestCase
 {

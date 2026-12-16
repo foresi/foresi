@@ -184,4 +184,4 @@ its status says so.
 - [0057. Unbilled time as money](adr/0057-unbilled-time.md)
 - [0058. Personal data and the requests of the people it is about](adr/0058-personal-data-and-requests.md)
 - [0059. Sign in with a passkey](adr/0059-sign-in-with-a-passkey.md)
-- [0060. Headless modules, and contracts between business modules](adr/0060-headless-modules-and-contracts-between-business-modules.md)
+- [0061. Headless modules, and contracts between business modules](adr/0061-headless-modules-and-contracts-between-business-modules.md)

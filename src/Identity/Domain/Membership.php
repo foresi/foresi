@@ -22,7 +22,7 @@ use Foresi\Shared\Domain\Id;
  * no longer lets the person into the organisation.
  *
  * The hourly rate of a person is kept by time tracking since module API 4.0
- * (ADR 0060); the two columns stay mapped, unused, until a later release drops them.
+ * (ADR 0061); the two columns stay mapped, unused, until a later release drops them.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'membership')]

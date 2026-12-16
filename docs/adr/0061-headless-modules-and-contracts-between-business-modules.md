@@ -1,4 +1,4 @@
-# 60. Headless modules, and contracts between business modules
+# 61. Headless modules, and contracts between business modules
 
 * Status: accepted
 * Date: 2026-12-15
