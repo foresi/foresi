@@ -14,7 +14,7 @@ use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\PartyRole;
-use Foresi\Tests\Contacts\Infrastructure\Support\ExampleContactTab;
+use Foresi\Tests\Contacts\Integration\Ui\Support\ExampleContactTab;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;

@@ -19,7 +19,6 @@ use Foresi\Tags\Domain\TagColour;
 use Foresi\Tags\Domain\TagLink;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Ui\Support\ListPageAssertions;
-use Foresi\Tests\Work\Infrastructure\Controller\GuestWorkTest;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Foresi\Work\Application\View\SubtaskLists;
 use Foresi\Work\Domain\Priority;

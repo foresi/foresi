@@ -19,6 +19,7 @@ use Foresi\Mail\Application\ReceiveOutcome;
 use Foresi\Mail\Contract\AddressIssuer;
 use Foresi\Mail\Domain\InboundChannel;
 use Foresi\Shared\Domain\Id;
+use Foresi\Tests\Inbox\Integration\Ui\InboxSuggestionScreensTest;
 use Foresi\Tests\Inbox\Support\InboxMail;
 use PHPUnit\Framework\Attributes\DataProvider;
 

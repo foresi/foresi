@@ -27,7 +27,8 @@ use Foresi\CashFlow\Contract\PlannedItemDirectory;
 use Foresi\CashFlow\Contract\PlannedPairings;
 use Foresi\CashFlow\Infrastructure\Directory\PlannedItemsDirectory;
 use Foresi\CashFlow\Infrastructure\Screen\DocumentPairingsScreen;
-use Foresi\Tests\CashFlow\Support\ExamplePlannedItemSection;
+use Foresi\Tests\CashFlow\Integration\Ui\Support\ExamplePlannedItemSection;
+use Foresi\Ui\Contract\Slot\SlotProvider;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
@@ -70,7 +71,10 @@ return static function (ContainerConfigurator $container): void {
         $services->alias('e2e.planned_item_writes', PlannedItemWrites::class)->public();
     }
     if ('test' === $container->env()) {
-        // Lets a test add a module's section to the page of a planned item.
-        $services->set(ExamplePlannedItemSection::class);
+        // A slot of the screens: only with Ui installed.
+        if (interface_exists(SlotProvider::class)) {
+            // Lets a test add a module's section to the page of a planned item.
+            $services->set(ExamplePlannedItemSection::class);
+        }
     }
 };
