@@ -201,6 +201,9 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/invitations' => ['get' => '200', 'post' => '201'],
                 '/api/v1/invitations/{invitationId}' => ['delete' => '200'],
                 '/api/v1/invitations/{invitationId}/resend' => ['post' => '200'],
+                '/api/v1/sign-in-providers' => ['get' => '200'],
+                '/api/v1/sign-in-providers/{providerId}/disable' => ['post' => '200'],
+                '/api/v1/sign-in-providers/{providerId}/enable' => ['post' => '200'],
             ],
             'inbox' => [
                 '/api/v1/inbox/items' => ['get' => '200'],

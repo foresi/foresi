@@ -21,7 +21,7 @@ final class UserPasswordTest extends TestCase
 
         $user->changePassword('new-hash');
 
-        self::assertSame('new-hash', $user->passwordHash());
+        self::assertSame('new-hash', (string) $user->passwordHash());
         self::assertSame(1, $user->trustedDeviceVersion());
         // Unlike a reset, the two-factor sign-in itself stays.
         self::assertTrue($user->hasTwoFactor());
@@ -36,7 +36,7 @@ final class UserPasswordTest extends TestCase
             $user->changePassword('');
             self::fail('An empty hash was accepted.');
         } catch (\InvalidArgumentException) {
-            self::assertSame('old-hash', $user->passwordHash());
+            self::assertSame('old-hash', (string) $user->passwordHash());
             self::assertSame(0, $user->trustedDeviceVersion());
         }
     }
@@ -51,7 +51,7 @@ final class UserPasswordTest extends TestCase
 
         self::assertSame(2, $user->trustedDeviceVersion());
         self::assertSame('sealed', $user->totpSecretSealed());
-        self::assertSame('hash', $user->passwordHash());
+        self::assertSame('hash', (string) $user->passwordHash());
     }
 
     public function testAPasswordIsDueForTheBreachCheckUntilCheckedAndAgainAfterThirtyDays(): void

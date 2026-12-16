@@ -683,6 +683,25 @@ What a write refuses:
 | 409 | `not_pending` | The invitation was accepted or revoked: invite the person again. |
 | 409 | `no_accept_page` | The installation runs without its screens (the Ui module), so nobody could accept the invitation or sign in. Its operator adds the person with `bin/console app:user:create` and gives them a token with `app:api-token:issue`. |
 
+## Sign-in providers
+
+The owner lists the providers people sign in with and turns one on or off, as on Settings > Sign-in providers ([People](people.md#sign-in-providers)). Listing needs the `people:read` scope, turning one on or off `people:write`, and only the **owner** may use them: anyone else is refused with `403 not_owner`. A provider is added, changed and removed only on the screens, as it takes a client secret.
+
+| Method and path | Answer |
+| --- | --- |
+| `GET /api/v1/sign-in-providers` | `{"data": [...]}`: the providers in the order they were added, each `{id, name, kind, issuer, enabled, trusts_provider_mfa}`. The client secret is never shown. |
+| `POST /api/v1/sign-in-providers/{providerId}/disable` | The provider, off, and `affected_people`. |
+| `POST /api/v1/sign-in-providers/{providerId}/enable` | The provider, on, and `affected_people`. |
+
+`affected_people` lists `{id, name, email}` of the people who sign in only through this provider, with no password and no passkey. While it is off they have no way in until they set a first password with "Forgot password" on the sign-in page, so tell them. Turning a provider off that is off, or on that is on, changes nothing. The MCP tools are `foresi_list_sign_in_providers`, `foresi_disable_sign_in_provider` and `foresi_enable_sign_in_provider`.
+
+What a write refuses:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 403 | `not_owner` | The token's person is not the owner. |
+| 404 | `not_found` | No provider has this id. |
+
 ## Work writes
 
 The writes of projects need `projects:write`, those of tasks and comments `tasks:write`, those of time `time_entries:write`. Each runs the use case of the screens, so the person of the token may do over the API what they may do there and no more. Bodies are JSON with snake case fields.

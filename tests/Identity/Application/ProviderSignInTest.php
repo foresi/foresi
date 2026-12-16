@@ -16,13 +16,13 @@ use Foresi\Identity\Application\People;
 use Foresi\Identity\Application\Provider\AttemptPurpose;
 use Foresi\Identity\Application\Provider\AuthorizationAttempt;
 use Foresi\Identity\Application\Provider\ExternalIdentityChange;
-use Foresi\Identity\Application\Provider\InvitationLink;
 use Foresi\Identity\Application\Provider\ManageExternalIdentities;
 use Foresi\Identity\Application\Provider\ProviderIdentity;
 use Foresi\Identity\Application\Provider\ProviderRedirect;
 use Foresi\Identity\Application\Provider\ProviderRefused;
 use Foresi\Identity\Application\Provider\ProviderSignedIn;
 use Foresi\Identity\Application\Provider\ProviderSignIn;
+use Foresi\Identity\Application\Provider\WaysIn;
 use Foresi\Identity\Domain\ExternalIdentity;
 use Foresi\Identity\Domain\Invitation;
 use Foresi\Identity\Domain\InvitationToken;
@@ -35,6 +35,7 @@ use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Identity\Support\FakeOpenIdProvider;
 use Foresi\Tests\Identity\Support\InMemoryExternalIdentities;
+use Foresi\Tests\Identity\Support\InMemoryPasskeys;
 use Foresi\Tests\Identity\Support\InMemorySignInProviders;
 use Foresi\Tests\Identity\Support\InMemoryUsers;
 use Foresi\Tests\Identity\Support\PlainSealer;
@@ -267,55 +268,18 @@ final class ProviderSignInTest extends TestCase
         self::assertSame('not_pending', $this->invitationRefused(fn (): ProviderRedirect => $this->service()->begin($this->google->id(), AttemptPurpose::Invitation, null, self::REDIRECT, $this->token))->reason);
     }
 
-    public function testTheProviderVouchesForAnInvitedPerson(): void
+    public function testAcceptingWithAProviderMakesTheAccountWithoutAPasswordAndLinksIt(): void
     {
-        $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-5', 'tenant-1', 'new@gmail.example.com', 'New Person at Google', ['pwd']);
+        $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-5', 'tenant-1', 'new@gmail.example.com', 'New Person at Google', ['pwd', 'mfa']);
         $attempt = $this->invitationAttempt();
-        $this->clock->modify('+1 minute');
-
-        $link = $this->service()->invitation($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT);
-
-        self::assertSame($this->token, $link->invitationToken);
-        self::assertSame($this->google->id(), $link->providerId);
-        self::assertSame('Google', $link->providerName);
-        self::assertSame('subject-5', $link->identity->subject);
-        self::assertSame('New Person at Google', $link->identity->name);
-        self::assertEquals(new \DateTimeImmutable('2026-12-15 09:01:00'), $link->verifiedAt);
-        self::assertSame(0, $this->identities->count(), 'Nothing is linked until the person has a password.');
-        self::assertNull($this->users->findByEmail('new@example.com'));
-    }
-
-    public function testAnInvitationTakesAnAccountLinkedToNoOne(): void
-    {
-        $this->linked($this->person, 'subject-1');
-        $attempt = $this->invitationAttempt();
-
-        self::assertSame(ProviderRefused::LINKED_ELSEWHERE, $this->refused(fn (): InvitationLink => $this->service()->invitation($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT))->reason());
-    }
-
-    public function testAnInvitationThatCannotBeAcceptedTakesNoAccount(): void
-    {
-        $attempt = $this->invitationAttempt();
-        $this->users->save(new User('new@example.com', 'hash', 'New Person'));
-        self::assertSame('user_exists', $this->invitationRefused(fn (): InvitationLink => $this->service()->invitation($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT))->reason);
-
-        $unknown = AuthorizationAttempt::start($this->google->id(), AttemptPurpose::Invitation, null, $this->clock->now(), 'unknown-token');
-        self::assertSame('unknown', $this->invitationRefused(fn (): InvitationLink => $this->service()->invitation($unknown, ['code' => 'code-1', 'state' => $unknown->state], self::REDIRECT))->reason);
-
-        $signIn = $this->signInAttempt();
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): InvitationLink => $this->service()->invitation($signIn, ['code' => 'code-1', 'state' => $signIn->state], self::REDIRECT))->reason());
-    }
-
-    public function testAcceptingWithAProviderMakesTheAccountAndLinksIt(): void
-    {
-        $link = $this->invitationLink(new ProviderIdentity(self::ISSUER, 'subject-5', 'tenant-1', 'new@gmail.example.com', 'New Person at Google', ['pwd', 'mfa']));
         $this->clock->modify('+3 minutes');
 
-        $signedIn = $this->service()->acceptInvitation($link, 'New Person', 'new-hash');
+        $signedIn = $this->accept($attempt);
 
         self::assertSame('new@example.com', $signedIn->user->email(), 'The account has the invited address, not the provider\'s.');
-        self::assertSame('New Person', $signedIn->user->displayName());
-        self::assertSame('new-hash', $signedIn->user->passwordHash());
+        self::assertSame('New Person at Google', $signedIn->user->displayName());
+        self::assertNull($signedIn->user->passwordHash(), 'The person signs in at the provider; a password is theirs to set.');
+        self::assertFalse($signedIn->user->hasPassword());
         self::assertSame($signedIn->user, $this->users->findByEmail('new@example.com'));
         self::assertCount(1, $this->members);
         self::assertSame(1, $this->transactions);
@@ -330,33 +294,81 @@ final class ProviderSignInTest extends TestCase
         self::assertSame([], $this->kit->notices, 'The invitation is the notice.');
     }
 
+    public function testAProviderWithoutANameLeavesTheNameOfTheInvitation(): void
+    {
+        $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-5', null, null, '   ');
+
+        self::assertSame('New Person', $this->accept($this->invitationAttempt())->user->displayName());
+    }
+
     public function testAcceptingWithATrustedProviderThatUsedMultiFactorSignInCountsAsTheSecondFactor(): void
     {
         $this->google->change('Google', 'client-1', true, true);
+        $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-5', null, null, null, ['mfa']);
 
-        self::assertTrue($this->service()->acceptInvitation($this->invitationLink(new ProviderIdentity(self::ISSUER, 'subject-5', null, null, null, ['mfa'])), 'New Person', 'hash')->multiFactor);
+        self::assertTrue($this->accept($this->invitationAttempt())->multiFactor);
+    }
+
+    public function testAnInvitationTakesAnAccountLinkedToNoOne(): void
+    {
+        $this->linked($this->person, 'subject-1');
+
+        self::assertSame(ProviderRefused::LINKED_ELSEWHERE, $this->refused(fn (): ProviderSignedIn => $this->accept($this->invitationAttempt()))->reason());
+        self::assertNull($this->users->findByEmail('new@example.com'));
+        self::assertSame([], $this->members);
+    }
+
+    public function testAnInvitationThatCannotBeAcceptedTakesNoAccount(): void
+    {
+        $attempt = $this->invitationAttempt();
+        $this->users->save(new User('new@example.com', 'hash', 'New Person'));
+        self::assertSame('user_exists', $this->invitationRefused(fn (): ProviderSignedIn => $this->accept($attempt))->reason);
+
+        $unknown = AuthorizationAttempt::start($this->google->id(), AttemptPurpose::Invitation, null, $this->clock->now(), 'unknown-token');
+        self::assertSame('unknown', $this->invitationRefused(fn (): ProviderSignedIn => $this->accept($unknown))->reason);
+
+        $signIn = $this->signInAttempt();
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): ProviderSignedIn => $this->accept($signIn))->reason());
+        self::assertSame(0, $this->identities->count());
     }
 
     public function testAcceptingWithAProviderIsRefusedWhenTheAnswerIsStale(): void
     {
-        $link = $this->invitationLink(new ProviderIdentity(self::ISSUER, 'subject-5', null, null));
+        $attempt = $this->invitationAttempt();
 
         $this->clock->modify('+11 minutes');
-        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): ProviderSignedIn => $this->service()->acceptInvitation($link, 'New Person', 'hash'))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn (): ProviderSignedIn => $this->accept($attempt))->reason());
         $this->clock->modify('-11 minutes');
 
         $this->google->change('Google', 'client-1', false, false);
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): ProviderSignedIn => $this->service()->acceptInvitation($link, 'New Person', 'hash'))->reason());
-        $this->google->change('Google', 'client-1', true, false);
-
-        $elsewhere = $this->invitationLink(new ProviderIdentity('https://id.example.com', 'subject-5', null, null));
-        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): ProviderSignedIn => $this->service()->acceptInvitation($elsewhere, 'New Person', 'hash'))->reason());
-
-        $this->linked($this->person, 'subject-5');
-        self::assertSame(ProviderRefused::LINKED_ELSEWHERE, $this->refused(fn (): ProviderSignedIn => $this->service()->acceptInvitation($link, 'New Person', 'hash'))->reason());
+        self::assertSame(ProviderRefused::NOT_FOUND, $this->refused(fn (): ProviderSignedIn => $this->accept($attempt))->reason());
         self::assertNull($this->users->findByEmail('new@example.com'));
-        self::assertSame([], $this->members);
-        self::assertSame(1, $this->transactions, 'Only the last one got as far as the unit of work.');
+        self::assertSame(0, $this->transactions);
+    }
+
+    public function testAPersonConfirmsItIsThemAtAProviderTheirAccountIsLinkedTo(): void
+    {
+        $identity = $this->linked($this->person, 'subject-1');
+        $attempt = AuthorizationAttempt::start($this->google->id(), AttemptPurpose::Confirm, $this->person->id(), $this->clock->now());
+        $this->clock->modify('+1 minute');
+
+        $this->service()->confirm($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->person->id());
+
+        self::assertEquals(new \DateTimeImmutable('2026-12-15 09:01:00'), $identity->lastUsedAt());
+        self::assertSame([], $this->kit->notices);
+    }
+
+    public function testAConfirmationTakesOnlyThePersonsOwnLinkedAccount(): void
+    {
+        $attempt = AuthorizationAttempt::start($this->google->id(), AttemptPurpose::Confirm, $this->person->id(), $this->clock->now());
+        self::assertSame(ProviderRefused::NOT_LINKED, $this->refused(fn () => $this->service()->confirm($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->person->id()))->reason());
+
+        $this->linked($this->other, 'subject-1');
+        self::assertSame(ProviderRefused::NOT_LINKED, $this->refused(fn () => $this->service()->confirm($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->person->id()))->reason());
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->confirm($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT, $this->other->id()))->reason(), 'Begun by someone else.');
+
+        $link = $this->linkAttempt($this->other);
+        self::assertSame(ProviderRefused::EXPIRED, $this->refused(fn () => $this->service()->confirm($link, ['code' => 'code-1', 'state' => $link->state], self::REDIRECT, $this->other->id()))->reason(), 'Another purpose.');
     }
 
     public function testAPersonLinksAnAccount(): void
@@ -419,7 +431,7 @@ final class ProviderSignInTest extends TestCase
     {
         $identity = $this->linked($this->person, 'subject-1', 'person@gmail.example.com');
         $this->linked($this->other, 'subject-2');
-        $manage = new ManageExternalIdentities($this->identities, $this->providers, $this->users, $this->kit, $this->clock);
+        $manage = new ManageExternalIdentities($this->identities, $this->providers, $this->users, $this->kit, new WaysIn($this->users, new InMemoryPasskeys(), $this->identities, $this->providers), $this->clock);
 
         self::assertSame([$identity], $manage->of($this->person->id()));
         self::assertSame('Google', $manage->providerName($identity));
@@ -455,9 +467,9 @@ final class ProviderSignInTest extends TestCase
         return AuthorizationAttempt::start($this->google->id(), AttemptPurpose::Invitation, null, $this->clock->now(), $this->token);
     }
 
-    private function invitationLink(ProviderIdentity $identity): InvitationLink
+    private function accept(AuthorizationAttempt $attempt): ProviderSignedIn
     {
-        return new InvitationLink($this->token, $this->google->id(), 'Google', $identity, $this->clock->now());
+        return $this->service()->acceptInvitation($attempt, ['code' => 'code-1', 'state' => $attempt->state], self::REDIRECT);
     }
 
     private function signInAttempt(): AuthorizationAttempt

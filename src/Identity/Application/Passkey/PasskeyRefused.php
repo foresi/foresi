@@ -26,6 +26,8 @@ final class PasskeyRefused extends \DomainException implements Refused
     public const string ALREADY_ADDED = 'already_added';
     public const string SIGN_IN_FAILED = 'sign_in_failed';
     public const string NOT_FOUND = 'not_found';
+    /** The passkey is the last way in of a person without a password. */
+    public const string LAST_WAY_IN = 'last_way_in';
 
     private function __construct(private readonly string $reason, private readonly RefusalKind $kind, private readonly ?string $field, string $message)
     {
@@ -65,6 +67,11 @@ final class PasskeyRefused extends \DomainException implements Refused
     public static function notFound(): self
     {
         return new self(self::NOT_FOUND, RefusalKind::NotFound, null, 'The person has no such passkey.');
+    }
+
+    public static function lastWayIn(): self
+    {
+        return new self(self::LAST_WAY_IN, RefusalKind::Conflict, null, 'This is the last way the person signs in: they have no password and no linked account or other passkey. Set a password first.');
     }
 
     public function reason(): string

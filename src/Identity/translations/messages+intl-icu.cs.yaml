@@ -321,9 +321,6 @@ invitation:
     submit: Vytvořit účet a připojit se
   or: nebo
   provider: 'Pokračovat přes {name}'
-  provider_account:
-    intro: 'Váš účet {account} u {provider} se propojí s novým účtem. Zvolte ještě heslo pro {email}: přihlásíte se kterýmkoli z nich.'
-    without: Použít jen heslo
   sign_in:
     text: '{email} už má účet. Přihlaste se a vrátíte se sem pozvánku přijmout.'
     submit: Přihlásit se
@@ -446,16 +443,21 @@ password:
     new_help: 'Aspoň {min} znaků, bez pravidel pro symboly a číslice.'
     show: Zobrazit hesla
     show_one: Zobrazit heslo
+    password_none: Nenastaveno
+    password_none_note: Přihlašujete se přes poskytovatele nebo přístupovým klíčem. Nastavte heslo, abyste se mohli přihlásit i e-mailem.
   breached:
     title: Zvolte nové heslo
     intro: Heslo, kterým jste se přihlásili, se objevilo v úniku dat, takže ho mohou zkoušet i jiní. Než budete pokračovat, zvolte nové. Ostatní zařízení se odhlásí a přijde vám e-mail.
   flash:
     changed: Heslo je změněné. Ostatní zařízení jsme odhlásili.
+    set: Heslo je nastavené. Ostatní zařízení jsme odhlásili.
   error:
     current_wrong: Současné heslo nesedí.
     too_short: 'Heslo má aspoň {min} znaků.'
     too_long: Heslo má nejvýš 4096 znaků.
     compromised: Toto heslo se objevilo v úniku dat, takže ho mohou zkoušet i jiní. Zvolte jiné.
+    no_password: Zatím nemáte heslo. Nastavte si ho.
+    has_password: Heslo už máte. Změňte ho.
   mail:
     subject: 'Vaše heslo do {product} se změnilo'
     changed: 'Heslo k vašemu účtu {email} v {product} se změnilo {time}.'
@@ -486,6 +488,10 @@ password:
     action: Nastavit nové heslo
     validity: 'Odkaz funguje jednou, {minutes} minut.'
     ignore: Pokud jste o to nežádali, tento e-mail ignorujte. Vaše heslo zůstane, jak je.
+  set: Nastavit heslo
+  set_title: Nastavit heslo
+  set_intro: Teď se přihlašujete přes poskytovatele nebo přístupovým klíčem. S heslem se přihlásíte i e-mailem. Ostatní zařízení se odhlásí a přijde vám e-mail.
+  set_save: Nastavit heslo
 passkeys:
   title: Přístupové klíče
   intro: Přístupový klíč vás přihlásí otiskem prstu, obličejem nebo PINem zařízení místo hesla a kódu. Funguje jen na tomto webu, takže ho falešná přihlašovací stránka neukradne. Heslo vám zůstává jako druhá cesta dovnitř.
@@ -544,6 +550,7 @@ passkeys:
     sign_in_failed: Klíč vás nepřihlásil. Použijte jiný, nebo e-mail a heslo.
     sign_in_expired: Klíč nebyl použit včas. Zkuste to znovu.
     sign_in_cancelled: Žádný klíč nebyl použit. Zkuste to znovu, nebo se přihlaste e-mailem a heslem.
+    last_way_in: Tímto přístupovým klíčem se přihlašujete jako jediným způsobem. Nejdřív si nastavte heslo, pak ho odeberte.
   mail:
     not_you: Pokud jste změnu neprovedli vy, hned se obraťte na správce své firmy.
     added:
@@ -615,6 +622,7 @@ reauth:
     passkey: Chystáte se změnit přístupové klíče, kterými se přihlašujete.
     linked_account: Chystáte se změnit účty u jiných poskytovatelů, kterými se přihlašujete.
     default: Chystáte se změnit něco, co chrání váš účet.
+    password: Chystáte se nastavit heslo ke svému účtu.
   window: '{minutes, plural, one {Další # minutu se už ptát nebudeme.} few {Další # minuty se už ptát nebudeme.} other {Dalších # minut se už ptát nebudeme.}}'
   password: Heslo
   code: Kód z ověřovací aplikace
@@ -626,6 +634,10 @@ reauth:
     code_wrong: Kód nesedí. Zkontrolujte, že má telefon správný čas.
     code_reused: Tento kód byl právě použit. Počkejte na další kód.
     throttled: '{minutes, plural, one {Příliš mnoho pokusů. Zkuste to znovu za # minutu.} few {Příliš mnoho pokusů. Zkuste to znovu za # minuty.} other {Příliš mnoho pokusů. Zkuste to znovu za # minut.}}'
+  provider:
+    text: Nemáte heslo ani ověřovací aplikaci, proto se znovu přihlaste přes poskytovatele, se kterým máte účet propojený. Pak se vrátíte sem.
+    continue: 'Pokračovat přes {name}'
+    passkey: Nemáte heslo ani ověřovací aplikaci, proto se odhlaste a znovu přihlaste přístupovým klíčem, pak se na tuto stránku vraťte.
 nav:
   item:
     sign_in_providers: Poskytovatelé přihlášení
@@ -698,6 +710,8 @@ providers:
   action:
     edit: Upravit
     remove: Odebrat
+    turn_on: Zapnout
+    turn_off: Vypnout
   empty:
     title: Zatím žádní poskytovatelé přihlášení
     text: Přidejte Google, Microsoft nebo jiného poskytovatele, aby se lidé přihlašovali účtem, který už pro práci používají.
@@ -707,6 +721,8 @@ providers:
     added: '{name} je přidaný. Lidé si teď mohou propojit své účty.'
     changed: Poskytovatel je uložený.
     removed: '{name} je odebraný a účty propojené přes něj jsou odpojené.'
+    turned_on: '{name} je zapnutý.'
+    turned_off: '{name} je vypnutý.'
   error:
     name: Pojmenujte poskytovatele, nejvýš 80 znaků.
     issuer: Zadejte adresu https bez parametrů, nebo u Microsoftu ID či doménu adresáře vaší firmy.
@@ -724,6 +740,15 @@ providers:
     not_linked: Tento účet tu není propojený s nikým. Přihlaste se jinak a pak ho propojte v Profil > Propojené účty.
     linked_elsewhere: Tento účet už je propojený s někým jiným.
     already_linked: Účet u tohoto poskytovatele už máte propojený. Chcete-li propojit jiný, nejdřív ho odpojte.
+    last_way_in: Tímto účtem se člověk přihlašuje jako jediným způsobem. Nejdřív si musí nastavit heslo.
+    only_way_in: Někteří lidé se přihlašují jen přes tohoto poskytovatele. Místo odebrání ho vypněte.
+  turn_on_title: 'Zapnout {name}?'
+  turn_off_title: 'Vypnout {name}?'
+  turn_on_text: Jeho tlačítko se vrátí na přihlašovací stránku a propojené účty lidi zase přihlásí.
+  turn_off_text: Jeho tlačítko zmizí z přihlašovací stránky a nikoho nepřihlásí. Propojení zůstanou, takže po zapnutí se lidé zase přihlásí.
+  only_through:
+    turn_off: '{count, plural, one {# člověk se přihlašuje jen přes tohoto poskytovatele, bez hesla i přístupového klíče. Dokud bude vypnutý, nastaví si první heslo přes „Zapomněli jste heslo?“ na přihlašovací stránce:} few {# lidé se přihlašují jen přes tohoto poskytovatele, bez hesla i přístupového klíče. Dokud bude vypnutý, nastaví si první heslo přes „Zapomněli jste heslo?“ na přihlašovací stránce:} other {# lidí se přihlašuje jen přes tohoto poskytovatele, bez hesla i přístupového klíče. Dokud bude vypnutý, nastaví si první heslo přes „Zapomněli jste heslo?“ na přihlašovací stránce:}}'
+    remove: '{count, plural, one {# člověk se přihlašuje jen přes tohoto poskytovatele, proto ho nejde odebrat. Vypněte ho: první heslo si pak nastaví přes „Zapomněli jste heslo?“ na přihlašovací stránce.} few {# lidé se přihlašují jen přes tohoto poskytovatele, proto ho nejde odebrat. Vypněte ho: první heslo si pak nastaví přes „Zapomněli jste heslo?“ na přihlašovací stránce.} other {# lidí se přihlašuje jen přes tohoto poskytovatele, proto ho nejde odebrat. Vypněte ho: první heslo si pak nastaví přes „Zapomněli jste heslo?“ na přihlašovací stránce.}}'
 linked_accounts:
   title: Propojené účty
   intro: Přihlašujte se účtem u poskytovatele, kterého vaše firma nastavila, třeba Googlu nebo Microsoftu. Nejdřív ho tu propojte; heslo a přístupové klíče fungují dál.
@@ -765,3 +790,6 @@ linked_accounts:
     unlinked:
       subject: 'Od vašeho účtu v {product} byl odpojen účet'
       body: 'Od vašeho účtu {email} v {product} byl {time} odpojen účet {provider} {account}. Už vás nepřihlásí.'
+
+  error:
+    last_way_in: Tímto účtem se přihlašujete jako jediným způsobem. Nejdřív si nastavte heslo, pak ho odpojte.

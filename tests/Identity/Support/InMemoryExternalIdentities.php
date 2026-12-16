@@ -35,6 +35,11 @@ final class InMemoryExternalIdentities implements ExternalIdentities
         return null;
     }
 
+    public function ofProvider(string $providerId): array
+    {
+        return array_values(array_filter($this->identities, static fn (ExternalIdentity $identity): bool => $identity->providerId() === $providerId));
+    }
+
     public function removeOfProvider(string $providerId): void
     {
         $this->identities = array_filter($this->identities, static fn (ExternalIdentity $identity): bool => $identity->providerId() !== $providerId);

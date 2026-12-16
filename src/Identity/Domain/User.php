@@ -136,15 +136,19 @@ class User
 
     public function __construct(
         string $email,
-        #[ORM\Column(name: 'password_hash', type: 'string', length: 255)]
-        private string $passwordHash,
+        /*
+         * Null for a person who has no password: they joined through a sign-in provider and sign in
+         * there, or with a passkey (ADR 0060). "Forgot password" or Profile > Password sets a first one.
+         */
+        #[ORM\Column(name: 'password_hash', type: 'string', length: 255, nullable: true)]
+        private ?string $passwordHash,
         string $displayName,
         string $locale = 'en',
     ) {
         $this->id = Id::generate();
         $email = $this->usableEmail($email);
         if ('' === $passwordHash) {
-            throw new \InvalidArgumentException('A user needs a password hash.');
+            throw new \InvalidArgumentException('A password hash is never empty; a user without a password has none.');
         }
         self::assertLanguage($locale);
 
@@ -525,9 +529,17 @@ class User
         return $this->email;
     }
 
-    public function passwordHash(): string
+    /**
+     * Null when the person has no password (ADR 0060).
+     */
+    public function passwordHash(): ?string
     {
         return $this->passwordHash;
+    }
+
+    public function hasPassword(): bool
+    {
+        return null !== $this->passwordHash;
     }
 
     public function displayName(): string
