@@ -17,6 +17,7 @@ use Foresi\Margin\Domain\LineAllocation;
 use Foresi\Margin\Domain\PlannedAllocation;
 use Foresi\Margin\Domain\RebillPairing;
 use Foresi\Margin\Domain\SupplierDefault;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -26,12 +27,17 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The margins of a client who is a person: the costs assigned to them, the
  * shares they bear, the rebilling to them, and the defaults of a supplier who
  * is one, found by their contact; and the assignments a user made. The
  * margins hold no names or text of their own.
+ *
+ * Erasure keeps them: the margins of the firm rest on them, and they name the
+ * person only by the contact, which Party erases. A value a margin declares
+ * personal is erased all the same.
  */
 final readonly class MarginPersonalData implements PersonalDataSource
 {
@@ -61,6 +67,7 @@ final readonly class MarginPersonalData implements PersonalDataSource
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -89,7 +96,30 @@ final readonly class MarginPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $entities = [];
+        foreach (self::RECORDS as $record => [$class]) {
+            $ids = array_map(static fn (FoundRecord $one): string => $one->id, $found->of($record));
+            foreach ([] === $ids ? [] : $this->em->getRepository($class)->findBy(['id' => $ids]) as $entity) {
+                $entities[$record][$entity->id()] = $entity;
+            }
+        }
+        $outcome = [];
+        foreach ($found->all() as $record) {
+            $entity = $entities[$record->record][$record->id] ?? null;
+            if (null === $entity) {
+                $outcome[] = RecordErasure::deleted($record->record, $record->id);
+                continue;
+            }
+            if (FoundBy::Contact === $record->by) {
+                $this->personal->erase($entity, $subject);
+            } else {
+                // An assignment the person made as a user: the firm's work.
+                $this->personal->eraseMentions($entity, $subject);
+            }
+            $outcome[] = RecordErasure::erased($record->record, $record->id);
+        }
+
+        return new ErasureOutcome(...$outcome);
     }
 
     /**

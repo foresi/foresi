@@ -15,7 +15,9 @@ use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyAddress;
 use Foresi\Party\Domain\PartyBankAccount;
 use Foresi\Party\Domain\PartyEmail;
+use Foresi\Party\Domain\PartyKind;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Contract\Field\Fields;
@@ -27,6 +29,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * The contacts that are the person, with their addresses, e-mail addresses,
@@ -35,6 +38,15 @@ use Foresi\Shared\Contract\Privacy\PersonalDataSource;
  * person's is found on its own, and so is another contact whose private note
  * mentions them. A company the person is a contact person of is not: only the
  * link is about them.
+ *
+ * Erasure (spec 36.13) keeps the contact that is the person, as invoices and
+ * other records point to it, but erases it: its name, identifiers, phones,
+ * web, note and custom fields, and archives it, so it leaves the lists and
+ * the pickers. Its addresses, e-mail addresses, bank accounts and contact
+ * person links are deleted, and so is another contact's e-mail address that
+ * is the person's. Another contact whose note mentions the person keeps its
+ * note with the mentions replaced. A company is never erased: a request is
+ * about a natural person.
  */
 final readonly class PartyPersonalData implements PersonalDataSource
 {
@@ -58,6 +70,7 @@ final readonly class PartyPersonalData implements PersonalDataSource
         private EntityManagerInterface $em,
         private RecordValues $values,
         private Fields $fields,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -134,7 +147,80 @@ final readonly class PartyPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        /** @var array<string, array<string, object>> $entities by record kind, then by id */
+        $entities = [];
+        foreach (self::ENTITIES as $record => $class) {
+            $ids = array_map(static fn (FoundRecord $one): string => $one->id, $found->of($record));
+            foreach ([] === $ids ? [] : $this->em->getRepository($class)->findBy(['id' => $ids]) as $entity) {
+                $entities[$record][$entity->id()] = $entity;
+            }
+        }
+
+        $outcome = [];
+        foreach ($found->all() as $record) {
+            if (self::CUSTOM_FIELDS === $record->record) {
+                $this->eraseCustomFields($record->id, $subject);
+                $outcome[] = RecordErasure::erased($record->record, $record->id);
+                continue;
+            }
+            $entity = $entities[$record->record][$record->id] ?? null;
+            if (null === $entity) {
+                $outcome[] = RecordErasure::deleted($record->record, $record->id);
+            } elseif ($entity instanceof Party) {
+                $this->isThePerson($entity, $subject) ? $this->eraseContact($entity, $subject, $context->at) : $this->personal->eraseMentions($entity, $subject);
+                $outcome[] = RecordErasure::erased($record->record, $record->id);
+            } else {
+                // An address, an e-mail address, a bank account or a link: they hold the person's data only.
+                $this->em->remove($entity);
+                $outcome[] = RecordErasure::deleted($record->record, $record->id);
+            }
+        }
+
+        return new ErasureOutcome(...$outcome);
+    }
+
+    /**
+     * A contact of the request that is a natural person; a company never is.
+     */
+    private function isThePerson(Party $party, DataSubject $subject): bool
+    {
+        return PartyKind::Company !== $party->kind() && \in_array($party->id(), $subject->partyIds, true);
+    }
+
+    private function eraseContact(Party $party, DataSubject $subject, \DateTimeImmutable $at): void
+    {
+        $party->changeIdentifiers(null, null);
+        // The note on the person's own contact is about them, whoever wrote it.
+        $party->changePrivateNote('');
+        $this->personal->erase($party, $subject);
+        $party->archive($at);
+        // Its parts go whether the request found them or not.
+        foreach ([PartyAddress::class, PartyEmail::class, PartyBankAccount::class] as $class) {
+            foreach ($this->em->getRepository($class)->findBy(['party' => $party->id()]) as $part) {
+                $this->em->remove($part);
+            }
+        }
+        foreach ([...$this->em->getRepository(ContactLink::class)->findBy(['person' => $party->id()]), ...$this->em->getRepository(ContactLink::class)->findBy(['company' => $party->id()])] as $link) {
+            $this->em->remove($link);
+        }
+        $this->eraseCustomFields($party->id(), $subject);
+    }
+
+    /**
+     * Erases the custom fields of a contact in every extension that adds some
+     * (ADR 0045): each declares its personal values with CustomField.
+     */
+    private function eraseCustomFields(string $contactId, DataSubject $subject): void
+    {
+        foreach ($this->em->getMetadataFactory()->getAllMetadata() as $metadata) {
+            if ($metadata->isMappedSuperclass || $metadata->isEmbeddedClass || !is_a($metadata->getName(), ContactExtension::class, true)) {
+                continue;
+            }
+            $extension = $this->em->find($metadata->getName(), $contactId);
+            if (null !== $extension) {
+                $this->personal->erase($extension, $subject);
+            }
+        }
     }
 
     /**

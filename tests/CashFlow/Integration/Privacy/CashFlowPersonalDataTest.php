@@ -17,6 +17,7 @@ use Foresi\CashFlow\Domain\PlannedItemTerms;
 use Foresi\CashFlow\Integration\Privacy\CashFlowPersonalData;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -44,7 +45,7 @@ final class CashFlowPersonalDataTest extends CashFlowTestCase
     {
         parent::setUp();
         // Built here, as nothing asks the sources before the Privacy module does.
-        $this->source = new CashFlowPersonalData($this->em, self::getContainer()->get(RecordValues::class));
+        $this->source = new CashFlowPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class));
         $this->jana = new Party(PartyKind::Person, 'Jana Nováková', null, null, '');
         $this->em->persist($this->jana);
         $this->janaUser = Id::generate();
@@ -117,12 +118,51 @@ final class CashFlowPersonalDataTest extends CashFlowTestCase
         self::assertSame([], $export->files);
     }
 
-    public function testErasureComesLater(): void
+    public function testErasesTheRecordsAboutThePersonAndTheMentionsInTheFirms(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $theirs = $this->item('Rent to Jana Nováková', $this->jana, MatchRule::of('123456789/0800', '2026', 100));
+        $named = $this->item('Salary of JANA Nováková', $this->customer, MatchRule::of('987654321/0100', null, null));
+        $pairing = $this->pairing($this->jana, $theirs);
+        $decided = $this->pairing($this->customer, $named);
+        $decided->decline($this->janaUser, $this->clock->now());
+        $untouched = $this->item('Cloud host', $this->customer);
+        $this->em->flush();
+        $subject = $this->subject();
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $this->source->erase($this->subject(), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source->erase($subject, $this->source->find($subject), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame([
+            'cash_flow_planned_item '.$theirs->id().' erased',
+            'cash_flow_document_pairing '.$pairing->id().' erased',
+            'cash_flow_document_pairing '.$decided->id().' erased',
+            'cash_flow_planned_item '.$named->id().' erased',
+        ], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        $item = $this->em->find(PlannedItem::class, $theirs->id());
+        self::assertInstanceOf(PlannedItem::class, $item);
+        self::assertSame('Rent to [erased]', $item->name());
+        self::assertSame('[erased]', $item->matchRule()->counterpartyAccount());
+        self::assertSame('2026', $item->matchRule()->variableSymbol());
+        self::assertSame($this->jana->id(), $item->counterparty()?->id());
+        $firms = $this->em->find(PlannedItem::class, $named->id());
+        self::assertInstanceOf(PlannedItem::class, $firms);
+        self::assertSame('Salary of [erased]', $firms->name());
+        self::assertSame('987654321/0100', $firms->matchRule()->counterpartyAccount());
+        self::assertSame($this->jana->id(), $this->em->find(DocumentPairing::class, $pairing->id())?->counterpartyId());
+        self::assertSame($this->janaUser, $this->em->find(DocumentPairing::class, $decided->id())?->decidedBy());
+        self::assertSame('Cloud host', $this->em->find(PlannedItem::class, $untouched->id())?->name());
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testARecordGoneSinceItWasFoundIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source->erase($this->subject(), new FoundRecords(new FoundRecord('cash_flow_planned_item', $gone, FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertSame(['cash_flow_planned_item '.$gone.' deleted'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
     }
 
     private function subject(): DataSubject
@@ -130,7 +170,7 @@ final class CashFlowPersonalDataTest extends CashFlowTestCase
         return new DataSubject([$this->jana->id()], [$this->janaUser], ['jana.novakova@example.com'], ['Jana Nováková']);
     }
 
-    private function item(string $name, ?Party $counterparty): PlannedItem
+    private function item(string $name, ?Party $counterparty, ?MatchRule $rule = null): PlannedItem
     {
         $item = new PlannedItem(FlowDirection::Out, new PlannedItemTerms(
             $name,
@@ -140,7 +180,7 @@ final class CashFlowPersonalDataTest extends CashFlowTestCase
             null,
             $counterparty,
             true,
-            MatchRule::none(),
+            $rule ?? MatchRule::none(),
         ), $this->clock->now());
         $this->em->persist($item);
 

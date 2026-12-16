@@ -37,6 +37,7 @@ two_factor:
     continue: Continue
 people:
   title: People
+  former_user: Former user
   tab:
     people: People
     invitations: Invitations
