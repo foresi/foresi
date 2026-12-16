@@ -226,7 +226,7 @@ final class RecurringListController extends AbstractController
             }],
             'facts' => $facts,
             'description' => $description,
-            'failure' => null === $code || null === $failure ? null : ['text' => $this->translator->trans('recurring.list.failed', ['reason' => $failure])] + $this->fix($template, $code),
+            'failure' => null === $code ? null : ['text' => $this->translator->trans('recurring.list.failed', ['reason' => $failure])] + $this->fix($template, $code),
             'lineCount' => \count($rows),
             'lines' => $this->lineTable->of($slot, $list, self::SHOW_ROUTE, ['id' => $id], $rows),
             'totals' => $totals instanceof DocumentTotals ? [
@@ -611,7 +611,7 @@ final class RecurringListController extends AbstractController
             'label' => $template->name(),
             'secondary' => implode(' · ', array_filter($template->isTrashed() ? [$customer, $description, ...$this->deletion($template, $names)] : [$customer, $description, $this->schedule($template), $nextText], static fn (string $part): bool => '' !== $part)),
             // The description stays; the failure is a line of its own, with the way to the place that fixes it.
-            'alert' => null === $code || null === $failure ? null : ['text' => $this->translator->trans('recurring.list.failed', ['reason' => $failure]), 'column' => $alertColumn] + $this->fix($template, $code),
+            'alert' => null === $code ? null : ['text' => $this->translator->trans('recurring.list.failed', ['reason' => $failure]), 'column' => $alertColumn] + $this->fix($template, $code),
             'cells' => $cells,
             'actions' => $this->actions($template, $return),
         ];

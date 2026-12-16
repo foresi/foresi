@@ -26,12 +26,12 @@ final class EventSubjectTest extends TestCase
 
     public function testAcceptsUnderscoresAndDigitsInTheType(): void
     {
-        self::assertSame('bank_account2', (new EventSubject('bank_account2', 'x'))->type);
+        self::assertSame('bank_account2', new EventSubject('bank_account2', 'x')->type);
     }
 
     public function testAcceptsAnIdOfExactlySixtyFourCharacters(): void
     {
-        self::assertSame(64, strlen((new EventSubject('invoice', str_repeat('a', 64)))->id));
+        self::assertSame(64, strlen(new EventSubject('invoice', str_repeat('a', 64))->id));
     }
 
     #[DataProvider('badTypes')]

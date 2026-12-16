@@ -71,7 +71,7 @@ class Suggestion implements Audited
 
     /** @var Collection<int, SuggestionStep> */
     #[ORM\OneToMany(targetEntity: SuggestionStep::class, mappedBy: 'suggestion', cascade: ['persist', 'remove', 'refresh'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $steps;
 
     /**

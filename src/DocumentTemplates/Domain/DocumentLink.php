@@ -24,7 +24,7 @@ class DocumentLink
     public function __construct(
         #[ORM\Id]
         #[ORM\ManyToOne(targetEntity: Document::class)]
-        #[ORM\JoinColumn(name: 'document_id', nullable: false, onDelete: 'CASCADE')]
+        #[ORM\JoinColumn(name: 'document_id', onDelete: 'CASCADE')]
         private Document $document,
         #[ORM\Id]
         #[ORM\Column(type: 'string', length: self::MAX_KIND)]

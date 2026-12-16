@@ -13,7 +13,6 @@ use Scheb\TwoFactorBundle\Security\Http\EventListener\CheckBackupCodeListener;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 
@@ -24,7 +23,7 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
  */
 final readonly class TwoFactorThrottle
 {
-    public function __construct(private RateLimiterFactory $twoFactorCodeLimiter)
+    public function __construct(private \Symfony\Component\RateLimiter\RateLimiterFactoryInterface $twoFactorCodeLimiter)
     {
     }
 

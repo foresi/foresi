@@ -34,12 +34,12 @@ final readonly class DoctrinePrivacyRequests implements PrivacyRequests
     {
         $query = $this->em->createQueryBuilder()->select('r')->from(PrivacyRequest::class, 'r');
         if (RequestState::Closed === $state) {
-            $query->where('r.state = :state')->setParameter('state', $state->value)->orderBy('r.closedAt', 'DESC')->addOrderBy('r.id', 'DESC');
+            $query->where('r.state = :state')->setParameter('state', $state->value)->orderBy('r.closedAt', \SortDirection::Descending)->addOrderBy('r.id', \SortDirection::Descending);
         } else {
             if (RequestState::Open === $state) {
                 $query->where('r.state = :state')->setParameter('state', $state->value);
             }
-            $query->orderBy('r.dueOn', 'ASC')->addOrderBy('r.createdAt', 'ASC')->addOrderBy('r.id', 'ASC');
+            $query->orderBy('r.dueOn', \SortDirection::Ascending)->addOrderBy('r.createdAt', \SortDirection::Ascending)->addOrderBy('r.id', \SortDirection::Ascending);
         }
 
         /* @var list<PrivacyRequest> */

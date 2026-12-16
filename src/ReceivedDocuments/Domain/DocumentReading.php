@@ -81,7 +81,7 @@ class DocumentReading
     public function __construct(
         #[ORM\Id]
         #[ORM\OneToOne(targetEntity: ReceivedDocument::class)]
-        #[ORM\JoinColumn(name: 'document_id', nullable: false, onDelete: 'CASCADE')]
+        #[ORM\JoinColumn(name: 'document_id', onDelete: 'CASCADE')]
         private readonly ReceivedDocument $document,
         int $baseVersion,
         \DateTimeImmutable $at,

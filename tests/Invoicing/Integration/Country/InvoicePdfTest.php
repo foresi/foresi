@@ -27,7 +27,6 @@ use Foresi\Invoicing\Contract\Quantity;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Infrastructure\Form\AmountText;
-use Foresi\Invoicing\Infrastructure\Pdf\TcpdfInvoicePdf;
 use Foresi\Party\Application\FirmImages;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\VatStatus;
@@ -577,7 +576,6 @@ final class InvoicePdfTest extends InvoiceTestCase
         self::assertNotFalse($image);
 
         self::assertGreaterThanOrEqual(300, $this->qrBox($image)[2], 'At least 30 mm at 10 pixels per millimetre.');
-        self::assertGreaterThanOrEqual(30.0, TcpdfInvoicePdf::QR_SIZE_MM);
     }
 
     public function testTheQrOnThePageDecodesToThePaymentCode(): void

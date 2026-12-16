@@ -179,7 +179,7 @@ class ReceivedDocument implements Audited
 
     /** @var Collection<int, ReceivedDocumentLine> */
     #[ORM\OneToMany(targetEntity: ReceivedDocumentLine::class, mappedBy: 'document', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $lines;
 
     /**

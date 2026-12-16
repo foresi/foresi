@@ -94,7 +94,7 @@ final readonly class MappingVersions
             ->from($class, 'v')
             ->where('v.'.$field.' = :id')
             ->andWhere('v.fromMonth <= :month')
-            ->orderBy('v.fromMonth', 'DESC')
+            ->orderBy('v.fromMonth', \SortDirection::Descending)
             ->setMaxResults(1)
             ->setParameter('id', $id)
             ->setParameter('month', self::monthOf($month), Types::DATE_IMMUTABLE)
