@@ -45,8 +45,8 @@ declare(strict_types=1);
  *
  *   Headless, given as DIR to list, touched, composer and phpunit, is every module but Ui
  *   together: the business modules meet through their contracts without screens, which no
- *   subset of one module reaches (ADR 0061). Its tests are tests/Headless and the integration
- *   tests of every pair, tests/DIR/Integration/OTHER less their Ui.
+ *   subset of one module reaches (ADR 0061). Its tests are tests/Headless and the tests of
+ *   the contracts through which one module gives another a screen's address (HEADLESS_TESTS).
  *
  *   bin/module-subset paths
  *       Prints the template directories of the installed application for lint:twig.
@@ -57,6 +57,15 @@ const CORE = 'foresi/core';
 
 // Every module but Ui: not a directory of src/, a set the matrix runs as one more entry.
 const HEADLESS = 'Headless';
+
+// The tests of pairs of modules the Headless set runs besides tests/Headless: those of the
+// contracts through which one module gives another the address of a screen (ADR 0061).
+const HEADLESS_TESTS = [
+    'tests/Banking/Integration/Invoicing/InvoicingPaymentPairingTest.php',
+    'tests/Invoicing/Integration/Country/IssueRecurringOccurrenceTest.php',
+    'tests/Invoicing/Integration/Margin/IssuedRevenueTest.php',
+    'tests/ReceivedDocuments/Integration/Margin/ReceivedDocumentCostsTest.php',
+];
 
 $root = dirname(__DIR__);
 $arguments = $_SERVER['argv'];
@@ -286,18 +295,11 @@ function writePhpunit(string $root, string $dir): int
             </testsuite>
         XML;
     if (HEADLESS === $dir) {
-        // Its own tests, then every pair of modules: the integration tests of each, less their screens.
-        $directories = '';
-        foreach (glob($root.'/tests/*/Integration/*', \GLOB_ONLYDIR) ?: [] as $integration) {
-            $path = substr($integration, strlen($root) + 1);
-            if ('Ui' !== basename($integration)) {
-                $directories .= "\n            <directory>{$path}</directory>";
-                $excludes .= "\n            <exclude>{$path}/Ui</exclude>";
-            }
-        }
+        // Its own tests and those of the modules that give another the address of a screen.
+        $files = implode('', array_map(static fn (string $file): string => "\n            <file>{$file}</file>", HEADLESS_TESTS));
         $suite = <<<XML
                 <testsuite name="{$dir}">
-                    <directory>tests/{$dir}</directory>{$directories}{$excludes}
+                    <directory>tests/{$dir}</directory>{$files}
                 </testsuite>
             XML;
     }
