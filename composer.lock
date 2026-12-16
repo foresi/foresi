@@ -3975,12 +3975,14 @@
             "dist": {
                 "type": "path",
                 "url": "src/Ui",
-                "reference": "03e1a0d7b22c9bbc30d24a95c414b409db0bb06f"
+                "reference": "38a1d65cbc44edb99af40e725875e3afcebf1488"
             },
             "require": {
                 "foresi/module-api": "^4.0",
                 "foresi/shared": "self.version",
+                "psr/log": "^3.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
+                "symfony/error-handler": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
                 "symfony/framework-bundle": "7.4.*",
                 "symfony/http-foundation": "^7.4 || ^8.0",
@@ -3990,6 +3992,7 @@
                 "symfony/stimulus-bundle": "^3.6",
                 "symfony/translation": "7.4.*",
                 "symfony/translation-contracts": "^3.8",
+                "symfony/twig-bridge": "^7.4 || ^8.0",
                 "symfony/ux-icons": "^3.6",
                 "symfony/ux-live-component": "^3.6",
                 "symfony/ux-turbo": "^3.6",

@@ -15,6 +15,9 @@ when@test:
     test_probes:
         resource: ../tests/*/Support/ShellProbeController.php
         type: attribute
+    test_error_probes:
+        resource: ../tests/*/Support/ErrorProbeController.php
+        type: attribute
 
 # The REST endpoints of the declared operations (ADR 0032), from Foresi\Shared\Infrastructure\Operation\OperationRoutes.
 operations:
