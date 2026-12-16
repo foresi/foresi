@@ -101,6 +101,7 @@ final class SignInProviderNavigationTest extends TestCase
                 return 'security.token_storage' === $id;
             }
         };
+
         return iterator_to_array(new SignInProviderNavigation(ProviderTestKit::ownerCheck($role), $staffCheck, new Security($container))->items(), false);
     }
 
