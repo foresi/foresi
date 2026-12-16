@@ -21,7 +21,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * module installed before the first one moved.
  *
  * A change of a list that is meant, such as a new attribute, writes the file again with
- * FORESI_LIST_FIELDS=write; its diff then shows what the change does to the lists.
+ * FORESI_LIST_FIELDS=write; its diff then shows what the change does to the lists. An
+ * installation without some of the modules, as a module's own tests run, has other lists and
+ * skips the comparison.
  */
 final class ListFieldsParityTest extends WebTestCase
 {
@@ -63,6 +65,12 @@ final class ListFieldsParityTest extends WebTestCase
             file_put_contents(self::FILE, $actual);
         }
         self::assertFileExists(self::FILE);
+        $taken = json_decode((string) file_get_contents(self::FILE), true, flags: \JSON_THROW_ON_ERROR);
+        \assert(\is_array($taken));
+        $missing = array_diff(array_keys($taken), array_keys($lists));
+        if ([] !== $missing) {
+            self::markTestSkipped('The lists were taken with every module installed; this installation lacks '.implode(', ', $missing).'.');
+        }
         self::assertSame((string) file_get_contents(self::FILE), $actual);
     }
 }
