@@ -25,7 +25,7 @@ use Foresi\Tests\Identity\Support\InMemorySignInProviders;
 use Foresi\Tests\Identity\Support\InMemoryUsers;
 use Foresi\Tests\Identity\Support\PlainSealer;
 use Foresi\Tests\Identity\Support\ProviderTestKit;
-use Foresi\Tests\Moneta\Support\RecordingLogger;
+use Foresi\Tests\Identity\Support\RecordingLogger;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
