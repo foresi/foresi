@@ -6,51 +6,78 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Ui\Column;
+namespace Foresi\Shared\Application\View;
 
-use Foresi\Shared\Application\View\Field;
-use Foresi\Shared\Application\View\FieldType;
-use Foresi\Shared\Application\View\ListFieldCatalog;
+use Foresi\Shared\Contract\View\ListAttribute;
+use Foresi\Shared\Contract\View\ListAttributeSource;
+use Foresi\Shared\Contract\View\ListRelation;
+use Foresi\Shared\Contract\View\ListRelationSource;
+use Foresi\Shared\Contract\View\ListRelationTarget;
 use Foresi\Shared\Domain\View\AttributeType;
-use Foresi\Ui\Contract\Column;
-use Foresi\Ui\Contract\Relation;
-use Foresi\Ui\Contract\RelationSource;
-use Foresi\Ui\Contract\RelationTarget;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
- * The filter fields of a list, one per filterable attribute of its data source (spec DS1, D4),
- * in the order of its columns: a text, an e-mail, a phone, a web address and a country compare
- * as text; an amount as a number in whole units, its expression holding minor ones; a date and
- * a time as a day. A reference is left to its module, which knows the picker it needs.
+ * The attributes of a list (ListAttributeSource, spec DS1) and the fields made of them (D4),
+ * with or without the screens.
+ *
+ * The attributes are in their default order: by default position, then in the order the
+ * sources declare them.
+ *
+ * A field is a filterable attribute: a text, an e-mail, a phone, a web address and a country
+ * compare as text; an amount as a number in whole units, its expression holding minor ones; a
+ * date and a time as a day. A reference is left to its module, which knows the picker it needs.
  *
  * Then the fields of the list's relations (spec DS6): of a relation to one record, every field
- * of its target's data source, keyed and labelled after the relation ("customer.city",
- * "Customer: City") and read in the target's row, and in the target's own related row where
- * the attribute reads in one; of a relation to many, whether the row has related records, and
- * the name of one when the relation gives it. One hop: a target's relations are not followed.
+ * of its target's list, keyed and labelled after the relation ("customer.city", "Customer:
+ * City") and read in the target's row, and in the target's own related row where the attribute
+ * reads in one; of a relation to many, whether the row has related records, and the name of
+ * one when the relation gives it. One hop: a target's relations are not followed.
  *
  * They come right after the list's own fields, before those of other catalogues, whichever
- * order the modules load in: Ui is an optional module and may load after them (ADR 0061).
+ * order the modules load in.
  */
 #[AsTaggedItem(priority: 100)]
-final readonly class AttributeFieldCatalog implements ListFieldCatalog
+final class AttributeListFields implements ListFieldCatalog
 {
     /** What an amount in whole units is multiplied by to compare with its minor units. */
     private const int MINOR_UNITS = 100;
 
+    /** @var array<string, array{attributes: list<ListAttribute>, keys: array<string, string>}> by list */
+    private array $lists = [];
+
     /**
-     * @param iterable<RelationSource> $relations
-     * @param iterable<RelationTarget> $targets
+     * @param iterable<ListAttributeSource> $sources
+     * @param iterable<ListRelationSource>  $relations
+     * @param iterable<ListRelationTarget>  $targets
      */
     public function __construct(
-        private ListColumnRegistry $registry,
-        #[AutowireIterator(RelationSource::TAG)]
-        private iterable $relations = [],
-        #[AutowireIterator(RelationTarget::ROOT_TAG)]
-        private iterable $targets = [],
+        #[AutowireIterator(ListAttributeSource::TAG)]
+        private readonly iterable $sources = [],
+        #[AutowireIterator(ListRelationSource::TAG)]
+        private readonly iterable $relations = [],
+        #[AutowireIterator(ListRelationTarget::TAG)]
+        private readonly iterable $targets = [],
     ) {
+    }
+
+    /**
+     * Every attribute of a list, available or not, in the default order.
+     *
+     * @return list<ListAttribute>
+     */
+    public function attributes(string $listKey): array
+    {
+        return $this->list($listKey)['attributes'];
+    }
+
+    /**
+     * The key of an attribute of the list named by its key or by an alias, such as "issueDate"
+     * for "issue_date"; null for none.
+     */
+    public function key(string $listKey, string $name): ?string
+    {
+        return $this->list($listKey)['keys'][$name] ?? null;
     }
 
     public function fields(string $listKey): array
@@ -66,13 +93,49 @@ final readonly class AttributeFieldCatalog implements ListFieldCatalog
     }
 
     /**
+     * @return array{attributes: list<ListAttribute>, keys: array<string, string>}
+     */
+    private function list(string $listKey): array
+    {
+        if (isset($this->lists[$listKey])) {
+            return $this->lists[$listKey];
+        }
+        $attributes = [];
+        foreach ($this->sources as $source) {
+            foreach ($source->attributes($listKey) as $attribute) {
+                if (isset($attributes[$attribute->key])) {
+                    throw new \LogicException(\sprintf('The list "%s" has two attributes "%s".', $listKey, $attribute->key));
+                }
+                $attributes[$attribute->key] = $attribute;
+            }
+        }
+        $attributes = array_values($attributes);
+        // usort is stable since PHP 8.0, so equal positions keep the declared order.
+        usort($attributes, static fn (ListAttribute $a, ListAttribute $b): int => $a->defaultPosition <=> $b->defaultPosition);
+        $keys = [];
+        foreach ($attributes as $attribute) {
+            $keys[$attribute->key] = $attribute->key;
+        }
+        foreach ($attributes as $attribute) {
+            foreach ($attribute->aliases as $alias) {
+                if (isset($keys[$alias])) {
+                    throw new \LogicException(\sprintf('The list "%s" names two attributes "%s".', $listKey, $alias));
+                }
+                $keys[$alias] = $attribute->key;
+            }
+        }
+
+        return $this->lists[$listKey] = ['attributes' => $attributes, 'keys' => $keys];
+    }
+
+    /**
      * @return list<Field>
      */
     private function own(string $listKey): array
     {
         $fields = [];
-        foreach ($this->registry->columns($listKey) as $column) {
-            $field = $this->field($column);
+        foreach ($this->attributes($listKey) as $attribute) {
+            $field = $this->field($attribute);
             if ($field instanceof Field) {
                 $fields[] = $field;
             }
@@ -84,7 +147,7 @@ final readonly class AttributeFieldCatalog implements ListFieldCatalog
     /**
      * @return list<Field>
      */
-    private function related(Relation $relation): array
+    private function related(ListRelation $relation): array
     {
         if ($relation->many()) {
             $fields = [new Field($relation->key, FieldType::Relation, $relation->label, within: (string) $relation->within)];
@@ -117,7 +180,7 @@ final readonly class AttributeFieldCatalog implements ListFieldCatalog
     }
 
     /**
-     * The entity and the alias of the row a list's attributes read, given by its data source.
+     * The entity and the alias of the row a list's attributes read, given by its target.
      *
      * @return array{string, string}|null
      */
@@ -154,9 +217,8 @@ final readonly class AttributeFieldCatalog implements ListFieldCatalog
         return $one[1].', '.$other[1].' WHERE ('.$one[2].') AND ('.$other[2].')';
     }
 
-    private function field(Column $column): ?Field
+    private function field(ListAttribute $attribute): ?Field
     {
-        $attribute = $column->attribute;
         $expression = $attribute->filterExpression();
         if (null === $expression) {
             return null;

@@ -797,7 +797,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.3.0), and `"provide": {"foresi/module-api": "4.3.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.4.0), and `"provide": {"foresi/module-api": "4.4.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^4.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 5.0` |
 
@@ -845,6 +845,7 @@ What each version brought:
 | 4.1 | The Privacy module erases a person's data ([privacy](privacy.md)): `ErasureContext::afterwards()`, work a source leaves until the erasure of every module is stored, such as deleting a file, never run when the erasure fails or is only planned; `FoundRecord::$label` and `::$deletable`, a record the owner may choose to delete whole, such as a file named after the person or a mail server that signs in with their address, and `ErasureContext::deletes()`, whether they chose to; `ErasureResult::Kept` and `RecordErasure::kept()`, a record kept unchanged because the owner chose to keep it; `Foresi\Mail\Contract\RetainedMessages` (tag `foresi.mail.retained_messages`), the mail a module keeps because a record the law makes it keep points at it, such as the source mail of a received document, which erasure leaves unchanged; `FieldDefinition::personalData()` and `::$privacy`, a custom field personal data as its property declares (`PersonalData`, `NotPersonalData`), else as its kind says; `Foresi\Privacy\Contract\PersonalValues`, which erases the values an entity declares `PersonalData` as their kind says (`erase()`, `eraseMentions()`), and `Mentions::replace()` and `::replaceIn()`, a person's names and e-mail addresses in free text replaced by `[erased]`. A source erases its records in `erase()` now; a module that uses them requires `^4.1`. |
 | 4.2 | Retention periods ([privacy](privacy.md#retention-periods)): `Foresi\Privacy\Contract\RetainedDocument`, the kinds of record a firm keeps by law; `RetentionRules` (tag `foresi.privacy.retention_rules`), a country's period of each as a `RetentionPeriod` (years from the end of the record's calendar year, and the law); `Retention`, which a source retains a record through with its kind and date, to the last day of its firm's country's period; `ErasureContext::$retentionEnded`, the source called again with its retained records whose period ended, to erase them now. `Foresi\Party\Contract\RestrictedContacts`, the contacts restricted on an erasure request while their records are kept, which a module offers nothing new and sends no mail. A source that retains records requires `^4.2`. |
 | 4.3 | Work after an upgrade: `Foresi\Instance\Contract\UpgradeStep` (tag `foresi.instance.upgrade_step`), which `app:upgrade` runs once the database is migrated, after every deploy and after a restore, such as the Privacy module applying again the erasures a restored database lacks ([ADR 0064](adr/0064-erasures-outlive-a-restore.md)). A step does nothing when there is nothing to do; one that throws fails the upgrade. `PersonalDataSource::erase()` reports a found record that is no longer there as deleted. A module that uses them requires `^4.3`. |
+| 4.4 | A list's data without the screens: `Foresi\Shared\Contract\View\ListAttribute` with `ListAttributeSource` (`foresi.shared.list_attribute_source`), and `ListRelation` with `ListRelationSource` (`foresi.shared.list_relation_source`) and `ListRelationTarget` (`foresi.shared.list_relation_target`). The fields, filters, sorts, default views and API columns of a list are made of them, with or without Ui; how a column looks is Ui's `ColumnPresentation` (`foresi.ui.column_presentation`) with `ColumnLook`. Ui's `DataSource`, `RelationSource` and `RelationTarget` still work and feed the same lists, with the screens only. A module that declares list attributes requires `^4.2`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
@@ -903,6 +904,14 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `Refused`, `RefusalKind` | — | One refusal for every surface: the REST status and error, the MCP error, the message on a screen. |
 | `ModuleApi` | — | The provided module API version. |
 
+#### Lists (`Foresi\Shared\Contract\View`, since 4.4)
+
+| Extension point | Tag | What the core gives |
+| --- | --- | --- |
+| `ListAttributeSource`, `ListAttribute` | `foresi.shared.list_attribute_source` | The attributes of a list: what a person can show of its rows, which show by default, how its query sorts and filters by them. The list's fields, its default views and its columns in the API are made of them, with or without the screens. A module may add attributes to another module's list. |
+| `ListRelationSource`, `ListRelation` | `foresi.shared.list_relation_source` | Relations of a list's rows, its own or another module's, such as the vehicles of a contact: fields of the related records. |
+| `ListRelationTarget` | `foresi.shared.list_relation_target` | The row a list's attributes read, so another list's relation to one of its records reads them. |
+
 #### Custom fields (`Foresi\Shared\Contract\Field`, since 1.3)
 
 | Extension point | Tag | What the core gives |
@@ -949,7 +958,8 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `Slot\SlotProvider`, `SlotItem` | `foresi.ui.slot_provider` | Items in a slot of another module's screen. `Slots` lists the shell's slots. |
 | `Dashboard\DashboardSectionProvider`, `DashboardSection` | `foresi.ui.dashboard_section` | A section of the start page, for a signed-in person with an active membership. |
 | `Notice\ShellNoticeProvider`, `ShellNotice` | `foresi.ui.shell_notice` | A notice above every page of the shell. |
-| `DataSource` | `foresi.ui.data_source` | The data source of a list: the attributes a person can show, the default ones and how they sort. A module may add attributes to another module's list. |
+| `DataSource` | `foresi.ui.data_source` | The data source of a list: the attributes a person can show, the default ones and how they sort. A module may add attributes to another module's list. Only with the screens: declare new attributes as `ListAttributeSource` instead. |
+| `ColumnPresentation`, `ColumnLook` (since 4.4) | `foresi.ui.column_presentation` | How the column of a list attribute looks: its width, a cell of its own, where it shows, the tones of an enum. An attribute without one is formatted by its type. |
 | `RelationSource`, `Relation`, `RelationTarget` | `foresi.ui.relation_source` | Relations of a list's rows, its own or another module's, such as the vehicles of a contact. |
 | `@Ui/layout/app.html.twig` and the `@Ui` components | — | The shell: sidebar, header, breadcrumbs (`crumbs`) and the blocks `title` and `content`. |
 

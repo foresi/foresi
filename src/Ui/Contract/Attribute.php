@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Contract;
 
+use Foresi\Shared\Contract\View\ListAttribute;
 use Foresi\Shared\Domain\View\AttributeType;
 
 /**
@@ -144,6 +145,66 @@ final readonly class Attribute
         $this->available = null === $available ? null : $available(...);
         $this->default = null === $default ? null : $default(...);
         $this->named = null === $named ? null : $named(...);
+    }
+
+    /**
+     * The column of a list attribute, as it looks on the screens: by its type, unless a
+     * module presents it otherwise.
+     */
+    public static function of(ListAttribute $data, ?ColumnLook $look = null): self
+    {
+        return new self(
+            $data->key,
+            $data->label,
+            $data->type,
+            $data->value(...),
+            $data->sort,
+            $data->defaultVisible,
+            $data->defaultPosition,
+            $look?->defaultWidth,
+            $look->minWidth ?? self::MIN_WIDTH,
+            $data->options,
+            $look?->cell(),
+            $data->aliases,
+            $data->locked,
+            $look->phone ?? true,
+            $look->wide ?? false,
+            $look->truncate ?? false,
+            $data->available(...),
+            $data->filterable,
+            $data->filter,
+            $data->within,
+            $look->tones ?? [],
+            $data->visibleByDefault(...),
+            $data->series,
+            $look?->named(),
+        );
+    }
+
+    /**
+     * The data of the attribute, without how its column looks, as the lists know it with or
+     * without the screens.
+     */
+    public function data(): ListAttribute
+    {
+        return new ListAttribute(
+            $this->key,
+            $this->label,
+            $this->type,
+            $this->value,
+            $this->sort,
+            $this->defaultVisible,
+            $this->defaultPosition,
+            $this->options,
+            $this->aliases,
+            $this->locked,
+            $this->available,
+            $this->filterable,
+            $this->filter,
+            $this->within,
+            $this->default,
+            $this->series,
+        );
     }
 
     /**
