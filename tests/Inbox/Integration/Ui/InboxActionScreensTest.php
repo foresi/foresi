@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Inbox\Infrastructure;
+namespace Foresi\Tests\Inbox\Integration\Ui;
 
 use Foresi\Inbox\Domain\InboxItem;
 use Foresi\Inbox\Domain\ItemState;
@@ -14,6 +14,7 @@ use Foresi\Inbox\Domain\Suggestion;
 use Foresi\Inbox\Infrastructure\Doctrine\DoctrineItemStore;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Inbox\Fixtures\Action\FixtureNotes;
+use Foresi\Tests\Inbox\Infrastructure\InboxScreenTestCase;
 use Foresi\Tests\Inbox\Support\InboxMail;
 use Foresi\Tests\Inbox\Support\NeedsTheAddressBook;
 use Symfony\Component\DomCrawler\Crawler;
