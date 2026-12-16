@@ -725,7 +725,7 @@ private string $plate;
 - A custom field (`CustomField`) needs none: a text, a long text, a URL, a contact and a user are personal data by default (`FieldKind::personalData()`), the other kinds not. An attribute on its property overrides the default.
 - A column that links a person by id, such as `driverContactId`, needs none: how a record links to a person is what the module's `PersonalDataSource` says.
 
-`Foresi\Shared\Contract\Privacy\PersonalDataSource` (tag `foresi.privacy.source`), one per module that keeps data about people, in `Integration/Privacy/`, finds the module's records about a `DataSubject` (by contact id, user id or e-mail address), writes them to a `PersonalDataExport`, and erases them, each record erased, deleted, or retained on a legal basis until a day (`RecordErasure`). The Privacy module asks the sources when an owner looks at a request and when it generates the export of a person's data ([privacy](privacy.md)). A source writes a record's values with `Foresi\Privacy\Contract\RecordValues` (every mapped field in snake_case, an embedded value nested, a reference as its id, what the audit log leaves out left out unless it is personal data), so every module's records read alike, and finds the mentions of the person in free text with `Foresi\Privacy\Contract\Mentions` (the LIKE patterns of their names and e-mail addresses, escaped with `Mentions::ESCAPE`, and `matches()` for a text it holds). A module that uses them requires `privacy` among its `optional` modules (its source is in `Integration/Privacy/`) and `^3.23`.
+`Foresi\Shared\Contract\Privacy\PersonalDataSource` (tag `foresi.privacy.source`), one per module that keeps data about people, in `Integration/Privacy/`, finds the module's records about a `DataSubject` (by contact id, user id or e-mail address), writes them to a `PersonalDataExport`, and erases them, each record erased, deleted, or retained on a legal basis until a day (`RecordErasure`). The Privacy module asks the sources when an owner looks at a request and when it generates the export of a person's data ([privacy](privacy.md)). A source writes a record's values with `Foresi\Privacy\Contract\RecordValues` (every mapped field in snake_case, an embedded value nested, a reference as its id, what the audit log leaves out left out unless it is personal data), so every module's records read alike, and finds the mentions of the person in free text with `Foresi\Privacy\Contract\Mentions` (the LIKE patterns of their names and e-mail addresses, escaped with `Mentions::ESCAPE`, and `matches()` for a text it holds). A module that uses them requires `privacy` among its `optional` modules (its source is in `Integration/Privacy/`) and `^3.24`.
 
 ### Run a job on a schedule
 
@@ -797,7 +797,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.23.0), and `"provide": {"foresi/module-api": "3.23.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (3.24.0), and `"provide": {"foresi/module-api": "3.24.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^3.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 4.0` |
 
@@ -839,16 +839,13 @@ What each version brought:
 | 3.20 | `Tags::all()`, the firm's tags for a picker; `Tags::changed()`, the ids a record carries after a write of its tags by ids, by names or by adding and removing (`TagChange`, refused with `tags_conflict` or `tag_not_found`); `Tags::forget()`, the tags of a record deleted for good let go. Work's tasks carry tags. A module that uses them requires `^3.20`. |
 | 3.21 | Personal data ([ADR 0058](adr/0058-personal-data-and-requests.md), [Declare personal data](#declare-personal-data)): `Foresi\Shared\Contract\Privacy`, the attributes `PersonalData` (with `PersonalDataKind`) and `NotPersonalData` on the columns of an entity, and `PersonalDataSource` (tag `foresi.privacy.source`) with `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure` and `ErasureResult`; `FieldKind::personalData()`, the default of a custom field. A module that declares its personal data or provides a source requires `^3.21`. |
 | 3.22 | Tags on any record's page: `Tags::matching()`, the tags a filter names, by id or name; `Tags::historyChange()`, an audit entry of a tag link told by its tag's name; `Tags::RECORD_ROUTE`, `Tags::TOKEN`, `Tags::PICK_ROUTE` and the partial `@Tags/record_tags.html.twig`. `RecordHistory::of()` takes a `$linked` closure, and a `HistoryStep` holds what was `added` and `removed`. `ContactUpdated`, `DealUpdated`, `ProductUpdated` and `ProjectUpdated` carry `changed` (`tags`). A module that uses them requires `^3.22`. |
-<<<<<<< HEAD
-| 3.23 | The Privacy module calls the personal data sources: it finds a person's records for an owner and exports them ([privacy](privacy.md)). `Foresi\Privacy\Contract\RecordValues`, the values of a record for the export, and `Foresi\Privacy\Contract\Mentions`, the mentions of a person in free text, for a source in `Integration/Privacy/`. A module that uses them requires `^3.23`. |
-=======
 | 3.23 | `Tags::changed()` makes a tag of a new name for the application's own work too, with nobody signed in, such as an import that a member of the staff started; before, only a signed-in member of the staff did. A module that imports records with their tags by name requires `^3.23`. |
->>>>>>> origin/main
+| 3.24 | The Privacy module calls the personal data sources: it finds a person's records for an owner and exports them ([privacy](privacy.md)). `Foresi\Privacy\Contract\RecordValues`, the values of a record for the export, and `Foresi\Privacy\Contract\Mentions`, the mentions of a person in free text, for a source in `Integration/Privacy/`. A module that uses them requires `^3.24`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 3.23.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 3.24.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^4.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
@@ -918,7 +915,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `PersonalData` (attribute), `PersonalDataKind`, `NotPersonalData` (attribute) | — | Whether a column of an entity or an embeddable holds personal data, and of which kind; Foresi's own tests fail on a column of text of its modules that says neither. See [Declare personal data](#declare-personal-data). |
 | `PersonalDataSource` | `foresi.privacy.source` | Asked to find, export and erase a module's records about a `DataSubject` when the firm answers a person's request. |
 | `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure`, `ErasureResult` | — | The person, the records found about them and why, the export a source writes to, and what an erasure did with each record. |
-| `Foresi\Privacy\Contract\RecordValues` (service), `Foresi\Privacy\Contract\Mentions` (since 3.23) | — | The values of a record for the export, as every module writes them, and the mentions of the person in free text. |
+| `Foresi\Privacy\Contract\RecordValues` (service), `Foresi\Privacy\Contract\Mentions` (since 3.24) | — | The values of a record for the export, as every module writes them, and the mentions of the person in free text. |
 
 #### Events (`Foresi\Shared\Contract\Event`)
 
