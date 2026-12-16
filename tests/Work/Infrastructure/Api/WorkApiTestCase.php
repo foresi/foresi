@@ -17,6 +17,7 @@ use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Tags\Application\Api\CreateTagInput;
 use Foresi\Tags\Application\TagWrites;
 use Foresi\Tests\Shared\Infrastructure\Mcp\ReadToolTestCase;
+use Foresi\Tests\Shared\Support\NeedsTags;
 use Foresi\Work\Application\ManageComments;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageSections;
@@ -34,6 +35,8 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
  */
 abstract class WorkApiTestCase extends ReadToolTestCase
 {
+    use NeedsTags;
+
     protected User $owner;
     protected string $writer;
     private ?string $session = null;
@@ -102,6 +105,8 @@ abstract class WorkApiTestCase extends ReadToolTestCase
 
     protected function tag(string $name): string
     {
+        self::needsTags();
+
         return $this->as(fn (): string => $this->service(TagWrites::class)->create(new CreateTagInput($name, 'green'))->id());
     }
 

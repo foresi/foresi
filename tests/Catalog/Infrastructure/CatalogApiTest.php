@@ -21,6 +21,7 @@ use Foresi\Identity\Domain\Role;
 use Foresi\Shared\Contract\Mcp\StaffOnlyTool;
 use Foresi\Shared\Contract\Operation\Operation;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
+use Foresi\Tests\Shared\Support\NeedsTags;
 
 /**
  * The catalog over REST and MCP: the writes declared once with #[Operation],
@@ -28,6 +29,8 @@ use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
  */
 final class CatalogApiTest extends ApiTestCase
 {
+    use NeedsTags;
+
     private const array RETAINER = [
         'name' => 'Marketing retainer',
         'billing_kind' => 'recurring',
@@ -109,6 +112,7 @@ final class CatalogApiTest extends ApiTestCase
 
     public function testTheTagsAreWrittenByIdsNamesOrOneByOneAndFilterTheProducts(): void
     {
+        self::needsTags();
         $this->send('POST', '/api/v1/catalog/products', ['tags' => ['VIP', 'Seasonal']] + self::RETAINER);
         self::assertResponseStatusCodeSame(201);
         $id = $this->at('data', 'id');

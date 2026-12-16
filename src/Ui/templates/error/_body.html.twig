@@ -1,0 +1,26 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    What an error page says under its heading (Foresi\Ui\Error\ErrorPages): what happened and what
+    the person can do next, never what failed inside (GOV.UK Design System, "Page not found pages",
+    "There is a problem with the service pages" and "Service unavailable pages"). A server error
+    adds the reference of the request, which the log carries too.
+#}
+<div class="grid gap-3 text-text" data-error-page="{{ kind }}">
+    {% if kind == 'not_found' %}
+        <p class="m-0">{{ 'error_page.not_found.typed'|trans }}</p>
+        <p class="m-0">{{ 'error_page.not_found.pasted'|trans }}</p>
+        <p class="m-0">{{ 'error_page.not_found.link'|trans }}</p>
+    {% elseif kind == 'generic' %}
+        <p class="m-0">{{ 'error_page.generic.text'|trans }}</p>
+        <p class="m-0 text-small text-muted">{{ 'error_page.generic.code'|trans({code: status_code}) }}</p>
+    {% else %}
+        <p class="m-0">{{ ('error_page.' ~ kind ~ '.text')|trans({product: product_name}) }}</p>
+    {% endif %}
+    {% if reference %}
+        <p class="m-0">{{ 'error_page.reference.text'|trans({product: product_name}) }}</p>
+        <p class="m-0"><span class="text-muted">{{ 'error_page.reference.label'|trans }}</span> <code class="font-mono font-medium text-ink" data-error-reference>{{ reference }}</code></p>
+    {% endif %}
+    <div class="mt-2">
+        <twig:Ui:Button :href="home_url" variant="primary">{{ (signed_in ? 'error_page.action.dashboard' : 'error_page.action.start')|trans({product: product_name}) }}</twig:Ui:Button>
+    </div>
+</div>

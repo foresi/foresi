@@ -108,6 +108,7 @@ For those who connect another system or an AI assistant.
 | [List pages](design/list-pages.md) | Reference | The controls that every list uses |
 | [Overlays](design/overlays.md) | Reference | Where a record opens |
 | [Values](design/values.md) | Reference | One renderer for each type of value |
+| [Error pages](design/error-pages.md) | Reference | What a failed request shows |
 
 Most feature pages end with the events of the module and what other modules may plug into.
 

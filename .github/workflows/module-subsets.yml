@@ -167,6 +167,8 @@ jobs:
       - name: OpenAPI references
         run: |
           bin/console nelmio:apidoc:dump --format=json > openapi.json
+          # The PHP is in single quotes on purpose: the shell must not expand its variables.
+          # shellcheck disable=SC2016
           php -r '$d = json_decode(file_get_contents("openapi.json"), true, 512, JSON_THROW_ON_ERROR); $s = $d["components"]["schemas"] ?? []; $m = []; array_walk_recursive($d, function ($v, $k) use (&$m, $s) { if ("\$ref" === $k && !isset($s[substr($v, 21)])) { $m[] = $v; } }); if ([] !== $m) { fwrite(STDERR, "Unresolved: ".implode(", ", array_unique($m))."\n"); exit(1); }'
 
       # A module that needs only the core installs no Ui (ADR 0038): the application has no

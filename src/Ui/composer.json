@@ -11,7 +11,9 @@
     "require": {
         "foresi/module-api": "^3.0",
         "foresi/shared": "self.version",
+        "psr/log": "^3.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
+        "symfony/error-handler": "^7.4 || ^8.0",
         "symfony/event-dispatcher": "^7.4",
         "symfony/framework-bundle": "7.4.*",
         "symfony/http-foundation": "^7.4 || ^8.0",
@@ -21,6 +23,7 @@
         "symfony/stimulus-bundle": "^3.6",
         "symfony/translation": "7.4.*",
         "symfony/translation-contracts": "^3.8",
+        "symfony/twig-bridge": "^7.4 || ^8.0",
         "symfony/ux-icons": "^3.6",
         "symfony/ux-live-component": "^3.6",
         "symfony/ux-turbo": "^3.6",
