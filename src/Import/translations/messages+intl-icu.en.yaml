@@ -366,6 +366,7 @@ import:
       due_days: Due period (days)
       currency: Currency
       payment_method: Payment method
+      tags: Tags
       private_note: Private note
 nav:
   item:

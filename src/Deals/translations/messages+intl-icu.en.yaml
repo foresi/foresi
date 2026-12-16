@@ -296,6 +296,7 @@ deals:
             one_off_totals: 'One-off value, one row per currency (currency, amount)'
             monthly_totals: 'Monthly value, one row per currency (currency, amount)'
             hourly_lines: 'Hourly lines of the deal, never added into the totals (name, rate, expected_hours, expected_amount; the last two are empty without expected hours)'
+            tags: 'Tags of the deal, by name (name)'
     billing:
         title: Billing plan
         search: Search the billing plan

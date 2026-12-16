@@ -69,6 +69,7 @@ final class SalesDocumentsIntegrationTest extends SalesScreenTestCase
                 ['name' => 'Changes', 'rate' => '1,200.00'.$nbsp.'CZK', 'expected_hours' => '40', 'expected_amount' => '48,000.00'.$nbsp.'CZK'],
                 ['name' => 'Advice', 'rate' => '900.00'.$nbsp.'CZK', 'expected_hours' => '', 'expected_amount' => ''],
             ],
+            'tags' => [],
         ], $values['deal'] ?? null);
         self::assertSame('Alpha Example s.r.o.', $values['client']['name'] ?? null);
 

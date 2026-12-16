@@ -43,7 +43,7 @@ final readonly class TagWrites
      */
     public function create(CreateTagInput $input): Tag
     {
-        $this->access->assertStaff();
+        $this->access->assertMayCreate();
         $name = $this->name($input->name);
         $this->assertFree($name, null);
         $colour = null === $input->colour

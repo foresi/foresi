@@ -208,7 +208,7 @@ final readonly class RecordTags implements Tags
         if ($tag instanceof Tag) {
             return $tag;
         }
-        if (!$this->access->isStaff()) {
+        if (!$this->access->mayCreate()) {
             throw TagsRefused::tagNamed($field, $name);
         }
 
