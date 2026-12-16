@@ -106,10 +106,14 @@ for _ in $(seq 1 90); do
 done
 echo "GET /login: ${code}"
 [ "${code}" = 200 ]
-grep -q 'The database is up to date with this release' < <(compose logs web)
+# Outputs are read whole before grep: grep -q stops at its match, and a writer still
+# writing then fails under pipefail (curl exits 23, others 141).
+logs=$(compose logs web)
+grep -q 'The database is up to date with this release' <<<"${logs}"
 compose exec -T web foresi bin/console doctrine:migrations:up-to-date
 [ "$(compose exec -T web id -u)" = 33 ]
-curl -sf "http://127.0.0.1:${port}/login" | grep -q 'name="_password"'
+page=$(curl -sf "http://127.0.0.1:${port}/login")
+grep -q 'name="_password"' <<<"${page}"
 
 log "a user is created from the console"
 password="ci-$(openssl rand -hex 12)"

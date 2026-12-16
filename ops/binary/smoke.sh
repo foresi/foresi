@@ -66,7 +66,9 @@ log "app:upgrade"
 started=$(date +%s)
 "$binary" php-cli bin/console app:upgrade --no-interaction
 echo "first start (unpack, cache warmup, migrations): $(($(date +%s) - started)) s"
-"$binary" php-cli bin/console app:upgrade --no-interaction | grep -q 'No pending migrations'
+# Read whole before grep: grep -q stops at its match, which fails the writer under pipefail.
+upgrade=$("$binary" php-cli bin/console app:upgrade --no-interaction)
+grep -q 'No pending migrations' <<<"$upgrade"
 
 log "worker"
 receivers=$("$binary" php-cli bin/console app:worker:receivers)
