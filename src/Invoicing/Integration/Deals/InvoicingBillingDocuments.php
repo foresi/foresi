@@ -16,7 +16,7 @@ use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\RecurringInvoice;
 use Foresi\Invoicing\Domain\RecurringState;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 
 /**
  * The invoices and recurring invoices a planned invoice of a won deal may be
@@ -28,7 +28,7 @@ final readonly class InvoicingBillingDocuments implements BillingDocumentSource
     /** The kinds that bill a client for work: a tax document or a correction never fulfils a plan. */
     private const array KINDS = [DocumentKind::Invoice, DocumentKind::Advance];
 
-    public function __construct(private EntityManagerInterface $em, private UrlGeneratorInterface $urls)
+    public function __construct(private EntityManagerInterface $em, private ScreenUrls $urls)
     {
     }
 
@@ -89,7 +89,7 @@ final readonly class InvoicingBillingDocuments implements BillingDocumentSource
             $invoice->customerParty()->id(),
             $invoice->number(),
             !$invoice->isTrashed(),
-            $this->urls->generate('app_invoice_show', ['id' => $invoice->id()]),
+            $this->urls->of('app_invoice_show', ['id' => $invoice->id()]),
         );
     }
 
@@ -101,7 +101,7 @@ final readonly class InvoicingBillingDocuments implements BillingDocumentSource
             $template->customer()->id(),
             $template->name(),
             !$template->isTrashed() && RecurringState::Ended !== $template->state(),
-            $this->urls->generate('app_recurring_show', ['id' => $template->id()]),
+            $this->urls->of('app_recurring_show', ['id' => $template->id()]),
         );
     }
 }
