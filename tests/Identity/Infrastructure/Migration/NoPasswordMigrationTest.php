@@ -13,10 +13,11 @@ use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
-use Foresi\Identity\Application\PasswordHashing;
+use Foresi\Identity\Infrastructure\Security\FirewallPasswordHashing;
 use Foresi\Identity\Migrations\Version20261217100000;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 /**
  * A person may have no password (ADR 0060); going back down gives such a person a
@@ -58,7 +59,8 @@ final class NoPasswordMigrationTest extends KernelTestCase
 
     public function testNoPasswordMatchesTheValueOfTheWayBack(): void
     {
-        $hashing = self::getContainer()->get(PasswordHashing::class);
+        // The hasher the sign-in form checks against, built here: an installation where nothing else hashes removes the service.
+        $hashing = new FirewallPasswordHashing(self::getContainer()->get(PasswordHasherFactoryInterface::class));
 
         foreach (['!', '', 'password', 'a-long-and-good-password'] as $password) {
             self::assertFalse($hashing->verify(Version20261217100000::NO_PASSWORD, $password), $password);
