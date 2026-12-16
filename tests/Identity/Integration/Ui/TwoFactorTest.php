@@ -206,6 +206,31 @@ final class TwoFactorTest extends WebTestCase
         $this->assertCodeAsked();
     }
 
+    public function testKeepMeSignedInWaitsForTheCodeAndEndsWithAReset(): void
+    {
+        $this->enrol();
+        $crawler = $this->client->request('GET', '/login');
+        $this->client->submit($crawler->filter('form button[type="submit"]')->form(['_username' => IdentityFixtures::EMAIL, '_password' => IdentityFixtures::PASSWORD, '_remember_me' => '1']));
+        // The password alone never earns the cookie: it would skip the code.
+        self::assertNull($this->client->getCookieJar()->get('remember_me'));
+
+        $this->submitCode($this->currentCode($this->secret));
+        self::assertResponseRedirects('/');
+        self::assertNotNull($this->client->getCookieJar()->get('remember_me'));
+
+        $this->signOut();
+        $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+
+        // A reset of the second factor forgets the kept sign-in like the trusted browsers.
+        $user = $this->user();
+        $user->resetTwoFactor();
+        $this->users()->save($user);
+        $this->signOut();
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
     public function testABreachedPasswordIsChangedAfterTheCode(): void
     {
         self::getContainer()->set(BreachedPasswords::class, new class implements CompromisedPasswords {

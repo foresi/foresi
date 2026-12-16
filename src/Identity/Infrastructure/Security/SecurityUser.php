@@ -78,6 +78,15 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
         return $this->trustedDeviceVersion;
     }
 
+    /**
+     * Part of the signature of the "keep me signed in" cookie, with the password
+     * and the trusted token version: ending the user's sessions ends the cookie too.
+     */
+    public function getSessionVersion(): int
+    {
+        return $this->sessionVersion;
+    }
+
     public function id(): string
     {
         return $this->id;

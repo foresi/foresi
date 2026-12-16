@@ -27,6 +27,8 @@
         <form method="post" action="{{ path('app_login') }}" class="grid gap-3" novalidate>
             <twig:Ui:TextInput name="_username" id="username" type="email" :label="'login.email'|trans" :value="lastUsername" :errorRef="errorRef" required autocomplete="username webauthn" autofocus />
             <twig:Ui:TextInput name="_password" id="password" type="password" :label="'login.password'|trans" :errorRef="errorRef" required autocomplete="current-password" />
+            {# Keep me signed in, for the password and the passkey alike: the passkey's form copies it. #}
+            <twig:Ui:Checkbox name="_remember_me" id="remember-me" value="1" :label="'login.remember'|trans" data-passkey-sign-in-target="remember" />
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
             <twig:Ui:Button type="submit" variant="primary" class="w-full">{{ 'login.submit'|trans }}</twig:Ui:Button>
         </form>
@@ -48,6 +50,7 @@
         <form method="post" action="{{ path('app_login_passkey') }}" hidden data-passkey-sign-in-target="form" data-turbo="false">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
             <input type="hidden" name="credential" value="" data-passkey-sign-in-target="credential">
+            <input type="hidden" name="_remember_me" value="" disabled data-passkey-sign-in-target="rememberCopy">
         </form>
     </div>
 {% endblock %}
