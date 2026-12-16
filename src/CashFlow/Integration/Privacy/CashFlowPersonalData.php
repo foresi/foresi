@@ -13,6 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -22,6 +23,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -30,6 +32,11 @@ use Foresi\Shared\Domain\Id;
  * with them as the counterparty or decided by them. A planned item matches
  * movements by an account too, but Party shares no contact's accounts, so
  * the counterparty and the name are what find it.
+ *
+ * Erasure keeps the records, as the forecast of the firm needs them, still
+ * pointing to the person's contact, which Party erases: a planned item with
+ * them as the counterparty loses the account it matches by and the mentions
+ * in its name; another record loses the mentions only.
  */
 final readonly class CashFlowPersonalData implements PersonalDataSource
 {
@@ -42,6 +49,7 @@ final readonly class CashFlowPersonalData implements PersonalDataSource
     public function __construct(
         private EntityManagerInterface $em,
         private RecordValues $values,
+        private PersonalValues $personal,
     ) {
     }
 
@@ -77,7 +85,31 @@ final readonly class CashFlowPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $entities = [];
+        foreach ($this->load(PlannedItem::class, $found, self::PLANNED_ITEM) as $item) {
+            $entities[self::PLANNED_ITEM][$item->id()] = $item;
+        }
+        foreach ($this->load(DocumentPairing::class, $found, self::DOCUMENT_PAIRING) as $pairing) {
+            $entities[self::DOCUMENT_PAIRING][$pairing->id()] = $pairing;
+        }
+        $outcome = [];
+        foreach ($found->all() as $record) {
+            $entity = $entities[$record->record][$record->id] ?? null;
+            if (null === $entity) {
+                $outcome[] = RecordErasure::deleted($record->record, $record->id);
+                continue;
+            }
+            $counterparty = $entity instanceof PlannedItem ? $entity->counterparty()?->id() : $entity->counterpartyId();
+            if (null !== $counterparty && \in_array($counterparty, $subject->partyIds, true)) {
+                $this->personal->erase($entity, $subject);
+            } else {
+                // A mention, or the person's decision as a user: the record is the firm's.
+                $this->personal->eraseMentions($entity, $subject);
+            }
+            $outcome[] = RecordErasure::erased($record->record, $record->id);
+        }
+
+        return new ErasureOutcome(...$outcome);
     }
 
     /**
