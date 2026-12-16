@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure\Messenger;
 
 use Doctrine\ORM\EntityNotFoundException;
+use Foresi\Invoicing\Application\AttachedMailBody;
 use Foresi\Invoicing\Application\DeliverInvoiceSend;
 use Foresi\Invoicing\Application\DocumentLinks;
 use Foresi\Invoicing\Application\FirmInvoicingSettings;
@@ -17,6 +18,7 @@ use Foresi\Invoicing\Application\InvoiceSends;
 use Foresi\Invoicing\Application\InvoiceStore;
 use Foresi\Invoicing\Application\LinkedMailBody;
 use Foresi\Invoicing\Application\LinkTokens;
+use Foresi\Invoicing\Application\MailAttachment;
 use Foresi\Invoicing\Application\MailGateway;
 use Foresi\Invoicing\Application\MailMessage;
 use Foresi\Invoicing\Application\MailRefused;
@@ -24,6 +26,8 @@ use Foresi\Invoicing\Application\MailServers;
 use Foresi\Invoicing\Application\ReminderSettings;
 use Foresi\Invoicing\Application\SendDraft;
 use Foresi\Invoicing\Application\SendRecipient;
+use Foresi\Invoicing\Application\SentFiles;
+use Foresi\Invoicing\Application\SentFileUnreadable;
 use Foresi\Invoicing\Application\UndrawableDocument;
 use Foresi\Invoicing\Application\UnknownInvoice;
 use Foresi\Invoicing\Application\UnknownInvoiceSend;
@@ -46,6 +50,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Delivers what the request froze, in steps that
@@ -113,6 +118,8 @@ final readonly class DeliverInvoiceSendHandler
         private SendDraft $drafts,
         private EventRecorder $events,
         private Markdown $markdown,
+        private SentFiles $files,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -360,14 +367,28 @@ final readonly class DeliverInvoiceSendHandler
     {
         $from = $server->fromAddress();
         $domain = substr($from, (int) strrpos($from, '@') + 1);
-        $token = $this->tokens->token($send->id(), $audience);
-        // Derived again from the application secret: if that changed since the send
-        // was queued, the link would lead nowhere while the invoice counts as delivered.
-        $stored = LinkAudience::Copy === $audience ? $send->copyTokenHash() : $send->tokenHash();
-        if (null === $stored || !hash_equals($stored, $this->tokens->hash($token))) {
-            throw new MailRefused(true, self::LINK_CHANGED, reasonCode: MailRefused::LINK_CHANGED);
+        $attachments = [];
+        if ($this->links->served()) {
+            $token = $this->tokens->token($send->id(), $audience);
+            // Derived again from the application secret: if that changed since the send
+            // was queued, the link would lead nowhere while the invoice counts as delivered.
+            $stored = LinkAudience::Copy === $audience ? $send->copyTokenHash() : $send->tokenHash();
+            if (null === $stored || !hash_equals($stored, $this->tokens->hash($token))) {
+                throw new MailRefused(true, self::LINK_CHANGED, reasonCode: MailRefused::LINK_CHANGED);
+            }
+            $body = new LinkedMailBody($send->body(), $this->links->url($token), $this->markdown);
+        } else {
+            // Without the screens there is no page to open (ADR 0061): the PDF the send
+            // stored, the one the page would serve, goes with the mail instead.
+            $name = MailAttachment::documentFileName($send->documentNumber());
+            try {
+                $attachments[] = new MailAttachment($name, $this->files->read($send->id(), $send->pdfKey(), $send->pdfSha256()));
+            } catch (SentFileUnreadable) {
+                throw new MailRefused(true, self::UNBUILDABLE, reasonCode: MailRefused::UNBUILDABLE);
+            }
+            $label = $this->translator->trans('invoice.mail.attached', ['file' => $name], null, $send->language()->value);
+            $body = new AttachedMailBody($send->body(), $label, $this->markdown);
         }
-        $body = new LinkedMailBody($send->body(), $this->links->url($token), $this->markdown);
         $replyTo = trim($this->settings->get()->contactEmail());
 
         try {
@@ -381,6 +402,7 @@ final readonly class DeliverInvoiceSendHandler
                 $body->text(),
                 $body->html(),
                 \sprintf('<%s%s@%s>', $send->id(), LinkAudience::Copy === $audience ? '.copy' : '', $domain),
+                $attachments,
             );
         } catch (\InvalidArgumentException) {
             throw new MailRefused(true, self::UNBUILDABLE, reasonCode: MailRefused::UNBUILDABLE);

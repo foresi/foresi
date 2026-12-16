@@ -94,6 +94,7 @@ The owner clicks **Invite** and enters the e-mail address, the name, the role (t
 - The **Invitations** tab lists the pending invitations with their expiry. **Send again** issues a new link for another seven days; **Revoke** stops the link at once.
 - The link page is rate limited per client address.
 - The owner can also invite, list, send again and revoke over the API (`/api/v1/invitations`) and MCP (`foresi_invite_person` and the others), with the `people:write` scope; see [Invitations](api.md#invitations).
+- The page that accepts an invitation is a screen (the Ui module). An installation without it, run only through the API and MCP, refuses to invite or to send an invitation again (`no_accept_page`), since nobody could accept it or sign in afterwards. Its operator adds the person with `bin/console app:user:create` and gives them a token with `app:api-token:issue`.
 
 Following the link:
 

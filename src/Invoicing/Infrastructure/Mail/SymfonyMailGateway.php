@@ -106,6 +106,9 @@ final readonly class SymfonyMailGateway implements MailGateway
         if (null !== $message->replyTo) {
             $email->replyTo($message->replyTo);
         }
+        foreach ($message->attachments as $attachment) {
+            $email->attach($attachment->bytes, $attachment->name, $attachment->contentType);
+        }
         $email->getHeaders()->addIdHeader('Message-ID', substr($message->messageId, 1, -1));
 
         return $email;
