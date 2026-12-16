@@ -101,6 +101,10 @@ php bin/console app:invoice:revoke-link <send-id>
 
 The send id is in the address of the "PDF as sent" link on the invoice's history.
 
+### Without the screens
+
+The page of the link is a screen (the Ui module). An installation without it, run only through the API and MCP, has no page to link to, so the mail carries the PDF as an attachment instead, named after the document's number, such as `2026-0001.pdf`. Where the text has `{link}`, the attachment's name stands in its place, such as "2026-0001.pdf (attached)". A Markdown link to it, such as `[Open]({link})`, keeps only its text, and a text without `{link}` gets nothing added. The firm's copy carries the same file. Reminders and recurring invoices are sent the same way. Without a link the address of the installation (`DEFAULT_URI`) does not matter, so a local or plain http address does not stop a send.
+
 ## What the states mean
 
 | State | Meaning | What it does not mean |

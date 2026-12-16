@@ -22,7 +22,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_resend_invitation',
     scope: 'people:write',
     title: 'Send an invitation again',
-    description: 'Sends an invitation from foresi_list_invitations again, with a new link that works for another 7 days; the old link stops working. An expired invitation may be sent again; an accepted or revoked one is refused (not_pending). '
+    description: 'Sends an invitation from foresi_list_invitations again, with a new link that works for another 7 days; the old link stops working. An expired invitation may be sent again; an accepted or revoked one is refused (not_pending), and so is any on an installation without its screens (no_accept_page). '
         .'mailed false means this installation cannot send e-mail: pass link to the person yourself, it is shown only once. Only the owner of the organisation may do this.',
     response: 'IssuedInvitation',
     staffOnly: true,

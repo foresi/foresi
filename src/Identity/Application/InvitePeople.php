@@ -64,6 +64,7 @@ final readonly class InvitePeople
         if ($user instanceof User && $this->people->membershipOf($user->id()) instanceof \Foresi\Identity\Domain\Membership) {
             throw new InvitationRefused('member');
         }
+        $this->denyUnlessAcceptable();
 
         $now = $this->clock->now();
         foreach ($this->invitations->pendingFor($email, $now) as $pending) {
@@ -85,6 +86,7 @@ final readonly class InvitePeople
     public function resend(string $id): InvitationIssued
     {
         $invitation = $this->invitations->find($id) ?? throw new InvitationRefused('unknown');
+        $this->denyUnlessAcceptable();
         $now = $this->clock->now();
         try {
             $token = InvitationToken::generate();
@@ -105,6 +107,18 @@ final readonly class InvitePeople
         $invitation = $this->invitations->find($id) ?? throw new InvitationRefused('unknown');
         $invitation->revoke($this->clock->now());
         $this->invitations->flush();
+    }
+
+    /**
+     * Without the page that accepts it an invitation would lead nowhere (ADR 0061), so none is made or sent.
+     *
+     * @throws InvitationRefused
+     */
+    private function denyUnlessAcceptable(): void
+    {
+        if (!$this->mailer->acceptable()) {
+            throw new InvitationRefused('no_accept_page');
+        }
     }
 
     private function issued(Invitation $invitation, string $token): InvitationIssued

@@ -338,7 +338,6 @@ A document that was e-mailed, or waits to be, is refused with `409 already_sent`
 | 409 | `trashed` | The document is in the trash. |
 | 409 | `no_mail_server` | The firm has no mail server; an owner sets one up among the firm's e-mail settings. |
 | 409 | `local_link_base`, `insecure_link_base` | The address of the installation (`DEFAULT_URI`) is one the customer could not open, or not https. |
-| 409 | `no_link_page` | The installation runs without its screens (the Ui module), so it has no page for the link of the e-mail. |
 | 409 | `undrawable` | The PDF of the document cannot be drawn. |
 | 429 | `rate_limited` | The person's or the installation's budget of sends is spent for now. |
 
@@ -682,6 +681,7 @@ What a write refuses:
 | 404 | `not_found` | No invitation has this id. |
 | 409 | `member` | The person already belongs to the organisation, even deactivated: reactivate them instead. |
 | 409 | `not_pending` | The invitation was accepted or revoked: invite the person again. |
+| 409 | `no_accept_page` | The installation runs without its screens (the Ui module), so nobody could accept the invitation or sign in. Its operator adds the person with `bin/console app:user:create` and gives them a token with `app:api-token:issue`. |
 
 ## Work writes
 

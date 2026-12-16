@@ -23,7 +23,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_invite_person',
     scope: 'people:write',
     title: 'Invite a person',
-    description: 'Invites a person to the organisation by e-mail, such as {"email": "jane@example.com", "name": "Jane Example", "role": "member"}. Foresi e-mails them a link that works for 7 days; they set a password and join with the role. '
+    description: 'Invites a person to the organisation by e-mail, such as {"email": "jane@example.com", "name": "Jane Example", "role": "member"}. Foresi e-mails them a link that works for 7 days; they set a password and join with the role. An installation without its screens has no page to accept on, so it refuses (no_accept_page): its operator adds the person on the command line. '
         .'The role is member (one of the team) or guest (someone of another firm who sees only what is shared with them); an owner is never invited. contact_id links the person to the contact they represent, from the address book. language is the language of the e-mail and of their Foresi, the inviting owner\'s when left out. '
         .'A pending invitation of the same address gives way to the new one; someone who already belongs to the organisation is refused (member). '
         .'mailed false means this installation cannot send e-mail: pass link to the person yourself, it is shown only once. Ask the person before you invite someone. Only the owner of the organisation may do this.',
