@@ -2021,7 +2021,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Activities",
-                "reference": "47f6d24d9e4cea8dcf6da651b7808656eca32bfb"
+                "reference": "4910d3d9e554962df49c73e86ecb37d274a8d6da"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2031,7 +2031,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/framework-bundle": "7.4.*",
@@ -2140,7 +2140,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Attachment",
-                "reference": "feb4b9896e3297bda27571c81f2191560afa1727"
+                "reference": "f96227455af31d9c7f79091f78f631161f5f6205"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2149,7 +2149,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
@@ -2388,7 +2388,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/CashFlow",
-                "reference": "5980813fe1cd6705160ecf0ab39fe3b18ffd6274"
+                "reference": "7d98ec32c75ec3390a2efaf929dfa3c088f2b0d3"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2398,7 +2398,7 @@
                 "foresi/exchange-rate": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
@@ -2681,7 +2681,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Deals",
-                "reference": "6475247f9b0b649030d00d667260795218381fe9"
+                "reference": "1cb3e02ec55facd54f606ebad0936b0a47a9a8bc"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2692,7 +2692,7 @@
                 "foresi/catalog": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -2760,7 +2760,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/DocumentTemplates",
-                "reference": "9dceddb4a05b66f790dee4566fc506f3ef851259"
+                "reference": "30cb702409b1500c73be1557533fb10a74609da8"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2770,7 +2770,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -2828,7 +2828,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Events",
-                "reference": "b664074f685983154b48a9482a5c7de4e93a0947"
+                "reference": "3db02c86e6344425e682f7e1c2a12b84f414a531"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2837,7 +2837,7 @@
                 "doctrine/orm": "^3.7.5",
                 "foresi/audit": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
                 "psr/event-dispatcher": "^1.0",
@@ -2962,7 +2962,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Identity",
-                "reference": "b5b0ec06da2958224da06b2a7ff2d28e09df42dd"
+                "reference": "fcc5fbbacf5e4abec6d137338e97f1aedabd1881"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2974,7 +2974,7 @@
                 "firebase/php-jwt": "^7.2",
                 "foresi/audit": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "nelmio/api-doc-bundle": "^5.13",
@@ -3059,7 +3059,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Idoklad",
-                "reference": "3007b4e378b06e2b377e577d7d5a41b6d40f8e01"
+                "reference": "04cb4dda550d66b06eda3da3b3be594287f23122"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3072,7 +3072,7 @@
                 "foresi/import": "self.version",
                 "foresi/instance": "self.version",
                 "foresi/invoicing": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
@@ -3128,7 +3128,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Import",
-                "reference": "63f47d077fb6c4870665fe5e46e385dfba1a4ca4"
+                "reference": "594ba0a98ad58030c3ae081d016b652a810b04ae"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3138,7 +3138,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "openspout/openspout": "^5.12",
                 "psr/clock": "^1.0",
@@ -3195,7 +3195,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Inbox",
-                "reference": "806c946a3351e64dc8fae68db0720a5f2de9c389"
+                "reference": "3c1c7dd32f534928938addb8c18983047dcbfa6f"
             },
             "require": {
                 "doctrine/collections": "^3.1",
@@ -3207,7 +3207,7 @@
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
                 "foresi/mail": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
@@ -3329,7 +3329,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Invoicing",
-                "reference": "41490bc0ba530841b6d9ed1b09453c6161568e17"
+                "reference": "54b5f596a75e73fa7201adb6fe97979496d2b0ea"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3339,7 +3339,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "openspout/openspout": "^5.12",
@@ -3420,7 +3420,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Mail",
-                "reference": "debb0425e7de73a96d0c0502f395f19dde7de9d1"
+                "reference": "39307690fa56ce1f3e26e067a7ecf9f81c74c116"
             },
             "require": {
                 "directorytree/imapengine": "~1.25.7",
@@ -3430,7 +3430,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "psr/cache": "^3.0",
                 "psr/clock": "^1.0",
@@ -3488,7 +3488,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Margin",
-                "reference": "796542e7f999144c1858df3a99fee7d0f542218f"
+                "reference": "14704eb669e29bcae3d79c702a0edc076293385e"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3498,7 +3498,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
@@ -3561,7 +3561,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Meetings",
-                "reference": "7b525d13a856558f7f28d4d7e3a38e42f448109b"
+                "reference": "b2f13a2b8cf3b74afad8461a57d61fb0c7689f65"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3571,7 +3571,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "foresi/work": "self.version",
@@ -3632,7 +3632,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Moneta",
-                "reference": "ed5b27aa2c49eb4595ce3ee727c96cfef270f2bc"
+                "reference": "e6044544811a47b33dc4c03b2b51d3510d0781b4"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3642,7 +3642,7 @@
                 "foresi/banking": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
@@ -3699,7 +3699,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Party",
-                "reference": "90109d44125c6bf5c6553bb5f8c17774d2276eee"
+                "reference": "361190aa4930be7e2bd358c9f12addf6f9d105a9"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3708,7 +3708,7 @@
                 "doctrine/orm": "^3.7.5",
                 "foresi/audit": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
@@ -3839,7 +3839,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/ReceivedDocuments",
-                "reference": "ee4cac281f56f72940b57f39f459ffee7ed58847"
+                "reference": "03e83823f478e98b0fbe9681f0c9e7305b318f8d"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3854,7 +3854,7 @@
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
                 "foresi/mail": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
@@ -3921,7 +3921,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "e8ecc9cb4414a0768ae98b842025a8c05dd2c855"
+                "reference": "0e91a481dedad97e909bcc4ec83c912e0d919107"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3978,7 +3978,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "4.0.0"
+                "foresi/module-api": "4.1.0"
             },
             "type": "foresi-module",
             "extra": {
@@ -4038,7 +4038,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Tags",
-                "reference": "3966ee7f3b873b9664d56551bea8d64aa7dd1390"
+                "reference": "3d917ad10ea829bab67751c146fad132eb468158"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4047,7 +4047,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -4173,7 +4173,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Timesheet",
-                "reference": "a0494dabcc6aa844f77098e52c7d97baacdc43fd"
+                "reference": "d723eb3e8bc7e1b9c1b7f0b09771a16d261022ad"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4183,7 +4183,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "foresi/work": "self.version",
@@ -4388,7 +4388,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Webhooks",
-                "reference": "d55d003c9d04122493eb8a53a2138ab3245f4dbf"
+                "reference": "09f6fcf61fe41c7b5dd1e1ffc87e35bdb8902d60"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4399,7 +4399,7 @@
                 "foresi/events": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
@@ -4463,7 +4463,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Work",
-                "reference": "dbc045ede17af95a0fb4df23883a499888969580"
+                "reference": "7ca4ce3caeba3b5f5ad965f152f3694623d1c0bb"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4475,7 +4475,7 @@
                 "foresi/audit": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
-                "foresi/module-api": "^4.0",
+                "foresi/module-api": "^4.1",
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "psr/clock": "^1.0",
