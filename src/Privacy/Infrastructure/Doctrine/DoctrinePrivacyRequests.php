@@ -11,6 +11,7 @@ namespace Foresi\Privacy\Infrastructure\Doctrine;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Application\PrivacyRequests;
 use Foresi\Privacy\Domain\ErasedRecord;
+use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestState;
 
@@ -67,5 +68,20 @@ final readonly class DoctrinePrivacyRequests implements PrivacyRequests
             ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.requestId = :request ORDER BY e.module ASC, e.record ASC, e.recordId ASC')
             ->setParameter('request', $requestId)
             ->getResult();
+    }
+
+    public function addHistoryErasure(HistoryErasure $erasure): void
+    {
+        $this->em->persist($erasure);
+    }
+
+    public function historyErasures(string $requestId): int
+    {
+        $count = $this->em
+            ->createQuery('SELECT COUNT(h.id) FROM '.HistoryErasure::class.' h WHERE h.requestId = :request')
+            ->setParameter('request', $requestId)
+            ->getSingleScalarResult();
+
+        return (int) $count;
     }
 }

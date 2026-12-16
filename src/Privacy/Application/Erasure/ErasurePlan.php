@@ -18,12 +18,14 @@ use Foresi\Shared\Contract\Privacy\RecordErasure;
 final readonly class ErasurePlan
 {
     /**
-     * @param list<ModuleErasure> $modules only the modules that keep something about the person, by id
+     * @param list<ModuleErasure> $modules        only the modules that keep something about the person, by id
+     * @param int                 $historyEntries how many entries of the audit log lose the person's values (ADR 0062)
      */
     public function __construct(
         public string $requestId,
         public array $modules,
         public ?\DateTimeImmutable $erasedAt = null,
+        public int $historyEntries = 0,
     ) {
     }
 

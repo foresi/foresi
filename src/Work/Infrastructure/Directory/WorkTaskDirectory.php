@@ -10,6 +10,7 @@ namespace Foresi\Work\Infrastructure\Directory;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Identity\Application\UserNames;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Work\Application\WorkVisibility;
@@ -30,6 +31,7 @@ final readonly class WorkTaskDirectory implements TaskDirectory
         private EntityManagerInterface $em,
         private WorkVisibility $visibility,
         private ScreenUrls $urls,
+        private UserNames $names,
     ) {
     }
 
@@ -56,7 +58,7 @@ final readonly class WorkTaskDirectory implements TaskDirectory
                 $status->name(),
                 $status->type()->value,
                 $responsible?->id(),
-                $responsible?->displayName(),
+                null === $responsible ? null : $this->names->of($responsible),
                 $task->dueDate(),
                 $status->type()->isFinished(),
                 $task->isDeleted(),

@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Privacy\Application;
 
 use Foresi\Privacy\Domain\ErasedRecord;
+use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestState;
 
@@ -37,4 +38,11 @@ interface PrivacyRequests
      * @return list<ErasedRecord> what the erasure of the request did, by module, record and id
      */
     public function erasedOf(string $requestId): array;
+
+    public function addHistoryErasure(HistoryErasure $erasure): void;
+
+    /**
+     * How many entries of the audit log the erasure of the request redacted.
+     */
+    public function historyErasures(string $requestId): int;
 }

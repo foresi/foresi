@@ -39,6 +39,9 @@ final class FixtureLetterSource implements PersonalDataSource
     /** The erasure also erases a part of a letter it did not find, as a source may. */
     public bool $erasingParts = false;
 
+    /** The erasure also deletes this letter it did not find, as a source deletes a part of a record about the person. */
+    public ?string $alsoDeleting = null;
+
     public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values, private readonly PersonalValues $personal)
     {
     }
@@ -121,6 +124,13 @@ final class FixtureLetterSource implements PersonalDataSource
 
         if ($this->forgetting) {
             array_shift($erased);
+        }
+        if (null !== $this->alsoDeleting) {
+            $part = $this->em->find(FixtureLetter::class, $this->alsoDeleting);
+            if ($part instanceof FixtureLetter) {
+                $this->em->remove($part);
+                $erased[] = RecordErasure::deleted(self::RECORD, $part->id);
+            }
         }
         if ($this->erasingParts && [] !== $erased) {
             $erased[] = RecordErasure::deleted('letter_part', $erased[0]->id);

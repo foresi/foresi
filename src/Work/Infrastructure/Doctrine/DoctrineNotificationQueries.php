@@ -11,6 +11,7 @@ namespace Foresi\Work\Infrastructure\Doctrine;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
+use Foresi\Identity\Application\UserNames;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\View\Condition;
@@ -31,7 +32,7 @@ use Foresi\Work\Domain\Notification;
  */
 final readonly class DoctrineNotificationQueries implements NotificationQueries
 {
-    public function __construct(private NotificationLists $notificationLists, private EntityManagerInterface $entityManager, private WorkVisibility $visibility, private InstanceClock $clock)
+    public function __construct(private NotificationLists $notificationLists, private EntityManagerInterface $entityManager, private WorkVisibility $visibility, private InstanceClock $clock, private UserNames $names)
     {
     }
 
@@ -58,13 +59,13 @@ final readonly class DoctrineNotificationQueries implements NotificationQueries
         /** @var list<Notification> $notifications */
         $notifications = $query->setFirstResult(($page - 1) * self::PAGE_SIZE)->setMaxResults(self::PAGE_SIZE + 1)->getResult();
         $zone = $this->clock->timezone();
-        $rows = array_map(static fn (Notification $notification): NotificationRow => new NotificationRow(
+        $rows = array_map(fn (Notification $notification): NotificationRow => new NotificationRow(
             $notification->id(),
             $notification->task()->id(),
             $notification->task()->title(),
             $notification->task()->project()->name(),
             $notification->kind(),
-            $notification->actor()->displayName(),
+            $this->names->of($notification->actor()),
             $notification->createdAt()->setTimezone($zone),
             $notification->isRead(),
             $notification->events(),
