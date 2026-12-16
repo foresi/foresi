@@ -10,6 +10,7 @@ namespace Foresi\Tests\Tags\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
@@ -143,12 +144,41 @@ final class TagsPersonalDataTest extends KernelTestCase
         self::assertSame([], $export->records);
     }
 
-    public function testErasureIsNotThereYet(): void
+    public function testDeletesTheTagsOfTheContactAndKeepsTheUsersWork(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $vip = $this->tag('VIP', self::USER);
+        $onContact = $this->link($vip, 'contact', self::CONTACT, self::USER);
+        $onOther = $this->link($vip, 'contact', self::OTHER_CONTACT, self::OTHER_USER);
+        $byUser = $this->link($vip, 'deal', Id::generate(), self::USER);
+        $this->em->flush();
+        $subject = new DataSubject([self::CONTACT], [self::USER], ['jana@example.com'], ['Jana Example']);
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $this->source()->erase(new DataSubject([], [self::USER]), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source()->erase($subject, $this->source()->find($subject), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame([
+            'tag_link '.$onContact->id().' deleted',
+            'tag_link '.$byUser->id().' erased',
+            'tag '.$vip->id().' erased',
+        ], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        self::assertNull($this->em->find(TagLink::class, $onContact->id()));
+        self::assertSame(self::USER, $this->em->find(TagLink::class, $byUser->id())?->createdBy());
+        self::assertNotNull($this->em->find(TagLink::class, $onOther->id()));
+        $tag = $this->em->find(Tag::class, $vip->id());
+        self::assertSame('VIP', $tag?->name());
+        self::assertSame(self::USER, $tag->createdBy());
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testARecordGoneSinceItWasFoundIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source()->erase(new DataSubject([self::CONTACT], []), new FoundRecords(new FoundRecord('tag_link', $gone, FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertSame(['tag_link '.$gone.' deleted'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
     }
 
     /**
@@ -161,7 +191,7 @@ final class TagsPersonalDataTest extends KernelTestCase
 
     private function source(): TagsPersonalData
     {
-        return new TagsPersonalData($this->em, self::getContainer()->get(RecordValues::class));
+        return new TagsPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class));
     }
 
     private function tag(string $name, ?string $by): Tag
