@@ -44,8 +44,8 @@ final class CreateUserCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $status);
         $user = $this->users()->findByEmail('testing@example.com');
         self::assertNotNull($user);
-        self::assertNotSame(self::PASSWORD, $user->passwordHash());
-        self::assertTrue(password_verify(self::PASSWORD, $user->passwordHash()));
+        self::assertNotSame(self::PASSWORD, (string) $user->passwordHash());
+        self::assertTrue(password_verify(self::PASSWORD, (string) $user->passwordHash()));
         self::assertSame(Role::Owner, $this->directory()->roleOf($user->id()));
         self::assertStringNotContainsString(self::PASSWORD, $this->tester->getDisplay());
     }

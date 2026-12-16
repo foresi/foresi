@@ -108,7 +108,7 @@ final readonly class AuthorizationAttempt
 
     private static function consistent(AttemptPurpose $purpose, ?string $userId, ?string $invitationToken): bool
     {
-        return (AttemptPurpose::Link === $purpose) === (null !== $userId)
+        return \in_array($purpose, [AttemptPurpose::Link, AttemptPurpose::Confirm], true) === (null !== $userId)
             && (AttemptPurpose::Invitation === $purpose) === (null !== $invitationToken && '' !== $invitationToken);
     }
 

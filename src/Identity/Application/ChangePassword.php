@@ -18,6 +18,11 @@ use Psr\Clock\ClockInterface;
  *
  * A password found in a known breach at sign-in is replaced without asking for
  * it again: the person gave it a moment ago to sign in (replaceBreached).
+ *
+ * A person without a password, who joined through a sign-in provider, sets a
+ * first one (setFirst). There is no current password to ask, so the caller has
+ * them confirm it is them first: with their code, or by signing in again at the
+ * provider (ADR 0060).
  */
 final readonly class ChangePassword
 {
@@ -36,7 +41,8 @@ final readonly class ChangePassword
     public function change(string $userId, #[\SensitiveParameter] string $currentPassword, #[\SensitiveParameter] string $newPassword): User
     {
         $user = $this->users->findById($userId) ?? throw PasswordRefused::unknownUser();
-        if (!$this->hashing->verify($user->passwordHash(), $currentPassword)) {
+        $hash = $user->passwordHash() ?? throw PasswordRefused::noPassword();
+        if (!$this->hashing->verify($hash, $currentPassword)) {
             throw PasswordRefused::currentWrong();
         }
         $this->set($user, $newPassword);
@@ -54,8 +60,24 @@ final readonly class ChangePassword
     public function replaceBreached(string $userId, #[\SensitiveParameter] string $newPassword): User
     {
         $user = $this->users->findById($userId) ?? throw PasswordRefused::unknownUser();
-        if ($this->hashing->verify($user->passwordHash(), $newPassword)) {
+        if ($this->hashing->verify($user->passwordHash() ?? '', $newPassword)) {
             throw PasswordRefused::newPassword(PasswordRefused::COMPROMISED, 'The password is known from a data breach.');
+        }
+        $this->set($user, $newPassword);
+
+        return $user;
+    }
+
+    /**
+     * The first password of a person who has none. The caller has had them confirm it is them.
+     *
+     * @throws PasswordRefused
+     */
+    public function setFirst(string $userId, #[\SensitiveParameter] string $newPassword): User
+    {
+        $user = $this->users->findById($userId) ?? throw PasswordRefused::unknownUser();
+        if ($user->hasPassword()) {
+            throw PasswordRefused::hasPassword();
         }
         $this->set($user, $newPassword);
 

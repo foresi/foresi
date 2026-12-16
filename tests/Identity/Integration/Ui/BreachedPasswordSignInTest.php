@@ -112,7 +112,7 @@ final class BreachedPasswordSignInTest extends WebTestCase
         $this->replace('too-short');
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#password-breached-form', 'A password has at least 15 characters.');
-        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, $this->user()->passwordHash()));
+        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, (string) $this->user()->passwordHash()));
 
         $this->replace(self::NEW_PASSWORD);
         self::assertResponseRedirects('/account/profile');
@@ -120,7 +120,7 @@ final class BreachedPasswordSignInTest extends WebTestCase
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Your password is changed.');
-        self::assertTrue(password_verify(self::NEW_PASSWORD, $this->user()->passwordHash()));
+        self::assertTrue(password_verify(self::NEW_PASSWORD, (string) $this->user()->passwordHash()));
         self::assertSame(['Your Foresi password was changed'], array_map(static fn (SystemMail $mail): string => $mail->subject, $mails));
         $this->client->request('GET', '/settings/people');
         self::assertResponseIsSuccessful();
@@ -147,7 +147,7 @@ final class BreachedPasswordSignInTest extends WebTestCase
         $this->client->request('POST', '/account/password/breached', ['_token' => 'forged', 'newPassword' => self::NEW_PASSWORD]);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, $this->user()->passwordHash()));
+        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, (string) $this->user()->passwordHash()));
     }
 
     /**

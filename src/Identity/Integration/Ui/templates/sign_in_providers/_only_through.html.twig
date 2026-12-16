@@ -1,0 +1,15 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The people who sign in only through a provider: no password, no passkey, no other provider that is
+    on. Variables: people (id, name, email), message (the key of the sentence above the list).
+#}
+{% if people is not empty %}
+    <twig:Ui:Alert tone="warning" data-only-through>
+        <p class="m-0">{{ message|trans({count: people|length}) }}</p>
+        <ul class="m-0 mt-2 pl-5">
+            {% for person in people %}
+                <li>{{ person.name }} ({{ person.email }})</li>
+            {% endfor %}
+        </ul>
+    </twig:Ui:Alert>
+{% endif %}

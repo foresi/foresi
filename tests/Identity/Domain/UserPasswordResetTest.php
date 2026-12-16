@@ -56,7 +56,7 @@ final class UserPasswordResetTest extends TestCase
 
         $user->resetPassword('new-hash', $now);
 
-        self::assertSame('new-hash', $user->passwordHash());
+        self::assertSame('new-hash', (string) $user->passwordHash());
         self::assertSame($sessions + 1, $user->sessionVersion());
         self::assertSame($devices + 1, $user->trustedDeviceVersion());
         self::assertNull($user->passwordCheckedAt());
@@ -77,7 +77,7 @@ final class UserPasswordResetTest extends TestCase
         } catch (\LogicException) {
         }
 
-        self::assertSame('hash', $user->passwordHash());
+        self::assertSame('hash', (string) $user->passwordHash());
         self::assertSame(0, $user->sessionVersion());
     }
 

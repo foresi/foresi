@@ -26,7 +26,7 @@ final class UserTest extends TestCase
     {
         $user = new User('testing@example.com', 'hash', '  Example Company ', 'cs');
 
-        self::assertSame('hash', $user->passwordHash());
+        self::assertSame('hash', (string) $user->passwordHash());
         self::assertSame('Example Company', $user->displayName());
         self::assertSame('cs', $user->locale());
     }

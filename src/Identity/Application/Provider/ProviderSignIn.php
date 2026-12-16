@@ -30,8 +30,8 @@ use Psr\Log\LoggerInterface;
  * state, and the provider must vouch for the person with an ID token for this
  * client. A sign-in then finds the linked identity by the provider's issuer and
  * subject, never by e-mail; a link stores it for the signed-in person and tells
- * them by e-mail; an invitation keeps it until the invited person has chosen a
- * password, and links it to the account it makes.
+ * them by e-mail; an invitation makes the account, without a password, and
+ * links it.
  *
  * A sign-in counts as a second factor too only when the owner trusts the
  * provider's multi-factor sign-in and the ID token says the person used it.
@@ -53,7 +53,7 @@ final readonly class ProviderSignIn
     }
 
     /**
-     * @param ?string $userId          the signed-in person, for a link
+     * @param ?string $userId          the signed-in person, for a link or a confirmation
      * @param ?string $invitationToken the invitation, for accepting one
      *
      * @throws ProviderRefused
@@ -96,51 +96,32 @@ final readonly class ProviderSignIn
     }
 
     /**
-     * The account the provider's answer names, for the invitation the attempt was begun for:
-     * an invitation still open, for someone without an account, and an account at the
-     * provider linked to no one.
+     * Accepts an invitation with the account the provider's answer names: an invitation
+     * still open, for someone without an account, and an account at the provider linked to
+     * no one. The new account, its membership and the link are made together, or none of
+     * them. The account has the invited address, never the provider's, the name the
+     * provider gave (else the invitation's) and no password: the person signs in at the
+     * provider, and sets a password with "Forgot password" or in their profile if they
+     * want one (ADR 0060).
      *
      * @param array<string, string> $response
      *
      * @throws ProviderRefused
      * @throws InvitationRefused when the invitation can no longer be accepted this way
      */
-    public function invitation(?AuthorizationAttempt $attempt, array $response, string $redirectUri): InvitationLink
+    public function acceptInvitation(?AuthorizationAttempt $attempt, array $response, string $redirectUri): ProviderSignedIn
     {
         [$provider, $claims] = $this->answer($attempt, AttemptPurpose::Invitation, $response, $redirectUri);
         $token = (string) $attempt?->invitationToken;
         $this->openFor($token);
-        if ($this->identities->bySubject($claims->issuer, $claims->subject) instanceof ExternalIdentity) {
-            throw ProviderRefused::linkedElsewhere();
-        }
-
-        return new InvitationLink($token, $provider->id(), $provider->name(), $claims, $this->clock->now());
-    }
-
-    /**
-     * Accepts the invitation of the link with a new account, and links the account at the
-     * provider to it: the account, its membership and the link together, or none of them.
-     *
-     * @throws ProviderRefused
-     * @throws InvitationRefused
-     */
-    public function acceptInvitation(InvitationLink $link, string $name, string $passwordHash): ProviderSignedIn
-    {
         $now = $this->clock->now();
-        if ($link->hasExpired($now)) {
-            throw ProviderRefused::expired();
-        }
-        $provider = $this->enabled($link->providerId);
-        $claims = $link->identity;
-        if ($claims->issuer !== $provider->issuer()) {
-            throw ProviderRefused::notFound();
-        }
+        $name = mb_substr(trim($claims->name ?? ''), 0, User::MAX_DISPLAY_NAME_LENGTH);
 
-        $user = $this->transaction->run(function () use ($link, $provider, $claims, $name, $passwordHash, $now): User {
+        $user = $this->transaction->run(function () use ($token, $provider, $claims, $name, $now): User {
             if ($this->identities->bySubject($claims->issuer, $claims->subject) instanceof ExternalIdentity) {
                 throw ProviderRefused::linkedElsewhere();
             }
-            $user = $this->accepting->asNewUser($link->invitationToken, $name, $passwordHash);
+            $user = $this->accepting->asNewUser($token, $name, null);
             $identity = new ExternalIdentity($user->id(), $provider->id(), $claims->issuer, $claims->subject, $claims->tenantId, $claims->email, $now);
             $identity->used($now);
             $this->identities->save($identity);
@@ -149,6 +130,28 @@ final readonly class ProviderSignIn
         });
 
         return new ProviderSignedIn($user, $this->multiFactor($provider, $claims));
+    }
+
+    /**
+     * The signed-in person confirms it is them by signing in again at a provider their
+     * account is linked to: the answer must name that link (ADR 0060).
+     *
+     * @param array<string, string> $response
+     *
+     * @throws ProviderRefused
+     */
+    public function confirm(?AuthorizationAttempt $attempt, array $response, string $redirectUri, string $userId): void
+    {
+        if ($attempt instanceof AuthorizationAttempt && $attempt->userId !== $userId) {
+            throw ProviderRefused::expired();
+        }
+        [$provider, $claims] = $this->answer($attempt, AttemptPurpose::Confirm, $response, $redirectUri);
+        $identity = $this->identities->bySubject($claims->issuer, $claims->subject);
+        if (!$identity instanceof ExternalIdentity || $identity->userId() !== $userId || $identity->providerId() !== $provider->id() || !$identity->matches($claims->issuer, $claims->subject, $claims->tenantId)) {
+            throw ProviderRefused::notLinked();
+        }
+        $identity->used($this->clock->now());
+        $this->identities->save($identity);
     }
 
     /**

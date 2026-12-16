@@ -20,7 +20,9 @@ use Psr\Clock\ClockInterface;
  * directory that does not exist is said at once; the issuer kept is the one the
  * configuration names. The kind and the issuer of a provider stay as they were
  * set up, since the links are made under that issuer: another issuer is another
- * provider. Removing a provider removes every link made through it.
+ * provider. Removing a provider removes every link made through it, and is
+ * refused while it is the only way in of someone without a password (WaysIn):
+ * the owner turns it off instead, which leaves those people "Forgot password".
  */
 final readonly class ManageSignInProviders
 {
@@ -30,6 +32,7 @@ final readonly class ManageSignInProviders
         private OpenIdProvider $openId,
         private Sealer $sealer,
         private OwnerCheck $owner,
+        private WaysIn $waysIn,
         private ClockInterface $clock,
     ) {
     }
@@ -123,11 +126,47 @@ final readonly class ManageSignInProviders
     }
 
     /**
+     * Turns the provider on or off, keeping the rest of it as it is. Off, it signs nobody in:
+     * the people it was the only way in for are returned, so the owner is told whom it leaves
+     * with "Forgot password" only.
+     *
+     * @return list<array{id: string, name: string, email: string}> the people who sign in only through it
+     *
+     * @throws ProviderRefused
+     */
+    public function turn(string $id, bool $enabled): array
+    {
+        $provider = $this->get($id);
+        if ($provider->isEnabled() !== $enabled) {
+            $provider->change($provider->name(), $provider->clientId(), $enabled, $provider->trustsProviderMfa());
+            $this->providers->save($provider);
+        }
+
+        return $this->waysIn->onlyThrough($provider);
+    }
+
+    /**
+     * The people without a password or a passkey who sign in only through the provider.
+     *
+     * @return list<array{id: string, name: string, email: string}>
+     *
+     * @throws ProviderRefused
+     */
+    public function onlyThrough(string $id): array
+    {
+        return $this->waysIn->onlyThrough($this->get($id));
+    }
+
+    /**
      * @throws ProviderRefused
      */
     public function remove(string $id): SignInProvider
     {
         $provider = $this->get($id);
+        $people = $this->waysIn->onlyThrough($provider);
+        if ([] !== $people) {
+            throw ProviderRefused::onlyWayIn($people);
+        }
         $this->identities->removeOfProvider($provider->id());
         $this->providers->remove($provider);
 

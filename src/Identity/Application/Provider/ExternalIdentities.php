@@ -23,6 +23,11 @@ interface ExternalIdentities
     public function bySubject(string $issuer, string $subject): ?ExternalIdentity;
 
     /**
+     * @return list<ExternalIdentity> every link made through the provider
+     */
+    public function ofProvider(string $providerId): array;
+
+    /**
      * Removes every link made through the provider.
      */
     public function removeOfProvider(string $providerId): void;

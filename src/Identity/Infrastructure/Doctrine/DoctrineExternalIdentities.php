@@ -32,6 +32,11 @@ final readonly class DoctrineExternalIdentities implements ExternalIdentities
         return $this->entityManager->getRepository(ExternalIdentity::class)->findOneBy(['issuer' => $issuer, 'subject' => $subject]);
     }
 
+    public function ofProvider(string $providerId): array
+    {
+        return $this->entityManager->getRepository(ExternalIdentity::class)->findBy(['providerId' => $providerId], ['linkedAt' => 'ASC', 'id' => 'ASC']);
+    }
+
     public function removeOfProvider(string $providerId): void
     {
         // One by one, so the audit records each removal.

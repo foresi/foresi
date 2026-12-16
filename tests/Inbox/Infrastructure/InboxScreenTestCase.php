@@ -62,7 +62,7 @@ abstract class InboxScreenTestCase extends WebTestCase
 
     protected function signInAs(User $user): void
     {
-        $this->client->loginUser(new SecurityUser($user->id(), $user->email(), $user->passwordHash()), 'main');
+        $this->client->loginUser(new SecurityUser($user->id(), $user->email(), (string) $user->passwordHash()), 'main');
     }
 
     protected function colleague(): User

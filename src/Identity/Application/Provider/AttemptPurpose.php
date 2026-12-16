@@ -10,11 +10,14 @@ namespace Foresi\Identity\Application\Provider;
 
 /**
  * Why a person was sent to a provider: to sign in; signed in already, to link
- * their account there; or, invited, to accept the invitation with it.
+ * their account there or to confirm it is them; or, invited, to accept the
+ * invitation with it.
  */
 enum AttemptPurpose: string
 {
     case SignIn = 'sign_in';
     case Link = 'link';
     case Invitation = 'invitation';
+    /** A person without a password or an authenticator app confirms it is them before a sensitive change. */
+    case Confirm = 'confirm';
 }

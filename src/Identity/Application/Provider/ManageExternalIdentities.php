@@ -25,6 +25,7 @@ final readonly class ManageExternalIdentities
         private SignInProviders $providers,
         private UserRepository $users,
         private ExternalIdentityNotice $notice,
+        private WaysIn $waysIn,
         private ClockInterface $clock,
     ) {
     }
@@ -60,12 +61,15 @@ final readonly class ManageExternalIdentities
     }
 
     /**
+     * The link is refused when it is the last way in of a person without a password (WaysIn).
+     *
      * @throws ProviderRefused
      */
     public function unlink(string $userId, string $identityId): ExternalIdentity
     {
         $user = $this->users->findById($userId) ?? throw ProviderRefused::notFound();
         $identity = $this->mine($userId, $identityId);
+        $this->waysIn->denyUnlinkingLast($user, $identity);
         $this->identities->remove($identity);
         $this->notice->send($user, ExternalIdentityChange::Unlinked, $this->providerName($identity), $identity->emailAtLink(), $this->clock->now());
 

@@ -321,9 +321,6 @@ invitation:
     submit: Create account and join
   or: or
   provider: 'Continue with {name}'
-  provider_account:
-    intro: 'Your {provider} account {account} will be linked to the new account. Choose a password for {email} too: you can sign in with either.'
-    without: Use a password only
   sign_in:
     text: '{email} has an account already. Sign in, and you come back here to accept.'
     submit: Sign in
@@ -446,16 +443,21 @@ password:
     new_help: 'At least {min} characters, no rules for symbols or digits.'
     show: Show passwords
     show_one: Show password
+    password_none: Not set
+    password_none_note: You sign in with a provider or a passkey. Set a password to sign in with your e-mail too.
   breached:
     title: Choose a new password
     intro: The password you signed in with appears in a known data breach, so others may try it. Choose a new one to go on. Your other devices will be signed out and you get an e-mail.
   flash:
     changed: Your password is changed. Your other devices were signed out.
+    set: Your password is set. Your other devices were signed out.
   error:
     current_wrong: The current password is not right.
     too_short: 'A password has at least {min} characters.'
     too_long: A password has at most 4096 characters.
     compromised: This password appears in a known data breach, so others may try it. Choose another one.
+    no_password: You have no password yet. Set one instead.
+    has_password: You have a password already. Change it instead.
   mail:
     subject: 'Your {product} password was changed'
     changed: 'The password of your {product} account {email} was changed on {time}.'
@@ -486,6 +488,10 @@ password:
     action: Set a new password
     validity: 'The link works once, for {minutes} minutes.'
     ignore: If you did not ask for this, ignore this e-mail. Your password stays as it is.
+  set: Set a password
+  set_title: Set a password
+  set_intro: You sign in with a provider or a passkey now. With a password too, you can also sign in with your e-mail. Your other devices are signed out and you get an e-mail.
+  set_save: Set password
 passkeys:
   title: Passkeys
   intro: A passkey signs you in with your fingerprint, face or device PIN instead of your password and code. It works only on this site, so a fake sign-in page cannot steal it. Your password stays as the other way in.
@@ -544,6 +550,7 @@ passkeys:
     sign_in_failed: The passkey did not sign you in. Use another one, or your e-mail and password.
     sign_in_expired: The passkey was not used in time. Try again.
     sign_in_cancelled: No passkey was used. Try again, or sign in with your e-mail and password.
+    last_way_in: This passkey is the only way you sign in. Set a password first, then remove it.
   mail:
     not_you: If you did not make this change, contact your firm's administrator right away.
     added:
@@ -615,6 +622,7 @@ reauth:
     passkey: You are about to change the passkeys that sign you in.
     linked_account: You are about to change the accounts at other providers that sign you in.
     default: You are about to change something that protects your account.
+    password: You are about to set a password for your account.
   window: '{minutes, plural, one {You will not be asked again for # minute.} other {You will not be asked again for # minutes.}}'
   password: Password
   code: Code from your authenticator app
@@ -626,6 +634,10 @@ reauth:
     code_wrong: The code is not right. Check that the time on your phone is correct.
     code_reused: This code was just used. Wait for the next code.
     throttled: '{minutes, plural, one {Too many attempts. Try again in # minute.} other {Too many attempts. Try again in # minutes.}}'
+  provider:
+    text: You have no password or authenticator app, so sign in again with a provider your account is linked to. You come back here.
+    continue: 'Continue with {name}'
+    passkey: You have no password or authenticator app, so sign out and sign in again with your passkey, then come back to this page.
 nav:
   item:
     sign_in_providers: Sign-in providers
@@ -698,6 +710,8 @@ providers:
   action:
     edit: Edit
     remove: Remove
+    turn_on: Turn on
+    turn_off: Turn off
   empty:
     title: No sign-in providers yet
     text: Add Google, Microsoft or another provider so people can sign in with the account they already use for work.
@@ -707,6 +721,8 @@ providers:
     added: '{name} is added. People can link their accounts now.'
     changed: The provider is saved.
     removed: '{name} is removed, and the accounts linked through it are unlinked.'
+    turned_on: '{name} is on.'
+    turned_off: '{name} is off.'
   error:
     name: Give the provider a name of at most 80 characters.
     issuer: Enter an https address without a query, or for Microsoft the ID or a domain of your firm's directory.
@@ -724,6 +740,15 @@ providers:
     not_linked: This account is not linked to anyone here. Sign in another way, then link it under Profile > Linked accounts.
     linked_elsewhere: This account is linked to someone else already.
     already_linked: An account at this provider is linked already. Unlink it first to link another.
+    last_way_in: This account is the only way the person signs in. They set a password first.
+    only_way_in: Some people sign in only through this provider. Turn it off instead.
+  turn_on_title: 'Turn on {name}?'
+  turn_off_title: 'Turn off {name}?'
+  turn_on_text: Its button comes back to the sign-in page, and the accounts linked through it sign people in again.
+  turn_off_text: Its button leaves the sign-in page and it signs no one in. Links stay, so turning it on again lets people back in.
+  only_through:
+    turn_off: '{count, plural, one {# person signs in only through this provider, without a password or a passkey. While it is off, they set a first password with "Forgot password" on the sign-in page:} other {# people sign in only through this provider, without a password or a passkey. While it is off, they set a first password with "Forgot password" on the sign-in page:}}'
+    remove: '{count, plural, one {# person signs in only through this provider, so it cannot be removed. Turn it off instead: they then set a first password with "Forgot password" on the sign-in page.} other {# people sign in only through this provider, so it cannot be removed. Turn it off instead: they then set a first password with "Forgot password" on the sign-in page.}}'
 linked_accounts:
   title: Linked accounts
   intro: Sign in with your account at a provider your firm set up, such as Google or Microsoft. Link it here first; your password and passkeys keep working.
@@ -765,3 +790,6 @@ linked_accounts:
     unlinked:
       subject: 'An account was unlinked from yours in {product}'
       body: 'Your {provider} account {account} was unlinked from your account {email} in {product} at {time}. It no longer signs you in.'
+
+  error:
+    last_way_in: This account is the only way you sign in. Set a password first, then unlink it.

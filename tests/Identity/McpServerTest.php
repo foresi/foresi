@@ -35,7 +35,7 @@ final class McpServerTest extends ApiTestCase
         'document-templates' => ['foresi_add_document_signer', 'foresi_archive_document_template', 'foresi_archive_document_type', 'foresi_attach_signed_document_copy', 'foresi_cancel_document', 'foresi_create_document', 'foresi_create_document_template', 'foresi_create_document_type', 'foresi_generate_document', 'foresi_generate_document_again', 'foresi_get_document', 'foresi_get_document_template', 'foresi_list_document_templates', 'foresi_list_document_types', 'foresi_list_documents', 'foresi_mark_document_sent', 'foresi_mark_document_signer_declined', 'foresi_mark_document_signer_signed', 'foresi_remove_document_signer', 'foresi_restore_document', 'foresi_save_document_template_version', 'foresi_trash_document', 'foresi_update_document', 'foresi_update_document_signer', 'foresi_update_document_type'],
         'events' => ['foresi_list_event_types', 'foresi_list_events'],
         'exchange-rate' => ['foresi_get_exchange_rate_source', 'foresi_set_exchange_rate_source'],
-        'identity' => ['foresi_invite_person', 'foresi_list_invitations', 'foresi_resend_invitation', 'foresi_revoke_invitation', 'foresi_update_profile', 'foresi_whoami'],
+        'identity' => ['foresi_disable_sign_in_provider', 'foresi_enable_sign_in_provider', 'foresi_invite_person', 'foresi_list_invitations', 'foresi_list_sign_in_providers', 'foresi_resend_invitation', 'foresi_revoke_invitation', 'foresi_update_profile', 'foresi_whoami'],
         // With the inbox actions of the module only the tests have (tests/Inbox/Fixtures/Action) and those of Work, Sales and Activities (they exist only where the inbox is installed).
         'inbox' => ['foresi_accept_inbox_suggestions', 'foresi_add_fixture_contact_note_from_email', 'foresi_add_project_budget_from_email', 'foresi_add_fixture_note_from_email', 'foresi_create_contact_from_inbox_item', 'foresi_create_deal_from_email', 'foresi_create_task_from_email', 'foresi_log_activity_from_email', 'foresi_log_time_from_email', 'foresi_discard_inbox_item', 'foresi_get_inbox_item', 'foresi_link_inbox_item', 'foresi_list_inbox_items', 'foresi_mark_inbox_item_done', 'foresi_match_inbox_item', 'foresi_match_inbox_item_again', 'foresi_propose_inbox_suggestions', 'foresi_reject_inbox_suggestion', 'foresi_reopen_inbox_item', 'foresi_restore_inbox_item', 'foresi_trash_inbox_item'],
         'invoicing' => ['foresi_create_invoice', 'foresi_invoice_time', 'foresi_list_unbilled_time', 'foresi_preview_time_invoice', 'foresi_create_recurring_invoice', 'foresi_end_recurring_invoice', 'foresi_get_invoice', 'foresi_get_payment', 'foresi_get_recurring_invoice', 'foresi_list_invoice_sends', 'foresi_list_recurring_invoices', 'foresi_mark_invoice_sent', 'foresi_pause_recurring_invoice', 'foresi_preview_recurring_invoice', 'foresi_record_payment', 'foresi_send_invoice', 'foresi_cancel_payment', 'foresi_restore_invoice', 'foresi_resume_recurring_invoice', 'foresi_search_invoices', 'foresi_search_payments', 'foresi_trash_invoice', 'foresi_update_invoice', 'foresi_update_recurring_invoice'],
@@ -122,7 +122,9 @@ final class McpServerTest extends ApiTestCase
         'foresi_delete_scenario' => true,
         'foresi_delete_view' => true,
         'foresi_delete_webhook_endpoint' => true,
+        'foresi_disable_sign_in_provider' => false,
         'foresi_discard_inbox_item' => false,
+        'foresi_enable_sign_in_provider' => false,
         'foresi_end_planned_item' => false,
         'foresi_end_recurring_invoice' => true,
         'foresi_end_recurring_task' => true,

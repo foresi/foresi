@@ -110,7 +110,7 @@ final class PasswordResetTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Set a new password');
         self::assertSelectorTextContains('[data-password-reset]', 'Choose a new password for testing@example.com.');
         self::assertSame('new-password', $crawler->filter('#new-password')->attr('autocomplete'));
-        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, $this->user()->passwordHash()), 'Opening the link changes nothing.');
+        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, (string) $this->user()->passwordHash()), 'Opening the link changes nothing.');
 
         $this->client->submit($crawler->filter('#password-reset-form')->form(['newPassword' => 'short']));
         self::assertResponseStatusCodeSame(422);
@@ -199,7 +199,7 @@ final class PasswordResetTest extends WebTestCase
         $this->ask(IdentityFixtures::EMAIL);
         $this->client->request('POST', $this->linkIn($this->mails[0]), ['newPassword' => self::NEW_PASSWORD, '_token' => 'forged']);
         self::assertResponseStatusCodeSame(403);
-        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, $this->user()->passwordHash()));
+        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, (string) $this->user()->passwordHash()));
     }
 
     public function testWithoutSystemMailTheSignInPageOffersNoResetAndTheFormSaysWhy(): void
