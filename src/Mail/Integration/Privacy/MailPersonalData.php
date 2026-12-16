@@ -159,17 +159,17 @@ final readonly class MailPersonalData implements PersonalDataSource
      *
      * @param list<string> $ids
      *
-     * @return array<string, true>
+     * @return array<string, string>
      */
     private function retained(array $ids): array
     {
-        $retained = [];
         if ([] === $ids) {
-            return $retained;
+            return [];
         }
+        $retained = [];
         foreach ($this->retainedMessages as $consumer) {
             foreach ($consumer->retained($ids) as $id) {
-                $retained[$id] = true;
+                $retained[$id] = $id;
             }
         }
 

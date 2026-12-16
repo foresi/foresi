@@ -76,6 +76,19 @@ final class AttachmentPersonalDataTest extends KernelTestCase
         ], $this->found(new DataSubject([], [self::USER])));
     }
 
+    public function testFindsTheAttachmentsInTheOrderOfTheirIdsWhateverOrderTheyWereStoredIn(): void
+    {
+        $firstId = Id::generate();
+        $second = $this->attachment('plan.pdf', self::USER);
+        $first = $this->attachment('report.pdf', self::USER, id: $firstId);
+        $this->em->flush();
+
+        self::assertSame([
+            'attachment '.$first->id().' user',
+            'attachment '.$second->id().' user',
+        ], $this->found(new DataSubject([], [self::USER])));
+    }
+
     public function testFindsTheAttachmentsWhoseFileNameMentionsThePerson(): void
     {
         $byName = $this->attachment('Contract JANA EXAMPLE.pdf', self::OTHER_USER);
@@ -233,10 +246,16 @@ final class AttachmentPersonalDataTest extends KernelTestCase
     public function testErasureOfAnAttachmentGoneSinceItWasFoundSaysItIsDeleted(): void
     {
         $gone = Id::generate();
+        $named = $this->attachment('CV of Jana Nováková.pdf', self::OTHER_USER);
+        $this->em->flush();
 
-        $outcome = $this->source()->erase(new DataSubject([], [self::USER]), new FoundRecords(new FoundRecord('attachment', $gone, FoundBy::User)), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source()->erase(new DataSubject([], [self::USER], [], ['Jana Nováková']), new FoundRecords(
+            new FoundRecord('attachment', $gone, FoundBy::User),
+            new FoundRecord('attachment', $named->id(), FoundBy::Mention),
+        ), new ErasureContext(Id::generate(), $this->clock->now()));
 
-        self::assertEquals([RecordErasure::deleted('attachment', $gone)], $outcome->records);
+        self::assertEquals([RecordErasure::deleted('attachment', $gone), RecordErasure::erased('attachment', $named->id())], $outcome->records);
+        self::assertSame('CV of [erased].pdf', $named->fileName(), 'A record gone does not stop the erasure of the next.');
     }
 
     /**
@@ -252,9 +271,9 @@ final class AttachmentPersonalDataTest extends KernelTestCase
         return new AttachmentPersonalData($this->em, self::getContainer()->get(RecordValues::class), $this->files, self::getContainer()->get(PersonalValues::class), self::getContainer()->get(Attachments::class));
     }
 
-    private function attachment(string $fileName, string $uploadedBy, string $content = 'content'): Attachment
+    private function attachment(string $fileName, string $uploadedBy, string $content = 'content', ?string $id = null): Attachment
     {
-        $id = Id::generate();
+        $id ??= Id::generate();
         $source = (string) tempnam(sys_get_temp_dir(), 'upload');
         file_put_contents($source, $content);
         $key = $this->files->store($id, $source);

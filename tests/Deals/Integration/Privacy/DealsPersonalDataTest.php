@@ -254,12 +254,27 @@ final class DealsPersonalDataTest extends SalesTestCase
     public function testErasureOfADealGoneSinceItWasFoundSaysItIsDeleted(): void
     {
         $gone = Id::generate();
+        $mentioning = $this->deal('Doors');
+        $mentioning->lose(null, 'jana.novakova@example.com chose another firm.', $this->clock->now());
+        $this->em->flush();
         $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord(DealsPersonalData::DEAL, $gone, FoundBy::Contact)), $context);
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(
+            new FoundRecord(DealsPersonalData::DEAL, $gone, FoundBy::Contact),
+            new FoundRecord(DealsPersonalData::DEAL, $mentioning->id(), FoundBy::Mention),
+        ), $context);
 
-        self::assertEquals([RecordErasure::deleted(DealsPersonalData::DEAL, $gone)], $outcome->records);
+        self::assertEquals([RecordErasure::deleted(DealsPersonalData::DEAL, $gone), RecordErasure::erased(DealsPersonalData::DEAL, $mentioning->id())], $outcome->records);
+        self::assertSame('[erased] chose another firm.', $mentioning->lostNote(), 'A record gone does not stop the erasure of the next.');
         self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testErasureRefusesARecordOfAKindDealsDoesNotHave(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Deals has no record of the kind "invoice".');
+
+        $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
     }
 
     /**

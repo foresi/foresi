@@ -30,11 +30,13 @@ final class RetainedBankMailTest extends KernelTestCase
         $tool->dropSchema($metadata);
         $tool->createSchema($metadata);
         $statement = Id::generate();
+        $notice = Id::generate();
         $em->persist(new InboundMessage(Id::generate(), Id::generate(), $statement));
+        $em->persist(new InboundMessage(Id::generate(), Id::generate(), $notice));
         $em->flush();
         $other = Id::generate();
 
-        self::assertSame([$statement], new RetainedBankMail($em->getConnection())->retained([$statement, $other]));
+        self::assertEqualsCanonicalizing([$statement, $notice], new RetainedBankMail($em->getConnection())->retained([$statement, $other, $notice]));
         self::assertSame([], new RetainedBankMail($em->getConnection())->retained([]));
     }
 }

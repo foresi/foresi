@@ -292,10 +292,40 @@ final class InboxPersonalDataTest extends KernelTestCase
     public function testErasureOfARecordThatIsGoneSaysItIsDeleted(): void
     {
         $gone = Id::generate();
+        $quoting = $this->suggestion($this->item($this->otherUserId), quote: 'Regards, Jana Nováková');
+        $this->em->flush();
 
-        $outcome = $this->source()->erase($this->jana(), new FoundRecords(new FoundRecord(InboxPersonalData::SUGGESTION, $gone, FoundBy::Mention)), $this->context());
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(
+            new FoundRecord(InboxPersonalData::SUGGESTION, $gone, FoundBy::Mention),
+            new FoundRecord(InboxPersonalData::SUGGESTION, $quoting->id(), FoundBy::Mention),
+        ), $this->context());
 
-        self::assertEquals(new ErasureOutcome(RecordErasure::deleted(InboxPersonalData::SUGGESTION, $gone)), $outcome);
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::deleted(InboxPersonalData::SUGGESTION, $gone),
+            RecordErasure::erased(InboxPersonalData::SUGGESTION, $quoting->id()),
+        ), $outcome);
+        self::assertSame('Regards, [erased]', $quoting->quote(), 'A record gone does not stop the erasure of the next.');
+    }
+
+    public function testErasureRemovesEveryItemThePersonSentHoweverManyThereAre(): void
+    {
+        $address = new InboundAddress('inbox', Id::generate(), 'Inbox', hash('sha256', Id::generate()), null, $this->clock->now());
+        $this->em->persist($address);
+        $found = [];
+        for ($i = 0; $i < 501; ++$i) {
+            $id = Id::generate();
+            $mail = new MailMessage($id, $address, InboundChannel::Webhook, hash('sha256', $id), $id.'.eml', hash('sha256', $id), 1, null, null, [], 'jana.novakova@example.com', 'Order', null, $this->clock->now(), 'unknown', null);
+            $this->em->persist($mail);
+            $found[] = new FoundRecord(InboxPersonalData::ITEM, $this->item($this->otherUserId, mail: $mail)->id(), FoundBy::EmailAddress);
+        }
+        $this->em->flush();
+        $this->em->clear();
+
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(...$found), $this->context());
+        $this->em->flush();
+
+        self::assertSame(array_fill(0, 501, ErasureResult::Deleted), array_map(static fn (RecordErasure $record): ErasureResult => $record->result, $outcome->records));
+        self::assertSame(0, $this->em->getRepository(InboxItem::class)->count([]));
     }
 
     private function source(): InboxPersonalData

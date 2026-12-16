@@ -123,7 +123,7 @@ final readonly class InboxPersonalData implements PersonalDataSource
         $items = $this->byId($this->load(InboxItem::class, $found->of(self::ITEM)));
         $sent = [];
         if ([] !== $subject->emailAddresses) {
-            foreach (array_chunk(array_map(static fn (InboxItem $item): string => $item->mailMessageId(), array_values($items)), self::BATCH) as $mails) {
+            foreach (array_chunk(array_map(static fn (InboxItem $item): string => $item->mailMessageId(), $items), self::BATCH) as $mails) {
                 $sent += array_flip($this->sentBy($subject->emailAddresses, $mails));
             }
         }
@@ -168,7 +168,7 @@ final readonly class InboxPersonalData implements PersonalDataSource
             $erased[] = RecordErasure::erased(self::STEP, $step->id());
         }
 
-        $this->remove(array_values($removed), $context);
+        $this->remove($removed, $context);
 
         return new ErasureOutcome(...$erased);
     }
@@ -188,7 +188,7 @@ final readonly class InboxPersonalData implements PersonalDataSource
      * their mail to Mail's purge, which removes it with its raw file after the
      * erasure is stored.
      *
-     * @param list<InboxItem> $items
+     * @param array<string, InboxItem> $items
      */
     private function remove(array $items, ErasureContext $context): void
     {

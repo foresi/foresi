@@ -159,10 +159,19 @@ final class CashFlowPersonalDataTest extends CashFlowTestCase
     public function testARecordGoneSinceItWasFoundIsDeleted(): void
     {
         $gone = Id::generate();
+        $named = $this->item('Bonus for Jana Nováková', null);
+        $this->em->flush();
 
-        $outcome = $this->source->erase($this->subject(), new FoundRecords(new FoundRecord('cash_flow_planned_item', $gone, FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source->erase($this->subject(), new FoundRecords(
+            new FoundRecord('cash_flow_planned_item', $gone, FoundBy::Contact),
+            new FoundRecord('cash_flow_planned_item', $named->id(), FoundBy::Mention),
+        ), new ErasureContext(Id::generate(), $this->clock->now()));
 
-        self::assertSame(['cash_flow_planned_item '.$gone.' deleted'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        self::assertSame([
+            'cash_flow_planned_item '.$gone.' deleted',
+            'cash_flow_planned_item '.$named->id().' erased',
+        ], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        self::assertSame('Bonus for [erased]', $named->name(), 'A record gone does not stop the erasure of the next, nor does an item without a counterparty.');
     }
 
     private function subject(): DataSubject

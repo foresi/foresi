@@ -225,10 +225,15 @@ final class IdokladPersonalDataTest extends KernelTestCase
     public function testErasureOfARecordThatIsGoneSaysItIsDeleted(): void
     {
         $gone = Id::generate();
+        $run = $this->importRun(['name' => 'Jana Nováková']);
+        $this->em->flush();
 
-        $outcome = $this->source->erase($this->subject(), new FoundRecords(new FoundRecord('idoklad_import_run', $gone, FoundBy::Mention)), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source->erase($this->subject(), new FoundRecords(
+            new FoundRecord('idoklad_import_run', $gone, FoundBy::Mention),
+            new FoundRecord('idoklad_import_run', $run->id(), FoundBy::Mention),
+        ), new ErasureContext(Id::generate(), $this->clock->now()));
 
-        self::assertEquals(new ErasureOutcome(RecordErasure::deleted('idoklad_import_run', $gone)), $outcome);
+        self::assertEquals(new ErasureOutcome(RecordErasure::deleted('idoklad_import_run', $gone), RecordErasure::erased('idoklad_import_run', $run->id())), $outcome);
     }
 
     private function subject(): DataSubject

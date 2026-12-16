@@ -170,16 +170,10 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
     {
         $about = FoundBy::Contact === $record->by;
         switch (true) {
-            case $entity instanceof FirmMailServer:
-                if (!$context->deletes($record->record, $record->id)) {
-                    return RecordErasure::kept($record->record, $record->id);
-                }
-                // A server that signs in or sends as the person goes with its sealed secret.
-                $this->em->remove($entity);
-
-                return RecordErasure::deleted($record->record, $record->id);
-            case $entity instanceof PartyInvoicingDefault:
-                // The terms of the person's contact.
+            case $entity instanceof FirmMailServer && !$context->deletes($record->record, $record->id):
+                return RecordErasure::kept($record->record, $record->id);
+            case $entity instanceof FirmMailServer: // A server that signs in or sends as the person goes with its sealed secret.
+            case $entity instanceof PartyInvoicingDefault: // The terms of the person's contact.
                 $this->em->remove($entity);
 
                 return RecordErasure::deleted($record->record, $record->id);

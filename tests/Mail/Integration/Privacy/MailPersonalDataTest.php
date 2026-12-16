@@ -261,6 +261,100 @@ final class MailPersonalDataTest extends KernelTestCase
         self::assertEquals(new ErasureOutcome(RecordErasure::deleted(MailPersonalData::MESSAGE, $gone)), $outcome);
     }
 
+    public function testErasureAnswersForEachRecordInTurnWhateverTheOneBeforeGot(): void
+    {
+        $gone = Id::generate();
+        $kept = $this->message('jana.novakova@example.com', 'Statement 1');
+        $mention = $this->message('petr.example@example.com', 'Meeting with Jana Nováková');
+        $alsoKept = $this->message('jana.novakova@example.com', 'Statement 2');
+        $sent = $this->message('jana.novakova@example.com', 'Order 17');
+        $alsoSent = $this->message('jana.novakova@example.com', 'Order 18');
+        $this->em->flush();
+        $context = $this->context();
+
+        $outcome = $this->source([$kept->id(), $alsoKept->id()])->erase($this->jana(), new FoundRecords(
+            new FoundRecord(MailPersonalData::MESSAGE, $gone, FoundBy::EmailAddress),
+            new FoundRecord(MailPersonalData::MESSAGE, $kept->id(), FoundBy::EmailAddress),
+            new FoundRecord(MailPersonalData::MESSAGE, $mention->id(), FoundBy::Mention),
+            new FoundRecord(MailPersonalData::MESSAGE, $alsoKept->id(), FoundBy::EmailAddress),
+            new FoundRecord(MailPersonalData::MESSAGE, $sent->id(), FoundBy::EmailAddress),
+            new FoundRecord(MailPersonalData::MESSAGE, $alsoSent->id(), FoundBy::EmailAddress),
+        ), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        $basis = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::deleted(MailPersonalData::MESSAGE, $gone),
+            RecordErasure::retained(MailPersonalData::MESSAGE, $kept->id(), $basis, null),
+            RecordErasure::erased(MailPersonalData::MESSAGE, $mention->id()),
+            RecordErasure::retained(MailPersonalData::MESSAGE, $alsoKept->id(), $basis, null),
+            RecordErasure::deleted(MailPersonalData::MESSAGE, $sent->id()),
+            RecordErasure::deleted(MailPersonalData::MESSAGE, $alsoSent->id()),
+        ), $outcome);
+        self::assertSame('Statement 1', $this->em->find(MailMessage::class, $kept->id())?->subject());
+        self::assertSame('Meeting with [erased]', $this->em->find(MailMessage::class, $mention->id())?->subject());
+        self::assertSame('Statement 2', $this->em->find(MailMessage::class, $alsoKept->id())?->subject());
+        self::assertNull($this->em->find(MailMessage::class, $sent->id()));
+        self::assertNull($this->em->find(MailMessage::class, $alsoSent->id()));
+        self::assertCount(2, $context->workAfterwards());
+    }
+
+    public function testErasureAsksTheRetainedRecordsNothingWhenItFindsNoMessage(): void
+    {
+        $retained = new class implements RetainedMessages {
+            /** @var list<list<string>> */
+            public array $asked = [];
+
+            public function retained(array $messageIds): array
+            {
+                $this->asked[] = $messageIds;
+
+                return [];
+            }
+        };
+        $source = new MailPersonalData($this->em, self::getContainer()->get(RecordValues::class), self::getContainer()->get(PersonalValues::class), $this->directory(), [$retained]);
+
+        $source->erase($this->jana(), new FoundRecords(new FoundRecord(MailPersonalData::ADDRESS, $this->theirs->id(), FoundBy::User)), $this->context());
+
+        self::assertSame([], $retained->asked);
+    }
+
+    public function testErasureLeavesARawFileThatIsNotTheMessagesOwn(): void
+    {
+        $other = $this->message('petr.example@example.com', 'Weekly report');
+        $borrowed = $this->message('jana.novakova@example.com', 'Order 17', null, $other->rawKey());
+        $outside = $this->message('jana.novakova@example.com', 'Order 18', null);
+        $this->em->flush();
+        $this->em->getConnection()->update('mail_message', ['raw_key' => '../'.$outside->id().'.eml'], ['id' => $outside->id()]);
+        $this->em->clear();
+        $context = $this->context();
+
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(
+            new FoundRecord(MailPersonalData::MESSAGE, $borrowed->id(), FoundBy::EmailAddress),
+            new FoundRecord(MailPersonalData::MESSAGE, $outside->id(), FoundBy::EmailAddress),
+        ), $context);
+
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::deleted(MailPersonalData::MESSAGE, $borrowed->id()),
+            RecordErasure::deleted(MailPersonalData::MESSAGE, $outside->id()),
+        ), $outcome);
+        self::assertSame([], $context->workAfterwards(), 'Only a file named after the message itself, in the directory, goes.');
+        self::assertFileExists($this->directory().'/'.$other->rawKey());
+    }
+
+    public function testErasureCutsTheLabelOfAnAddressToItsLengthInCharacters(): void
+    {
+        $this->theirs->rename('Jo '.str_repeat('ž', InboundAddress::MAX_LABEL - 3));
+        $this->em->flush();
+
+        $this->source()->erase(new DataSubject([], [$this->userId], [], ['Jo']), new FoundRecords(new FoundRecord(MailPersonalData::ADDRESS, $this->theirs->id(), FoundBy::User)), $this->context());
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame('[erased] '.str_repeat('ž', InboundAddress::MAX_LABEL - 9), $this->em->find(InboundAddress::class, $this->theirs->id())?->label());
+    }
+
     public function testErasureAnswersForEveryRecordFindFound(): void
     {
         $this->message('jana.novakova@example.com', 'Order 17');

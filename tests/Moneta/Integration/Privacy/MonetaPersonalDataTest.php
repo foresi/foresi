@@ -134,10 +134,16 @@ final class MonetaPersonalDataTest extends BankingTestCase
     public function testErasureOfARecordThatIsGoneGivesItDeleted(): void
     {
         $gone = Id::generate();
+        $owned = $this->account($this->connection($this->otherUser), 'Jana Nováková');
+        $this->em->flush();
 
-        $outcome = $this->source->erase($this->jana(), new FoundRecords(new FoundRecord('moneta_account', $gone, FoundBy::Mention)), new ErasureContext(Id::generate(), new \DateTimeImmutable('2026-12-07 10:00:00')));
+        $outcome = $this->source->erase($this->jana(), new FoundRecords(
+            new FoundRecord('moneta_account', $gone, FoundBy::Mention),
+            new FoundRecord('moneta_account', $owned->id(), FoundBy::Mention),
+        ), new ErasureContext(Id::generate(), new \DateTimeImmutable('2026-12-07 10:00:00')));
 
-        self::assertSame(ErasureResult::Deleted, $outcome->records[0]->result);
+        self::assertSame([ErasureResult::Deleted, ErasureResult::Erased], array_map(static fn (RecordErasure $record): ErasureResult => $record->result, $outcome->records));
+        self::assertSame('[erased]', $owned->owner(), 'A record gone does not stop the erasure of the next.');
     }
 
     private function jana(): DataSubject
