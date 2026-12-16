@@ -62,6 +62,10 @@ return static function (ContainerConfigurator $container): void {
     // Every person must use two-factor sign-in unless APP_REQUIRE_2FA is off; then a password may be the only factor.
     $services->set(PasswordPolicy::class)->arg('$twoFactorRequired', '%env(bool:APP_REQUIRE_2FA)%');
 
+    // A sign-in provider's address is never on the installation's own network (ADR 0060); an operator whose
+    // provider is, such as a Keycloak beside Foresi, sets this to true.
+    $container->parameters()->set('app.sign_in_providers.allow_private_hosts', false);
+
     $services->set(FilesystemUserPhotos::class)->arg('$root', param('app.user_photo_dir'));
     $services->alias(UserPhotos::class, FilesystemUserPhotos::class);
 
