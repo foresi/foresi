@@ -47,7 +47,9 @@
             "kind": "module",
             "namespace": "Foresi\\Moneta\\",
             "bundle": "Foresi\\Moneta\\MonetaBundle",
-            "optional": []
+            "optional": [
+                "privacy"
+            ]
         }
     }
 }

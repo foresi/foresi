@@ -1,0 +1,77 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Tests\Privacy\Fixtures;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Privacy\Contract\Mentions;
+use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Shared\Contract\Privacy\DataSubject;
+use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
+use Foresi\Shared\Contract\Privacy\FoundBy;
+use Foresi\Shared\Contract\Privacy\FoundRecord;
+use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\PersonalDataExport;
+use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+
+/**
+ * The personal data source of the letters, only in the tests: a letter is
+ * found by its contact, its user, or a mention of the person in its body, and
+ * exported with its copy. Setting $failing makes find() throw.
+ */
+final class FixtureLetterSource implements PersonalDataSource
+{
+    public const string RECORD = 'letter';
+
+    public bool $failing = false;
+
+    public function __construct(private readonly EntityManagerInterface $em, private readonly RecordValues $values)
+    {
+    }
+
+    public function find(DataSubject $subject): FoundRecords
+    {
+        if ($this->failing) {
+            throw new \RuntimeException('The letters cannot be read.');
+        }
+        $found = [];
+        foreach ($this->em->getRepository(FixtureLetter::class)->findBy([], ['id' => 'ASC']) as $letter) {
+            $by = match (true) {
+                null !== $letter->partyId && \in_array($letter->partyId, $subject->partyIds, true) => FoundBy::Contact,
+                null !== $letter->userId && \in_array($letter->userId, $subject->userIds, true) => FoundBy::User,
+                Mentions::matches($subject, $letter->body) => FoundBy::Mention,
+                default => null,
+            };
+            if (null !== $by) {
+                $found[] = new FoundRecord(self::RECORD, $letter->id, $by);
+            }
+        }
+
+        return new FoundRecords(...$found);
+    }
+
+    public function export(DataSubject $subject, FoundRecords $found, PersonalDataExport $export): void
+    {
+        foreach ($found->of(self::RECORD) as $record) {
+            $letter = $this->em->find(FixtureLetter::class, $record->id);
+            if (!$letter instanceof FixtureLetter) {
+                continue;
+            }
+            $export->record(self::RECORD, $letter->id, $this->values->of($letter));
+            if (null !== $letter->copyPath) {
+                $export->file(self::RECORD, $letter->id, 'copy.txt', $letter->copyPath);
+            }
+        }
+    }
+
+    public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
+    {
+        return new ErasureOutcome();
+    }
+}

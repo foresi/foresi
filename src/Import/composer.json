@@ -47,7 +47,9 @@
             "kind": "module",
             "namespace": "Foresi\\Import\\",
             "bundle": "Foresi\\Import\\ImportBundle",
-            "optional": []
+            "optional": [
+                "privacy"
+            ]
         }
     }
 }

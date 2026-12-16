@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "887876f19df4558810bc6737a6837d6f",
+    "content-hash": "c533f99d8aadf57b72a5c52e6f57065f",
     "packages": [
         {
             "name": "brick/math",
@@ -2021,7 +2021,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Activities",
-                "reference": "7c7fe9fea27864c7feae531640f1b5626d462d84"
+                "reference": "8d4f263592f286728505da4e13127fcfc3152b1f"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2053,7 +2053,8 @@
                     "bundle": "Foresi\\Activities\\ActivitiesBundle",
                     "optional": [
                         "calendar",
-                        "inbox"
+                        "inbox",
+                        "privacy"
                     ],
                     "scopes": [
                         "activities"
@@ -2088,7 +2089,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/AiReader",
-                "reference": "3a25dd8fb6bb038aa3e0a3482edb3625b61d2754"
+                "reference": "b1f3ecbe0d32c84a1e60b032c352a6bc488cb9a0"
             },
             "require": {
                 "foresi/module-api": "^3.0",
@@ -2138,7 +2139,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Attachment",
-                "reference": "4036c291960ed773c1c857ec8066c0fd07dfa555"
+                "reference": "a6695840bcef5f74fda092cc36c6a98a82690564"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2165,7 +2166,9 @@
                     "kind": "core",
                     "namespace": "Foresi\\Attachment\\",
                     "bundle": "Foresi\\Attachment\\AttachmentBundle",
-                    "optional": []
+                    "optional": [
+                        "privacy"
+                    ]
                 }
             },
             "autoload": {
@@ -2196,7 +2199,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Audit",
-                "reference": "784236f82350740fae96cfe76439cd7a8cf2286e"
+                "reference": "19ee52dd0a84816d1271fdacba9753bfd4dfcb50"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2246,7 +2249,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Banking",
-                "reference": "784b9f88876b2d07b6961cdcc5d78554d51ab237"
+                "reference": "9b587811a1529496311ddafd34553e2609c4af87"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2283,7 +2286,8 @@
                     "bundle": "Foresi\\Banking\\BankingBundle",
                     "optional": [
                         "cash-flow",
-                        "invoicing"
+                        "invoicing",
+                        "privacy"
                     ],
                     "scopes": [
                         "bank_movements"
@@ -2318,7 +2322,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Calendar",
-                "reference": "edf6ce1d17bf321576054974b4c7b8d1472aeb7d"
+                "reference": "e06d7c700b06a4d4cfbefda33f2abacd4c20a592"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2347,7 +2351,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\Calendar\\",
                     "bundle": "Foresi\\Calendar\\CalendarBundle",
-                    "optional": [],
+                    "optional": [
+                        "privacy"
+                    ],
                     "scopes": [
                         "calendar"
                     ]
@@ -2381,7 +2387,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/CashFlow",
-                "reference": "6eb2cbc48641c50ae3a0a8a1dbbc8f9eaab27c83"
+                "reference": "0fcdcaff424dbbbc01316e4d35686edc5f25d944"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2415,7 +2421,8 @@
                     "namespace": "Foresi\\CashFlow\\",
                     "bundle": "Foresi\\CashFlow\\CashFlowBundle",
                     "optional": [
-                        "margin"
+                        "margin",
+                        "privacy"
                     ],
                     "scopes": [
                         "cashflow"
@@ -2450,7 +2457,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Catalog",
-                "reference": "66ec1b779dd591733d64f599d29cec2fb3ec8c68"
+                "reference": "1df6943d58301aa06cd8568d0b02c01981b7d55a"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2514,7 +2521,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Contacts",
-                "reference": "2090bbb322cfc9c749b7e4a1eb52a94ae364345d"
+                "reference": "9bee7a3865b31285c478f19de6fd8a3a35900936"
             },
             "require": {
                 "doctrine/orm": "^3.7.5",
@@ -2583,7 +2590,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "4a9880a873c5d396be7fe10df5ddcc737eb0b30d"
+                "reference": "0a693a179ec36ace253f99a1cab4a706be1bcea8"
             },
             "require": {
                 "foresi/attachment": "self.version",
@@ -2592,13 +2599,14 @@
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
                 "foresi/party": "self.version",
+                "foresi/privacy": "self.version",
                 "foresi/shared": "self.version"
             },
             "type": "metapackage",
             "license": [
                 "AGPL-3.0-only"
             ],
-            "description": "The core every Foresi application needs: shared kernel, instance, audit, identity, party, attachments and events.",
+            "description": "The core every Foresi application needs: shared kernel, instance, audit, identity, party, privacy, attachments and events.",
             "homepage": "https://foresi.app",
             "support": {
                 "issues": "https://github.com/foresi/foresi/issues",
@@ -2614,7 +2622,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Country",
-                "reference": "7a63aef4715f41e98f6bf98d80e187d756bbe2fa"
+                "reference": "77d7e3a8016bf5b99dd307bba15542be07a61a61"
             },
             "require": {
                 "chillerlan/php-qrcode": "^6.0.1",
@@ -2672,7 +2680,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Deals",
-                "reference": "b50885bae68fca123da5aad202bc28b92f69b10d"
+                "reference": "c91acc0dbef226e9c3552c3e968ea79f1256816d"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2708,14 +2716,15 @@
                     "optional": [
                         "activities",
                         "cash-flow",
-                        "document-templates",
-                        "invoicing",
-                        "timesheet",
-                        "work",
-                        "inbox",
                         "contacts",
+                        "document-templates",
+                        "inbox",
+                        "invoicing",
                         "meetings",
-                        "tags"
+                        "privacy",
+                        "tags",
+                        "timesheet",
+                        "work"
                     ],
                     "scopes": [
                         "deals"
@@ -2750,7 +2759,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/DocumentTemplates",
-                "reference": "584eff5d7c289be04ae96a83dcdbb71337cc332d"
+                "reference": "2094de8edb3af1e2e87d669924cc338409903e13"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2782,7 +2791,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\DocumentTemplates\\",
                     "bundle": "Foresi\\DocumentTemplates\\DocumentTemplatesBundle",
-                    "optional": [],
+                    "optional": [
+                        "privacy"
+                    ],
                     "scopes": [
                         "documents"
                     ]
@@ -2816,7 +2827,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Events",
-                "reference": "56fd4bfcb902a0b2a0164bdfb486d25ed73e5dda"
+                "reference": "da2a2e0decccf314a70e729d817891f6d8fe124a"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -2848,7 +2859,9 @@
                     "kind": "core",
                     "namespace": "Foresi\\Events\\",
                     "bundle": "Foresi\\Events\\EventsBundle",
-                    "optional": [],
+                    "optional": [
+                        "privacy"
+                    ],
                     "scopes": [
                         "events"
                     ]
@@ -2882,7 +2895,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/ExchangeRate",
-                "reference": "21617a0d53aacc5e9eeb517696b9bee48a4195f8"
+                "reference": "f0d9ea8710d0de4103d485cc0ab753659dc69415"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -2947,13 +2960,15 @@
             "dist": {
                 "type": "path",
                 "url": "src/Identity",
-                "reference": "4fa2931fa92c65f4cf5cecb64caa976d161227c2"
+                "reference": "2fd6c4dbfdc0128122ea7ef27a25efcce9a1bdbd"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
                 "doctrine/doctrine-bundle": "^3.3.4",
                 "doctrine/migrations": "^3.9",
                 "doctrine/orm": "^3.7.5",
+                "facile-it/php-jose-verifier": "^1.0.2",
+                "facile-it/php-openid-client": "^1.1.1",
                 "firebase/php-jwt": "^7.2",
                 "foresi/audit": "self.version",
                 "foresi/instance": "self.version",
@@ -2961,9 +2976,12 @@
                 "foresi/party": "self.version",
                 "foresi/shared": "self.version",
                 "nelmio/api-doc-bundle": "^5.13",
+                "psr/cache": "^3.0",
                 "psr/clock": "^1.0",
                 "psr/log": "^3.0",
+                "psr/simple-cache": "^3.0",
                 "scheb/2fa-bundle": "^8.7",
+                "symfony/cache": "7.4.*",
                 "symfony/console": "7.4.*",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/event-dispatcher": "^7.4",
@@ -2999,6 +3017,7 @@
                     "namespace": "Foresi\\Identity\\",
                     "bundle": "Foresi\\Identity\\IdentityBundle",
                     "optional": [
+                        "privacy",
                         "ui"
                     ],
                     "scopes": [
@@ -3038,7 +3057,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Idoklad",
-                "reference": "f29c5a1f201134e6ab9c0e268662cbcee6869714"
+                "reference": "ae6245daf6c3f84ae6f207dc949ad075e2fb2527"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3074,7 +3093,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\Idoklad\\",
                     "bundle": "Foresi\\Idoklad\\IdokladBundle",
-                    "optional": []
+                    "optional": [
+                        "privacy"
+                    ]
                 }
             },
             "autoload": {
@@ -3105,7 +3126,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Import",
-                "reference": "660f84969a2bb8ce2d207dfc800371bba1c77069"
+                "reference": "8550e4687f96e7edf379b9b9f093b78d5f43f85e"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3139,7 +3160,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\Import\\",
                     "bundle": "Foresi\\Import\\ImportBundle",
-                    "optional": []
+                    "optional": [
+                        "privacy"
+                    ]
                 }
             },
             "autoload": {
@@ -3170,7 +3193,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Inbox",
-                "reference": "efde27992cd8a1853d9b9a45694b89d67e6f3e14"
+                "reference": "9fceca2b241b677cdbc38bd4d3129ee2695dddac"
             },
             "require": {
                 "doctrine/collections": "^3.1",
@@ -3205,7 +3228,8 @@
                     "namespace": "Foresi\\Inbox\\",
                     "bundle": "Foresi\\Inbox\\InboxBundle",
                     "optional": [
-                        "contacts"
+                        "contacts",
+                        "privacy"
                     ],
                     "scopes": [
                         "inbox",
@@ -3242,7 +3266,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Instance",
-                "reference": "dcb2d321efc8ab8c4adaa438d015fc8247ff407a"
+                "reference": "bbea5c50172adba86354737819492b388ad04f9e"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3303,7 +3327,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Invoicing",
-                "reference": "13059ab4ecd0a411008fb25700e94eecb6064e8d"
+                "reference": "08727bff7308d57b67b1293e72962965b35108f9"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3352,11 +3376,12 @@
                     "bundle": "Foresi\\Invoicing\\InvoicingBundle",
                     "optional": [
                         "cash-flow",
-                        "margin",
+                        "contacts",
                         "deals",
+                        "margin",
+                        "privacy",
                         "taxes-and-contributions",
-                        "vat",
-                        "contacts"
+                        "vat"
                     ],
                     "scopes": [
                         "invoices",
@@ -3393,7 +3418,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Mail",
-                "reference": "fc7f3e47488e82014de3bd7dbe93862cf0be5762"
+                "reference": "f7f55f74939ad3a81e837bc90d8a45e5678e16be"
             },
             "require": {
                 "directorytree/imapengine": "~1.25.7",
@@ -3425,7 +3450,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\Mail\\",
                     "bundle": "Foresi\\Mail\\MailBundle",
-                    "optional": [],
+                    "optional": [
+                        "privacy"
+                    ],
                     "scopes": [
                         "mail_addresses"
                     ]
@@ -3459,7 +3486,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Margin",
-                "reference": "b237cd2c1ba5af4eaf99d4e434d033f634828fba"
+                "reference": "b3c01c6b08ebfe86d954ba4614b2761fc13be4fa"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3494,9 +3521,10 @@
                     "bundle": "Foresi\\Margin\\MarginBundle",
                     "optional": [
                         "cash-flow",
+                        "contacts",
                         "invoicing",
-                        "received-documents",
-                        "contacts"
+                        "privacy",
+                        "received-documents"
                     ],
                     "scopes": [
                         "margin"
@@ -3531,7 +3559,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Meetings",
-                "reference": "74443bd9ce4e10c7e267eb7d428a041ff874352a"
+                "reference": "21ed11879f757dc818813bdabe79a38f9f7275ff"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3566,7 +3594,8 @@
                     "optional": [
                         "calendar",
                         "contacts",
-                        "deals"
+                        "deals",
+                        "privacy"
                     ],
                     "scopes": [
                         "meetings"
@@ -3601,7 +3630,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Moneta",
-                "reference": "b91eb1e60d88f2ebf089c5b5d8cb915fed241fd3"
+                "reference": "7557e24c3b94bb505f4b4bbdf9cdb58b816a7ad3"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3635,7 +3664,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\Moneta\\",
                     "bundle": "Foresi\\Moneta\\MonetaBundle",
-                    "optional": []
+                    "optional": [
+                        "privacy"
+                    ]
                 }
             },
             "autoload": {
@@ -3666,7 +3697,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Party",
-                "reference": "e5637b85a634b4d8680ee794244f5f9c5fd0ed78"
+                "reference": "19eeb5b61c9d562b268978783e9053d477061069"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3700,6 +3731,7 @@
                     "namespace": "Foresi\\Party\\",
                     "bundle": "Foresi\\Party\\PartyBundle",
                     "optional": [
+                        "privacy",
                         "ui"
                     ],
                     "scopes": [
@@ -3731,12 +3763,81 @@
             }
         },
         {
+            "name": "foresi/privacy",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "src/Privacy",
+                "reference": "40591a859072c321a10d851f4ab4a7ba5e92f329"
+            },
+            "require": {
+                "doctrine/dbal": "^4.5",
+                "doctrine/migrations": "^3.9",
+                "doctrine/orm": "^3.7.5",
+                "doctrine/persistence": "^4.2",
+                "ext-zip": "*",
+                "foresi/audit": "self.version",
+                "foresi/identity": "self.version",
+                "foresi/instance": "self.version",
+                "foresi/module-api": "^3.0",
+                "foresi/party": "self.version",
+                "foresi/shared": "self.version",
+                "psr/clock": "^1.0",
+                "psr/log": "^3.0",
+                "symfony/dependency-injection": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "7.4.*",
+                "symfony/http-foundation": "^7.4 || ^8.0",
+                "symfony/http-kernel": "^7.4 || ^8.0",
+                "symfony/messenger": "^7.4.24",
+                "symfony/routing": "^7.4",
+                "symfony/translation-contracts": "^3.8",
+                "twig/twig": "^3.30",
+                "zircote/swagger-php": "^7.5"
+            },
+            "type": "foresi-module",
+            "extra": {
+                "foresi": {
+                    "module": "privacy",
+                    "kind": "core",
+                    "namespace": "Foresi\\Privacy\\",
+                    "bundle": "Foresi\\Privacy\\PrivacyBundle",
+                    "optional": [
+                        "ui"
+                    ],
+                    "scopes": [
+                        "privacy"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Foresi\\Privacy\\": ""
+                },
+                "exclude-from-classmap": [
+                    "migrations/"
+                ]
+            },
+            "license": [
+                "AGPL-3.0-only"
+            ],
+            "description": "The requests of the people a firm keeps data about: export of their data, and erasure within what the law makes the firm keep.",
+            "homepage": "https://foresi.app",
+            "support": {
+                "issues": "https://github.com/foresi/foresi/issues",
+                "source": "https://github.com/foresi/foresi"
+            },
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "foresi/received-documents",
             "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "src/ReceivedDocuments",
-                "reference": "d4ff03c4e91b0c3fd3db9e168419cba0fd70bdd4"
+                "reference": "f943e6fcf1b0caae987ff8fdd4cbcd4e0f3fb462"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3781,6 +3882,7 @@
                     "optional": [
                         "cash-flow",
                         "margin",
+                        "privacy",
                         "taxes-and-contributions",
                         "vat"
                     ],
@@ -3817,7 +3919,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "ab6ae9a87888a51c02672a1f212260f8011aacaf"
+                "reference": "c4b25e945a95612dcffbef525d6594e2c157bcb6"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -3873,7 +3975,7 @@
                 "zircote/swagger-php": "^7.5"
             },
             "provide": {
-                "foresi/module-api": "3.23.0"
+                "foresi/module-api": "3.24.0"
             },
             "type": "foresi-module",
             "extra": {
@@ -3933,7 +4035,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Tags",
-                "reference": "e98c9275dc59df516a123252e75cd0881a37b2a2"
+                "reference": "c864cc96f82546402b2a232b22c01599a4c39957"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3961,7 +4063,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\Tags\\",
                     "bundle": "Foresi\\Tags\\TagsBundle",
-                    "optional": [],
+                    "optional": [
+                        "privacy"
+                    ],
                     "scopes": [
                         "tags"
                     ]
@@ -3995,7 +4099,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/TaxesAndContributions",
-                "reference": "3ab4e2f9d63675ea37712b1e70c9c5cb948c819d"
+                "reference": "03293eebcf93858f66411ae999f1560e27896509"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4030,6 +4134,7 @@
                     "optional": [
                         "cash-flow",
                         "invoicing",
+                        "privacy",
                         "received-documents"
                     ],
                     "scopes": [
@@ -4065,7 +4170,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Timesheet",
-                "reference": "72f34f6a435a4401a387675d327bef49f5c68f85"
+                "reference": "632c45a83792887af18a007fe74d3bc04e65aecb"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4104,7 +4209,8 @@
                         "activities",
                         "cash-flow",
                         "inbox",
-                        "invoicing"
+                        "invoicing",
+                        "privacy"
                     ],
                     "scopes": [
                         "time_entries",
@@ -4140,7 +4246,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Ui",
-                "reference": "124aa4bf35dfb78e299afb916e9d50fafc133719"
+                "reference": "2ede13efa69939c5703f33ccbaebea33a46782fa"
             },
             "require": {
                 "foresi/module-api": "^3.0",
@@ -4208,7 +4314,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Vat",
-                "reference": "924271855f2281a03d83cee2665e1f4c193996f2"
+                "reference": "380182661dfd6c8d4f487c1484b5f128bc0fd4ed"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4243,6 +4349,7 @@
                     "optional": [
                         "cash-flow",
                         "invoicing",
+                        "privacy",
                         "received-documents"
                     ],
                     "scopes": [
@@ -4278,7 +4385,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Webhooks",
-                "reference": "e22458919579db3bcc00f55e8f3b4787330504e9"
+                "reference": "783d82cb050262a1b1b2766e7b372a9d1f1c76c6"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4317,7 +4424,9 @@
                     "kind": "module",
                     "namespace": "Foresi\\Webhooks\\",
                     "bundle": "Foresi\\Webhooks\\WebhooksBundle",
-                    "optional": [],
+                    "optional": [
+                        "privacy"
+                    ],
                     "scopes": [
                         "webhooks"
                     ]
@@ -4351,7 +4460,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Work",
-                "reference": "80f960fa985a8a5b7a0702fe6be76f652797b4c6"
+                "reference": "3a2fd8211a3a34b4f8eccb0d8d8cb7f61a16dba8"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4392,8 +4501,9 @@
                     "bundle": "Foresi\\Work\\WorkBundle",
                     "optional": [
                         "activities",
-                        "inbox",
                         "contacts",
+                        "inbox",
+                        "privacy",
                         "tags"
                     ],
                     "scopes": [
@@ -21912,6 +22022,7 @@
         "foresi/meetings": 20,
         "foresi/moneta": 20,
         "foresi/party": 20,
+        "foresi/privacy": 20,
         "foresi/received-documents": 20,
         "foresi/shared": 20,
         "foresi/tags": 20,

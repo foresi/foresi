@@ -45,7 +45,9 @@
             "kind": "module",
             "namespace": "Foresi\\DocumentTemplates\\",
             "bundle": "Foresi\\DocumentTemplates\\DocumentTemplatesBundle",
-            "optional": [],
+            "optional": [
+                "privacy"
+            ],
             "scopes": [
                 "documents"
             ]

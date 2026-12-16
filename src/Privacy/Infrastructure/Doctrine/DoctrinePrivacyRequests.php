@@ -1,0 +1,56 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Privacy\Infrastructure\Doctrine;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Privacy\Application\PrivacyRequests;
+use Foresi\Privacy\Domain\PrivacyRequest;
+use Foresi\Privacy\Domain\RequestState;
+
+final readonly class DoctrinePrivacyRequests implements PrivacyRequests
+{
+    public function __construct(private EntityManagerInterface $em)
+    {
+    }
+
+    public function add(PrivacyRequest $request): void
+    {
+        $this->em->persist($request);
+    }
+
+    public function get(string $id): ?PrivacyRequest
+    {
+        return $this->em->find(PrivacyRequest::class, $id);
+    }
+
+    public function list(?RequestState $state = null): array
+    {
+        $query = $this->em->createQueryBuilder()->select('r')->from(PrivacyRequest::class, 'r');
+        if (RequestState::Closed === $state) {
+            $query->where('r.state = :state')->setParameter('state', $state->value)->orderBy('r.closedAt', 'DESC')->addOrderBy('r.id', 'DESC');
+        } else {
+            if (RequestState::Open === $state) {
+                $query->where('r.state = :state')->setParameter('state', $state->value);
+            }
+            $query->orderBy('r.dueOn', 'ASC')->addOrderBy('r.createdAt', 'ASC')->addOrderBy('r.id', 'ASC');
+        }
+
+        /* @var list<PrivacyRequest> */
+        return $query->getQuery()->getResult();
+    }
+
+    public function exportsExpiredBy(\DateTimeImmutable $now): array
+    {
+        /* @var list<PrivacyRequest> */
+        return $this->em
+            ->createQuery('SELECT r FROM '.PrivacyRequest::class.' r WHERE r.exportFileKey IS NOT NULL AND r.exportExpiresAt <= :now ORDER BY r.exportExpiresAt ASC, r.id ASC')
+            ->setParameter('now', $now, 'datetime_immutable')
+            ->getResult();
+    }
+}

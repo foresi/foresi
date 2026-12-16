@@ -70,6 +70,7 @@
             "namespace": "Foresi\\Identity\\",
             "bundle": "Foresi\\Identity\\IdentityBundle",
             "optional": [
+                "privacy",
                 "ui"
             ],
             "scopes": [

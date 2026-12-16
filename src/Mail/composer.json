@@ -45,7 +45,9 @@
             "kind": "module",
             "namespace": "Foresi\\Mail\\",
             "bundle": "Foresi\\Mail\\MailBundle",
-            "optional": [],
+            "optional": [
+                "privacy"
+            ],
             "scopes": [
                 "mail_addresses"
             ]

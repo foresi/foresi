@@ -45,7 +45,8 @@
             "bundle": "Foresi\\Activities\\ActivitiesBundle",
             "optional": [
                 "calendar",
-                "inbox"
+                "inbox",
+                "privacy"
             ],
             "scopes": [
                 "activities"

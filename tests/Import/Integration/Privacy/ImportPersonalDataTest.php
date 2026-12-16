@@ -1,0 +1,200 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Tests\Import\Integration\Privacy;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Import\Application\ImportFiles;
+use Foresi\Import\Domain\Import;
+use Foresi\Import\Domain\ImportMissingRecord;
+use Foresi\Import\Domain\ImportRow;
+use Foresi\Import\Integration\Privacy\ImportPersonalData;
+use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Shared\Contract\Privacy\DataSubject;
+use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\FoundBy;
+use Foresi\Shared\Contract\Privacy\FoundRecord;
+use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Domain\Id;
+use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\NativeClock;
+
+final class ImportPersonalDataTest extends KernelTestCase
+{
+    private const array SETTINGS = ['format' => 'csv', 'encoding' => 'utf-8', 'delimiter' => ';', 'sheet' => null, 'headerRow' => 1];
+
+    private EntityManagerInterface $em;
+    private ImportFiles $files;
+    private MockClock $clock;
+    private string $user;
+
+    /** @var list<string> */
+    private array $stored = [];
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $this->em = $container->get('doctrine.orm.entity_manager');
+        $tool = new SchemaTool($this->em);
+        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
+        $tool->dropSchema($metadata);
+        $tool->createSchema($metadata);
+        $this->clock = new MockClock('2026-12-01 09:00:00', 'UTC');
+        Clock::set($this->clock);
+        $this->files = $container->get(ImportFiles::class);
+        $this->user = Id::generate();
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->stored as $key) {
+            $this->files->delete($key);
+        }
+        Clock::set(new NativeClock());
+        parent::tearDown();
+    }
+
+    public function testItFindsTheImportsThePersonUploadedAndTheOnesNamedAfterThem(): void
+    {
+        $uploaded = $this->import('contacts.csv', $this->user);
+        $named = $this->import('Jana Nováková - contacts.csv', Id::generate());
+        $this->import('other.csv', Id::generate());
+        $this->em->flush();
+
+        $found = $this->source()->find($this->subject());
+
+        self::assertEquals([
+            new FoundRecord('import', $uploaded->id(), FoundBy::User),
+            new FoundRecord('import', $named->id(), FoundBy::Mention),
+        ], $found->all());
+    }
+
+    public function testItFindsTheRowsAndMissingRecordsThatMentionThePerson(): void
+    {
+        $import = $this->import('other.csv', Id::generate());
+        $read = $this->persist(new ImportRow($import, 2, 0, ['Jana Nováková', '+420 000 000 000']));
+        $replaced = $this->persist(new ImportRow($import, 3, 0, ['Someone Else', 'someone@example.com']));
+        $replaced->record(Id::generate(), ['email' => 'JANA@example.com']);
+        $this->persist(new ImportRow($import, 4, 0, ['Other Person', 'other@example.com']))->record(Id::generate(), ['name' => 'Jana']);
+        $missing = $this->persist(new ImportMissingRecord($import, 0, Id::generate()));
+        $missing->archived(['note' => 'Call Jana Nováková today']);
+        $capital = $this->persist(new ImportMissingRecord($import, 0, Id::generate()));
+        $capital->archived(['name' => 'šárka example']);
+        $this->persist(new ImportMissingRecord($import, 0, Id::generate()))->archived(['name' => 'Jana Novák']);
+        $this->persist(new ImportMissingRecord($import, 0, Id::generate()));
+        $this->em->flush();
+
+        $found = $this->source()->find($this->subject());
+
+        $rows = $found->of('import_row');
+        usort($rows, static fn (FoundRecord $a, FoundRecord $b): int => [$a->id === $replaced->id()] <=> [$b->id === $replaced->id()]);
+        self::assertEquals([
+            new FoundRecord('import_row', $read->id(), FoundBy::Mention),
+            new FoundRecord('import_row', $replaced->id(), FoundBy::Mention),
+        ], $rows);
+        $records = $found->of('import_missing_record');
+        usort($records, static fn (FoundRecord $a, FoundRecord $b): int => [$a->id === $capital->id()] <=> [$b->id === $capital->id()]);
+        self::assertEquals([
+            new FoundRecord('import_missing_record', $missing->id(), FoundBy::Mention),
+            new FoundRecord('import_missing_record', $capital->id(), FoundBy::Mention),
+        ], $records);
+        self::assertCount(4, $found);
+    }
+
+    public function testASubjectKnownOnlyByAContactFindsNothingButMentions(): void
+    {
+        $this->import('contacts.csv', $this->user);
+        $named = $this->import('Jana Nováková.csv', Id::generate());
+        $this->em->flush();
+
+        self::assertEquals([new FoundRecord('import', $named->id(), FoundBy::Mention)], $this->source()->find(new DataSubject([Id::generate()], [], [], ['Jana Nováková']))->all());
+        self::assertTrue($this->source()->find(new DataSubject([Id::generate()], []))->isEmpty());
+    }
+
+    public function testItExportsTheImportsWithTheirFilesWhileTheyAreKept(): void
+    {
+        $kept = $this->import('contacts.csv', $this->user, 'Name;E-mail');
+        $purged = $this->import('older.csv', $this->user);
+        $gone = $this->import('gone.csv', $this->user, 'Name');
+        $this->files->delete((string) $gone->fileKey());
+        $row = $this->persist(new ImportRow($purged, 2, 0, ['Jana Nováková']));
+        $missing = $this->persist(new ImportMissingRecord($purged, 0, Id::generate()));
+        $missing->archived(['name' => 'Jana Nováková']);
+        $this->em->flush();
+        $this->em->clear();
+
+        $found = $this->source()->find($this->subject());
+        $export = new InMemoryPersonalDataExport();
+        $this->source()->export($this->subject(), $found, $export);
+
+        self::assertSame(['import', 'import_row', 'import_missing_record'], array_keys($export->records));
+        self::assertSame(['name' => 'Jana Nováková'], $export->valuesOf('import_missing_record', $missing->id())['before'] ?? null);
+        self::assertCount(3, $export->records['import']);
+        self::assertSame('contacts.csv', $export->valuesOf('import', $kept->id())['original_name'] ?? null);
+        self::assertSame(['Jana Nováková'], $export->valuesOf('import_row', $row->id())['raw'] ?? null);
+        self::assertSame([['record' => 'import', 'id' => $kept->id(), 'name' => 'contacts.csv', 'path' => $this->files->path((string) $kept->fileKey())]], $export->files);
+        self::assertSame('Name;E-mail', file_get_contents($export->files[0]['path']));
+    }
+
+    public function testErasureComesInALaterRelease(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+
+        $this->source()->erase($this->subject(), new FoundRecords(), new ErasureContext('request', $this->clock->now()));
+    }
+
+    private function source(): ImportPersonalData
+    {
+        $values = self::getContainer()->get(RecordValues::class);
+
+        return new ImportPersonalData($this->em, $values, $this->files);
+    }
+
+    private function subject(): DataSubject
+    {
+        return new DataSubject([], [$this->user], ['jana@example.com'], ['Jana Nováková', 'Šárka Example']);
+    }
+
+    /**
+     * An import whose file holds the content, or none when it was purged.
+     */
+    private function import(string $name, string $user, ?string $content = null): Import
+    {
+        $key = null;
+        if (null !== $content) {
+            $source = tempnam(sys_get_temp_dir(), 'import');
+            self::assertIsString($source);
+            file_put_contents($source, $content);
+            $key = $this->files->store($source, $name);
+            unlink($source);
+            $this->stored[] = $key;
+        }
+
+        return $this->persist(new Import('party', $key, $name, self::SETTINGS, $user, $this->clock->now()));
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param T $entity
+     *
+     * @return T
+     */
+    private function persist(object $entity): object
+    {
+        $this->em->persist($entity);
+
+        return $entity;
+    }
+}

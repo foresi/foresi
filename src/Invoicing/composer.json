@@ -62,11 +62,12 @@
             "bundle": "Foresi\\Invoicing\\InvoicingBundle",
             "optional": [
                 "cash-flow",
-                "margin",
+                "contacts",
                 "deals",
+                "margin",
+                "privacy",
                 "taxes-and-contributions",
-                "vat",
-                "contacts"
+                "vat"
             ],
             "scopes": [
                 "invoices",

@@ -52,7 +52,9 @@
             "kind": "module",
             "namespace": "Foresi\\Webhooks\\",
             "bundle": "Foresi\\Webhooks\\WebhooksBundle",
-            "optional": [],
+            "optional": [
+                "privacy"
+            ],
             "scopes": [
                 "webhooks"
             ]

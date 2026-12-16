@@ -1,0 +1,32 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+declare(strict_types=1);
+
+namespace Foresi\Privacy\Application;
+
+use Foresi\Privacy\Domain\PrivacyRequest;
+use Foresi\Privacy\Domain\RequestState;
+
+/**
+ * The requests of people about their data.
+ */
+interface PrivacyRequests
+{
+    public function add(PrivacyRequest $request): void;
+
+    public function get(string $id): ?PrivacyRequest;
+
+    /**
+     * @return list<PrivacyRequest> the open ones by due day, the closed ones the last closed first; all when null
+     */
+    public function list(?RequestState $state = null): array;
+
+    /**
+     * @return list<PrivacyRequest> those whose stored export expired by then
+     */
+    public function exportsExpiredBy(\DateTimeImmutable $now): array;
+}

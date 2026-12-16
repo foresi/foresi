@@ -47,7 +47,8 @@
             "namespace": "Foresi\\CashFlow\\",
             "bundle": "Foresi\\CashFlow\\CashFlowBundle",
             "optional": [
-                "margin"
+                "margin",
+                "privacy"
             ],
             "scopes": [
                 "cashflow"

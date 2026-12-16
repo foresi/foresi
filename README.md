@@ -42,6 +42,7 @@ Owners of small firms who want one system for the whole run of the business, fro
 | Tags | The firm's coloured tags, managed in one place and carried by the records of any module | [tags.md](docs/tags.md) |
 | Projects and tasks | Projects with your own workflow, tasks with subtasks, a board, comments and attachments | [projects.md](docs/projects.md) |
 | People | Owners, team members and guests who see only what is shared with them | [people.md](docs/people.md) |
+| Privacy requests | A person's request for access to their data, a portable copy or its erasure, with its deadline, what every module keeps about them and the export of it | [privacy.md](docs/privacy.md) |
 | Moving in | Import from CSV and XLSX, and a full move from iDoklad that can be undone for 30 days | [import.md](docs/import.md), [idoklad.md](docs/idoklad.md) |
 | API and MCP | A REST API with personal tokens, an OpenAPI document, domain events and signed webhooks, and an MCP server for AI assistants | [api.md](docs/api.md), [mcp.md](docs/mcp.md) |
 

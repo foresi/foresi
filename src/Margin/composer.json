@@ -48,9 +48,10 @@
             "bundle": "Foresi\\Margin\\MarginBundle",
             "optional": [
                 "cash-flow",
+                "contacts",
                 "invoicing",
-                "received-documents",
-                "contacts"
+                "privacy",
+                "received-documents"
             ],
             "scopes": [
                 "margin"

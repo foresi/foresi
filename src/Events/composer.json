@@ -45,7 +45,9 @@
             "kind": "core",
             "namespace": "Foresi\\Events\\",
             "bundle": "Foresi\\Events\\EventsBundle",
-            "optional": [],
+            "optional": [
+                "privacy"
+            ],
             "scopes": [
                 "events"
             ]

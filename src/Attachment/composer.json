@@ -40,7 +40,9 @@
             "kind": "core",
             "namespace": "Foresi\\Attachment\\",
             "bundle": "Foresi\\Attachment\\AttachmentBundle",
-            "optional": []
+            "optional": [
+                "privacy"
+            ]
         }
     }
 }
