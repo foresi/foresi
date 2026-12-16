@@ -70,8 +70,9 @@ final class ContactListExportTest extends WebTestCase
         self::assertSame('text/csv; charset=utf-8', $response->headers->get('Content-Type'));
         self::assertMatchesRegularExpression('/^attachment; filename=contacts-\d{8}\.csv$/', (string) $response->headers->get('Content-Disposition'));
         $csv = $this->client->getInternalResponse()->getContent();
-        self::assertStringStartsWith("\xEF\xBB\xBF\"Číslo kontaktu ve Foresi\";Název;Druh;", $csv);
-        self::assertStringContainsString(';"Example Company s.r.o.";Firma;12345687;', $csv);
+        // The header is in the language of the person, English here, as the import screens read it.
+        self::assertStringStartsWith("\xEF\xBB\xBF\"Foresi contact number\";Name;Kind;", $csv);
+        self::assertStringContainsString(';"Example Company s.r.o.";Company;12345687;', $csv);
         self::assertStringContainsString(';CZ12345687;info@example.com;', $csv);
         self::assertStringNotContainsString('Not Selected', $csv);
         self::assertStringContainsString("'=HYPERLINK", $csv);
