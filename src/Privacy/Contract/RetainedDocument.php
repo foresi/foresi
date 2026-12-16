@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Shared\Contract\Privacy;
+namespace Foresi\Privacy\Contract;
 
 /**
  * A kind of record a firm must keep for a period the law of its country sets,

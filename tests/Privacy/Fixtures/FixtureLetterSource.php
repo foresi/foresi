@@ -12,6 +12,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Contract\Mentions;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\ErasureOutcome;
@@ -21,8 +23,6 @@ use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
-use Foresi\Shared\Contract\Privacy\RetainedDocument;
-use Foresi\Shared\Contract\Privacy\Retention;
 
 /**
  * The personal data source of the letters, only in the tests: a letter is

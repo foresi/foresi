@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Country\Integration\Privacy\CzechRepublic;
 
-use Foresi\Shared\Contract\Privacy\RetainedDocument;
-use Foresi\Shared\Contract\Privacy\RetentionPeriod;
-use Foresi\Shared\Contract\Privacy\RetentionRules;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\RetentionPeriod;
+use Foresi\Privacy\Contract\RetentionRules;
 
 /**
  * How long a Czech firm keeps the records a person cannot have erased:

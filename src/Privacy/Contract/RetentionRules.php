@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Shared\Contract\Privacy;
+namespace Foresi\Privacy\Contract;
 
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 

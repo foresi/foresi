@@ -222,7 +222,7 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testARetentionPeriodEndsOnTheLastDayOfItsYearsAfterTheYearOfTheRecord(): void
     {
-        $period = new CzechRetentionRules()->period(\Foresi\Shared\Contract\Privacy\RetainedDocument::Payment);
+        $period = new CzechRetentionRules()->period(\Foresi\Privacy\Contract\RetainedDocument::Payment);
 
         self::assertSame(['CZ', 10], [new CzechRetentionRules()->country(), $period->years]);
         self::assertEquals(new \DateTimeImmutable('2036-12-31'), $period->until(new \DateTimeImmutable('2026-01-01 08:30')));

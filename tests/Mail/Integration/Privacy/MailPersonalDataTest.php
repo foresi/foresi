@@ -30,7 +30,7 @@ use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
-use Foresi\Shared\Contract\Privacy\Retention;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;

@@ -10,10 +10,10 @@ namespace Foresi\Privacy\Application\Erasure;
 
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Party\Domain\LegalEntity;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
+use Foresi\Privacy\Contract\RetentionRules;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
-use Foresi\Shared\Contract\Privacy\RetainedDocument;
-use Foresi\Shared\Contract\Privacy\Retention;
-use Foresi\Shared\Contract\Privacy\RetentionRules;
 
 /**
  * The retention of the firm's country: the period of the installed country
@@ -36,7 +36,7 @@ final readonly class CountryRetention implements Retention
     public function retained(string $record, string $id, RetainedDocument $document, ?\DateTimeImmutable $dated): RecordErasure
     {
         $period = $this->rules()?->period($document);
-        if (!$period instanceof \Foresi\Shared\Contract\Privacy\RetentionPeriod) {
+        if (!$period instanceof \Foresi\Privacy\Contract\RetentionPeriod) {
             return RecordErasure::retained($record, $id, self::UNKNOWN_BASIS, null);
         }
 

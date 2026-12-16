@@ -24,8 +24,8 @@ use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
-use Foresi\Shared\Contract\Privacy\RetainedDocument;
-use Foresi\Shared\Contract\Privacy\Retention;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 

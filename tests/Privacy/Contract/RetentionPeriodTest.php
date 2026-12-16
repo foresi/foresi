@@ -6,9 +6,9 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Shared\Contract\Privacy;
+namespace Foresi\Tests\Privacy\Contract;
 
-use Foresi\Shared\Contract\Privacy\RetentionPeriod;
+use Foresi\Privacy\Contract\RetentionPeriod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

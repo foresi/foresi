@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Shared\Contract\Privacy;
+namespace Foresi\Privacy\Contract;
 
 /**
  * How long a country's law makes a firm keep a kind of record: whole years

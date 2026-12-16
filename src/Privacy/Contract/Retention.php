@@ -6,7 +6,9 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Shared\Contract\Privacy;
+namespace Foresi\Privacy\Contract;
+
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * How a personal data source retains a record the law makes the firm keep:

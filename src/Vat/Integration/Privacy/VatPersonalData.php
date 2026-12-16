@@ -22,8 +22,8 @@ use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
-use Foresi\Shared\Contract\Privacy\RetainedDocument;
-use Foresi\Shared\Contract\Privacy\Retention;
+use Foresi\Privacy\Contract\RetainedDocument;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\Vat\Domain\PaymentAssignment;
 use Foresi\Vat\Domain\PeriodEntry;
 

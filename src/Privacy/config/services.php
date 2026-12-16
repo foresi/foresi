@@ -17,14 +17,14 @@ use Foresi\Privacy\Application\RequestWrites;
 use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\Retention;
+use Foresi\Privacy\Contract\RetentionRules;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineHistoryRedaction;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrinePersonalValues;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineRecordValues;
 use Foresi\Privacy\Infrastructure\Export\ZipExportStore;
 use Foresi\Privacy\Infrastructure\Messenger\GenerateExportHandler;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
-use Foresi\Shared\Contract\Privacy\Retention;
-use Foresi\Shared\Contract\Privacy\RetentionRules;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
