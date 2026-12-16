@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Privacy\Application;
 
+use Foresi\Audit\Application\AuditCorrelation;
 use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Events\Infrastructure\Dbal\EventLogTable;
 use Foresi\Privacy\Application\Api\CloseRequestInput;
@@ -160,6 +161,28 @@ final class ErasuresTest extends PrivacyTestCase
         self::assertStringNotContainsString('Jana', implode(' ', array_filter($stored, \is_string(...))), 'The ledger holds no value.');
 
         self::assertSame($done->historyEntries, $this->erasures()->plan($request->id())->historyEntries);
+    }
+
+    public function testWhatAModuleDeletesBeyondWhatItFoundLosesItsHistoryAsAPartOfTheRecordAboutThePerson(): void
+    {
+        [$draft] = $this->letters3();
+        $part = $this->letter('Plain notes.');
+        $this->letters()->alsoDeleting = $part->id;
+        $request = $this->request('erasure');
+
+        try {
+            self::getContainer()->get(AuditCorrelation::class)->within('import:outer', fn (): ErasurePlan => $this->erasures()->erase($request->id()));
+        } finally {
+            $this->letters()->alsoDeleting = null;
+        }
+
+        $created = $this->history($part->id)[0]['changes'];
+        self::assertSame([null, '[erased]'], $created['sender.address.street'], 'Not found, so a part of a record about the person.');
+        self::assertSame([null, 'Plain notes.'], $created['body']);
+        $deleted = $this->history($part->id)[1];
+        self::assertSame(['deleted', 'import:outer'], [$deleted['action'], $deleted['correlation']], 'An erasure inside another unit keeps its correlation.');
+        self::assertSame(['[erased]', null], $deleted['changes']['sender.displayName']);
+        self::assertSame('Dear [erased].', $this->letterOf($draft)->body, 'The draft is erased as before.');
     }
 
     public function testTheOwnerChoosesWhetherARecordTheFirmStillUsesGoes(): void

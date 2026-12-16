@@ -140,6 +140,7 @@ final readonly class Erasures
         $sources = $this->sources->all();
         $modules = [];
         $about = [];
+        $mentioned = [];
         $whole = [];
         // Every module finds first, so none finds what another has erased already.
         foreach ($this->sources->find($subject) as $module => $found) {
@@ -148,21 +149,21 @@ final readonly class Erasures
             $mentions = array_values(array_filter($found->all(), static fn (FoundRecord $record): bool => FoundBy::Mention === $record->by));
             $choices = array_values(array_filter($found->all(), static fn (FoundRecord $record): bool => FoundBy::Mention !== $record->by && $record->deletable));
             $modules[] = new ModuleErasure($module, $records, $mentions, $choices);
-            $by = [];
-            foreach ($found->all() as $record) {
-                $by[$record->id] = ($by[$record->id] ?? false) || $this->about($record->by);
-            }
+            $foundIds = array_column(array_map(fn (FoundRecord $record): array => [$record->id, $this->about($record->by)], $found->all()), 1, 0);
             foreach ($records as $record) {
-                if (ErasureResult::Erased === $record->result || ErasureResult::Deleted === $record->result) {
-                    // What a module erased beyond what it found is a part of a record about the person.
-                    $about[$record->id] = ($about[$record->id] ?? false) || ($by[$record->id] ?? true);
-                } else {
+                if (ErasureResult::Erased !== $record->result && ErasureResult::Deleted !== $record->result) {
                     $whole[] = $record->id;
+                } elseif ($foundIds[$record->id] ?? true) {
+                    // What a module erased beyond what it found is a part of a record about the person.
+                    $about[$record->id] = true;
+                } else {
+                    $mentioned[$record->id] = false;
                 }
             }
         }
 
-        return [$modules, $this->histories->redact($subject, $about, $whole)];
+        // A record found about the person in any module is about them.
+        return [$modules, $this->histories->redact($subject, $about + $mentioned, $whole)];
     }
 
     /**

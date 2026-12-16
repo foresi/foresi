@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Work\Application;
 
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Foresi\Attachment\Application\AttachmentPermissions;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Shared\Domain\Id;
@@ -27,6 +26,7 @@ use Foresi\Work\Domain\Notification;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\TaskComment;
 use Foresi\Work\Domain\TaskWatcher;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ManageCommentsTest extends WorkTestCase
 {

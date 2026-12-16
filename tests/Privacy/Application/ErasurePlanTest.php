@@ -11,6 +11,7 @@ namespace Foresi\Tests\Privacy\Application;
 use Foresi\Privacy\Application\Erasure\ErasurePlan;
 use Foresi\Privacy\Application\Erasure\ModuleErasure;
 use Foresi\Privacy\Domain\ErasedRecord;
+use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Shared\Contract\Privacy\ErasureResult;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
@@ -55,6 +56,17 @@ final class ErasurePlanTest extends TestCase
         self::assertSame([['invoicing', 'i1'], ['banking', 'b1']], array_map(static fn (array $retained): array => [$retained[0], $retained[1]->id], $plan->retained()));
         self::assertSame(1, $plan->choiceCount());
         self::assertSame(1, $plan->mentionCount());
+        self::assertSame(0, $plan->historyEntries, 'No history entry is redacted unless the erasure says so.');
+    }
+
+    public function testTheRecordOfARedactedEntryNamesItsFieldsAndMayHaveNoActor(): void
+    {
+        $at = new \DateTimeImmutable('2026-12-16 10:00');
+        $stored = new HistoryErasure('request', 'entry', \Foresi\Party\Domain\Party::class, 'p1', ['displayName'], $at, null);
+
+        self::assertSame(['request', 'entry', \Foresi\Party\Domain\Party::class, 'p1', ['displayName'], $at, null], [$stored->requestId(), $stored->auditEntryId(), $stored->entityClass(), $stored->entityId(), $stored->fields(), $stored->erasedAt(), $stored->erasedBy()]);
+        $this->expectException(\DomainException::class);
+        new HistoryErasure('request', 'entry', \Foresi\Party\Domain\Party::class, 'p1', [], $at, 'user');
     }
 
     public function testTheLedgerKeepsTheLegalBasisToItsColumnInCharacters(): void

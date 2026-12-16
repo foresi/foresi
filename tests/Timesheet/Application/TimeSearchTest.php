@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Timesheet\Application;
 
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Shared\Application\View\ViewFilter;
@@ -18,6 +17,7 @@ use Foresi\Timesheet\Application\TimeGrouping;
 use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeReportFilter;
 use Foresi\Work\Domain\Project;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The search of the week and the report: the text finds time by its note, its

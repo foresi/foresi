@@ -15,6 +15,7 @@ use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Privacy\Application\Erasure\HistoryRedaction;
 use Foresi\Privacy\Application\Erasure\RedactedEntry;
+use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Tests\Privacy\Fixtures\FixtureLetter;
 use Foresi\Tests\Privacy\Support\PrivacyTestCase;
@@ -68,6 +69,18 @@ final class DoctrineHistoryRedactionTest extends PrivacyTestCase
             self::assertStringContainsString('keeps the fields', $refused->getMessage());
         }
         self::assertSame(['note' => [null, 'Jana Example']], $this->changes($id));
+    }
+
+    public function testTheRecordOfARedactionIsStoredWithoutAnActorForTheApplicationsOwnWork(): void
+    {
+        $stored = new HistoryErasure('0193a000-0000-7000-8000-000000000001', '0193a000-0000-7000-8000-000000000002', FixtureLetter::class, 'letter', ['body'], $this->clock->now(), null);
+        $this->em->persist($stored);
+        $this->em->flush();
+        $this->em->clear();
+
+        $found = $this->em->find(HistoryErasure::class, $stored->id());
+        self::assertInstanceOf(HistoryErasure::class, $found);
+        self::assertSame([['body'], null], [$found->fields(), $found->erasedBy()]);
     }
 
     /**
