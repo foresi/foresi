@@ -243,7 +243,7 @@ final class MeetingsPersonalDataTest extends MeetingsTestCase
     public function testErasureRefusesARecordOfAKindMeetingsDoesNotHave(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Meetings has no record of the kind "invoice".');
+        $this->expectExceptionMessageIsOrContains('Meetings has no record of the kind "invoice".');
 
         $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::User)), new ErasureContext('request', Clock::get()->now()));
     }
@@ -297,11 +297,11 @@ final class MeetingsPersonalDataTest extends MeetingsTestCase
      */
     private function recording(\ArrayObject $erased): PersonalValues
     {
-        return new class(self::getContainer()->get(PersonalValues::class), $erased) implements PersonalValues {
+        return new readonly class(self::getContainer()->get(PersonalValues::class), $erased) implements PersonalValues {
             /**
              * @param \ArrayObject<int, array{string, object}> $erased
              */
-            public function __construct(private readonly PersonalValues $personal, private readonly \ArrayObject $erased)
+            public function __construct(private PersonalValues $personal, private \ArrayObject $erased)
             {
             }
 

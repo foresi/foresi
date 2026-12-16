@@ -167,7 +167,7 @@ final class TimesheetPersonalDataTest extends WorkTestCase
     public function testErasureRefusesARecordOfAKindTimesheetDoesNotHave(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Timesheet has no record of the kind "invoice".');
+        $this->expectExceptionMessageIsOrContains('Timesheet has no record of the kind "invoice".');
 
         $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::User)), new ErasureContext('request', $this->clock->now()));
     }

@@ -435,7 +435,7 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
     public function testErasureRefusesARecordReceivedDocumentsDoNotKeep(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Received documents keep no record "invoice".');
+        $this->expectExceptionMessageIsOrContains('Received documents keep no record "invoice".');
 
         $this->source->erase($this->jana(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
     }

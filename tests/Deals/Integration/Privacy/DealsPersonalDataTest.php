@@ -272,7 +272,7 @@ final class DealsPersonalDataTest extends SalesTestCase
     public function testErasureRefusesARecordOfAKindDealsDoesNotHave(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Deals has no record of the kind "invoice".');
+        $this->expectExceptionMessageIsOrContains('Deals has no record of the kind "invoice".');
 
         $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
     }

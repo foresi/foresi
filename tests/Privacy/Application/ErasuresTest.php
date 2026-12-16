@@ -163,7 +163,7 @@ final class ErasuresTest extends PrivacyTestCase
     public function testTheChoicesAndMentionsOfAModuleAreLists(): void
     {
         $this->letter('Ask jana example about it.', null, $this->member->user()->id());
-        $template = $this->letter('Template signed by Jana Example.', $this->jana->id(), null);
+        $template = $this->letter('Template signed by Jana Example.', $this->jana->id());
         $template->state = FixtureLetterState::InUse;
         $this->em->flush();
 
