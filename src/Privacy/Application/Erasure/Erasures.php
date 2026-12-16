@@ -126,7 +126,8 @@ final readonly class Erasures
             $outcome = $sources[$module]->erase($subject, $found, $context);
             $records = $this->covering($module, $found->all(), $outcome->records);
             $mentions = array_values(array_filter($found->all(), static fn (FoundRecord $record): bool => FoundBy::Mention === $record->by));
-            $modules[] = new ModuleErasure($module, $records, $mentions);
+            $choices = array_values(array_filter($found->all(), static fn (FoundRecord $record): bool => FoundBy::Mention !== $record->by && $record->deletable));
+            $modules[] = new ModuleErasure($module, $records, $mentions, $choices);
         }
 
         return $modules;

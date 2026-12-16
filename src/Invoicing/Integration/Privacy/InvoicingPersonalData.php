@@ -118,7 +118,10 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
             ];
             foreach ($kinds as $kind => $ids) {
                 foreach ($ids as $id) {
-                    $found[] = new FoundRecord($kind, $id, $by);
+                    $found[] = self::FIRM_MAIL_SERVER === $kind
+                        // The firm may still need it to send its invoices: the owner chooses whether it goes.
+                        ? new FoundRecord($kind, $id, $by, $this->serverLabel($id), true)
+                        : new FoundRecord($kind, $id, $by);
                 }
             }
         }
@@ -167,9 +170,16 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
     {
         $about = FoundBy::Contact === $record->by;
         switch (true) {
-            case $entity instanceof PartyInvoicingDefault:
             case $entity instanceof FirmMailServer:
-                // The terms of the person's contact, or a server that signs in and sends as them, with their sealed secret.
+                if (!$context->deletes($record->record, $record->id)) {
+                    return RecordErasure::kept($record->record, $record->id);
+                }
+                // A server that signs in or sends as the person goes with its sealed secret.
+                $this->em->remove($entity);
+
+                return RecordErasure::deleted($record->record, $record->id);
+            case $entity instanceof PartyInvoicingDefault:
+                // The terms of the person's contact.
                 $this->em->remove($entity);
 
                 return RecordErasure::deleted($record->record, $record->id);
@@ -195,6 +205,13 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
         }
 
         return RecordErasure::erased($record->record, $record->id);
+    }
+
+    private function serverLabel(string $id): ?string
+    {
+        $server = $this->em->find(FirmMailServer::class, $id);
+
+        return null === $server ? null : $server->host().' · '.$server->username();
     }
 
     /**

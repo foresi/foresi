@@ -230,7 +230,7 @@ final class PrivacyControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/settings/privacy/'.$request->id().'/erasure', server: $header);
         $this->client->submit($crawler->filter('#privacy-erasure-form')->form(['confirm' => '1']), serverParameters: $header);
-        self::assertResponseRedirects('/settings/privacy/'.$request->id());
+        self::assertSame(json_encode(['location' => '/settings/privacy/'.$request->id()]), $this->client->getResponse()->getContent(), 'The dialog moves to the request.');
 
         $this->em->clear();
         self::assertSame('[erased]', $this->em->find(Party::class, $this->jana->id())?->displayName());

@@ -135,8 +135,8 @@ final class PrivacyController extends AbstractController
             'ready' => ExportState::Ready === $view->request->exportState(),
             'extendable' => $view->request->isOpen() && $view->request->extensionMonths() < Deadline::MAX_EXTENSION,
             'exportDays' => PrivacyRequest::EXPORT_DAYS,
-            'erasable' => $view->request->isOpen() && RequestKind::Erasure === $view->request->kind() && null === $view->request->erasedAt(),
-            'erasure' => null === $view->request->erasedAt() ? null : $this->erasures->plan($id),
+            'erasable' => $view->request->isOpen() && RequestKind::Erasure === $view->request->kind() && !$view->request->erasedAt() instanceof \DateTimeImmutable,
+            'erasure' => $view->request->erasedAt() instanceof \DateTimeImmutable ? $this->erasures->plan($id) : null,
         ]);
     }
 
@@ -149,7 +149,7 @@ final class PrivacyController extends AbstractController
     public function erasure(string $id, Request $request): Response
     {
         $view = $this->openView($id);
-        if (null !== $view->request->erasedAt()) {
+        if ($view->request->erasedAt() instanceof \DateTimeImmutable) {
             return $this->redirectToRoute('privacy_request', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
         $errors = [];

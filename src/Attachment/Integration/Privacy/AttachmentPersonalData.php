@@ -70,7 +70,7 @@ final readonly class AttachmentPersonalData implements PersonalDataSource
         }
         if ([] !== $subject->userIds) {
             foreach (array_keys($this->named('a.uploadedBy IN (:users) OR a.deletedBy IN (:users)', ['users' => $subject->userIds])) as $id) {
-                $found[] = new FoundRecord(self::ATTACHMENT, (string) $id, FoundBy::User);
+                $found[] = new FoundRecord(self::ATTACHMENT, $id, FoundBy::User);
             }
         }
 
@@ -126,18 +126,15 @@ final readonly class AttachmentPersonalData implements PersonalDataSource
     /**
      * @param array<string, mixed> $parameters
      *
-     * @return list<string>
-     */
-    /**
-     * @param array<string, mixed> $parameters
-     *
      * @return array<string, string> the file names of the attachments, by id
      */
     private function named(string $condition, array $parameters): array
     {
         $named = [];
-        foreach ($this->em->createQuery('SELECT a.id, a.fileName FROM '.Attachment::class.' a WHERE '.$condition.' ORDER BY a.id')->setParameters($parameters)->getArrayResult() as $row) {
-            $named[(string) $row['id']] = (string) $row['fileName'];
+        foreach ($this->em->createQuery('SELECT a FROM '.Attachment::class.' a WHERE '.$condition.' ORDER BY a.id')->setParameters($parameters)->toIterable() as $attachment) {
+            if ($attachment instanceof Attachment) {
+                $named[$attachment->id()] = $attachment->fileName();
+            }
         }
 
         return $named;

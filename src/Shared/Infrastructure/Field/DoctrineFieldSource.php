@@ -302,7 +302,7 @@ final class DoctrineFieldSource implements FieldSource, FieldProperties
                 $options[(string) $option] = $label;
             }
             $fields[$key] = [
-                new FieldDefinition($key, $record->record(), $field->kind, $field->label, $options, $module->id->value, $field->filterable, $field->sortable, $field->required, $field->guests, $field->api, $field->template, $field->import, $field->searchable, $field->currency, $this->privacyOf($class, $property)),
+                new FieldDefinition($key, $record->record(), $field->kind, $field->label, $options, $module->id->value, $field->filterable, $field->sortable, $field->required, $field->guests, $field->api, $field->template, $field->import, $field->searchable, $field->currency, $this->privacyOf($metadata->getReflectionClass()->getProperty($property))),
                 ['class' => $class, 'property' => $property, 'id' => $id, 'length' => 'string' === $type ? ($metadata->getFieldMapping($property)->length ?? 255) : null, 'type' => $type],
             ];
         }
@@ -328,10 +328,10 @@ final class DoctrineFieldSource implements FieldSource, FieldProperties
     /**
      * What the property of a custom field declares about personal data, if anything.
      */
-    private function privacyOf(string $class, string $property): PersonalData|NotPersonalData|null
+    private function privacyOf(\ReflectionProperty $property): PersonalData|NotPersonalData|null
     {
         foreach ([PersonalData::class, NotPersonalData::class] as $attribute) {
-            $declared = new \ReflectionProperty($class, $property)->getAttributes($attribute);
+            $declared = $property->getAttributes($attribute);
             if ([] !== $declared) {
                 return $declared[0]->newInstance();
             }

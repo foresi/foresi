@@ -112,6 +112,7 @@ class ErasedRecord
             ErasureResult::Erased => RecordErasure::erased($this->record, $this->recordId),
             ErasureResult::Deleted => RecordErasure::deleted($this->record, $this->recordId),
             ErasureResult::Retained => RecordErasure::retained($this->record, $this->recordId, $this->legalBasis ?? '', $this->retainedUntil),
+            ErasureResult::Kept => RecordErasure::kept($this->record, $this->recordId),
         };
     }
 }

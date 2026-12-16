@@ -51,7 +51,9 @@ final class FixtureLetterSource implements PersonalDataSource
                 default => null,
             };
             if (null !== $by) {
-                $found[] = new FoundRecord(self::RECORD, $letter->id, $by);
+                $found[] = FixtureLetterState::InUse === $letter->state && FoundBy::Mention !== $by
+                    ? new FoundRecord(self::RECORD, $letter->id, $by, 'Letter in use', true)
+                    : new FoundRecord(self::RECORD, $letter->id, $by);
             }
         }
 
@@ -85,6 +87,15 @@ final class FixtureLetterSource implements PersonalDataSource
             }
             if (FixtureLetterState::Sent === $letter->state) {
                 $erased[] = RecordErasure::retained(self::RECORD, $letter->id, self::KEPT_ON, null);
+                continue;
+            }
+            if (FixtureLetterState::InUse === $letter->state) {
+                if ($context->deletes(self::RECORD, $letter->id)) {
+                    $this->em->remove($letter);
+                    $erased[] = RecordErasure::deleted(self::RECORD, $letter->id);
+                } else {
+                    $erased[] = RecordErasure::kept(self::RECORD, $letter->id);
+                }
                 continue;
             }
             if (FoundBy::Mention === $record->by) {

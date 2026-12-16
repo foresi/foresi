@@ -172,6 +172,8 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         $found = $this->source()->find(new DataSubject([], [$this->userId], [self::EMAIL]));
 
         self::assertSame([['firm_mail_server', $server->id(), 'email_address']], $this->listed($found));
+        $record = $found->all()[0];
+        self::assertSame(['smtp.example.com · login', true], [$record->label, $record->deletable], 'The owner chooses whether the server goes.');
     }
 
     public function testFindsTheFreeTextThatMentionsTheNameOrTheAddress(): void
@@ -412,7 +414,7 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         self::assertSame(['Signed by [erased]', 'active', $this->userId], [$work['text_before'], $work['state'], $work['owner_id']]);
     }
 
-    public function testErasureDeletesTheDefaultsOfTheContactAndAMailServerThatSendsAsThePerson(): void
+    public function testErasureDeletesTheDefaultsOfTheContactAndKeepsAMailServerThatSendsAsThePersonUnlessChosen(): void
     {
         $server = FirmMailServer::define('smtp.example.com', 587, MailEncryption::Starttls, self::EMAIL, 'sealed', self::EMAIL, self::NAME);
         $this->em->persist($server);
@@ -421,7 +423,25 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
         $found = $this->source()->find($subject);
         $this->em->clear();
 
-        [$outcome, $context] = $this->erase($subject, $found);
+        [$outcome] = $this->erase($subject, $found);
+
+        self::assertSame($this->sorted([
+            ['contact_invoicing_defaults', $this->person->id(), 'deleted'],
+            ['firm_mail_server', $server->id(), 'kept'],
+        ]), $this->sorted($this->results($outcome)));
+        self::assertSame(1, $this->rowCount('firm_mail_server', 'id', $server->id()), 'The firm still sends with it.');
+    }
+
+    public function testErasureDeletesAMailServerThatSendsAsThePersonWhenTheOwnerChoseTo(): void
+    {
+        $server = FirmMailServer::define('smtp.example.com', 587, MailEncryption::Starttls, self::EMAIL, 'sealed', self::EMAIL, self::NAME);
+        $this->em->persist($server);
+        $this->em->flush();
+        $subject = new DataSubject([$this->person->id()], [], [self::EMAIL]);
+        $found = $this->source()->find($subject);
+        $this->em->clear();
+
+        [$outcome, $context] = $this->erase($subject, $found, [['firm_mail_server', $server->id()]]);
 
         self::assertSame($this->sorted([
             ['contact_invoicing_defaults', $this->person->id(), 'deleted'],
@@ -479,11 +499,13 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
     /**
      * Erases as the Privacy module does: in a transaction, one flush at the end.
      *
+     * @param list<array{string, string}> $deletions the records the owner chose to delete whole
+     *
      * @return array{ErasureOutcome, ErasureContext}
      */
-    private function erase(DataSubject $subject, FoundRecords $found): array
+    private function erase(DataSubject $subject, FoundRecords $found, array $deletions = []): array
     {
-        $context = new ErasureContext(Id::generate(), Clock::get()->now());
+        $context = new ErasureContext(Id::generate(), Clock::get()->now(), $deletions);
         $outcome = $this->em->wrapInTransaction(function () use ($subject, $found, $context): ErasureOutcome {
             $outcome = $this->source()->erase($subject, $found, $context);
             $this->em->flush();

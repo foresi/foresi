@@ -107,6 +107,31 @@ final class ErasuresTest extends PrivacyTestCase
         $this->assertRefused('already_erased', fn (): ErasurePlan => $this->erasures()->erase($request->id()));
     }
 
+    public function testTheOwnerChoosesWhetherARecordTheFirmStillUsesGoes(): void
+    {
+        $kept = $this->letter('Template signed by Jana Example.', $this->jana->id(), null);
+        $kept->state = FixtureLetterState::InUse;
+        $deleted = $this->letter('Another template of Jana Example.', $this->jana->id(), null);
+        $deleted->state = FixtureLetterState::InUse;
+        $this->em->flush();
+        $request = $this->request('erasure');
+
+        $plan = $this->erasures()->plan($request->id());
+
+        $letters = $this->module($plan, 'tests');
+        self::assertEqualsCanonicalizing([$kept->id, $deleted->id], array_map(static fn (FoundRecord $found): string => $found->id, $letters->choices));
+        self::assertSame(2, $plan->choiceCount());
+        self::assertSame([], $letters->mentions);
+        self::assertSame(['letter' => ['kept' => 2]], $letters->counts(), 'Kept unless the owner chooses.');
+
+        $done = $this->erasures()->erase($request->id(), [FixtureLetterSource::RECORD.':'.$deleted->id]);
+
+        self::assertEquals(['letter' => ['deleted' => 1, 'kept' => 1]], $this->module($done, 'tests')->counts());
+        $this->em->clear();
+        self::assertSame('Template signed by Jana Example.', $this->letterOf($kept->id)->body);
+        self::assertNull($this->em->find(FixtureLetter::class, $deleted->id));
+    }
+
     public function testOnlyAnOpenRequestForErasureOfAnOwnerErases(): void
     {
         $access = $this->request('access');
@@ -114,7 +139,7 @@ final class ErasuresTest extends PrivacyTestCase
         $this->assertRefused('not_an_erasure', fn (): ErasurePlan => $this->erasures()->erase($access->id()));
 
         $closed = $this->request('erasure');
-        $this->writes()->close(new CloseRequestInput($closed->id(), null));
+        $this->writes()->close(new CloseRequestInput($closed->id()));
         $this->assertRefused('closed', fn (): ErasurePlan => $this->erasures()->erase($closed->id()));
 
         $this->assertRefused('not_found', fn (): ErasurePlan => $this->erasures()->plan('0193a000-0000-7000-8000-000000000999'), RefusalKind::NotFound);

@@ -3,7 +3,8 @@
     What an erasure does, or did, module by module: a table of how many records of each kind are
     erased, deleted and kept, then what is kept on a legal basis and until when, then the records
     whose text mentions the person, for the owner to read; before the erasure (choose), a deletable one,
-    such as a file named after the person, has a box to delete it whole.
+    such as a file named after the person, has a box to delete it whole. Other records the owner may
+    delete whole, such as a mail server that signs in with the person's address, are kept unless ticked.
     Variables: plan (ErasurePlan), choose (bool), chosen (the "<record>:<id>" ticked).
 #}
 {% if plan.modules is empty %}
@@ -12,7 +13,7 @@
     {% set rows = [] %}
     {% for module in plan.modules %}
         {% for record, counts in module.counts %}
-            {% set rows = rows|merge([{id: module.module ~ ':' ~ record, label: module.module ~ ' ' ~ record, cells: {module: module.module, record: record, erased: counts.erased ?? 0, deleted: counts.deleted ?? 0, retained: counts.retained ?? 0}}]) %}
+            {% set rows = rows|merge([{id: module.module ~ ':' ~ record, label: module.module ~ ' ' ~ record, cells: {module: module.module, record: record, erased: counts.erased ?? 0, deleted: counts.deleted ?? 0, retained: counts.retained ?? 0, kept: counts.kept ?? 0}}]) %}
         {% endfor %}
     {% endfor %}
     <div data-erasure-counts>
@@ -22,6 +23,7 @@
             {key: 'erased', label: 'privacy.erasure.erased'|trans, align: 'right'},
             {key: 'deleted', label: 'privacy.erasure.deleted'|trans, align: 'right'},
             {key: 'retained', label: 'privacy.erasure.retained'|trans, align: 'right'},
+            {key: 'kept', label: 'privacy.erasure.kept'|trans, align: 'right'},
         ]" :rows="rows" />
     </div>
     {% set retained = plan.retained %}
@@ -36,6 +38,24 @@
                 {key: 'until', label: 'privacy.erasure.until'|trans},
             ]" :rows="retained|map(r => {id: r[0] ~ ':' ~ r[1].record ~ ':' ~ r[1].id, label: r[1].record ~ ' ' ~ r[1].id, cells: {module: r[0], record: r[1].record ~ ' ' ~ r[1].id, basis: r[1].legalBasis, until: r[1].retainedUntil ? r[1].retainedUntil|date('format.date'|trans) : 'privacy.erasure.until_unknown'|trans}})" />
         </div>
+    {% endif %}
+    {% if plan.choiceCount > 0 %}
+        <h3 class="m-0 mt-4 text-base font-semibold">{{ 'privacy.erasure.choices_title'|trans }}</h3>
+        <p class="m-0 mt-1 text-small text-muted">{{ 'privacy.erasure.choices_about'|trans }}</p>
+        <ul class="m-0 mt-2 grid list-none gap-0.5 p-0 text-small" data-erasure-choices>
+            {% for module in plan.modules %}
+                {% for found in module.choices %}
+                    {% set key = found.record ~ ':' ~ found.id %}
+                    <li data-erasure-choice="{{ key }}">
+                        {%- if choose|default(false) -%}
+                            <twig:Ui:Checkbox name="delete[]" :id="'delete-' ~ found.id" :value="key" :checked="key in chosen|default([])" :label="'privacy.erasure.delete_whole'|trans({module: module.module, record: found.record, label: found.label ?? found.id})" />
+                        {%- else -%}
+                            {{ module.module }} · {{ found.record }} <span class="text-muted">{{ found.label ?? found.id }}</span>
+                        {%- endif -%}
+                    </li>
+                {% endfor %}
+            {% endfor %}
+        </ul>
     {% endif %}
     {% if plan.mentionCount > 0 %}
         <h3 class="m-0 mt-4 text-base font-semibold">{{ 'privacy.erasure.mentions_title'|trans }}</h3>

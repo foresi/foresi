@@ -104,11 +104,14 @@ privacy:
     erased: Vymazáno
     deleted: Smazáno
     retained: Uchováno
+    kept: Ponecháno na přání
     retained_title: Uchováno ze zákona
     retained_about: 'Zůstává beze změny a skryté až do konce lhůty, kterou stanoví zákon; pak se vymaže. Sdělte osobě, co se uchovává a proč.'
     until: Do
     until_unknown: Konec zákonné lhůty
     basis: Právní důvod
+    choices_title: Záznamy, které firma dál používá
+    choices_about: 'Obsahují adresu osoby, ale firma je potřebuje, například poštovní server, který se jí přihlašuje nebo z ní odesílá. Zůstanou, pokud je nezaškrtnete. Smazaný záznam je potřeba nastavit znovu: dokud firma nepřidá nový poštovní server, nemůže posílat faktury e-mailem.'
     mentions_title: Text, který osobu zmiňuje
     mentions_about: 'V těchto záznamech se nahradí její jména a e-mailové adresy. Potom je pročtěte kvůli dalším zmínkám, například přezdívkám nebo jiným tvarům jména, a upravte je ručně. Soubor pojmenovaný po osobě lze smazat celý: zaškrtněte ho.'
     delete_whole: 'Smazat celé: {module} · {record} {label}'

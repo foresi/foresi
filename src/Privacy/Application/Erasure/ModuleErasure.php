@@ -14,18 +14,21 @@ use Foresi\Shared\Contract\Privacy\RecordErasure;
 
 /**
  * What the erasure of a person's data does, or did, with the records of one
- * module, and which of them only mention the person, for the owner to read.
+ * module, which of them only mention the person, for the owner to read, and
+ * which others the owner may delete whole or keep.
  */
 final readonly class ModuleErasure
 {
     /**
      * @param list<RecordErasure> $records
      * @param list<FoundRecord>   $mentions the records found because their text mentions the person
+     * @param list<FoundRecord>   $choices  the other records the owner may delete whole, such as a mail server that signs in with the person's address; kept unless chosen
      */
     public function __construct(
         public string $module,
         public array $records,
         public array $mentions = [],
+        public array $choices = [],
     ) {
     }
 

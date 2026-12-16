@@ -144,7 +144,7 @@ final readonly class DoctrinePersonalValues implements PersonalValues
         $segments = explode('.', $path);
         $holder = $entity;
         foreach (\array_slice($segments, 0, -1) as $segment) {
-            $holder = (new \ReflectionProperty($holder, $segment))->getValue($holder);
+            $holder = new \ReflectionProperty($holder, $segment)->getValue($holder);
             if (!\is_object($holder)) {
                 return;
             }

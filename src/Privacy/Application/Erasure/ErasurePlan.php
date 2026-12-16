@@ -52,6 +52,11 @@ final readonly class ErasurePlan
         return $retained;
     }
 
+    public function choiceCount(): int
+    {
+        return array_sum(array_map(static fn (ModuleErasure $module): int => \count($module->choices), $this->modules));
+    }
+
     public function mentionCount(): int
     {
         return array_sum(array_map(static fn (ModuleErasure $module): int => \count($module->mentions), $this->modules));

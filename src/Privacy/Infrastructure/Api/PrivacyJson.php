@@ -74,6 +74,7 @@ final class PrivacyJson
                 'erased' => $plan->count(ErasureResult::Erased),
                 'deleted' => $plan->count(ErasureResult::Deleted),
                 'retained' => $plan->count(ErasureResult::Retained),
+                'kept' => $plan->count(ErasureResult::Kept),
             ],
             'modules' => array_map(static fn (ModuleErasure $module): array => [
                 'module' => $module->module,
@@ -85,6 +86,7 @@ final class PrivacyJson
                     'legal_basis' => $record->legalBasis,
                 ], $module->records),
                 'mentions' => array_map(static fn (FoundRecord $found): array => ['record' => $found->record, 'id' => $found->id, 'label' => $found->label, 'deletable' => $found->deletable], $module->mentions),
+                'choices' => array_map(static fn (FoundRecord $found): array => ['record' => $found->record, 'id' => $found->id, 'label' => $found->label], $module->choices),
             ], $plan->modules),
         ];
     }

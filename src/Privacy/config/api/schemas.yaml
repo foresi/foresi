@@ -30,17 +30,18 @@ components:
                 found: { type: array, description: 'Only when one request is read: how many records of each kind every module keeps about the person.', items: { type: object, properties: { module: { type: string }, record: { type: string }, count: { type: integer } } } }
         PrivacyErasure:
             type: object
-            description: 'What erasing the person of a request does (done false: rehearsed and rolled back, nothing changed) or did (done true). Every module''s records about the person, each erased (its personal data replaced), deleted, or retained unchanged on a legal basis until a day.'
+            description: 'What erasing the person of a request does (done false: rehearsed and rolled back, nothing changed) or did (done true). Every module''s records about the person, each erased (its personal data replaced), deleted, retained unchanged on a legal basis until a day, or kept unchanged because the owner chose to keep it.'
             properties:
                 request_id: { type: string, format: uuid }
                 done: { type: boolean }
                 erased_at: { type: string, format: date-time, nullable: true }
-                counts: { type: object, properties: { erased: { type: integer }, deleted: { type: integer }, retained: { type: integer } } }
+                counts: { type: object, properties: { erased: { type: integer }, deleted: { type: integer }, retained: { type: integer }, kept: { type: integer } } }
                 modules:
                     type: array
                     items:
                         type: object
                         properties:
                             module: { type: string }
-                            records: { type: array, items: { type: object, properties: { record: { type: string }, id: { type: string }, result: { type: string, enum: [erased, deleted, retained] }, retained_until: { type: string, format: date, nullable: true, description: 'Null while the end of the legal period is not known.' }, legal_basis: { type: string, nullable: true } } } }
+                            records: { type: array, items: { type: object, properties: { record: { type: string }, id: { type: string }, result: { type: string, enum: [erased, deleted, retained, kept] }, retained_until: { type: string, format: date, nullable: true, description: 'Null while the end of the legal period is not known.' }, legal_basis: { type: string, nullable: true } } } }
                             mentions: { type: array, description: 'Only before the erasure: the records found because their text mentions the person; their names and addresses are replaced, read them for other mentions.', items: { type: object, properties: { record: { type: string }, id: { type: string }, label: { type: string, nullable: true, description: 'What the module names the record by, such as a file name.' }, deletable: { type: boolean, description: 'The owner may delete it whole: name it in delete of the POST.' } } } }
+                            choices: { type: array, description: 'Only before the erasure: other records the owner may delete whole, such as a mail server that signs in with the person''s address. They are kept unless named in delete of the POST.', items: { type: object, properties: { record: { type: string }, id: { type: string }, label: { type: string, nullable: true, description: 'What the module names the record by.' } } } }
