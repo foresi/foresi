@@ -38,7 +38,7 @@ final class GuestAccessTest extends WebTestCase
         'app_account_profile', 'app_account_profile_edit', 'app_account_profile_appearance', 'app_account_profile_photo', 'app_account_profile_photo_remove', 'app_user_photo', 'api_v1_operation_identity.profile.update',
         'app_account_language', 'app_two_factor_setup', 'app_two_factor_recovery_codes',
         // Their password, and the prompt that confirms it is them before a sensitive page.
-        'app_account_password', 'app_account_password_change', 'app_account_password_breached', 'app_reauthenticate',
+        'app_account_password', 'app_account_password_change', 'app_account_password_set', 'app_account_password_breached', 'app_reauthenticate', 'app_reauthenticate_provider',
         // Their sign-in e-mail, and the link that confirms a new one.
         'app_account_email', 'app_account_email_change', 'app_account_email_cancel', 'app_account_email_confirm',
         // Their passkeys (ADR 0059).
@@ -64,6 +64,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_operation_contacts.link_person', 'api_v1_operation_contacts.unlink_person',
         'api_v1_operation_party.firm.create', 'api_v1_operation_party.firm.update', 'api_v1_firm_bank_accounts', 'api_v1_firm_bank_account', 'api_v1_operation_party.firm.bank_account.add', 'api_v1_operation_party.firm.vat_status.add', 'api_v1_operation_party.firm.vat_status.remove',
         'api_v1_invitations', 'api_v1_operation_identity.invitations.create', 'api_v1_operation_identity.invitations.resend', 'api_v1_operation_identity.invitations.revoke',
+        'api_v1_sign_in_providers', 'api_v1_operation_identity.sign_in_providers.disable', 'api_v1_operation_identity.sign_in_providers.enable',
         'api_v1_cash_flow_forecast', 'api_v1_cash_flow_planned_items', 'api_v1_cash_flow_planned_item', 'api_v1_cash_flow_pairings',
         'api_v1_operation_cashflow.pairings.pair', 'api_v1_operation_cashflow.pairings.unpair',
         'api_v1_operation_cashflow.checkpoints.record', 'api_v1_operation_cashflow.expected_dates.clear', 'api_v1_operation_cashflow.expected_dates.set',

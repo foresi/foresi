@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Integration\Ui\Controller;
 
+use Foresi\Identity\Application\UserNames;
 use Foresi\Shared\Application\Field\FieldRefused;
 use Foresi\Shared\Application\Format\DurationText;
 use Foresi\Shared\Application\View\ListSlot;
@@ -78,6 +79,7 @@ final class RecurringTaskController extends AbstractController
         private readonly CustomFieldForms $customFields,
         private readonly DurationText $duration,
         private readonly TranslatorInterface $translator,
+        private readonly UserNames $names,
         private readonly ?TaskTags $tags = null,
     ) {
     }
@@ -163,7 +165,7 @@ final class RecurringTaskController extends AbstractController
             'task' => [
                 ['label' => $this->translator->trans('work.task.field.title'), 'value' => $recurring->title()],
                 ['label' => $this->translator->trans('work.task.field.section'), 'value' => $recurring->section()?->name()],
-                ['label' => $this->translator->trans('work.task.field.responsible'), 'value' => $recurring->responsible()?->displayName()],
+                ['label' => $this->translator->trans('work.task.field.responsible'), 'value' => $recurring->responsible() instanceof \Foresi\Identity\Contract\MembershipRef ? $this->names->of($recurring->responsible()) : null],
                 ['label' => $this->translator->trans('work.recurring.field.priority'), 'value' => $this->translator->trans('work.priority.'.$recurring->priority()->value)],
                 ['label' => $this->translator->trans('work.recurring.field.estimate'), 'value' => null === $recurring->estimateMinutes() ? null : $this->duration->shown($recurring->estimateMinutes())],
                 ['label' => $this->translator->trans('work.recurring.field.due'), 'value' => null === $template->dueDaysAfter ? $this->translator->trans('work.recurring.due.period') : $this->translator->trans('work.recurring.due.days_text', ['days' => $template->dueDaysAfter])],

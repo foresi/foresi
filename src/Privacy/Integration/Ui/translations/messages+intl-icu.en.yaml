@@ -105,6 +105,8 @@ privacy:
     deleted: Deleted
     retained: Kept
     kept: Kept by choice
+    history: '{count, plural, one {# entry of the change history loses} other {# entries of the change history lose}} the person''s values: the time, who made the change and which fields changed stay. The history of what is kept on a legal basis stays whole until its period ends.'
+    history_done: '{count, plural, one {# entry of the change history lost} other {# entries of the change history lost}} the person''s values.'
     retained_title: Kept on a legal basis
     retained_about: 'Kept unchanged and hidden from use until the end of the period the law sets; then erased. Tell the person what is kept and why.'
     until: Until

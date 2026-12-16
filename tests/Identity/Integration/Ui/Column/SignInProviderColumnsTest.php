@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Identity\Integration\Ui\Column;
 
 use Foresi\Identity\Application\Provider\ManageExternalIdentities;
+use Foresi\Identity\Application\Provider\WaysIn;
 use Foresi\Identity\Application\View\SignInProviderLists;
 use Foresi\Identity\Domain\ExternalIdentity;
 use Foresi\Identity\Domain\SignInProvider;
@@ -18,6 +19,7 @@ use Foresi\Instance\Application\ConfiguredZone;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Instance\Application\ZoneFallback;
 use Foresi\Tests\Identity\Support\InMemoryExternalIdentities;
+use Foresi\Tests\Identity\Support\InMemoryPasskeys;
 use Foresi\Tests\Identity\Support\InMemorySignInProviders;
 use Foresi\Tests\Identity\Support\InMemoryUsers;
 use Foresi\Tests\Identity\Support\ProviderTestKit;
@@ -124,7 +126,9 @@ final class SignInProviderColumnsTest extends TestCase
                 return null;
             }
         };
-        $identities = new ManageExternalIdentities(new InMemoryExternalIdentities(), $this->providers, new InMemoryUsers(), new ProviderTestKit(), new MockClock('2026-12-15 09:00:00'));
+        $links = new InMemoryExternalIdentities();
+        $users = new InMemoryUsers();
+        $identities = new ManageExternalIdentities($links, $this->providers, $users, new ProviderTestKit(), new WaysIn($users, new InMemoryPasskeys(), $links, $this->providers), new MockClock('2026-12-15 09:00:00'));
 
         return new SignInProviderColumns(new InstanceClock(new ConfiguredZone('Europe/Prague'), $zone, new MockClock('2026-12-15 09:00:00', 'UTC')), ColumnTestSupport::translator(), $identities);
     }

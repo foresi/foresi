@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Instance\Infrastructure\Upgrade\PreMigrateDump;
 use Foresi\Instance\Infrastructure\Upgrade\UpgradeLock;
+use Foresi\Tests\Instance\Support\TellingUpgradeStep;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -42,10 +43,12 @@ final class UpgradeCommandTest extends KernelTestCase
         self::assertIsString($backups);
         $this->backups = $backups;
         $this->removeDumps();
+        TellingUpgradeStep::reset();
     }
 
     protected function tearDown(): void
     {
+        TellingUpgradeStep::reset();
         $this->removeDumps();
         new SchemaTool(self::getContainer()->get(EntityManagerInterface::class))->dropDatabase();
         parent::tearDown();
@@ -98,6 +101,35 @@ final class UpgradeCommandTest extends KernelTestCase
         self::assertSame(Command::SUCCESS, $upgrade->getStatusCode(), $upgrade->getDisplay());
         self::assertStringContainsString('A new database: nothing to dump.', $upgrade->getDisplay());
         self::assertSame([], $this->dumps());
+    }
+
+    public function testTheStepsOfTheModulesRunOnceMigratedAndSayWhatTheyDid(): void
+    {
+        TellingUpgradeStep::$says = 'Applied again 2 erasures.';
+
+        $upgrade = $this->console('app:upgrade');
+
+        self::assertSame(Command::SUCCESS, $upgrade->getStatusCode(), $upgrade->getDisplay());
+        self::assertSame(1, TellingUpgradeStep::$runs);
+        self::assertStringContainsString('Applied again 2 erasures.', $upgrade->getDisplay());
+        TellingUpgradeStep::$says = null;
+        $again = $this->console('app:upgrade');
+        self::assertSame(2, TellingUpgradeStep::$runs, 'A step runs on every upgrade, and does nothing when there is nothing to do.');
+        self::assertStringNotContainsString('Applied again', $again->getDisplay());
+    }
+
+    public function testAFailedStepFailsTheUpgradeAndKeepsTheMigrations(): void
+    {
+        TellingUpgradeStep::$failing = true;
+
+        $upgrade = $this->console('app:upgrade');
+
+        self::assertSame(Command::FAILURE, $upgrade->getStatusCode());
+        $display = preg_replace('/\s+/', ' ', $upgrade->getDisplay());
+        self::assertStringContainsString('The upgrade step tests-telling failed; the migrations stay. Fix it and run this command again.', (string) $display);
+        self::assertStringContainsString('The ledger is not readable.', (string) $display);
+        self::assertNotSame([], $this->executed());
+        self::assertStringNotContainsString('up to date', (string) $display);
     }
 
     public function testADatabaseANewerReleaseMigratedIsRefused(): void

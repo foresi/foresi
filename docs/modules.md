@@ -797,7 +797,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.2.0), and `"provide": {"foresi/module-api": "4.2.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.4.0), and `"provide": {"foresi/module-api": "4.4.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^4.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 5.0` |
 
@@ -843,12 +843,14 @@ What each version brought:
 | 3.24 | The Privacy module calls the personal data sources: it finds a person's records for an owner and exports them ([privacy](privacy.md)). `Foresi\Privacy\Contract\RecordValues`, the values of a record for the export, and `Foresi\Privacy\Contract\Mentions`, the mentions of a person in free text, for a source in `Integration/Privacy/`. A module that uses them requires `^3.24`. |
 | 4.0 | The business modules meet only through their contracts, and every module runs without screens (a major version, [ADR 0061](adr/0061-headless-modules-and-contracts-between-business-modules.md)). A module keeps its screens in `Integration/Ui/` and lists `ui` in `extra.foresi.optional`, or requires `foresi/ui`; it no longer gets Ui through another module. Deptrac allows another business module only through its `Contract\` namespace. An entity names another module's entity by an interface of the owner's contract, resolved by Doctrine (`ModuleBundle::resolvedEntities()`): `PartyRef`, `FirmBankAccountRef`, `MembershipRef`, `ProjectRef` and `TaskRef`; Party's `PartyRoles` changes a contact's roles. `ScreenUrls::of()` gives a screen's address or null, and the routes others link to are constants of `WorkScreens`, `DealScreens`, `CatalogScreens`, `CashFlowScreens` and `ActivityScreens`; the `url` of `TaskSummary`, `ProjectSummary` and `PairingOption`, of Margin's `CostDocument`, `RevenueDocument` and `TemplateLine` and of Cash flow's `PlannedItemSummary`, and what `Banking\Application\PaymentPairing::documentUrl()`, `Import\Contract\ImportedRecords::summaryUrl()` and `Party\Application\ContactImports::summaryUrl()` return are null without screens (`?string`). Ui publishes `ListTables`, `ListColumns`, `ViewBars`, `RememberedDisplays`, `QuickPins`, `SlotItems`, `CustomFieldForms`, `CustomFieldSubmission`, `MarkdownPreview` and `FileSize`. Work publishes `RecordedWork` with `SeenDql`, `WorkEventReach`, `WorkApi`, `TaskProject`, `TaskIntake::projects()` and `::people()` and `ProjectSummary::$clientName`; `Duration` moved to `Foresi\Shared\Domain`. Invoicing publishes `InvoiceImports`, with the inputs and results of an import (`InvoiceInput`, `LineInput`, `ImportedDocumentInput`, `RecurringInput`, `SeriesFormat`, `SeriesSummary` and the rest) moved from its `Application\` and `Domain\` namespaces into `Contract\`. ExchangeRate publishes `ExchangeRates`, `ExchangeRate` and `RateNotAvailable`; Import `ImportTargets` and `FieldNormaliser`; Tags `TaggedLists`, `TaggedList` and `Tags::filter()` with `TagFilter`, which replaces `Tags::relation()`. Identity's port `PersonRates` gives the hourly rate of a person, which Timesheet keeps. A module written for 3.x moves its screens, uses only the contracts of the business modules it requires and requires `^4.0`. |
 | 4.1 | The Privacy module erases a person's data ([privacy](privacy.md)): `ErasureContext::afterwards()`, work a source leaves until the erasure of every module is stored, such as deleting a file, never run when the erasure fails or is only planned; `FoundRecord::$label` and `::$deletable`, a record the owner may choose to delete whole, such as a file named after the person or a mail server that signs in with their address, and `ErasureContext::deletes()`, whether they chose to; `ErasureResult::Kept` and `RecordErasure::kept()`, a record kept unchanged because the owner chose to keep it; `Foresi\Mail\Contract\RetainedMessages` (tag `foresi.mail.retained_messages`), the mail a module keeps because a record the law makes it keep points at it, such as the source mail of a received document, which erasure leaves unchanged; `FieldDefinition::personalData()` and `::$privacy`, a custom field personal data as its property declares (`PersonalData`, `NotPersonalData`), else as its kind says; `Foresi\Privacy\Contract\PersonalValues`, which erases the values an entity declares `PersonalData` as their kind says (`erase()`, `eraseMentions()`), and `Mentions::replace()` and `::replaceIn()`, a person's names and e-mail addresses in free text replaced by `[erased]`. A source erases its records in `erase()` now; a module that uses them requires `^4.1`. |
-| 4.2 | A list's data without the screens: `Foresi\Shared\Contract\View\ListAttribute` with `ListAttributeSource` (`foresi.shared.list_attribute_source`), and `ListRelation` with `ListRelationSource` (`foresi.shared.list_relation_source`) and `ListRelationTarget` (`foresi.shared.list_relation_target`). The fields, filters, sorts, default views and API columns of a list are made of them, with or without Ui; how a column looks is Ui's `ColumnPresentation` (`foresi.ui.column_presentation`) with `ColumnLook`. Ui's `DataSource`, `RelationSource` and `RelationTarget` still work and feed the same lists, with the screens only. A module that declares list attributes requires `^4.2`. |
+| 4.2 | Retention periods ([privacy](privacy.md#retention-periods)): `Foresi\Privacy\Contract\RetainedDocument`, the kinds of record a firm keeps by law; `RetentionRules` (tag `foresi.privacy.retention_rules`), a country's period of each as a `RetentionPeriod` (years from the end of the record's calendar year, and the law); `Retention`, which a source retains a record through with its kind and date, to the last day of its firm's country's period; `ErasureContext::$retentionEnded`, the source called again with its retained records whose period ended, to erase them now. `Foresi\Party\Contract\RestrictedContacts`, the contacts restricted on an erasure request while their records are kept, which a module offers nothing new and sends no mail. A source that retains records requires `^4.2`. |
+| 4.3 | Work after an upgrade: `Foresi\Instance\Contract\UpgradeStep` (tag `foresi.instance.upgrade_step`), which `app:upgrade` runs once the database is migrated, after every deploy and after a restore, such as the Privacy module applying again the erasures a restored database lacks ([ADR 0064](adr/0064-erasures-outlive-a-restore.md)). A step does nothing when there is nothing to do; one that throws fails the upgrade. `PersonalDataSource::erase()` reports a found record that is no longer there as deleted. A module that uses them requires `^4.3`. |
+| 4.4 | A list's data without the screens: `Foresi\Shared\Contract\View\ListAttribute` with `ListAttributeSource` (`foresi.shared.list_attribute_source`), and `ListRelation` with `ListRelationSource` (`foresi.shared.list_relation_source`) and `ListRelationTarget` (`foresi.shared.list_relation_target`). The fields, filters, sorts, default views and API columns of a list are made of them, with or without Ui; how a column looks is Ui's `ColumnPresentation` (`foresi.ui.column_presentation`) with `ColumnLook`. Ui's `DataSource`, `RelationSource` and `RelationTarget` still work and feed the same lists, with the screens only. A module that declares list attributes requires `^4.2`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 
 ```
-This Foresi provides the module API 4.1.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^3.0. Update them, or remove them with composer remove.
+This Foresi provides the module API 4.3.0, which these modules are not written for: acme-fleet (acme/fleet) requires foresi/module-api ^3.0. Update them, or remove them with composer remove.
 ```
 
 `bin/console app:modules:check` runs the same check and exits non-zero when it fails. With `--api=<version>` it checks against another version, such as the one an upgrade brings:
@@ -902,7 +904,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `Refused`, `RefusalKind` | — | One refusal for every surface: the REST status and error, the MCP error, the message on a screen. |
 | `ModuleApi` | — | The provided module API version. |
 
-#### Lists (`Foresi\Shared\Contract\View`, since 4.2)
+#### Lists (`Foresi\Shared\Contract\View`, since 4.4)
 
 | Extension point | Tag | What the core gives |
 | --- | --- | --- |
@@ -927,6 +929,8 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `PersonalDataSource` | `foresi.privacy.source` | Asked to find, export and erase a module's records about a `DataSubject` when the firm answers a person's request. |
 | `DataSubject`, `FoundRecords`, `FoundRecord`, `FoundBy`, `PersonalDataExport`, `ErasureContext`, `ErasureOutcome`, `RecordErasure`, `ErasureResult` | — | The person, the records found about them and why, the export a source writes to, and what an erasure did with each record. |
 | `Foresi\Privacy\Contract\RecordValues` (service), `Foresi\Privacy\Contract\Mentions` (since 3.24) | — | The values of a record for the export, as every module writes them, and the mentions of the person in free text. |
+| `Foresi\Privacy\Contract\Retention` (service), `RetainedDocument`, `RetentionPeriod` (since 4.2) | — | Retains a record the law keeps with its kind and date: the legal basis and the last day of the period of the firm's country. |
+| `Foresi\Privacy\Contract\RetentionRules` (since 4.2) | `foresi.privacy.retention_rules` | A country's period of each kind of retained record; the Country module gives the Czech one. |
 
 #### Events (`Foresi\Shared\Contract\Event`)
 
@@ -955,7 +959,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | `Dashboard\DashboardSectionProvider`, `DashboardSection` | `foresi.ui.dashboard_section` | A section of the start page, for a signed-in person with an active membership. |
 | `Notice\ShellNoticeProvider`, `ShellNotice` | `foresi.ui.shell_notice` | A notice above every page of the shell. |
 | `DataSource` | `foresi.ui.data_source` | The data source of a list: the attributes a person can show, the default ones and how they sort. A module may add attributes to another module's list. Only with the screens: declare new attributes as `ListAttributeSource` instead. |
-| `ColumnPresentation`, `ColumnLook` (since 4.2) | `foresi.ui.column_presentation` | How the column of a list attribute looks: its width, a cell of its own, where it shows, the tones of an enum. An attribute without one is formatted by its type. |
+| `ColumnPresentation`, `ColumnLook` (since 4.4) | `foresi.ui.column_presentation` | How the column of a list attribute looks: its width, a cell of its own, where it shows, the tones of an enum. An attribute without one is formatted by its type. |
 | `RelationSource`, `Relation`, `RelationTarget` | `foresi.ui.relation_source` | Relations of a list's rows, its own or another module's, such as the vehicles of a contact. |
 | `@Ui/layout/app.html.twig` and the `@Ui` components | — | The shell: sidebar, header, breadcrumbs (`crumbs`) and the blocks `title` and `content`. |
 
@@ -964,6 +968,7 @@ Everything else is internal, even when PHP makes it `public`. See [What is publi
 | Extension point | Tag | What the core gives |
 | --- | --- | --- |
 | `ScheduledJob` | `foresi.instance.scheduled_job` | Run once per period by the scheduler; a failed run is tried again on the next tick. |
+| `UpgradeStep` (since 4.3) | `foresi.instance.upgrade_step` | Run by `app:upgrade` once the database is migrated; says what it did, or nothing. |
 
 #### Ports of business modules
 

@@ -33,8 +33,8 @@ final readonly class DoctrineCatalogStore implements CatalogStore
         $query = $this->entityManager->createQueryBuilder()
             ->select('p')
             ->from(Product::class, 'p')
-            ->orderBy('p.name', 'ASC')
-            ->addOrderBy('p.id', 'ASC');
+            ->orderBy('p.name', \SortDirection::Ascending)
+            ->addOrderBy('p.id', \SortDirection::Ascending);
         if (!$includeArchived) {
             $query->andWhere('p.archivedAt IS NULL');
         }

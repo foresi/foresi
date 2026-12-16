@@ -31,7 +31,7 @@ class ItemOutput implements Audited, AuditRooted
     public function __construct(
         #[ORM\Id]
         #[ORM\ManyToOne(targetEntity: InboxItem::class)]
-        #[ORM\JoinColumn(name: 'item_id', nullable: false, onDelete: 'CASCADE')]
+        #[ORM\JoinColumn(name: 'item_id', onDelete: 'CASCADE')]
         private InboxItem $item,
         #[ORM\Id]
         #[ORM\Column(type: 'string', length: self::MAX_KIND)]

@@ -74,6 +74,11 @@ In order, and stopping at the first step that fails:
    dump.
 7. It runs the pending migrations in one transaction: all of them or none.
 8. It stores the default views of the lists (`app:views:sync`).
+9. It runs the upgrade steps of the installed modules (`UpgradeStep`), such as
+   the Privacy module applying again the erasures of personal data that a
+   restored database lacks ([ADR 0064](adr/0064-erasures-outlive-a-restore.md)).
+   A step that fails fails the upgrade; the migrations stay, so run it again
+   once it is fixed.
 
 Running it again changes nothing. The exit code is 0 when the database is up to
 date, 2 when it is on the global migration history and was left alone, and 1

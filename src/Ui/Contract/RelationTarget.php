@@ -15,7 +15,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * as "<entity> <alias>", so a relation to one of its records reads them in that row, correlated
  * with what the relating record points to, and the relating module never names the entity.
  *
- * Foresi\Shared\Contract\View\ListRelationTarget (since module API 4.2) keeps the row without
+ * Foresi\Shared\Contract\View\ListRelationTarget (since module API 4.4) keeps the row without
  * the screens too.
  */
 #[AutoconfigureTag(self::ROOT_TAG)]

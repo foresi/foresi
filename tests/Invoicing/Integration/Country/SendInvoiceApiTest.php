@@ -24,6 +24,7 @@ use Foresi\Invoicing\Domain\FirmMailServer;
 use Foresi\Invoicing\Domain\InvoiceSend;
 use Foresi\Invoicing\Domain\MailEncryption;
 use Foresi\Invoicing\Infrastructure\Mail\RouterDocumentLinks;
+use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Party\Domain\EmailPurpose;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyEmail;
@@ -280,6 +281,19 @@ final class SendInvoiceApiTest extends ApiTestCase
         $this->sendInvoice($invoiceId, []);
 
         $this->assertProblem(409, 'no_mail_server', ['detail' => 'The firm has no mail server, so Foresi sends no e-mail; an owner sets one up in Foresi among the e-mail settings of the firm. When the customer got the document another way, mark it sent with foresi_mark_invoice_sent.']);
+    }
+
+    public function testARestrictedCustomerIsSentNothing(): void
+    {
+        $invoiceId = $this->invoice();
+        self::getContainer()->get(RestrictedContacts::class)->restrict([$this->customerId], new \DateTimeImmutable('2026-01-01'), null);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $this->sendInvoice($invoiceId, []);
+
+        $this->assertProblem(409, 'contact_restricted', ['detail' => 'The customer\'s contact is restricted on a person\'s request to erase their data, so the firm sends it no e-mail; the document stays and payments of it are still recorded.']);
+        self::assertSame(0, $this->sends());
     }
 
     public function testAnInstallationWithoutItsScreensSendsThePdfWhateverItsAddress(): void

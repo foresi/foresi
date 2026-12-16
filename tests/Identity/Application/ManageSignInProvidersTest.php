@@ -11,14 +11,19 @@ namespace Foresi\Tests\Identity\Application;
 use Foresi\Identity\Application\Provider\ManageSignInProviders;
 use Foresi\Identity\Application\Provider\ProviderRefused;
 use Foresi\Identity\Application\Provider\SignInProviderInput;
+use Foresi\Identity\Application\Provider\WaysIn;
 use Foresi\Identity\Domain\ExternalIdentity;
+use Foresi\Identity\Domain\Passkey;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\SignInProvider;
 use Foresi\Identity\Domain\SignInProviderKind;
+use Foresi\Identity\Domain\User;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Tests\Identity\Support\FakeOpenIdProvider;
 use Foresi\Tests\Identity\Support\InMemoryExternalIdentities;
+use Foresi\Tests\Identity\Support\InMemoryPasskeys;
 use Foresi\Tests\Identity\Support\InMemorySignInProviders;
+use Foresi\Tests\Identity\Support\InMemoryUsers;
 use Foresi\Tests\Identity\Support\PlainSealer;
 use Foresi\Tests\Identity\Support\ProviderTestKit;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +38,8 @@ final class ManageSignInProvidersTest extends TestCase
 {
     private InMemorySignInProviders $providers;
     private InMemoryExternalIdentities $identities;
+    private InMemoryUsers $users;
+    private InMemoryPasskeys $passkeys;
     private FakeOpenIdProvider $openId;
     private PlainSealer $sealer;
     private Role $role = Role::Owner;
@@ -41,6 +48,8 @@ final class ManageSignInProvidersTest extends TestCase
     {
         $this->providers = new InMemorySignInProviders();
         $this->identities = new InMemoryExternalIdentities();
+        $this->users = new InMemoryUsers();
+        $this->passkeys = new InMemoryPasskeys();
         $this->openId = new FakeOpenIdProvider();
         $this->openId->issuers = [
             'https://accounts.google.com' => 'https://accounts.google.com',
@@ -207,6 +216,59 @@ final class ManageSignInProvidersTest extends TestCase
         self::assertSame($okta->id(), $this->identities->of('user-1')[0]->providerId());
     }
 
+    public function testAProviderThatIsSomeonesOnlyWayInIsNotRemovedButTurnsOff(): void
+    {
+        $google = $this->service()->add($this->google());
+        $okta = $this->service()->add(new SignInProviderInput(SignInProviderKind::Oidc, 'Okta', 'https://id.example.com', 'client-1', 'secret-1'));
+        $only = new User('only@example.com', null, 'Only Google');
+        $withPassword = new User('password@example.com', 'hash', 'Has Password');
+        $alsoOkta = new User('okta@example.com', null, 'Also Okta');
+        $withPasskey = new User('passkey@example.com', null, 'Has Passkey');
+        foreach ([$only, $withPassword, $alsoOkta, $withPasskey] as $user) {
+            $this->users->save($user);
+            $this->linked($user, $google);
+        }
+        $this->linked($alsoOkta, $okta);
+        $this->passkeys->save(new Passkey($withPasskey->id(), 'Laptop', 'Y3JlZGVudGlhbA', 'cHVibGlj', 0, ['internal'], '00000000-0000-0000-0000-000000000000', true, true, new \DateTimeImmutable('2026-12-15 09:00:00')));
+        $person = ['id' => $only->id(), 'name' => 'Only Google', 'email' => 'only@example.com'];
+
+        self::assertSame([$person], $this->service()->onlyThrough($google->id()));
+        $refused = $this->refused(fn (): SignInProvider => $this->service()->remove($google->id()));
+        self::assertSame(ProviderRefused::ONLY_WAY_IN, $refused->reason());
+        self::assertSame(RefusalKind::Conflict, $refused->kind());
+        self::assertSame(['affected_people_ids' => [$only->id()]], $refused->details());
+        self::assertCount(2, $this->providers->all());
+        self::assertSame(5, $this->identities->count());
+
+        self::assertSame([$person], $this->service()->turn($google->id(), false), 'Turning it off is allowed and says whom it leaves.');
+        self::assertFalse($google->isEnabled());
+        self::assertSame('Google', $google->name());
+        self::assertSame('client-1', $google->clientId());
+        self::assertSame(5, $this->identities->count(), 'The links stay.');
+
+        $this->service()->turn($okta->id(), false);
+        $both = $this->service()->onlyThrough($google->id());
+        self::assertSame(['Also Okta', 'Only Google'], array_column($both, 'name'), 'A provider that is off is no way in.');
+
+        self::assertSame($both, $this->service()->turn($google->id(), true));
+        self::assertTrue($google->isEnabled());
+    }
+
+    public function testOnlyAnOwnerTurnsAProviderOnOrOff(): void
+    {
+        $google = $this->service()->add($this->google());
+        $this->role = Role::Member;
+
+        self::assertSame(ProviderRefused::NOT_OWNER, $this->refused(fn (): array => $this->service()->turn($google->id(), false))->reason());
+        self::assertSame(ProviderRefused::NOT_OWNER, $this->refused(fn (): array => $this->service()->onlyThrough($google->id()))->reason());
+        self::assertTrue($google->isEnabled());
+    }
+
+    private function linked(User $user, SignInProvider $provider): void
+    {
+        $this->identities->save(new ExternalIdentity($user->id(), $provider->id(), $provider->issuer(), 'subject-'.$user->email(), null, null, new \DateTimeImmutable('2026-12-15 09:00:00')));
+    }
+
     private function google(): SignInProviderInput
     {
         return new SignInProviderInput(SignInProviderKind::Google, 'Google', '', 'client-1', 'secret-1');
@@ -214,7 +276,7 @@ final class ManageSignInProvidersTest extends TestCase
 
     private function service(): ManageSignInProviders
     {
-        return new ManageSignInProviders($this->providers, $this->identities, $this->openId, $this->sealer, ProviderTestKit::ownerCheck($this->role), new MockClock('2026-12-15 09:00:00'));
+        return new ManageSignInProviders($this->providers, $this->identities, $this->openId, $this->sealer, ProviderTestKit::ownerCheck($this->role), new WaysIn($this->users, $this->passkeys, $this->identities, $this->providers), new MockClock('2026-12-15 09:00:00'));
     }
 
     private function refused(\Closure $attempt): ProviderRefused

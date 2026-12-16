@@ -15,7 +15,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * "<entity> <alias>", so a relation to one of its records reads them in that row, correlated
  * with what the relating record points to, and the relating module never names the entity.
  *
- * @since module API 4.2
+ * @since module API 4.4
  */
 #[AutoconfigureTag(self::TAG)]
 interface ListRelationTarget

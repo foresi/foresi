@@ -99,7 +99,7 @@ final class WorkInboxScreensTest extends InboxScreenTestCase
     private function project(string $name, ?string $clientId): string
     {
         $tokens = self::getContainer()->get(TokenStorageInterface::class);
-        $tokens->setToken(new UsernamePasswordToken(new SecurityUser($this->owner->id(), $this->owner->email(), $this->owner->passwordHash()), 'main', ['ROLE_USER']));
+        $tokens->setToken(new UsernamePasswordToken(new SecurityUser($this->owner->id(), $this->owner->email(), (string) $this->owner->passwordHash()), 'main', ['ROLE_USER']));
         try {
             $project = self::getContainer()->get(ManageProjects::class)->create($name, $clientId);
             $this->em->flush();

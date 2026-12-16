@@ -35,7 +35,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (ADR 0060). Add provider in the header opens a dialog that first asks which
  * provider (Google, Microsoft, any other OpenID Connect provider), then its
  * details, with the address to register at the provider shown to copy. Each
- * provider's menu edits it (name, client ID, a new secret, on or off) or removes
+ * provider's menu edits it (name, client ID, a new secret, on or off), turns it
+ * on or off behind a confirmation that names whom it leaves without a way in, or removes
  * it with every account linked through it.
  */
 final class SignInProviderController extends AbstractController
@@ -44,6 +45,7 @@ final class SignInProviderController extends AbstractController
     public const string NEW_ROUTE = 'app_sign_in_providers_new';
     public const string EDIT_ROUTE = 'app_sign_in_providers_edit';
     public const string REMOVE_ROUTE = 'app_sign_in_providers_remove';
+    public const string TURN_ROUTE = 'app_sign_in_providers_turn';
     public const string TOKEN = 'sign_in_providers';
 
     /**
@@ -143,7 +145,28 @@ final class SignInProviderController extends AbstractController
             'errors' => $errors,
             'error' => $error,
             'callback' => $this->callback->uri(),
+            'onlyThrough' => $this->providers->onlyThrough($id),
         ], new Response(status: [] === $errors && null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+    }
+
+    /**
+     * Turns a provider on or off behind a confirmation. Turning it off names the people who
+     * sign in only through it: they set a first password with "Forgot password".
+     */
+    #[Route('/settings/sign-in-providers/{id}/turn/{state}', name: self::TURN_ROUTE, requirements: ['id' => Requirement::UUID, 'state' => 'on|off'], methods: ['GET', 'POST'])]
+    public function turn(string $id, string $state, Request $request): Response
+    {
+        $provider = $this->refused(fn (): SignInProvider => $this->providers->get($id));
+        $on = 'on' === $state;
+        if ($request->isMethod('POST')) {
+            $this->checkToken($request);
+            $this->refused(fn (): array => $this->providers->turn($id, $on));
+            $this->addFlash('success', $this->translator->trans($on ? 'providers.flash.turned_on' : 'providers.flash.turned_off', ['name' => $provider->name()]));
+
+            return $this->redirectToRoute(self::ROUTE);
+        }
+
+        return $this->render('@Identity/sign_in_providers/turn.html.twig', ['provider' => $provider, 'on' => $on, 'people' => $this->providers->onlyThrough($id)]);
     }
 
     #[Route('/settings/sign-in-providers/{id}/remove', name: self::REMOVE_ROUTE, requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
@@ -152,13 +175,21 @@ final class SignInProviderController extends AbstractController
         $provider = $this->refused(fn (): SignInProvider => $this->providers->get($id));
         if ($request->isMethod('POST')) {
             $this->checkToken($request);
-            $this->refused(fn (): SignInProvider => $this->providers->remove($id));
+            try {
+                $this->providers->remove($id);
+            } catch (ProviderRefused $refused) {
+                if (ProviderRefused::ONLY_WAY_IN !== $refused->reason()) {
+                    throw $this->httpError($refused);
+                }
+
+                return $this->render('@Identity/sign_in_providers/remove.html.twig', ['provider' => $provider, 'people' => $this->providers->onlyThrough($id)], new Response(status: Response::HTTP_CONFLICT));
+            }
             $this->addFlash('success', $this->translator->trans('providers.flash.removed', ['name' => $provider->name()]));
 
             return $this->redirectToRoute(self::ROUTE);
         }
 
-        return $this->render('@Identity/sign_in_providers/remove.html.twig', ['provider' => $provider]);
+        return $this->render('@Identity/sign_in_providers/remove.html.twig', ['provider' => $provider, 'people' => $this->providers->onlyThrough($id)]);
     }
 
     /**
@@ -196,6 +227,9 @@ final class SignInProviderController extends AbstractController
             'cells' => $working->display->cells($provider),
             'actions' => [
                 ['label' => $this->translator->trans('providers.action.edit'), 'href' => $this->generateUrl(self::EDIT_ROUTE, ['id' => $provider->id()]), 'method' => 'GET', 'dialog' => true],
+                $provider->isEnabled()
+                    ? ['label' => $this->translator->trans('providers.action.turn_off'), 'href' => $this->generateUrl(self::TURN_ROUTE, ['id' => $provider->id(), 'state' => 'off']), 'method' => 'GET', 'dialog' => true]
+                    : ['label' => $this->translator->trans('providers.action.turn_on'), 'href' => $this->generateUrl(self::TURN_ROUTE, ['id' => $provider->id(), 'state' => 'on']), 'method' => 'GET', 'dialog' => true],
                 ['label' => $this->translator->trans('providers.action.remove'), 'href' => $this->generateUrl(self::REMOVE_ROUTE, ['id' => $provider->id()]), 'method' => 'GET', 'dialog' => true],
             ],
         ];

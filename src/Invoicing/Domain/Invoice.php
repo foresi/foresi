@@ -447,6 +447,19 @@ class Invoice implements Audited
         $this->originalPdfSha256 = $sha256;
     }
 
+    /**
+     * Erases the customer once the law no longer keeps the invoice (ADR 0058):
+     * the copy of the customer becomes the erased one given, and the original
+     * PDF, which shows the customer too, is no longer named, as its file goes.
+     * In the trash too: an erasure is no edit of the content.
+     */
+    public function eraseCustomer(DocumentParty $erased): void
+    {
+        $this->customer = $erased;
+        $this->originalPdfKey = null;
+        $this->originalPdfSha256 = null;
+    }
+
     public function importSource(): ?string
     {
         return $this->importSource;

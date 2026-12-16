@@ -15,6 +15,7 @@ use Doctrine\ORM\Query;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Identity\Application\OwnerCheck;
 use Foresi\Identity\Application\People;
+use Foresi\Identity\Application\UserNames;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Instance\Application\InstanceClock;
@@ -78,6 +79,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         private People $people,
         private AuditActor $actor,
         private OwnerCheck $owner,
+        private UserNames $names,
         private InvoiceNumbers $invoices,
         private UserRepository $users,
         private InstanceClock $clock,
@@ -199,17 +201,21 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         $billable = 'SUM(CASE WHEN e.billable = :yes THEN e.minutes ELSE 0 END)';
         [$select, $group] = match ($grouping) {
             TimeGrouping::Project => ['p.id AS id, p.name AS label', 'p.id, p.name'],
-            TimeGrouping::Person => ['m.id AS id, u.displayName AS label', 'm.id, u.displayName'],
+            TimeGrouping::Person => ['m.id AS id, u.displayName AS label, u.erasedAt AS erased', 'm.id, u.displayName, u.erasedAt'],
             TimeGrouping::Task => ['p.id AS id, t.title AS label, p.name AS detail, t.id AS task', 'p.id, p.name, t.id, t.title'],
         };
-        /** @var list<array{id: string, label: ?string, detail?: string, task?: ?string, minutes: int|string|null, billable: int|string|null, entries: int|string}> $lines */
+        /** @var list<array{id: string, label: ?string, erased?: mixed, detail?: string, task?: ?string, minutes: int|string|null, billable: int|string|null, entries: int|string}> $lines */
         $lines = $this->bind($this->seen($seen, $this->entityManager
             ->createQuery('SELECT '.$select.', SUM(e.minutes) AS minutes, '.$billable.' AS billable, COUNT(e.id) AS entries'.self::FROM.$seen->joins.' WHERE '.$where.' GROUP BY '.$group)), $parameters)
             ->setParameter('yes', true, Types::BOOLEAN)
             ->getArrayResult();
-        $totals = array_map(static fn (array $line): TimeTotal => new TimeTotal(
+        $totals = array_map(fn (array $line): TimeTotal => new TimeTotal(
             $line['id'].(TimeGrouping::Task === $grouping ? '/'.($line['task'] ?? '') : ''),
-            TimeGrouping::Task === $grouping && null === ($line['task'] ?? null) ? null : (string) $line['label'],
+            match (true) {
+                TimeGrouping::Task === $grouping && null === ($line['task'] ?? null) => null,
+                null !== ($line['erased'] ?? null) => $this->names->formerUser(),
+                default => (string) $line['label'],
+            },
             $line['detail'] ?? null,
             (int) $line['minutes'],
             (int) $line['billable'],
@@ -464,10 +470,10 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         $me = $this->me()?->id();
         $owner = $this->owner->isOwner();
 
-        return array_map(static fn (TimeEntry $entry): TrashedTime => new TrashedTime(
+        return array_map(fn (TimeEntry $entry): TrashedTime => new TrashedTime(
             $entry->id(),
             $entry->workedOn(),
-            $entry->membership()->displayName(),
+            $this->names->of($entry->membership()),
             $entry->minutes() ?? 0,
             $entry->task()?->title(),
             null === $entry->deletedBy() ? null : ($names[$entry->deletedBy()] ?? null),
@@ -541,7 +547,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             $entry->task()?->id(),
             $entry->task()?->title(),
             $entry->membership()->id(),
-            $entry->membership()->displayName(),
+            $this->names->of($entry->membership()),
             $entry->workedOn(),
             $entry->minutes(),
             $entry->startedAt(),

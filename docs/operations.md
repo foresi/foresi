@@ -559,6 +559,17 @@ The database and the files belong together: a sent document, a raw bank e-mail,
 a logo or an attachment of a record (`attachments/<id>`) is referred to
 by a row and checked against its SHA-256. Back both up and restore them as a pair.
 
+**Erased personal data.** Backups are never rewritten: an erasure of a person's
+data stays in the snapshots taken before it until they expire. Each erasure is
+also written, by ids only, to the erasure ledger
+`shared/var/share/<env>/privacy/erasures.jsonl`, which the snapshot carries with
+the share directory. After a restore, `app:upgrade` applies again every erasure
+of the ledger that the restored database lacks
+([ADR 0064](adr/0064-erasures-outlive-a-restore.md)): run it before the
+application takes requests, as `ops/restore.sh` does. Keep the live ledger: it
+holds the erasures since the snapshot. A line that cannot be written is logged
+as critical; append it by hand from the log or confirm that erasure again.
+
 ### Setting up restic
 
 The scripts read their settings from `/etc/foresi/backup.env` (another file
@@ -646,8 +657,9 @@ database `foresi_restore_check_<time>`, checks that the snapshot is at most 26
 hours old (`MAX_AGE_HOURS`), compares the row counts of `invoice`, `payment`,
 `party` and `recurring_invoice` with the live database (they may differ by
 `TOLERANCE_ROWS`, 50, plus `TOLERANCE_PERCENT`, 5 %, the rows written since the
-backup), and checks the SHA-256 of a random sample of 20 sent documents
-(`SAMPLE_DOCUMENTS`) against `invoice_send.pdf_sha256`. It drops the scratch
+backup), checks the SHA-256 of a random sample of 20 sent documents
+(`SAMPLE_DOCUMENTS`) against `invoice_send.pdf_sha256`, and checks that every
+erasure in the restored database is in the restored erasure ledger. It drops the scratch
 database and the temporary directory, writes its status file and exits non-zero
 on any problem. It reads the same `/etc/foresi/backup.env`; run it weekly, and
 after any change to the backup.
@@ -666,8 +678,11 @@ sudo /srv/foresi/current/ops/restore.sh --before "2026-11-06 10:00" --yes
 
 It stops PHP-FPM and the workers (`STOP_COMMAND`), restores the dump into a new
 database and swaps it for the live one, moves the live data directories aside
-(`<dir>.before-<time>`), puts the restored ones in place, and starts everything
-again (`START_COMMAND`). Nothing is deleted: remove the old database
+(`<dir>.before-<time>`), puts the restored ones in place, adds the lines of the
+live erasure ledger to the restored one (`LEDGER`), runs `app:upgrade`
+(`UPGRADE_COMMAND`), which applies again the erasures the restored database
+lacks, and starts everything again (`START_COMMAND`). When `app:upgrade` fails,
+the application stays stopped: fix it, run it again, then start. Nothing is deleted: remove the old database
 (`foresi_before_<time>`) and directories once the restore is confirmed. The
 database role needs to create and rename databases: set `RESTORE_PGUSER=postgres`
 (with its password in `PGPASSFILE`); the backup's own role cannot.
@@ -684,6 +699,9 @@ sudo -u postgres pgbackrest --stanza=foresi --delta --type=time \
 sudo systemctl start postgresql
 sudo /srv/foresi/current/ops/restore.sh --before "2026-11-06 10:00" --files-only --yes
 ```
+
+The script runs `app:upgrade` with the files in place, which applies the
+erasures since that time again.
 
 Files written after that snapshot (documents sent, bank mail received) are then
 missing for rows that the database still has; the restore check and the pages

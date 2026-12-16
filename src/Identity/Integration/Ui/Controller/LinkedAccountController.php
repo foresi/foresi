@@ -131,7 +131,17 @@ final class LinkedAccountController extends AbstractController
             if (!$this->isCsrfTokenValid(self::TOKEN, $request->request->getString('_token'))) {
                 throw new AccessDeniedHttpException('Invalid CSRF token.');
             }
-            $this->refused(fn (): ExternalIdentity => $this->identities->unlink($me->id(), $id));
+            try {
+                $this->identities->unlink($me->id(), $id);
+            } catch (ProviderRefused $refused) {
+                if (ProviderRefused::LAST_WAY_IN !== $refused->reason()) {
+                    throw RefusalKind::NotFound === $refused->kind() ? new NotFoundHttpException($refused->getMessage(), $refused) : new AccessDeniedHttpException($refused->getMessage(), $refused);
+                }
+                // The only way they sign in: they set a password first.
+                $this->addFlash('error', $this->translator->trans('linked_accounts.error.last_way_in'));
+
+                return $this->redirectToRoute(self::ROUTE);
+            }
             $this->addFlash('success', $this->translator->trans('linked_accounts.flash.unlinked', ['provider' => $provider]));
 
             return $this->redirectToRoute(self::ROUTE);

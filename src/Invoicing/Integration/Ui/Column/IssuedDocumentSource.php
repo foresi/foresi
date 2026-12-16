@@ -184,7 +184,7 @@ final readonly class IssuedDocumentSource implements DataSource
         if (!$sentAt instanceof \DateTimeImmutable) {
             // A send waiting or failed before the invoice ever went out.
             return \in_array($row->sendMark, [SendMark::Queued, SendMark::Failed], true)
-                ? ['text' => $this->translator->trans('invoice.mark.'.$row->sendMark->value), 'icon' => self::MARK_ICONS[$row->sendMark->value], 'tone' => self::MARK_TONES[$row->sendMark->value], 'hint' => (string) $mark]
+                ? ['text' => $this->translator->trans('invoice.mark.'.$row->sendMark->value), 'icon' => self::MARK_ICONS[$row->sendMark->value], 'tone' => self::MARK_TONES[$row->sendMark->value], 'hint' => $mark]
                 : ['empty' => '—'];
         }
         // Marked by hand: no e-mail says more than the day.

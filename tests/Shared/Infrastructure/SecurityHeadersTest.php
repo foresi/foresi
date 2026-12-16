@@ -22,7 +22,7 @@ final class SecurityHeadersTest extends ApiTestCase
     public function testASignedInScreenRunsOnlyTheScriptsOfItsNonce(): void
     {
         $this->needsTheScreens();
-        $this->client->loginUser(new SecurityUser($this->user->id(), $this->user->email(), $this->user->passwordHash()), 'main');
+        $this->client->loginUser(new SecurityUser($this->user->id(), $this->user->email(), (string) $this->user->passwordHash()), 'main');
         $crawler = $this->client->request('GET', '/account/profile');
 
         self::assertResponseIsSuccessful();

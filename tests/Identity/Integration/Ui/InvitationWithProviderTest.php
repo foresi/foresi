@@ -32,17 +32,16 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 
 /**
  * Accepting an invitation with a sign-in provider (ADR 0060), with two-factor
- * sign-in required: the provider vouches for the invited person, who then
- * chooses only a password, and the account at the provider is linked to the new
- * one, never matched by its e-mail. The provider's multi-factor sign-in counts
- * as the second factor only when the owner trusts it and it was used.
+ * sign-in required: the provider vouches for the invited person, whose account
+ * is made at once, without a password, linked to theirs at the provider (never
+ * matched by its e-mail), and signed in. The provider's multi-factor sign-in
+ * counts as the second factor only when the owner trusts it and it was used.
  */
 final class InvitationWithProviderTest extends WebTestCase
 {
     use ClockSensitiveTrait;
 
     private const string ISSUER = 'https://login.example.com';
-    private const string PASSWORD = 'a-long-password-1';
 
     private KernelBrowser $client;
     private FakeOpenIdProvider $openId;
@@ -86,29 +85,18 @@ final class InvitationWithProviderTest extends WebTestCase
         self::assertSelectorTextContains('#invitation-provider-1', 'Continue with Okta');
     }
 
-    public function testAnInvitedPersonAcceptsWithAProviderAndAPassword(): void
+    public function testAnInvitedPersonAcceptsWithAProviderAndIsSignedInWithoutAPassword(): void
     {
         $provider = $this->stored();
         $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-1', null, 'someone@login.example.com', 'Name At Provider', ['pwd', 'mfa']);
 
-        $crawler = $this->through($provider);
+        $this->through($provider);
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('main', 'Okta account someone@login.example.com will be linked');
-        self::assertSame('Name At Provider', $crawler->filter('#name')->attr('value'));
-        self::assertNull($this->users()->findByEmail('new@example.com'), 'Nothing is made before the password.');
-
-        $this->client->submit($crawler->filter('form button[type="submit"]')->form(['password' => self::PASSWORD, 'password_repeat' => 'another-password-1']));
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('#password_repeat-error', 'The passwords do not match.');
-
-        $this->client->submit($this->client->getCrawler()->filter('form button[type="submit"]')->form(['password' => self::PASSWORD, 'password_repeat' => self::PASSWORD]));
         self::assertResponseRedirects('/');
-
         $user = $this->users()->findByEmail('new@example.com');
-        self::assertInstanceOf(User::class, $user);
+        self::assertInstanceOf(User::class, $user, 'The account has the invited address, not the provider\'s.');
         self::assertSame('Name At Provider', $user->displayName());
-        self::assertTrue(password_verify(self::PASSWORD, $user->passwordHash()));
+        self::assertNull($user->passwordHash());
         $identities = self::getContainer()->get(ExternalIdentities::class)->of($user->id());
         self::assertCount(1, $identities);
         self::assertSame('subject-1', $identities[0]->subject());
@@ -128,10 +116,9 @@ final class InvitationWithProviderTest extends WebTestCase
         $provider = $this->stored(trusted: true);
         $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-1', null, null, null, ['pwd', 'mfa']);
 
-        $crawler = $this->through($provider);
-        self::assertSame('New Person', $crawler->filter('#name')->attr('value'), 'Without a name from the provider, the invitation\'s.');
-        $this->client->submit($crawler->filter('form button[type="submit"]')->form(['password' => self::PASSWORD, 'password_repeat' => self::PASSWORD]));
+        $this->through($provider);
         self::assertResponseRedirects('/');
+        self::assertSame('New Person', $this->users()->findByEmail('new@example.com')?->displayName(), 'Without a name from the provider, the invitation\'s.');
         $this->client->followRedirect();
 
         self::assertResponseIsSuccessful();
@@ -168,37 +155,13 @@ final class InvitationWithProviderTest extends WebTestCase
         $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-1', null, 'new@example.com');
 
         $this->through($provider);
+        self::assertResponseRedirects('/invitation/'.$this->token);
+        $this->client->followRedirect();
 
         self::assertSelectorTextContains('#invitation-error', 'This account is linked to someone else already.');
         self::assertSelectorExists('#password_repeat');
         self::assertSelectorExists('#invitation-provider-1');
-    }
-
-    public function testThePersonMayGoBackToAPasswordOnly(): void
-    {
-        $provider = $this->stored();
-        $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-1', null, null);
-        $crawler = $this->through($provider);
-
-        $this->client->click($crawler->filter('#invitation-without-provider')->link());
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#invitation-provider-1');
-        $this->client->request('GET', '/invitation/'.$this->token);
-        self::assertSelectorNotExists('#invitation-without-provider');
-    }
-
-    public function testTheAccountAtTheProviderIsKeptForTenMinutes(): void
-    {
-        $provider = $this->stored();
-        $this->openId->identity = new ProviderIdentity(self::ISSUER, 'subject-1', null, null);
-        $this->through($provider);
-
-        self::mockTime('+11 minutes');
-        $this->client->request('GET', '/invitation/'.$this->token);
-
-        self::assertSelectorNotExists('#invitation-without-provider');
-        self::assertSelectorExists('#invitation-provider-1');
+        self::assertNull($this->users()->findByEmail('new@example.com'));
     }
 
     public function testAProviderTurnedOffIsNotOffered(): void
@@ -224,15 +187,12 @@ final class InvitationWithProviderTest extends WebTestCase
         self::assertSame([], $this->openId->exchanges);
     }
 
-    private function through(SignInProvider $provider): \Symfony\Component\DomCrawler\Crawler
+    private function through(SignInProvider $provider): void
     {
         $this->client->request('GET', '/invitation/'.$this->token.'/provider/'.$provider->id());
         self::assertResponseRedirects();
         parse_str((string) parse_url((string) $this->client->getResponse()->headers->get('Location'), \PHP_URL_QUERY), $query);
         $this->client->request('GET', '/login/provider/callback?'.http_build_query(['code' => 'code-1', 'state' => $query['state']]));
-        self::assertResponseRedirects('/invitation/'.$this->token);
-
-        return $this->client->followRedirect();
     }
 
     private function signInThrough(SignInProvider $provider): void

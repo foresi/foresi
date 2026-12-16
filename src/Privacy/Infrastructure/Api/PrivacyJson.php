@@ -76,6 +76,7 @@ final class PrivacyJson
                 'retained' => $plan->count(ErasureResult::Retained),
                 'kept' => $plan->count(ErasureResult::Kept),
             ],
+            'history_entries' => $plan->historyEntries,
             'modules' => array_map(static fn (ModuleErasure $module): array => [
                 'module' => $module->module,
                 'records' => array_map(static fn (RecordErasure $record): array => [

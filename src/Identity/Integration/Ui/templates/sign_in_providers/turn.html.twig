@@ -1,0 +1,42 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Turn a sign-in provider on or off. Off, its button leaves the sign-in page and it signs nobody in; the
+    people who sign in only through it are named, and set a first password with "Forgot password". A
+    dialog over the providers; the same URL is a page of its own. Variables: provider, on, people.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = (on ? 'providers.turn_on_title' : 'providers.turn_off_title')|trans({name: provider.name}) %}
+{% set crumbs = [{label: 'providers.title'|trans, href: path('app_sign_in_providers')}, {label: title}] %}
+{% set dialog_size = 'md' %}
+{% set action = on ? 'providers.action.turn_on' : 'providers.action.turn_off' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="provider-turn-form" action="{{ path('app_sign_in_providers_turn', {id: provider.id, state: on ? 'on' : 'off'}) }}" class="grid gap-4">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\SignInProviderController::TOKEN')) }}">
+        <p class="m-0 text-text">{{ (on ? 'providers.turn_on_text' : 'providers.turn_off_text')|trans }}</p>
+        {% if not on %}
+            {{ include('@Identity/sign_in_providers/_only_through.html.twig', {people: people, message: 'providers.only_through.turn_off'}) }}
+        {% endif %}
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'providers.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="provider-turn-form" :variant="on ? 'primary' : 'danger'" id="provider-turn">{{ action|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="log-in" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_sign_in_providers')">{{ 'providers.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="provider-turn-form" :variant="on ? 'primary' : 'danger'" id="provider-turn">{{ action|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

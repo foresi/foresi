@@ -74,9 +74,9 @@ final readonly class CostShareReads
             ->from(CostShare::class, 's')
             ->where('s.month = :month')
             ->setParameter('month', $month, 'date_immutable')
-            ->orderBy('s.documentId', 'ASC')
-            ->addOrderBy('s.lineKey', 'ASC')
-            ->addOrderBy('s.id', 'ASC');
+            ->orderBy('s.documentId', \SortDirection::Ascending)
+            ->addOrderBy('s.lineKey', \SortDirection::Ascending)
+            ->addOrderBy('s.id', \SortDirection::Ascending);
         if (null === $recipient) {
             $query->andWhere('s.recipient IS NULL');
         } else {

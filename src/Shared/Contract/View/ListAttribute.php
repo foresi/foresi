@@ -32,7 +32,7 @@ use Foresi\Shared\Domain\View\AttributeType;
  * An attribute of a series is one of a run whose length the list's context decides, such as the
  * months of a report, keyed by their place.
  *
- * @since module API 4.2
+ * @since module API 4.4
  */
 final readonly class ListAttribute
 {

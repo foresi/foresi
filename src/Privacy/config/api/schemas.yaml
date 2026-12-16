@@ -36,6 +36,7 @@ components:
                 done: { type: boolean }
                 erased_at: { type: string, format: date-time, nullable: true }
                 counts: { type: object, properties: { erased: { type: integer }, deleted: { type: integer }, retained: { type: integer }, kept: { type: integer } } }
+                history_entries: { type: integer, description: 'How many entries of the change history lose (done false) or lost (done true) the person''s values; the time, the actor and the fields changed stay. The history of retained and kept records stays whole.' }
                 modules:
                     type: array
                     items:

@@ -90,7 +90,7 @@ final class PasswordChangeTest extends WebTestCase
         self::assertSelectorTextContains('#password-form', 'A password has at least 15 characters.');
         self::assertSame('true', $this->client->getCrawler()->filter('#new-password')->attr('aria-invalid'));
 
-        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, $this->user()->passwordHash()));
+        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, (string) $this->user()->passwordHash()));
         self::assertSame([], $this->mails());
     }
 
@@ -105,7 +105,7 @@ final class PasswordChangeTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#password-form', 'Too many attempts. Try again in');
-        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, $this->user()->passwordHash()));
+        self::assertTrue(password_verify(IdentityFixtures::PASSWORD, (string) $this->user()->passwordHash()));
     }
 
     public function testAChangeKeepsThisBrowserSignedInAndEndsEveryOtherSession(): void
@@ -128,7 +128,7 @@ final class PasswordChangeTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $user = $this->user();
-        self::assertTrue(password_verify(self::NEW_PASSWORD, $user->passwordHash()));
+        self::assertTrue(password_verify(self::NEW_PASSWORD, (string) $user->passwordHash()));
         self::assertSame(1, $user->trustedDeviceVersion());
 
         $mails = $this->mails();
@@ -162,7 +162,7 @@ final class PasswordChangeTest extends WebTestCase
         $this->change(IdentityFixtures::PASSWORD, self::NEW_PASSWORD);
 
         self::assertResponseRedirects('/account/password');
-        self::assertTrue(password_verify(self::NEW_PASSWORD, $this->user()->passwordHash()));
+        self::assertTrue(password_verify(self::NEW_PASSWORD, (string) $this->user()->passwordHash()));
     }
 
     private function change(string $current, string $new): void

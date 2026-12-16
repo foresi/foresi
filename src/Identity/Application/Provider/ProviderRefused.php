@@ -41,8 +41,15 @@ final class ProviderRefused extends \DomainException implements Refused
     public const string NOT_LINKED = 'not_linked';
     public const string LINKED_ELSEWHERE = 'linked_elsewhere';
     public const string ALREADY_LINKED = 'already_linked';
+    /** The link is the last way in of a person without a password. */
+    public const string LAST_WAY_IN = 'last_way_in';
+    /** The provider is the only way in of the people the refusal names. */
+    public const string ONLY_WAY_IN = 'only_way_in';
 
-    private function __construct(private readonly string $reason, private readonly RefusalKind $kind, private readonly ?string $field, string $message)
+    /**
+     * @param array<string, scalar|list<scalar>|null> $details
+     */
+    private function __construct(private readonly string $reason, private readonly RefusalKind $kind, private readonly ?string $field, string $message, private readonly array $details = [])
     {
         parent::__construct($message);
     }
@@ -112,6 +119,19 @@ final class ProviderRefused extends \DomainException implements Refused
         return new self(self::ALREADY_LINKED, RefusalKind::Invalid, null, 'An account at this provider is linked already.');
     }
 
+    public static function lastWayIn(): self
+    {
+        return new self(self::LAST_WAY_IN, RefusalKind::Conflict, null, 'This is the last way the person signs in: they have no password and no other linked account or passkey. Set a password first.');
+    }
+
+    /**
+     * @param list<array{id: string, name: string, email: string}> $people
+     */
+    public static function onlyWayIn(array $people): self
+    {
+        return new self(self::ONLY_WAY_IN, RefusalKind::Conflict, null, \sprintf('%d people sign in only through this provider, so it cannot be removed: turn it off instead, and they set a first password with "Forgot password".', \count($people)), ['affected_people_ids' => array_column($people, 'id')]);
+    }
+
     public function reason(): string
     {
         return $this->reason;
@@ -129,6 +149,6 @@ final class ProviderRefused extends \DomainException implements Refused
 
     public function details(): array
     {
-        return [];
+        return $this->details;
     }
 }

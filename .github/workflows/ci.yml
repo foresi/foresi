@@ -554,7 +554,8 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17
+        # From Google's mirror of Docker Hub: Docker Hub pulls from Actions runners failed on 2026-12-16 and blocked every required check.
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
@@ -716,9 +717,11 @@ jobs:
   # The PostgreSQL leg runs after each merge to main, every night and when started by
   # hand. On a pull request it runs only when the pull request changes Doctrine queries,
   # entities or migrations (bin/postgres-scope, the job "postgres-scope" below); the PHP
-  # 8.5 leg never runs on one. Each leg runs in two shards (bin/test-shard): in one job the
-  # suite alone took about 30 minutes on PostgreSQL and ran into the 45-minute timeout
-  # (November 2026).
+  # 8.5 leg never runs on one. The suite runs in shards (bin/test-shard): in one job it
+  # took about 30 minutes on PostgreSQL and ran into the 45-minute timeout (November 2026).
+  # With two shards a shard took 23 to 44 minutes and was cancelled at 45 now and then
+  # (December 2026), so the PostgreSQL leg runs in four, like the coverage leg.
+  # Keep TEST_SHARD_COUNT and the matrix in step.
   postgres-scope:
     name: PostgreSQL tests needed
     runs-on: ubuntu-latest
@@ -766,10 +769,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
-        image: postgres:17
+        # From Google's mirror of Docker Hub: Docker Hub pulls from Actions runners failed on 2026-12-16 and blocked every required check.
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
@@ -783,7 +787,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://app:app@127.0.0.1:5432/app?serverVersion=17&charset=utf8
-      TEST_SHARD_COUNT: '2'
+      TEST_SHARD_COUNT: '4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -892,6 +896,20 @@ jobs:
       - name: Reset the database
         run: bin/console doctrine:schema:drop --full-database --force
 
+      # A test database need not survive a crash. Without fsync, synchronous commits and
+      # full page writes the server no longer flushes each commit and checkpoint to disk; a
+      # slow shard's log showed a checkpoint every minute (PostgreSQL docs, "Non-Durable Settings").
+      - name: A non-durable test server
+        env:
+          PGPASSWORD: app
+        run: |
+          psql -h 127.0.0.1 -U app -d app -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "SELECT pg_reload_conf()"
+          psql -h 127.0.0.1 -U app -d app -tAc "SHOW fsync"
+
       # ParaTest runs one process per CPU, and each one works in a database of its own,
       # app_1, app_2 and so on (tests/bootstrap.php).
       - name: A database for each test process
@@ -953,7 +971,7 @@ jobs:
   # The next PHP release. composer.json allows it (>=8.4), so the test suite
   # runs on it too, on the in-memory SQLite database of the test environment.
   # Runs after each merge to main, every night and when started by hand, never on a pull
-  # request, and is sharded like the PostgreSQL leg above.
+  # request, and runs in two shards (bin/test-shard).
   php85:
     name: Tests (php 8.5, sqlite, shard ${{ matrix.shard }})
     if: ${{ github.event_name != 'pull_request' }}

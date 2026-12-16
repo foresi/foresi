@@ -284,7 +284,9 @@ Runs every step of an upgrade, in order, and stops at the first that fails:
 5. refuses a database that a newer Foresi migrated: run that version, or restore the backup;
 6. dumps the database into the backup directory when migrations are pending (not with --no-backup);
 7. runs the pending migrations in one transaction, all of them or none;
-8. stores the default views of the installed modules (app:views:sync).
+8. stores the default views of the installed modules (app:views:sync);
+9. runs the upgrade steps of the installed modules, such as applying again the erasures of
+personal data that a restored database lacks.
 ```
 
 Running it again changes nothing. The exit code is 0 when the database is up to date, 2 when it is
@@ -431,7 +433,7 @@ bin/console app:modules:check [options]
 
 | Option | Value | Default | Description |
 | --- | --- | --- | --- |
-| `--api` | required | `'4.2.0'` | The module API version to check against, such as 4.0; the one this Foresi provides when left out. |
+| `--api` | required | `'4.4.0'` | The module API version to check against, such as 4.0; the one this Foresi provides when left out. |
 
 ### app:modules:deptrac
 

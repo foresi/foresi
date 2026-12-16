@@ -253,6 +253,7 @@ invoice:
       reminder_taken: Tahle upomínka faktury už je ve frontě k odeslání.
       recipient_not_of_contact: Adresa nepatří kontaktu zákazníka.
       already_sent: Faktura už byla odeslána nebo čeká ve frontě k odeslání.
+      contact_restricted: Odběratel požádal o výmaz svých údajů, firma mu proto neposílá žádné e-maily. Faktura zůstává a platby k ní jde dál zaznamenat.
   export_state:
     label: Export pro účetní
     not_exported: Neexportováno
@@ -1103,6 +1104,7 @@ recurring:
         bad_address: E-mail odběratele není platný.
         rate_limited: Firma vyčerpala denní limit odeslaných e-mailů.
         undrawable: Fakturu nejde vykreslit do PDF.
+        contact_restricted: Odběratel požádal o výmaz svých údajů, proto mu nechodí žádné e-maily.
         unexpected: Odeslání selhalo kvůli neočekávané chybě.
   failure:
     other: Poslední vystavení nebo odeslání se nepovedlo.
@@ -1112,6 +1114,7 @@ recurring:
       bad_address: E-mail odběratele není platný.
       rate_limited: Firma vyčerpala denní limit odeslaných e-mailů.
       undrawable: Fakturu nejde vykreslit do PDF.
+      contact_restricted: Odběratel požádal o výmaz svých údajů, proto mu nechodí žádné e-maily.
       unexpected: Odeslání selhalo kvůli neočekávané chybě. Fakturu odešlete ze seznamu K odeslání.
   list:
     title: Pravidelné faktury

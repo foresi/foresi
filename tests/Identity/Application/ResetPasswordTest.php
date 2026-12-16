@@ -95,7 +95,7 @@ final class ResetPasswordTest extends TestCase
         $user = $this->service()->reset($token, self::NEW_PASSWORD);
 
         self::assertSame($this->member, $user);
-        self::assertSame('hashed:'.self::NEW_PASSWORD, $this->member->passwordHash());
+        self::assertSame('hashed:'.self::NEW_PASSWORD, (string) $this->member->passwordHash());
         self::assertSame(1, $this->member->sessionVersion());
         self::assertSame(2, $this->users->saves);
         self::assertCount(1, $this->notices);
@@ -118,7 +118,7 @@ final class ResetPasswordTest extends TestCase
             }
         }
 
-        self::assertSame('hashed:old-password', $this->member->passwordHash());
+        self::assertSame('hashed:old-password', (string) $this->member->passwordHash());
         self::assertSame([], $this->notices);
         self::assertSame($this->member, $this->service()->open($token));
     }

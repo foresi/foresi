@@ -162,7 +162,17 @@ final class PasskeyController extends AbstractController
         $passkey = $this->mine($me, $id);
         if ($request->isMethod('POST')) {
             $this->checkToken($request);
-            $removed = $this->refused(fn (): Passkey => $this->passkeys->remove($me->id(), $id));
+            try {
+                $removed = $this->passkeys->remove($me->id(), $id);
+            } catch (PasskeyRefused $refused) {
+                if (PasskeyRefused::LAST_WAY_IN !== $refused->reason()) {
+                    throw $this->httpError($refused);
+                }
+                // The only way they sign in: they set a password first.
+                $this->addFlash('error', $this->translator->trans('passkeys.error.last_way_in'));
+
+                return $this->redirectToRoute(self::ROUTE);
+            }
             $this->addFlash('success', $this->translator->trans('passkeys.flash.removed', ['name' => $removed->name()]));
 
             return $this->redirectToRoute(self::ROUTE);

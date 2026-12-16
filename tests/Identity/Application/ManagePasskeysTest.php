@@ -12,11 +12,14 @@ use Foresi\Identity\Application\Passkey\ManagePasskeys;
 use Foresi\Identity\Application\Passkey\PasskeyChange;
 use Foresi\Identity\Application\Passkey\PasskeyNotice;
 use Foresi\Identity\Application\Passkey\PasskeyRefused;
+use Foresi\Identity\Application\Provider\WaysIn;
 use Foresi\Identity\Domain\Passkey;
 use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Security\WebAuthnPasskeyCeremony;
 use Foresi\Shared\Contract\RefusalKind;
+use Foresi\Tests\Identity\Support\InMemoryExternalIdentities;
 use Foresi\Tests\Identity\Support\InMemoryPasskeys;
+use Foresi\Tests\Identity\Support\InMemorySignInProviders;
 use Foresi\Tests\Identity\Support\InMemoryUsers;
 use Foresi\Tests\Identity\Support\SoftwareAuthenticator;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +32,8 @@ use Symfony\Component\Clock\MockClock;
 final class ManagePasskeysTest extends TestCase
 {
     private InMemoryPasskeys $passkeys;
+    private InMemoryExternalIdentities $identities;
+    private InMemorySignInProviders $providers;
     private InMemoryUsers $users;
     private MockClock $clock;
     private User $me;
@@ -40,6 +45,8 @@ final class ManagePasskeysTest extends TestCase
     protected function setUp(): void
     {
         $this->passkeys = new InMemoryPasskeys();
+        $this->identities = new InMemoryExternalIdentities();
+        $this->providers = new InMemorySignInProviders();
         $this->me = new User('testing@example.com', 'hash', 'Example Person');
         $this->colleague = new User('colleague@example.com', 'hash', 'Example Colleague');
         $this->users = new InMemoryUsers($this->me, $this->colleague);
@@ -171,7 +178,7 @@ final class ManagePasskeysTest extends TestCase
             }
         };
 
-        return new ManagePasskeys($this->passkeys, $this->users, new WebAuthnPasskeyCeremony($this->clock, 'http://localhost', 'Foresi'), $notice, $this->clock);
+        return new ManagePasskeys($this->passkeys, $this->users, new WebAuthnPasskeyCeremony($this->clock, 'http://localhost', 'Foresi'), $notice, new WaysIn($this->users, $this->passkeys, $this->identities, $this->providers), $this->clock);
     }
 
     /**

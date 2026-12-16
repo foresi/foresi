@@ -42,7 +42,7 @@ final class ChangePasswordTest extends TestCase
     {
         $this->service()->change($this->user->id(), self::CURRENT, 'a long new passphrase');
 
-        self::assertSame('hashed:a long new passphrase', $this->user->passwordHash());
+        self::assertSame('hashed:a long new passphrase', (string) $this->user->passwordHash());
         self::assertSame(1, $this->user->trustedDeviceVersion());
         self::assertSame(1, $this->saved);
         self::assertCount(1, $this->notices);
@@ -76,7 +76,7 @@ final class ChangePasswordTest extends TestCase
             self::assertSame($field, $refused->field());
         }
 
-        self::assertSame('hashed:'.self::CURRENT, $this->user->passwordHash());
+        self::assertSame('hashed:'.self::CURRENT, (string) $this->user->passwordHash());
         self::assertSame(0, $this->user->trustedDeviceVersion());
         self::assertSame(0, $this->saved);
         self::assertSame([], $this->notices);
@@ -94,7 +94,7 @@ final class ChangePasswordTest extends TestCase
     {
         $this->service()->replaceBreached($this->user->id(), 'a long new passphrase');
 
-        self::assertSame('hashed:a long new passphrase', $this->user->passwordHash());
+        self::assertSame('hashed:a long new passphrase', (string) $this->user->passwordHash());
         self::assertSame(1, $this->user->trustedDeviceVersion());
         self::assertSame(1, $this->saved);
         self::assertCount(1, $this->notices);
@@ -124,7 +124,7 @@ final class ChangePasswordTest extends TestCase
             self::assertSame(PasswordRefused::NEW_FIELD, $refused->field());
         }
 
-        self::assertSame('hashed:'.self::CURRENT, $this->user->passwordHash());
+        self::assertSame('hashed:'.self::CURRENT, (string) $this->user->passwordHash());
         self::assertSame(0, $this->saved);
         self::assertSame([], $this->notices);
     }
@@ -159,6 +159,62 @@ final class ChangePasswordTest extends TestCase
             self::assertSame('The current password is not right.', $refused->getMessage());
             self::assertSame(RefusalKind::Invalid, $refused->kind());
         }
+    }
+
+    public function testSomeoneWithoutAPasswordSetsAFirstOneWithoutACurrentOne(): void
+    {
+        $this->user = new User('testing@example.com', null, 'Example Person');
+
+        self::assertSame($this->user, $this->service()->setFirst($this->user->id(), 'a long new passphrase'));
+
+        self::assertSame('hashed:a long new passphrase', (string) $this->user->passwordHash());
+        self::assertSame(1, $this->user->trustedDeviceVersion(), 'The other sessions end, as on every change.');
+        self::assertSame(1, $this->saved);
+        self::assertCount(1, $this->notices);
+    }
+
+    public function testAFirstPasswordFollowsThePolicy(): void
+    {
+        $this->user = new User('testing@example.com', null, 'Example Person');
+        $this->compromised = ['password1234'];
+
+        self::assertSame(PasswordRefused::COMPROMISED, $this->refused(fn (): User => $this->service()->setFirst($this->user->id(), 'password1234'))->reason());
+        self::assertNull($this->user->passwordHash());
+        self::assertSame(0, $this->saved);
+        self::assertSame([], $this->notices);
+    }
+
+    public function testAPasswordIsSetFirstOnlyBySomeoneWithout(): void
+    {
+        $refused = $this->refused(fn (): User => $this->service()->setFirst($this->user->id(), 'a long new passphrase'));
+
+        self::assertSame(PasswordRefused::HAS_PASSWORD, $refused->reason());
+        self::assertSame(RefusalKind::Conflict, $refused->kind());
+        self::assertSame('hashed:'.self::CURRENT, (string) $this->user->passwordHash());
+        self::assertSame('not_found', $this->refused(fn (): User => $this->service()->setFirst('no-such-id', 'a long new passphrase'))->reason());
+        self::assertSame(0, $this->saved);
+    }
+
+    public function testSomeoneWithoutAPasswordHasNoneToChangeOrReplace(): void
+    {
+        $this->user = new User('testing@example.com', null, 'Example Person');
+
+        $refused = $this->refused(fn (): User => $this->service()->change($this->user->id(), '', 'a long new passphrase'));
+        self::assertSame(PasswordRefused::NO_PASSWORD, $refused->reason());
+        self::assertSame(RefusalKind::Conflict, $refused->kind());
+        self::assertSame(PasswordRefused::CURRENT_FIELD, $refused->field());
+        self::assertNull($this->user->passwordHash());
+        self::assertSame(0, $this->saved);
+    }
+
+    private function refused(\Closure $attempt): PasswordRefused
+    {
+        try {
+            $attempt();
+        } catch (PasswordRefused $refused) {
+            return $refused;
+        }
+        self::fail('Nothing was refused.');
     }
 
     private function service(): ChangePassword

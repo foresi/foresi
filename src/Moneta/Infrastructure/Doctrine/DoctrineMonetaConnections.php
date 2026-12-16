@@ -47,8 +47,8 @@ final readonly class DoctrineMonetaConnections implements MonetaConnections
         return $this->em->createQueryBuilder()
             ->select('c')
             ->from(MonetaConnection::class, 'c')
-            ->orderBy('c.connectedAt', 'ASC')
-            ->addOrderBy('c.id', 'ASC')
+            ->orderBy('c.connectedAt', \SortDirection::Ascending)
+            ->addOrderBy('c.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

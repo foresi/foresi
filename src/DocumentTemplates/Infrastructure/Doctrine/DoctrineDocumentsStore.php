@@ -80,7 +80,7 @@ final readonly class DoctrineDocumentsStore implements DocumentsStore
         /* @var list<TemplateVersion> */
         return $this->em->createQueryBuilder()->select('v')->from(TemplateVersion::class, 'v')
             ->where('v.templateId = :template')->setParameter('template', $templateId)
-            ->orderBy('v.number', 'DESC')
+            ->orderBy('v.number', \SortDirection::Descending)
             ->getQuery()->getResult();
     }
 
@@ -92,7 +92,7 @@ final readonly class DoctrineDocumentsStore implements DocumentsStore
     public function documents(DocumentFilter $filter): array
     {
         $query = $this->em->createQueryBuilder()->select('d')->from(Document::class, 'd')
-            ->orderBy('d.createdAt', 'DESC')->addOrderBy('d.id', 'DESC')
+            ->orderBy('d.createdAt', \SortDirection::Descending)->addOrderBy('d.id', \SortDirection::Descending)
             ->setMaxResults(min(max(1, $filter->limit), DocumentFilter::MAX_LIMIT))->setFirstResult(max(0, $filter->offset))
             ->where($filter->trashed ? 'd.trashedAt IS NOT NULL' : 'd.trashedAt IS NULL');
         if (null !== $filter->typeId) {

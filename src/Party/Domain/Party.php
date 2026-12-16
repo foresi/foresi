@@ -61,6 +61,14 @@ class Party implements Audited, PartyRef
     #[ORM\Column(name: 'archived_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $archivedAt = null;
 
+    // Restricted on the person's erasure request while records the law keeps name them (GDPR Art. 18).
+    #[ORM\Column(name: 'restricted_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $restrictedAt = null;
+
+    // The last day of the restriction; null while its end is not known.
+    #[ORM\Column(name: 'restricted_until', type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $restrictedUntil = null;
+
     #[ORM\Column(name: 'private_note', type: 'text')]
     #[PersonalData(PersonalDataKind::FreeText)]
     private string $privateNote = '';
@@ -288,6 +296,30 @@ class Party implements Audited, PartyRef
     public function restore(): void
     {
         $this->archivedAt = null;
+    }
+
+    /**
+     * Restricts the contact (GDPR Art. 18) until the last day the law keeps
+     * records that name it, or without a known end: archived, never offered
+     * for a new document, and sent no mail.
+     */
+    public function restrict(\DateTimeImmutable $at, ?\DateTimeImmutable $until): void
+    {
+        $this->archive($at);
+        $this->restrictedAt = $at;
+        $this->restrictedUntil = $until;
+    }
+
+    /** Whether the contact is restricted on this day: from its restriction to its last day, which counts. */
+    public function isRestricted(\DateTimeImmutable $today): bool
+    {
+        return $this->restrictedAt instanceof \DateTimeImmutable
+            && (!$this->restrictedUntil instanceof \DateTimeImmutable || $this->restrictedUntil->format('Y-m-d') >= $today->format('Y-m-d'));
+    }
+
+    public function restrictedUntil(): ?\DateTimeImmutable
+    {
+        return $this->restrictedUntil;
     }
 
     private function clearRegistryChecks(): void

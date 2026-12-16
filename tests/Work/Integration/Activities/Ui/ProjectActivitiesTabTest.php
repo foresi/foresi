@@ -48,7 +48,7 @@ final class ProjectActivitiesTabTest extends ApiTestCase
             'links' => [['kind' => 'project', 'id' => $project]],
         ]);
 
-        $this->client->loginUser(new SecurityUser($this->user->id(), $this->user->email(), $this->user->passwordHash()), 'main');
+        $this->client->loginUser(new SecurityUser($this->user->id(), $this->user->email(), (string) $this->user->passwordHash()), 'main');
         $page = '/projects/'.$project;
         $crawler = $this->client->request('GET', $page);
         self::assertResponseIsSuccessful();

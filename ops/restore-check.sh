@@ -150,4 +150,19 @@ while IFS='|' read -r key expected; do
 done < <(query "$SCRATCH_DB" "SELECT pdf_key, pdf_sha256 FROM invoice_send WHERE status = 'sent' ORDER BY random() LIMIT $SAMPLE_DOCUMENTS")
 log "checked $checked sent documents"
 
+STEP="erasure ledger"
+# Every erasure in the restored database is in the restored ledger, so a restore applies the later ones again (ADR 0064).
+ledger="$WORK/restore$SHARE_DIR/$APP_ENV/privacy/erasures.jsonl"
+runs=0
+if [[ -n "$(query "$SCRATCH_DB" "SELECT to_regclass('privacy_erasure_run')")" ]]; then
+    while read -r run; do
+        [[ -n "$run" ]] || continue
+        runs=$((runs + 1))
+        if [[ ! -f "$ledger" ]] || ! grep -qF "\"id\":\"$run\"" "$ledger"; then
+            problem "erasure $run is in the restored database but not in the restored erasure ledger"
+        fi
+    done < <(query "$SCRATCH_DB" "SELECT id FROM privacy_erasure_run")
+fi
+log "checked $runs erasures against the ledger"
+
 STEP="done"

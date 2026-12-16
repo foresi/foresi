@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Identity\Application\Passkey;
 
+use Foresi\Identity\Application\Provider\WaysIn;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\Passkey;
 use Foresi\Identity\Domain\User;
@@ -27,6 +28,7 @@ final readonly class ManagePasskeys
         private UserRepository $users,
         private PasskeyCeremony $ceremony,
         private PasskeyNotice $notice,
+        private WaysIn $waysIn,
         private ClockInterface $clock,
     ) {
     }
@@ -104,6 +106,7 @@ final readonly class ManagePasskeys
 
     /**
      * The passkey no longer signs the person in. It stays on their device until they delete it there.
+     * It is refused when it is the last way in of a person without a password (WaysIn).
      *
      * @throws PasskeyRefused
      */
@@ -111,6 +114,7 @@ final readonly class ManagePasskeys
     {
         $user = $this->user($userId);
         $passkey = $this->mine($userId, $passkeyId);
+        $this->waysIn->denyRemovingLast($user);
         $this->passkeys->remove($passkey);
         $this->notice->send($user, PasskeyChange::Removed, $passkey->name(), $this->clock->now());
 

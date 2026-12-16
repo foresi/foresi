@@ -8,11 +8,13 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Application;
 
+use Foresi\Country\CountryBundle;
 use Foresi\Invoicing\Application\AllocationRequest;
 use Foresi\Invoicing\Application\PaymentRequest;
 use Foresi\Invoicing\Application\RecordPayment;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Domain\PaymentSource;
+use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Symfony\Component\Clock\Clock;
@@ -42,6 +44,21 @@ final class RecordPaymentTest extends InvoiceTestCase
     {
         $this->expectException(\Foresi\Invoicing\Application\UnknownInvoice::class);
         $this->record->record($this->request('100.00', [new AllocationRequest('01963c5e-0000-7000-8000-0000000000ff', $this->czk('100.00'))]));
+    }
+
+    public function testAPaymentOfARestrictedCustomerIsStillRecorded(): void
+    {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
+        $invoice = $this->issue->issue($this->input());
+        self::getContainer()->get(RestrictedContacts::class)->restrict([$this->customer->id()], new \DateTimeImmutable('2026-11-10'), null);
+        $this->em->flush();
+
+        $payment = $this->record->record($this->request('1210.00', [new AllocationRequest($invoice->id(), $this->czk('1210.00'))]));
+
+        self::assertSame(121000, $payment->amount()->minor());
+        self::assertSame([$this->customer->id()], self::getContainer()->get(RestrictedContacts::class)->of([$this->customer->id()], new \DateTimeImmutable('2026-11-20')), 'The firm keeps recording what a restricted customer pays.');
     }
 
     /**

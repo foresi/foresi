@@ -1,7 +1,7 @@
 # 60. Sign in with an identity provider
 
 * Status: accepted
-* Date: 2026-12-15
+* Date: 2026-12-15, amended 2026-12-16 (accounts without a password)
 * Amends: [People and access](../people.md) (sign-in, Profile > Security, Settings)
 
 ## Context and problem statement
@@ -38,7 +38,7 @@ An owner sets up providers under **Settings > Sign-in providers**, at most 10:
 
 Each has a name for its button, a client ID and a client secret. The secret is sealed with `MAIL_SECRET_KEYS` and never shown again; without a key the provider cannot be added. Foresi reads the provider's configuration by OpenID Connect Discovery when it is added. The issuer that configuration names is kept, must be an https address on the host the configuration came from and cannot hold a template such as `{tenantid}`. An issuer is set up once. The issuer of a provider cannot be changed afterwards: links are made under it, and another issuer is another provider.
 
-A provider can be turned off; it then leaves the sign-in page and signs no one in, while its links stay. Removing a provider removes every link made through it.
+A provider can be turned off; it then leaves the sign-in page and signs no one in, while its links stay. Removing a provider removes every link made through it, and is refused while it is the only way in of someone without a password (see below).
 
 The single redirect URI is `DEFAULT_URI` followed by `/login/provider/callback`, never built from the request's `Host` header, and the owner registers it at the provider.
 
@@ -48,9 +48,9 @@ A person links an account under **Profile > Linked accounts**: they confirm it i
 
 ### Invitations
 
-An invited person without an account may choose **Continue with** a provider on the invitation's page instead of only a password. The trip is the same, with the invitation's token kept in the attempt; the invitation must still be open, for an address without an account, both when the person leaves and when the provider answers. The provider's answer must name an account linked to no one. That account is then kept in the person's session for this invitation, for at most 10 minutes, and the page asks only for a password, with the name the provider gave filled in. Accepting makes the account, its membership and the link in one transaction, and signs the person in as the provider would.
+An invited person without an account may choose **Continue with** a provider on the invitation's page instead of a password. The trip is the same, with the invitation's token kept in the attempt; the invitation must still be open, for an address without an account, both when the person leaves and when the provider answers. The provider's answer must name an account linked to no one. Back from the provider, the account, its membership and the link are made in one transaction, and the person is signed in as the provider would sign them in, with no password step (amended on 2026-12-16, see [Accounts without a password](#accounts-without-a-password)). The account has the name the provider gave, else the invitation's.
 
-The new account has the invited address, never the provider's, and a password: an account without one is the same question as an account with passkeys only, which waits for a recovery flow. No just-in-time accounts are made: a provider's account never makes a person that was not invited.
+The new account has the invited address, never the provider's. No just-in-time accounts are made: a provider's account never makes a person that was not invited.
 
 ### The provider's multi-factor sign-in
 
@@ -67,6 +67,15 @@ The switch trusts what the provider says about itself: one weak policy at the pr
 * The issuer of the token must be the provider's. The link is then found by issuer and subject, through that provider, and for Microsoft in the same tenant.
 
 The sign-in is an authenticator of the session firewall `main` beside the password and passkeys, under its login throttle. Its token is the default one, which the two-factor bundle lists, so a person with an authenticator app enters its code after the provider, and `APP_REQUIRE_2FA` applies as after a password; unless the provider's multi-factor sign-in is trusted and was used (see above). Once complete, it counts as confirming it is them for the next 15 minutes, as a sign-in with the password does.
+
+### Accounts without a password
+
+Decided on 2026-12-16. An account made through an invitation at a provider has no password (`password_hash` is null). A password is a second secret the person never asked for, and "Forgot password" now gives everyone a way back in, so the account no longer needs one as a reserve. Such a person signs in at the provider or with a passkey; a password sign-in never matches an account without one.
+
+* **A first password.** Under **Profile > Password** the person sets one without a current password, behind the "Confirm it's you" prompt. Someone with an authenticator app confirms with its code. Someone without a password and without an app confirms by signing in again at a provider their account is linked to, which opens the same 15-minute window as a sign-in; the prompt says so and offers a button per provider. With no provider that is on, they sign out and in again with a passkey. "Forgot password" sets a first password too, as a reset does for anyone.
+* **The last way in stays.** For a person without a password, their ways in are their passkeys and their accounts at providers that are on. Unlinking the last such account, or removing the last passkey, is refused (`last_way_in`): they set a password first. Removing a provider that is someone's only way in is refused for the owner too (`only_way_in`).
+* **Turning a provider off stays allowed.** It is how an owner stops a provider at once, so it cannot wait for every person to set a password. The confirmation names how many people sign in only through it, and who, and says they will need "Forgot password" to set a first password; `POST /api/v1/sign-in-providers/{providerId}/disable` and the tool `foresi_disable_sign_in_provider` return them as `affected_people`. Turning it on again lets them back in.
+* **The migration.** It makes `password_hash` nullable. Reverting it gives every account without a password the value `!`, which is no hash any password matches, before the column is made required again.
 
 ### Network
 
@@ -102,7 +111,8 @@ The audit records both with the actor, except the sealed secret and the time a l
 * Good: OAuth and MCP sign-ins get providers without change.
 * Bad: a dependency with its own dependencies, used only in Identity's infrastructure.
 * Bad: the redirect URI follows `DEFAULT_URI`; an instance that changes its address registers the new one at each provider.
-* Bad: an account made through an invitation at a provider still gets a password, as the way in when the provider is gone.
+* Good: an account made through an invitation at a provider has no password nobody asked for; "Forgot password" or the profile sets one when the person wants it.
+* Bad: while a provider is off, the people who sign in only through it need "Forgot password", and so a mailbox, to get back in.
 * Bad: a trusted provider's word decides the second factor for its sign-ins.
 
 ## Pros and cons of the other options

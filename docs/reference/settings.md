@@ -144,6 +144,14 @@ explains the feature. Settings of the installation are not here; they are
 - MCP: `foresi_list_invitations`, `foresi_invite_person`, `foresi_resend_invitation`, `foresi_revoke_invitation`.
 - More: [People](../people.md).
 
+### Sign-in providers
+
+- Where: Settings > Sign-in providers (`/settings/sign-in-providers`).
+- Who may change it: owners.
+- REST: `GET /api/v1/sign-in-providers` (`people:read`), `POST /api/v1/sign-in-providers/{id}/disable` and `/enable` (`people:write`), owners only. Adding, changing and removing a provider stay on the screen.
+- MCP: `foresi_list_sign_in_providers`, `foresi_disable_sign_in_provider`, `foresi_enable_sign_in_provider`.
+- More: [People](../people.md#sign-in-providers).
+
 | Setting | Values |
 | --- | --- |
 | Invitation: E-mail, Name | The link works once and for 7 days |

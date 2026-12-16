@@ -42,7 +42,7 @@ final class RedactSecretsTest extends TestCase
 
     public function testNestedContextAndExtraAreRedacted(): void
     {
-        $record = (new RedactSecrets())(new LogRecord(
+        $record = new RedactSecrets()(new LogRecord(
             new \DateTimeImmutable(),
             'app',
             Level::Error,
@@ -58,7 +58,7 @@ final class RedactSecretsTest extends TestCase
     public function testThePublicLinkTokenIsCutFromTextAtAnyDepth(): void
     {
         $token = str_repeat('Ab3_', 10).'xyz';
-        $record = (new RedactSecrets())(new LogRecord(
+        $record = new RedactSecrets()(new LogRecord(
             new \DateTimeImmutable(),
             'request',
             Level::Error,
@@ -100,7 +100,7 @@ final class RedactSecretsTest extends TestCase
      */
     private function process(array $context): LogRecord
     {
-        return (new RedactSecrets())(new LogRecord(new \DateTimeImmutable(), 'app', Level::Error, 'Failed', $context));
+        return new RedactSecrets()(new LogRecord(new \DateTimeImmutable(), 'app', Level::Error, 'Failed', $context));
     }
 
     /**

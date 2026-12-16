@@ -13,15 +13,20 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Attachment\Application\AttachmentFiles;
 use Foresi\Attachment\Application\Attachments;
 use Foresi\Attachment\Domain\Attachment;
+use Foresi\Country\CountryBundle;
+use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Mail\Domain\InboundAddress;
 use Foresi\Mail\Domain\InboundChannel;
 use Foresi\Mail\Domain\MailMessage;
 use Foresi\Party\Domain\Address;
+use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
+use Foresi\Party\Domain\VatStatus;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
+use Foresi\Privacy\Contract\Retention;
 use Foresi\ReceivedDocuments\Contract\Reading\ReadField;
 use Foresi\ReceivedDocuments\Contract\Reading\Reading;
 use Foresi\ReceivedDocuments\Contract\Reading\ReadValue;
@@ -57,7 +62,8 @@ use Symfony\Component\Clock\NativeClock;
 /**
  * Jana Nováková supplies the firm as a contact and works in it as a user. The
  * received documents, payments and mails about her are found, each for its
- * reason, and those of another supplier and another user are not.
+ * reason, and those of another supplier and another user are not. The firm is
+ * Czech: what the law keeps is kept ten years from the end of its year.
  */
 final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
 {
@@ -86,7 +92,8 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
         Clock::set($this->clock);
         // Built here, as nothing asks the sources before the Privacy module does.
         $container = self::getContainer();
-        $this->source = new ReceivedDocumentsPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $container->get(PersonalValues::class));
+        $this->source = new ReceivedDocumentsPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $container->get(PersonalValues::class), $container->get(Retention::class));
+        $this->em->persist(new LegalEntity('Example Firm', new RegistrationNumber('CZ', '12345679'), null, new Address('Example Street 1', 'Example City', '100 00', 'CZ'), VatStatus::NotRegistered, ''));
 
         $this->jana = new Party(PartyKind::Person, 'Jana Nováková', null, null, '');
         $this->company = new Party(PartyKind::Company, 'Supplier Example s.r.o.', new RegistrationNumber('CZ', '87654321'), null, '');
@@ -265,6 +272,9 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
 
     public function testErasureKeepsARecordedDocumentWithItsLinesReadingFileAndPaymentsUnchanged(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $document = $this->document($this->jana, 'Jana Nováková', $this->janaUser, ['Consulting by Jana Nováková', 'Travel']);
         $reading = new DocumentReading($document, 1, $this->clock->now());
         $reading->finish(new Reading([new ReadValue(ReadField::SupplierName, 'Jana Nováková', 'text')]), [], [], [], $this->clock->now());
@@ -289,12 +299,164 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
         ]), $this->sorted($found->all()));
         self::assertCount(5, $outcome->retained());
         foreach ($outcome->retained() as $retained) {
-            self::assertSame('Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))', $retained->legalBasis);
-            self::assertNull($retained->retainedUntil);
+            self::assertSame(CzechRetentionRules::LEGAL_BASIS, $retained->legalBasis);
+            self::assertEquals(new \DateTimeImmutable('2036-12-31'), $retained->retainedUntil);
         }
         self::assertSame($before, $this->rows());
         self::assertSame([], $context->workAfterwards());
         self::assertFileExists($file['path']);
+    }
+
+    public function testErasureKeepsADocumentFromTheLaterOfItsIssueAndTaxableSupplyDatesAndAPaymentFromTheDayItWasPaid(): void
+    {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
+        $supplied = $this->document($this->jana, 'Jana Nováková', $this->otherUser, ['Consulting', 'Travel']);
+        $this->em->persist(new DocumentReading($supplied, 1, $this->clock->now()));
+        $issuedLater = $this->document($this->jana, 'Jana Nováková', $this->otherUser);
+        $undated = $this->document($this->jana, 'Jana Nováková', $this->otherUser);
+        $payment = new ReceivedDocumentPayment($undated, new \DateTimeImmutable('2027-01-05'), Money::of('100', Currency::of('CZK')), PaymentMethod::Card, null, $this->janaUser, $this->clock->now());
+        $this->em->persist($payment);
+        $this->em->flush();
+        $connection = $this->em->getConnection();
+        $dates = 'UPDATE received_document SET issue_date = ?, tax_point_date = ? WHERE id = ?';
+        $connection->executeStatement($dates, ['2026-12-30', '2027-01-02', $supplied->id()]);
+        $connection->executeStatement($dates, ['2027-01-03', '2026-12-28', $issuedLater->id()]);
+        $connection->executeStatement($dates, [null, null, $undated->id()]);
+        foreach ([$supplied, $issuedLater, $undated] as $document) {
+            $this->record($document);
+        }
+        $gone = Id::generate();
+
+        [$outcome] = $this->erase(new FoundRecords(
+            new FoundRecord('received_document', $supplied->id(), FoundBy::Contact),
+            new FoundRecord('received_document_line', $supplied->lines()[0]->id(), FoundBy::Contact),
+            new FoundRecord('received_document_reading', $supplied->id(), FoundBy::Contact),
+            new FoundRecord('received_document', $issuedLater->id(), FoundBy::Contact),
+            new FoundRecord('received_document', $undated->id(), FoundBy::Contact),
+            new FoundRecord('received_document_payment', $payment->id(), FoundBy::User),
+            new FoundRecord('received_document_payment', $gone, FoundBy::User),
+        ));
+
+        $basis = CzechRetentionRules::LEGAL_BASIS;
+        $later = new \DateTimeImmutable('2037-12-31');
+        self::assertEquals(new ErasureOutcome(
+            RecordErasure::retained('received_document', $supplied->id(), $basis, $later),
+            RecordErasure::retained('received_document_line', $supplied->lines()[0]->id(), $basis, $later),
+            RecordErasure::retained('received_document_reading', $supplied->id(), $basis, $later),
+            RecordErasure::retained('received_document', $issuedLater->id(), $basis, $later),
+            RecordErasure::retained('received_document', $undated->id(), $basis, null),
+            RecordErasure::retained('received_document_payment', $payment->id(), $basis, $later),
+            RecordErasure::deleted('received_document_payment', $gone),
+        ), $outcome);
+    }
+
+    public function testWhenItsPeriodEndsADocumentThePersonSuppliedLosesTheirValuesAndFilesAndAnotherTheirNames(): void
+    {
+        $theirs = $this->document($this->jana, 'Jana Nováková', $this->otherUser, ['Consulting by Jana Nováková', 'Travel']);
+        $reading = new DocumentReading($theirs, 1, $this->clock->now());
+        $reading->finish(new Reading([new ReadValue(ReadField::SupplierName, 'Jana Nováková', 'text')]), [], [], [], $this->clock->now());
+        $this->em->persist($reading);
+        $file = $this->attach($theirs, 'Invoice of Jana.pdf');
+        $other = $this->document($this->company, 'Supplier Example s.r.o.', $this->janaUser, ['Training of Jana Nováková', 'Room']);
+        $otherFile = $this->attach($other, 'Training.pdf');
+        $payment = new ReceivedDocumentPayment($other, $this->clock->now(), Money::of('100', Currency::of('CZK')), PaymentMethod::Card, null, $this->janaUser, $this->clock->now());
+        $this->em->persist($payment);
+        $nobodys = $this->document(null, 'Someone Example', $this->otherUser, ['Course of Jana Nováková']);
+        $this->em->flush();
+        $this->em->getConnection()->executeStatement("UPDATE received_document SET supplier_registration_number = '12345679', supplier_vat_id = 'CZ12345679', deleted_reason = 'Paid twice to Jana Nováková' WHERE id = ?", [$theirs->id()]);
+        $this->record($theirs);
+        $this->record($other);
+        $this->record($nobodys);
+        $before = $this->em->getConnection()->fetchAllAssociative('SELECT * FROM received_document_payment');
+        $gone = Id::generate();
+        $context = new ErasureContext(Id::generate(), $this->clock->now(), retentionEnded: true);
+
+        $outcome = $this->em->wrapInTransaction(function () use ($theirs, $other, $nobodys, $payment, $gone, $context): ErasureOutcome {
+            $outcome = $this->source->erase(new DataSubject([$this->jana->id()], [$this->janaUser]), new FoundRecords(
+                new FoundRecord('received_document', $nobodys->id(), FoundBy::Contact),
+                new FoundRecord('received_document_line', $nobodys->lines()[0]->id(), FoundBy::Contact),
+                new FoundRecord('received_document', $theirs->id(), FoundBy::Contact),
+                new FoundRecord('received_document_line', $theirs->lines()[0]->id(), FoundBy::Contact),
+                new FoundRecord('received_document_line', $theirs->lines()[1]->id(), FoundBy::Contact),
+                new FoundRecord('received_document_reading', $theirs->id(), FoundBy::Contact),
+                new FoundRecord('received_document', $other->id(), FoundBy::Contact),
+                new FoundRecord('received_document_line', $other->lines()[0]->id(), FoundBy::Contact),
+                new FoundRecord('received_document_payment', $payment->id(), FoundBy::Contact),
+                new FoundRecord('received_document', $gone, FoundBy::Contact),
+                new FoundRecord('received_document_payment', $gone, FoundBy::Contact),
+            ), $context);
+            $this->em->flush();
+
+            return $outcome;
+        });
+        $this->em->clear();
+
+        self::assertSame([
+            ['received_document', $nobodys->id(), 'erased'],
+            ['received_document_line', $nobodys->lines()[0]->id(), 'erased'],
+            ['received_document', $theirs->id(), 'erased'],
+            ['received_document_line', $theirs->lines()[0]->id(), 'erased'],
+            ['received_document_line', $theirs->lines()[1]->id(), 'erased'],
+            ['received_document_reading', $theirs->id(), 'erased'],
+            ['received_document', $other->id(), 'erased'],
+            ['received_document_line', $other->lines()[0]->id(), 'erased'],
+            ['received_document_payment', $payment->id(), 'erased'],
+            ['received_document', $gone, 'deleted'],
+            ['received_document_payment', $gone, 'deleted'],
+        ], $this->results($outcome));
+        $connection = $this->em->getConnection();
+        self::assertSame(
+            ['supplier_name' => '[erased]', 'supplier_registration_number' => null, 'supplier_vat_id' => null, 'supplier_address_street' => '[erased]', 'supplier_address_city' => '[erased]', 'supplier_address_postal_code' => '[erased]', 'supplier_address_country_code' => 'CZ', 'deleted_reason' => 'Paid twice to [erased]', 'original_attachment_id' => null, 'state' => 'recorded'],
+            $connection->fetchAssociative('SELECT supplier_name, supplier_registration_number, supplier_vat_id, supplier_address_street, supplier_address_city, supplier_address_postal_code, supplier_address_country_code, deleted_reason, original_attachment_id, state FROM received_document WHERE id = ?', [$theirs->id()]),
+        );
+        self::assertSame(['Someone Example', 'Course of [erased]'], [$connection->fetchOne('SELECT supplier_name FROM received_document WHERE id = ?', [$nobodys->id()]), $connection->fetchOne('SELECT text FROM received_document_line WHERE document_id = ?', [$nobodys->id()])]);
+        self::assertSame(['Consulting by [erased]', 'Travel'], $connection->fetchFirstColumn('SELECT text FROM received_document_line WHERE document_id = ? ORDER BY position', [$theirs->id()]));
+        $values = $connection->fetchOne('SELECT read_values FROM received_document_reading WHERE document_id = ?', [$theirs->id()]);
+        self::assertIsString($values);
+        self::assertStringContainsString('[erased]', $values);
+        self::assertStringNotContainsStringIgnoringCase('Nov', $values);
+        self::assertSame(
+            ['supplier_name' => 'Supplier Example s.r.o.', 'supplier_address_street' => 'Example Street 1', 'original_attachment_id' => $otherFile['id']],
+            $connection->fetchAssociative('SELECT supplier_name, supplier_address_street, original_attachment_id FROM received_document WHERE id = ?', [$other->id()]),
+        );
+        self::assertSame(['Training of [erased]', 'Room'], $connection->fetchFirstColumn('SELECT text FROM received_document_line WHERE document_id = ? ORDER BY position', [$other->id()]));
+        self::assertSame($before, $connection->fetchAllAssociative('SELECT * FROM received_document_payment'));
+        self::assertSame([$otherFile['id']], $connection->fetchFirstColumn('SELECT id FROM attachment'));
+        self::assertFileExists($file['path'], 'A file goes only once the erasure is stored.');
+        self::assertCount(1, $context->workAfterwards());
+
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+
+        self::assertFileDoesNotExist($file['path']);
+        self::assertFileExists($otherFile['path']);
+    }
+
+    public function testWhenItsPeriodEndsTheDocumentsOfAnotherSupplierKeepTheirFiles(): void
+    {
+        $other = $this->document($this->company, 'Supplier Example s.r.o.', $this->janaUser);
+        $file = $this->attach($other, 'Paper.pdf');
+        $this->em->flush();
+        $this->record($other);
+        $context = new ErasureContext(Id::generate(), $this->clock->now(), retentionEnded: true);
+
+        $outcome = $this->source->erase(new DataSubject([$this->jana->id()], [$this->janaUser]), new FoundRecords(new FoundRecord('received_document', $other->id(), FoundBy::Contact)), $context);
+        $this->em->flush();
+
+        self::assertSame([['received_document', $other->id(), 'erased']], $this->results($outcome));
+        self::assertSame([], $context->workAfterwards());
+        self::assertSame([$file['id']], $this->em->getConnection()->fetchFirstColumn('SELECT id FROM attachment'));
+    }
+
+    public function testWhenItsPeriodEndsItRefusesARecordItNeverRetains(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains('Received documents retain no record "received_document_mail_intake".');
+
+        $this->source->erase($this->jana(), new FoundRecords(new FoundRecord('received_document_mail_intake', Id::generate(), FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now(), retentionEnded: true));
     }
 
     public function testErasureDeletesTheDraftsThePersonSuppliedWithTheirFilesAfterwards(): void
@@ -422,7 +584,7 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
             }
         };
         $container = self::getContainer();
-        $source = new ReceivedDocumentsPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $personal);
+        $source = new ReceivedDocumentsPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $personal, $container->get(Retention::class));
 
         $source->erase($this->jana(), new FoundRecords(
             new FoundRecord('received_document_mail_intake', $sent->id(), FoundBy::EmailAddress),
@@ -559,7 +721,7 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
      */
     private function record(ReceivedDocument $document): void
     {
-        $this->em->getConnection()->executeStatement("UPDATE received_document SET state = 'recorded', evidence_number = 'PD-1', recorded_by = ?, recorded_at = created_at WHERE id = ?", [$this->otherUser, $document->id()]);
+        $this->em->getConnection()->executeStatement("UPDATE received_document SET state = 'recorded', evidence_number = ?, recorded_by = ?, recorded_at = created_at WHERE id = ?", ['PD-'.$document->id(), $this->otherUser, $document->id()]);
         $this->em->clear();
     }
 
