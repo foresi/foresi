@@ -91,7 +91,35 @@ privacy:
     record: Kind of record
     count: Records
     about: 'Found by the contact, the user and their e-mail addresses, and by mentions of their names and addresses in notes and comments.'
+  erasure:
+    title: Erase the person's data
+    menu: Erase the person's data
+    intro: 'Every module erases what it keeps about the person: their values are replaced by [erased], what only holds their data is deleted, and their files are deleted. What the law makes the firm keep, such as tax and accounting records, stays unchanged until its period ends. This cannot be undone.'
+    plan_title: What erasing does
+    done_title: Erasure
+    done: 'The person''s data was erased on {at}.'
+    none: No module keeps anything about this person; there is nothing to erase.
+    module: Module
+    record: Kind of record
+    erased: Erased
+    deleted: Deleted
+    retained: Kept
+    kept: Kept by choice
+    retained_title: Kept on a legal basis
+    retained_about: 'Kept unchanged and hidden from use until the end of the period the law sets; then erased. Tell the person what is kept and why.'
+    until: Until
+    until_unknown: End of the legal period
+    basis: Legal basis
+    choices_title: Records the firm still uses
+    choices_about: 'These hold the person''s address, but the firm needs them to work, such as its mail server signing in or sending with it. They are kept unless you tick them: then replace the person''s address in them soon, such as the mail server''s login or sender. A deleted one has to be set up again: until the firm adds a new mail server, it cannot send e-mail.'
+    mentions_title: Text that mentions the person
+    mentions_about: 'Their names and e-mail addresses are replaced in these records. Read them afterwards for other mentions, such as nicknames or other forms of the name, and edit them by hand. A file named after the person can be deleted whole: tick it.'
+    delete_whole: 'Delete {module} · {record} {label} whole'
+    record_id: Record
+    confirm: 'I understand that the person''s data is erased for good.'
+    submit: Erase
   flash:
+    erased: The person's data is erased. Answer the person and close the request.
     recorded: The request is recorded.
     export_started: The export is being generated.
     extended: The deadline is extended.
@@ -111,3 +139,7 @@ privacy:
     extension_months: Extend the deadline by one or two months.
     extension_too_long: The deadline may be extended by at most two months in all.
     extension_reason_required: Say why the deadline is extended.
+    not_an_erasure: Only a request for erasure erases the person's data.
+    already_erased: The person's data was erased already.
+    confirm_required: Confirm that the data is erased for good.
+    delete_invalid: Choose the records to delete from the list.

@@ -46,4 +46,34 @@ final class MentionsTest extends TestCase
         self::assertSame([], Mentions::patterns($subject));
         self::assertFalse(Mentions::matches($subject, 'Anything at all.'));
     }
+
+    public function testReplaceErasesEveryMentionWhateverTheCaseTheLongestFirst(): void
+    {
+        $subject = new DataSubject([self::PARTY], [], ['jana.novakova@example.com'], ['Jana Nováková', 'Nováková']);
+
+        self::assertSame('Called [erased] ([erased]) and [erased].', Mentions::replace($subject, 'Called JANA NOVÁKOVÁ (Jana.Novakova@example.com) and nováková.'));
+        self::assertSame('Nothing here.', Mentions::replace($subject, 'Nothing here.'));
+        self::assertNull(Mentions::replace($subject, null));
+        self::assertSame('', Mentions::replace($subject, ''));
+    }
+
+    public function testReplaceErasesALongerTermFirstWhateverOrderTheNamesCameIn(): void
+    {
+        $subject = new DataSubject([self::PARTY], [], ['x+news@example.com'], ['Šťěpánková', 'Jo Šťěpánková', 'Jana']);
+
+        self::assertSame('Ask [erased] or write to [erased].', Mentions::replace($subject, 'Ask Jo Šťěpánková or write to x+news@example.com.'));
+        self::assertSame('Ask [erased] then.', Mentions::replace($subject, 'Ask Šťěpánková then.'));
+        self::assertSame('Write to xnews@example.com.', Mentions::replace($subject, 'Write to xnews@example.com.'), 'An address is matched as written, not as a pattern.');
+    }
+
+    public function testReplaceInErasesEveryStringOfAValueKeepingItsKeys(): void
+    {
+        $subject = new DataSubject([self::PARTY], [], [], ['Jana Nováková']);
+
+        self::assertSame(
+            ['Jana Nováková' => ['to' => '[erased]', 'count' => 2], 'note' => 'for [erased]', 'none' => null],
+            Mentions::replaceIn($subject, ['Jana Nováková' => ['to' => 'Jana Nováková', 'count' => 2], 'note' => 'for jana nováková', 'none' => null]),
+        );
+        self::assertSame(3, Mentions::replaceIn($subject, 3));
+    }
 }

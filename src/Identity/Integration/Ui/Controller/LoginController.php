@@ -10,6 +10,7 @@ namespace Foresi\Identity\Integration\Ui\Controller;
 
 use Foresi\Identity\Application\OpenToGuest;
 use Foresi\Identity\Application\Provider\ManageSignInProviders;
+use Foresi\Identity\Application\ResetPassword;
 use Foresi\Identity\Integration\Ui\Security\PasskeyAuthenticator;
 use Foresi\Shared\Infrastructure\Security\PublicRoute;
 use Scheb\TwoFactorBundle\Controller\FormController;
@@ -40,6 +41,7 @@ final class LoginController extends AbstractController
         private readonly FormController $twoFactorForm,
         private readonly PasskeyAuthenticator $passkeys,
         private readonly ManageSignInProviders $providers,
+        private readonly ResetPassword $resets,
     ) {
     }
 
@@ -50,6 +52,7 @@ final class LoginController extends AbstractController
             'lastUsername' => $authentication->getLastUsername(),
             'error' => $authentication->getLastAuthenticationError(),
             'providers' => $this->providers->enabled(),
+            'passwordReset' => $this->resets->available(),
         ]);
     }
 

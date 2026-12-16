@@ -128,6 +128,15 @@ class MonetaAccount implements Audited
         return $this->owner;
     }
 
+    /**
+     * The holder's name as the erasure of a person leaves it (ADR 0058): the
+     * bank gave it once, at connecting, and never again.
+     */
+    public function renameOwner(?string $owner): void
+    {
+        $this->owner = null === $owner ? null : mb_substr($owner, 0, 255);
+    }
+
     public function isSyncEnabled(): bool
     {
         return $this->syncEnabled;

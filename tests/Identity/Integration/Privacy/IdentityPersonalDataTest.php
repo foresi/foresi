@@ -9,9 +9,14 @@ declare(strict_types=1);
 namespace Foresi\Tests\Identity\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Identity\Application\People;
+use Foresi\Identity\Application\Person;
+use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Identity\Domain\ApiToken;
+use Foresi\Identity\Domain\ExternalIdentity;
 use Foresi\Identity\Domain\Invitation;
+use Foresi\Identity\Domain\InvitationState;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\OAuth\AuthorizationCode;
 use Foresi\Identity\Domain\OAuth\OAuthClient;
@@ -21,15 +26,19 @@ use Foresi\Identity\Domain\Passkey;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
 use Foresi\Identity\Infrastructure\Photo\FilesystemUserPhotos;
+use Foresi\Identity\Infrastructure\Security\UserProvider;
 use Foresi\Identity\Integration\Privacy\IdentityPersonalData;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\View\Placement;
 use Foresi\Shared\Domain\View\SavedView;
 use Foresi\Shared\Domain\View\SavedViewUserState;
@@ -38,6 +47,8 @@ use Foresi\Tests\Identity\Support\IdentityFixtures;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The people's accounts answer a request about a person (ADR 0058): what
@@ -63,7 +74,7 @@ final class IdentityPersonalDataTest extends KernelTestCase
         $this->fixtures->rebuildSchema();
         $this->clock = new MockClock('2026-12-10 09:00:00', 'UTC');
         $this->photoDir = sys_get_temp_dir().'/foresi-identity-privacy-'.bin2hex(random_bytes(6));
-        $this->source = new IdentityPersonalData($this->em, $container->get(RecordValues::class), new FilesystemUserPhotos($this->photoDir));
+        $this->source = new IdentityPersonalData($this->em, $container->get(RecordValues::class), new FilesystemUserPhotos($this->photoDir), $container->get(PersonalValues::class));
     }
 
     protected function tearDown(): void
@@ -263,12 +274,292 @@ final class IdentityPersonalDataTest extends KernelTestCase
         self::assertSame([], $export->files);
     }
 
-    public function testErasureComesLater(): void
+    public function testErasesTheUserAndEndsEverythingThatSignsThemIn(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $jana = $this->fixtures->user('jana@example.com');
+        $jana->enrolTwoFactor('sealed-totp-secret', [self::HASH]);
+        $jana->requestEmailChange('jana.new@example.com', self::HASH, $this->clock->now()->modify('+1 day'));
+        $jana->webauthnUserHandle();
+        $jana->changePhoto();
+        $sessions = $jana->sessionVersion();
+        $devices = $jana->trustedDeviceVersion();
+        $other = $this->fixtures->user('other@example.com');
+        $other->requestEmailChange('other.new@example.com', $this->uniqueHash(), $this->clock->now()->modify('+1 day'));
+        $this->fixtures->join($jana, Role::Member);
+        $this->fixtures->join($other);
+        $token = $this->token($jana);
+        $othersToken = $this->token($other);
+        $passkey = $this->passkey($jana);
+        $othersPasskey = $this->passkey($other, 'other-credential');
+        $code = $this->code($jana);
+        $othersCode = $this->code($other);
+        $refresh = new RefreshToken($this->uniqueHash(), $token->id(), $this->clock->now());
+        $this->em->persist($refresh);
+        $othersRefresh = new RefreshToken($this->uniqueHash(), $othersToken->id(), $this->clock->now());
+        $this->em->persist($othersRefresh);
+        $identity = new ExternalIdentity($jana->id(), '01900000-0000-7000-8000-0000000000f1', 'https://login.example.com', 'subject-of-jana', null, 'jana@example.com', $this->clock->now());
+        $this->em->persist($identity);
+        $othersIdentity = new ExternalIdentity($other->id(), '01900000-0000-7000-8000-0000000000f1', 'https://login.example.com', 'subject-of-other', null, 'other@example.com', $this->clock->now());
+        $this->em->persist($othersIdentity);
+        $private = SavedView::made('contacts', $jana->id(), 'My clients', Visibility::Private, ['match' => 'all', 'conditions' => []], [], null, true, Placement::Primary, 0, $this->clock->now());
+        $shared = SavedView::made('contacts', $jana->id(), 'Everyone', Visibility::Shared, ['match' => 'all', 'conditions' => []], [], null, true, Placement::Primary, 1, $this->clock->now());
+        $othersView = SavedView::made('contacts', $other->id(), 'Their clients', Visibility::Shared, ['match' => 'all', 'conditions' => []], [], null, true, Placement::Primary, 2, $this->clock->now());
+        $this->em->persist($private);
+        $this->em->persist($shared);
+        $this->em->persist($othersView);
+        $this->em->persist(new SavedViewUserState($private->id(), $jana->id(), ['columns' => ['name']], $this->clock->now()));
+        // Another person's display of the person's own view goes with the view.
+        $this->em->persist(new SavedViewUserState($private->id(), $other->id(), ['columns' => ['name']], $this->clock->now()));
+        // The person's display of another person's view goes alone.
+        $this->em->persist(new SavedViewUserState($othersView->id(), $jana->id(), ['columns' => ['name']], $this->clock->now()));
+        $kept = new SavedViewUserState($shared->id(), $other->id(), ['columns' => ['name']], $this->clock->now());
+        $this->em->persist($kept);
+        $sent = $this->invitation('newcomer@example.com', $jana->id());
+        $this->em->flush();
+        mkdir($this->photoDir, 0o700, true);
+        file_put_contents($this->photoDir.'/'.$jana->id().'.jpg', 'jpeg-bytes');
+        $subject = new DataSubject([], [$jana->id()], ['jana@example.com', 'jana.new@example.com'], ['Example Company']);
+        $found = $this->source->find($subject);
+        $context = new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now());
 
-        $this->source->erase(new DataSubject([], ['019a0000-0000-7000-8000-000000000999']), new FoundRecords(), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->source->erase($subject, $found, $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEqualsCanonicalizing([
+            'user '.$jana->id().' erased',
+            'membership '.$this->membershipOf($jana).' erased',
+            'invitation '.$sent->id().' erased',
+            'api_token '.$token->id().' erased',
+            'passkey '.$passkey->id().' deleted',
+            'external_identity '.$identity->id().' deleted',
+            'oauth_authorization_code '.$code->id().' deleted',
+            'oauth_refresh_token '.$refresh->id().' deleted',
+            'saved_view '.$private->id().' deleted',
+            'saved_view '.$shared->id().' erased',
+            'saved_view_user_state '.$private->id().'-'.$jana->id().' deleted',
+            'saved_view_user_state '.$othersView->id().'-'.$jana->id().' deleted',
+        ], $this->results($outcome));
+        $erased = $this->em->find(User::class, $jana->id());
+        self::assertInstanceOf(User::class, $erased);
+        self::assertTrue($erased->isErased());
+        self::assertEquals($this->clock->now(), $erased->erasedAt());
+        self::assertSame('erased-'.$jana->id().'@erased.invalid', $erased->email());
+        self::assertSame('[erased]', $erased->displayName());
+        self::assertSame(User::ERASED_PASSWORD_HASH, $erased->passwordHash());
+        self::assertFalse(password_verify(IdentityFixtures::PASSWORD, $erased->passwordHash()));
+        self::assertFalse($erased->hasTwoFactor());
+        self::assertSame(0, $erased->recoveryCodesLeft());
+        self::assertNull($erased->pendingEmailExpiresAt());
+        self::assertNull($erased->photoVersion());
+        self::assertFalse($erased->hasWebauthnUserHandle(''));
+        self::assertGreaterThan($sessions, $erased->sessionVersion());
+        self::assertGreaterThan($devices, $erased->trustedDeviceVersion());
+        $membership = $this->em->find(Membership::class, $this->membershipOf($jana));
+        self::assertInstanceOf(Membership::class, $membership);
+        self::assertFalse($membership->isActive());
+        self::assertTrue($this->em->find(Membership::class, $this->membershipOf($other))?->isActive());
+        self::assertNotNull($this->em->find(ApiToken::class, $token->id())?->revokedAt());
+        self::assertNull($this->em->find(ApiToken::class, $othersToken->id())?->revokedAt());
+        foreach ([Passkey::class => $passkey->id(), ExternalIdentity::class => $identity->id(), AuthorizationCode::class => $code->id(), RefreshToken::class => $refresh->id(), SavedView::class => $private->id()] as $class => $id) {
+            self::assertNull($this->em->find($class, $id), $class);
+        }
+        foreach ([Passkey::class => $othersPasskey->id(), ExternalIdentity::class => $othersIdentity->id(), AuthorizationCode::class => $othersCode->id(), RefreshToken::class => $othersRefresh->id(), SavedView::class => $shared->id()] as $class => $id) {
+            self::assertNotNull($this->em->find($class, $id), $class);
+        }
+        self::assertNotNull($this->em->find(SavedView::class, $othersView->id()));
+        self::assertEquals([[$kept->viewId(), $kept->userId()]], array_map(static fn (SavedViewUserState $state): array => [$state->viewId(), $state->userId()], $this->em->getRepository(SavedViewUserState::class)->findAll()));
+        // The invitation the person sent is the firm's: it stays as it was.
+        $invitation = $this->em->find(Invitation::class, $sent->id());
+        self::assertInstanceOf(Invitation::class, $invitation);
+        self::assertSame('newcomer@example.com', $invitation->email());
+        self::assertTrue($invitation->isPending($this->clock->now()));
+        $untouched = $this->em->find(User::class, $other->id());
+        self::assertInstanceOf(User::class, $untouched);
+        self::assertSame('other@example.com', $untouched->email());
+        self::assertSame('other.new@example.com', $untouched->pendingEmail($this->clock->now()));
+        self::assertFalse($untouched->isErased());
+
+        // The photo goes only once the erasure is stored.
+        self::assertFileExists($this->photoDir.'/'.$jana->id().'.jpg');
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+        self::assertFileDoesNotExist($this->photoDir.'/'.$jana->id().'.jpg');
+    }
+
+    public function testEndsEverythingOfAnAccountFoundByItsAddressOnly(): void
+    {
+        $jana = $this->fixtures->user('jana@example.com');
+        $this->fixtures->join($jana, Role::Member);
+        $token = $this->token($jana);
+        $passkey = $this->passkey($jana);
+        $subject = new DataSubject(['01900000-0000-7000-8000-0000000000c1'], [], ['jana@example.com']);
+
+        $outcome = $this->source->erase($subject, $this->source->find($subject), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['user '.$jana->id().' erased'], $this->results($outcome));
+        self::assertTrue($this->em->find(User::class, $jana->id())?->isErased());
+        self::assertNotNull($this->em->find(ApiToken::class, $token->id())?->revokedAt());
+        self::assertNull($this->em->find(Passkey::class, $passkey->id()));
+        self::assertFalse($this->em->find(Membership::class, $this->membershipOf($jana))?->isActive());
+    }
+
+    public function testEndsEverythingThatSignsTheUserInWhenOnlyTheAccountWasFound(): void
+    {
+        $jana = $this->fixtures->user('jana@example.com');
+        $token = $this->token($jana);
+        $refresh = new RefreshToken($this->uniqueHash(), $token->id(), $this->clock->now());
+        $this->em->persist($refresh);
+        $identity = new ExternalIdentity($jana->id(), '01900000-0000-7000-8000-0000000000f1', 'https://login.example.com', 'subject-of-jana', null, 'jana@example.com', $this->clock->now());
+        $this->em->persist($identity);
+        $passkey = $this->passkey($jana);
+        $code = $this->code($jana);
+        $this->em->flush();
+
+        $outcome = $this->source->erase(new DataSubject([], [$jana->id()]), new FoundRecords(new FoundRecord('user', $jana->id(), FoundBy::User)), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['user '.$jana->id().' erased'], $this->results($outcome));
+        self::assertEquals($this->clock->now(), $this->em->find(ApiToken::class, $token->id())?->revokedAt());
+        foreach ([Passkey::class => $passkey->id(), ExternalIdentity::class => $identity->id(), AuthorizationCode::class => $code->id(), RefreshToken::class => $refresh->id()] as $class => $id) {
+            self::assertNull($this->em->find($class, $id), $class);
+        }
+    }
+
+    public function testRevokesATokenFoundWithoutItsAccount(): void
+    {
+        $jana = $this->fixtures->user('jana@example.com');
+        $token = $this->token($jana);
+
+        $outcome = $this->source->erase(new DataSubject([], [$jana->id()]), new FoundRecords(new FoundRecord('api_token', $token->id(), FoundBy::User)), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['api_token '.$token->id().' erased'], $this->results($outcome));
+        self::assertEquals($this->clock->now(), $this->em->find(ApiToken::class, $token->id())?->revokedAt());
+        self::assertFalse($this->em->find(User::class, $jana->id())?->isErased());
+    }
+
+    public function testErasesTwoUsersWithoutBreakingTheUniqueAddress(): void
+    {
+        $jana = $this->fixtures->user('jana@example.com');
+        $second = $this->fixtures->user('jana.work@example.com');
+        $subject = new DataSubject([], [$jana->id(), $second->id()]);
+
+        $this->source->erase($subject, $this->source->find($subject), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame('erased-'.$second->id().'@erased.invalid', $this->em->find(User::class, $second->id())?->email());
+        self::assertSame('erased-'.$jana->id().'@erased.invalid', $this->em->find(User::class, $jana->id())?->email());
+    }
+
+    public function testOnlyCancelsTheChangeOfAnotherAccountToThePersonsAddress(): void
+    {
+        $moving = $this->fixtures->user('old@example.com');
+        $moving->requestEmailChange('jana@example.com', self::HASH, $this->clock->now()->modify('+1 day'));
+        $this->em->flush();
+        $subject = new DataSubject(['01900000-0000-7000-8000-0000000000c1'], [], ['jana@example.com']);
+
+        $outcome = $this->source->erase($subject, $this->source->find($subject), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['user '.$moving->id().' erased'], $this->results($outcome));
+        $kept = $this->em->find(User::class, $moving->id());
+        self::assertInstanceOf(User::class, $kept);
+        self::assertFalse($kept->isErased());
+        self::assertSame('old@example.com', $kept->email());
+        self::assertNull($kept->pendingEmail($this->clock->now()));
+    }
+
+    public function testErasesAndRevokesTheInvitationsToThePerson(): void
+    {
+        $inviter = $this->fixtures->user('inviter@example.com');
+        $party = new Party(PartyKind::Person, 'Alex Example', null, null, '');
+        $this->em->persist($party);
+        $guest = $this->fixtures->user('guest@example.com');
+        $membership = new Membership($guest, Role::Guest, $party);
+        $this->em->persist($membership);
+        $this->em->flush();
+        $byContact = $this->invitation('alex@example.com', $inviter->id(), $party);
+        $byAddress = $this->invitation('Jana@Example.com', $inviter->id());
+        $other = $this->invitation('someone@example.com', $inviter->id());
+        $subject = new DataSubject([$party->id()], [], ['jana@example.com']);
+
+        $outcome = $this->source->erase($subject, $this->source->find($subject), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEqualsCanonicalizing([
+            'membership '.$membership->id().' erased',
+            'invitation '.$byContact->id().' erased',
+            'invitation '.$byAddress->id().' erased',
+        ], $this->results($outcome));
+        foreach ([$byContact, $byAddress] as $invitation) {
+            $stored = $this->em->find(Invitation::class, $invitation->id());
+            self::assertInstanceOf(Invitation::class, $stored);
+            self::assertSame('[erased]', $stored->email());
+            self::assertSame('[erased]', $stored->displayName());
+            self::assertSame(InvitationState::Revoked, $stored->state($this->clock->now()));
+        }
+        self::assertSame('someone@example.com', $this->em->find(Invitation::class, $other->id())?->email());
+        // The guest's account is not the request's: it keeps working.
+        self::assertTrue($this->em->find(Membership::class, $membership->id())?->isActive());
+        self::assertFalse($this->em->find(User::class, $guest->id())?->isErased());
+    }
+
+    public function testAPlanLeavesThePhotoAndARecordGoneSinceIsDeleted(): void
+    {
+        $jana = $this->fixtures->user('jana@example.com');
+        mkdir($this->photoDir, 0o700, true);
+        file_put_contents($this->photoDir.'/'.$jana->id().'.jpg', 'jpeg-bytes');
+        $context = new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now());
+
+        $outcome = $this->source->erase(new DataSubject([], [$jana->id()]), new FoundRecords(
+            new FoundRecord('user', $jana->id(), FoundBy::User),
+            new FoundRecord('passkey', '01900000-0000-7000-8000-0000000000e1', FoundBy::User),
+        ), $context);
+
+        self::assertSame(['user '.$jana->id().' erased', 'passkey 01900000-0000-7000-8000-0000000000e1 deleted'], $this->results($outcome));
+        self::assertCount(1, $context->workAfterwards());
+        self::assertFileExists($this->photoDir.'/'.$jana->id().'.jpg');
+    }
+
+    public function testAnErasedUserIsAFormerUserAndSignsNobodyIn(): void
+    {
+        $jana = $this->fixtures->user('jana@example.com');
+        $this->fixtures->join($jana, Role::Member);
+        $other = $this->fixtures->user('other@example.com');
+        $subject = new DataSubject([], [$jana->id()]);
+        $this->source->erase($subject, $this->source->find($subject), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+        $container = self::getContainer();
+        $translator = $container->get(TranslatorInterface::class);
+        self::assertSame('Former user', $translator->trans('people.former_user', [], null, 'en'));
+        $former = $translator->trans('people.former_user');
+
+        self::assertEquals([$jana->id() => $former, $other->id() => 'Example Company'], $container->get(UserRepository::class)->namesOf([$jana->id(), $other->id()]));
+        $listed = array_values(array_filter($container->get(People::class)->all(), static fn (Person $person): bool => $person->userId === $jana->id()));
+        self::assertCount(1, $listed);
+        self::assertSame($former, $listed[0]->name);
+        self::assertSame('', $listed[0]->email);
+        self::assertFalse($listed[0]->active);
+        $this->expectException(UserNotFoundException::class);
+        $container->get(UserProvider::class)->loadUserByIdentifier(User::erasedEmail($jana->id()));
+    }
+
+    /**
+     * @return list<string> each record as "kind id result"
+     */
+    private function results(ErasureOutcome $outcome): array
+    {
+        return array_map(static fn (RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records);
     }
 
     private function token(User $user): ApiToken

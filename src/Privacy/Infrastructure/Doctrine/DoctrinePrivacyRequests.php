@@ -10,6 +10,7 @@ namespace Foresi\Privacy\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Application\PrivacyRequests;
+use Foresi\Privacy\Domain\ErasedRecord;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestState;
 
@@ -51,6 +52,20 @@ final readonly class DoctrinePrivacyRequests implements PrivacyRequests
         return $this->em
             ->createQuery('SELECT r FROM '.PrivacyRequest::class.' r WHERE r.exportFileKey IS NOT NULL AND r.exportExpiresAt <= :now ORDER BY r.exportExpiresAt ASC, r.id ASC')
             ->setParameter('now', $now, 'datetime_immutable')
+            ->getResult();
+    }
+
+    public function addErased(ErasedRecord $record): void
+    {
+        $this->em->persist($record);
+    }
+
+    public function erasedOf(string $requestId): array
+    {
+        /* @var list<ErasedRecord> */
+        return $this->em
+            ->createQuery('SELECT e FROM '.ErasedRecord::class.' e WHERE e.requestId = :request ORDER BY e.module ASC, e.record ASC, e.recordId ASC')
+            ->setParameter('request', $requestId)
             ->getResult();
     }
 }

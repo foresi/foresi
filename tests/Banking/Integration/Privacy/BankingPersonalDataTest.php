@@ -24,9 +24,10 @@ use Foresi\Mail\Domain\MailMessage;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
-use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Banking\Support\BankingTestCase;
@@ -137,12 +138,37 @@ final class BankingPersonalDataTest extends BankingTestCase
         self::assertSame([], $export->files);
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureKeepsTheMovementsStatementsAndBankMailsUnchanged(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $movement = $this->movement('Jana Nováková', 'For jana.novakova@example.com');
+        $statement = $this->statement($this->janaUser);
+        $sent = $this->message('jana.novakova@example.com', null);
+        $failed = $this->message('bank@example.com', 'Unknown account of Jana Nováková');
+        $this->em->flush();
+        $found = $this->source->find($this->jana());
+        $before = $this->rows();
+        $this->em->clear();
+        $context = new ErasureContext(Id::generate(), new \DateTimeImmutable('2026-11-20 12:00:00'));
 
-        $this->source->erase($this->jana(), new FoundRecords(), new ErasureContext(Id::generate(), new \DateTimeImmutable('2026-11-20 12:00:00')));
+        $outcome = $this->em->wrapInTransaction(function () use ($found, $context): ErasureOutcome {
+            $outcome = $this->source->erase($this->jana(), $found, $context);
+            $this->em->flush();
+
+            return $outcome;
+        });
+
+        $expected = [];
+        foreach ([['bank_movement', $movement->id()], ['bank_statement', $statement->id()], ['inbound_message', $sent->id()], ['inbound_message', $failed->id()]] as [$record, $id]) {
+            $expected[] = [$record, $id, 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))'];
+        }
+        $retained = array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->legalBasis], $outcome->retained());
+        sort($expected);
+        sort($retained);
+        self::assertSame($expected, $retained);
+        self::assertCount(4, $outcome->records);
+        self::assertNull($outcome->records[0]->retainedUntil);
+        self::assertSame($before, $this->rows());
+        self::assertSame([], $context->workAfterwards());
     }
 
     private function jana(): DataSubject
@@ -188,5 +214,18 @@ final class BankingPersonalDataTest extends BankingTestCase
         usort($records, static fn (FoundRecord $a, FoundRecord $b): int => [$a->record, $a->id] <=> [$b->record, $b->id]);
 
         return $records;
+    }
+
+    /**
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function rows(): array
+    {
+        $rows = [];
+        foreach (['bank_movement', 'bank_statement', 'inbound_message'] as $table) {
+            $rows[$table] = $this->em->getConnection()->fetchAllAssociative('SELECT * FROM '.$table.' ORDER BY id');
+        }
+
+        return $rows;
     }
 }

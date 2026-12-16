@@ -37,8 +37,9 @@ class Attachment implements Audited
     private readonly string $id;
 
     #[ORM\Column(name: 'file_name', type: 'string', length: FileName::MAX_LENGTH)]
+    /** Not readonly: the erasure of a person replaces the mentions of them in it. */
     #[PersonalData(PersonalDataKind::FreeText)]
-    private readonly string $fileName;
+    private string $fileName;
 
     #[ORM\Column(name: 'media_type', type: 'string', length: self::MAX_MEDIA_TYPE_LENGTH)]
     private readonly string $mediaType;

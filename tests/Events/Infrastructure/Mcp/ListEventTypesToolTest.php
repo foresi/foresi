@@ -37,8 +37,8 @@ final class ListEventTypesToolTest extends ReadToolTestCase
         // The owner reads every module that has events: the catalogue of what is installed.
         $names = array_map(static fn (EventType $type): string => $type->name, self::getContainer()->get(EventCatalogue::class)->all());
         self::assertContains('party.firm.vat_status_changed', $names);
-        // The taxes and contributions are the owner's only, so a member does not read their events.
-        $names = array_values(array_filter($names, static fn (string $name): bool => !str_starts_with($name, 'taxes-and-contributions.')));
+        // The taxes and contributions and the privacy requests are the owner's only, so a member does not read their events.
+        $names = array_values(array_filter($names, static fn (string $name): bool => !str_starts_with($name, 'taxes-and-contributions.') && !str_starts_with($name, 'privacy.')));
         self::assertSame(\sprintf('%d event types.', \count($names)), $output->summary);
         self::assertSame($names, array_column($items, 'name'));
         $changed = array_search('party.firm.vat_status_changed', $names, true);

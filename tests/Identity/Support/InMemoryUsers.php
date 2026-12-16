@@ -45,6 +45,13 @@ final class InMemoryUsers implements UserRepository
         return null;
     }
 
+    public function findByPasswordResetToken(string $tokenHash): ?User
+    {
+        $hashOf = \Closure::bind(static fn (User $user): ?string => $user->passwordResetTokenHash, null, User::class);
+
+        return array_find($this->users, static fn (User $user): bool => $hashOf($user) === $tokenHash);
+    }
+
     public function namesOf(array $ids): array
     {
         $names = [];

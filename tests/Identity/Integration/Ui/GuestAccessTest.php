@@ -32,6 +32,8 @@ final class GuestAccessTest extends WebTestCase
         // The sign-in, its code step and signing out.
         'app_login', '2fa_login', '2fa_login_check', 'app_logout', 'app_login_passkey_options', 'app_login_passkey',
         'app_login_provider', 'app_login_provider_callback',
+        // Forgot password: the form and the page of the link it sends.
+        'app_password_forgot', 'app_password_reset',
         // Their account, and their profile: every guest has one (name, photo), and the person's photo is shown wherever they appear.
         'app_account_profile', 'app_account_profile_edit', 'app_account_profile_appearance', 'app_account_profile_photo', 'app_account_profile_photo_remove', 'app_user_photo', 'api_v1_operation_identity.profile.update',
         'app_account_language', 'app_two_factor_setup', 'app_two_factor_recovery_codes',
@@ -74,7 +76,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_operation_meetings.series.create', 'api_v1_operation_meetings.series.update', 'api_v1_operation_meetings.series.archive',
         'api_v1_operation_meetings.meetings.create', 'api_v1_operation_meetings.meetings.update', 'api_v1_operation_meetings.meetings.set_minutes',
         'api_v1_operation_meetings.meetings.trash', 'api_v1_operation_meetings.meetings.restore', 'api_v1_operation_meetings.action_items.create',
-        'api_v1_privacy_requests', 'api_v1_privacy_request', 'api_v1_privacy_request_export', 'api_v1_operation_privacy.requests.record', 'api_v1_operation_privacy.requests.close', 'api_v1_operation_privacy.requests.extend', 'api_v1_operation_privacy.requests.export',
+        'api_v1_privacy_requests', 'api_v1_privacy_request', 'api_v1_privacy_request_export', 'api_v1_privacy_request_erasure', 'api_v1_operation_privacy.requests.record', 'api_v1_operation_privacy.requests.close', 'api_v1_operation_privacy.requests.extend', 'api_v1_operation_privacy.requests.export', 'api_v1_operation_privacy.requests.erase',
         'api_v1_tags', 'api_v1_tag', 'api_v1_operation_tags.create', 'api_v1_operation_tags.update', 'api_v1_operation_tags.merge', 'api_v1_operation_tags.trash', 'api_v1_operation_tags.restore',
         'api_v1_deals', 'api_v1_deal', 'api_v1_deal_stages', 'api_v1_lost_reasons', 'api_v1_operation_deals.lines.add', 'api_v1_operation_deals.links.add', 'api_v1_operation_deals.stages.archive', 'api_v1_operation_deals.lost_reasons.archive', 'api_v1_operation_deals.change_stage', 'api_v1_operation_deals.create', 'api_v1_operation_deals.stages.create', 'api_v1_operation_deals.create_follow_up', 'api_v1_operation_deals.lost_reasons.create', 'api_v1_operation_deals.lose', 'api_v1_operation_deals.lines.remove', 'api_v1_operation_deals.links.remove', 'api_v1_operation_deals.reopen', 'api_v1_operation_deals.lines.reorder', 'api_v1_operation_deals.stages.reorder', 'api_v1_operation_deals.restore', 'api_v1_operation_deals.trash', 'api_v1_operation_deals.update', 'api_v1_operation_deals.lines.update', 'api_v1_operation_deals.stages.update', 'api_v1_operation_deals.lost_reasons.update', 'api_v1_operation_deals.win', 'api_v1_operation_deals.billing_entries.create', 'api_v1_operation_deals.billing_entries.update', 'api_v1_operation_deals.billing_entries.delete', 'api_v1_operation_deals.billing_entries.link', 'api_v1_operation_deals.billing_entries.unlink',
         'api_v1_received_documents', 'api_v1_received_document', 'api_v1_received_document_payments',
