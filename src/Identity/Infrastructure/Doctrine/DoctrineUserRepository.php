@@ -33,6 +33,11 @@ final readonly class DoctrineUserRepository implements UserRepository
         return $this->entityManager->getRepository(User::class)->findOneBy(['pendingEmailTokenHash' => $tokenHash]);
     }
 
+    public function findByPasswordResetToken(string $tokenHash): ?User
+    {
+        return $this->entityManager->getRepository(User::class)->findOneBy(['passwordResetTokenHash' => $tokenHash]);
+    }
+
     public function namesOf(array $ids): array
     {
         if ([] === $ids) {

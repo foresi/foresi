@@ -8,6 +8,7 @@ login:
   or: nebo
   passkey: Přihlásit se přístupovým klíčem
   remember: Pamatovat si přihlášení na tomto zařízení 30 dní
+  forgot: Zapomněli jste heslo?
 auth:
   logout: Odhlásit se
 two_factor:
@@ -459,6 +460,31 @@ password:
     changed: 'Heslo k vašemu účtu {email} v {product} se změnilo {time}.'
     signed_out: Všechna ostatní zařízení, kde jste byli přihlášení, jsme odhlásili a prohlížeče, které jste označili jako důvěryhodné, se znovu zeptají na kód.
     not_you: Pokud jste heslo neměnili vy, hned se obraťte na správce své firmy.
+  forgot:
+    title: Obnovení hesla
+    intro: Zadejte e-mail, kterým se přihlašujete, a pošleme vám odkaz pro nastavení nového hesla.
+    submit: Poslat odkaz
+    back: Zpět na přihlášení
+    sent_title: Zkontrolujte e-mail
+    sent: 'Pokud se adresou {email} přihlašuje nějaký účet, je na ni na cestě odkaz pro nastavení nového hesla. Funguje jednou, {minutes} minut.'
+    not_arrived: Nic nepřišlo? Podívejte se do spamu, nebo požádejte znovu za pár minut.
+    invalid: Zadejte e-mailovou adresu, kterou se přihlašujete.
+    throttled: '{minutes, plural, one {Z této sítě přišlo příliš mnoho žádostí. Zkuste to znovu za # minutu.} few {Z této sítě přišlo příliš mnoho žádostí. Zkuste to znovu za # minuty.} other {Z této sítě přišlo příliš mnoho žádostí. Zkuste to znovu za # minut.}}'
+    mail_unavailable: Tato instalace neumí posílat e-maily. Požádejte správce své firmy o pomoc s přihlášením.
+  reset:
+    title: Nastavte nové heslo
+    intro: 'Zvolte nové heslo pro {email}. Všechna zařízení, kde jste přihlášeni, se odhlásí. Pak se přihlásíte novým heslem a kódem, pokud ho používáte.'
+    submit: Nastavit heslo
+    unknown_title: Tento odkaz už nefunguje
+    unknown: 'Už byl použit, nahradil ho novější odkaz, nebo vypršel po {minutes} minutách.'
+    again: Požádat o nový odkaz
+    flash: Heslo je nastavené. Přihlaste se jím.
+  reset_mail:
+    subject: 'Nastavte si nové heslo do {product}'
+    intro: 'Dobrý den, {name}, někdo požádal o nastavení nového hesla k vašemu účtu {email} v {product}.'
+    action: Nastavit nové heslo
+    validity: 'Odkaz funguje jednou, {minutes} minut.'
+    ignore: Pokud jste o to nežádali, tento e-mail ignorujte. Vaše heslo zůstane, jak je.
 passkeys:
   title: Přístupové klíče
   intro: Přístupový klíč vás přihlásí otiskem prstu, obličejem nebo PINem zařízení místo hesla a kódu. Funguje jen na tomto webu, takže ho falešná přihlašovací stránka neukradne. Heslo vám zůstává jako druhá cesta dovnitř.

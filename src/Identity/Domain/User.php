@@ -20,11 +20,19 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Entity]
 #[ORM\Table(name: 'app_user')]
 #[ORM\Index(name: 'idx_app_user_pending_email_token', columns: ['pending_email_token_hash'])]
+#[ORM\Index(name: 'idx_app_user_password_reset_token', columns: ['password_reset_token_hash'])]
 #[ORM\UniqueConstraint(name: 'uniq_app_user_webauthn_user_handle', columns: ['webauthn_user_handle'])]
 class User
 {
     /** How long the link that confirms a new sign-in address works (OWASP: a short-lived, single-use link). */
     public const int EMAIL_CHANGE_VALID_HOURS = 24;
+
+    /**
+     * How long the link that sets a new password works: an hour, as Symfony's
+     * ResetPasswordBundle (OWASP Forgot Password Cheat Sheet: tokens expire after
+     * an appropriate period).
+     */
+    public const int PASSWORD_RESET_VALID_MINUTES = 60;
 
     /** The longest name a person can give themselves, the length of its column. */
     public const int MAX_DISPLAY_NAME_LENGTH = 255;
@@ -88,6 +96,14 @@ class User
 
     #[ORM\Column(name: 'pending_email_expires_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $pendingEmailExpiresAt = null;
+
+    /** SHA-256 of the secret in the link that sets a new password; the link itself is never kept. */
+    #[NotPersonalData]
+    #[ORM\Column(name: 'password_reset_token_hash', type: 'string', length: 64, nullable: true)]
+    private ?string $passwordResetTokenHash = null;
+
+    #[ORM\Column(name: 'password_reset_expires_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $passwordResetExpiresAt = null;
 
     /** Raised to end every session signed in before, as each one keeps the version it began with. */
     #[ORM\Column(name: 'session_version', type: 'integer', options: ['default' => 0])]
@@ -247,7 +263,55 @@ class User
         $this->passwordHash = $passwordHash;
         // The check at sign-in was for the old password; the new one is checked at the next.
         $this->passwordCheckedAt = null;
+        // A link to set a new password asked for before is no longer needed.
+        $this->cancelPasswordReset();
         $this->forgetTrustedDevices();
+    }
+
+    /**
+     * The person forgot their password and asked for a link to set a new one. A
+     * new request replaces the one before, and its link, so only the latest link
+     * works (OWASP Forgot Password Cheat Sheet: single use).
+     */
+    public function requestPasswordReset(string $tokenHash, \DateTimeImmutable $expiresAt): void
+    {
+        if ('' === $tokenHash) {
+            throw new \InvalidArgumentException('A password reset needs the hash of its link.');
+        }
+        $this->passwordResetTokenHash = $tokenHash;
+        $this->passwordResetExpiresAt = $expiresAt;
+    }
+
+    public function cancelPasswordReset(): void
+    {
+        $this->passwordResetTokenHash = null;
+        $this->passwordResetExpiresAt = null;
+    }
+
+    /**
+     * Whether a link to set a new password works now.
+     */
+    public function passwordResetOpen(\DateTimeImmutable $now): bool
+    {
+        return null !== $this->passwordResetTokenHash && $this->passwordResetExpiresAt instanceof \DateTimeImmutable && $now < $this->passwordResetExpiresAt;
+    }
+
+    /**
+     * The link was used: the new password, hashed by the caller, replaces the old
+     * one, the link stops working and every session signed in until now ends, so
+     * whoever knew the old password is out (OWASP Forgot Password Cheat Sheet).
+     * The second factor stays: the person signs in with both afterwards (ASVS
+     * 6.4.3, a reset does not bypass multi-factor sign-in).
+     *
+     * @throws \LogicException when no link works now
+     */
+    public function resetPassword(string $passwordHash, \DateTimeImmutable $now): void
+    {
+        if (!$this->passwordResetOpen($now)) {
+            throw new \LogicException('No password reset waits, or its link has expired.');
+        }
+        $this->changePassword($passwordHash);
+        $this->endSessions();
     }
 
     /**
@@ -341,6 +405,8 @@ class User
         $oldEmail = $this->email;
         $this->email = $newEmail;
         $this->cancelEmailChange();
+        // A link to set a new password went to the old address.
+        $this->cancelPasswordReset();
         $this->endSessions();
 
         return $oldEmail;

@@ -284,6 +284,11 @@ final class ChangeEmailUsers implements UserRepository
         return array_find($this->users, static fn (User $user): bool => $user->id() === $id);
     }
 
+    public function findByPasswordResetToken(string $tokenHash): ?User
+    {
+        return null;
+    }
+
     public function findByPendingEmailToken(string $tokenHash): ?User
     {
         $hashOf = \Closure::bind(static fn (User $user): ?string => $user->pendingEmailTokenHash, null, User::class);
