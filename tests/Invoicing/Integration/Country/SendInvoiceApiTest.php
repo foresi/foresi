@@ -28,6 +28,7 @@ use Foresi\Party\Domain\EmailPurpose;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyEmail;
 use Foresi\Shared\Contract\RefusalKind;
+use Foresi\Tests\Invoicing\Application\DocumentLinkRoutes;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
 use Foresi\Tests\Support\Mail\RecordingMailGateway;
 use Foresi\Tests\Support\Messenger\RunMessages;
@@ -296,7 +297,7 @@ final class SendInvoiceApiTest extends ApiTestCase
     public function testAnInstallationTheCustomerCouldNotOpenSendsNothing(): void
     {
         $container = self::getContainer();
-        $container->set(DocumentLinks::class, new RouterDocumentLinks($container->get(UrlGeneratorInterface::class), 'http://localhost', false));
+        $container->set(DocumentLinks::class, new RouterDocumentLinks(DocumentLinkRoutes::generator($container->get(UrlGeneratorInterface::class)), 'http://localhost', false));
 
         $this->sendInvoice($this->invoice(), []);
 
@@ -307,7 +308,7 @@ final class SendInvoiceApiTest extends ApiTestCase
     public function testAnInstallationWithoutHttpsSendsNothing(): void
     {
         $container = self::getContainer();
-        $container->set(DocumentLinks::class, new RouterDocumentLinks($container->get(UrlGeneratorInterface::class), 'http://invoices.example.com', false, 'prod'));
+        $container->set(DocumentLinks::class, new RouterDocumentLinks(DocumentLinkRoutes::generator($container->get(UrlGeneratorInterface::class)), 'http://invoices.example.com', false, 'prod'));
 
         $this->sendInvoice($this->invoice(), []);
 
