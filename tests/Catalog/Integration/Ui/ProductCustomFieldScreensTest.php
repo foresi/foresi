@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Catalog\Infrastructure;
+namespace Foresi\Tests\Catalog\Integration\Ui;
 
 use Foresi\Catalog\Application\CreateProductInput;
 use Foresi\Catalog\Application\ProductWrites;

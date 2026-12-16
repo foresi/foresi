@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Foresi\Tests\Deals\Infrastructure;
+namespace Foresi\Tests\Deals\Integration\Ui;
 
 use Foresi\Deals\Application\Api\CreateDealInput;
 use Foresi\Deals\Application\Api\UpdateDealInput;
