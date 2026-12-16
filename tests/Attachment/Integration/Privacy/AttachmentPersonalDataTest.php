@@ -13,12 +13,14 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Attachment\Domain\Attachment;
 use Foresi\Attachment\Infrastructure\Storage\DiskAttachmentFiles;
 use Foresi\Attachment\Integration\Privacy\AttachmentPersonalData;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -170,12 +172,45 @@ final class AttachmentPersonalDataTest extends KernelTestCase
         self::assertSame([$given->id()], array_column($export->files, 'id'));
     }
 
-    public function testErasureIsNotThereYet(): void
+    public function testErasureKeepsTheAttachmentsAndTheirFilesAndReplacesTheMentionsInTheirNames(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $uploaded = $this->attachment('report.pdf', self::USER, 'report');
+        $named = $this->attachment('CV of Jana Nováková.pdf', self::OTHER_USER, 'cv');
+        $deleted = $this->attachment('notes.txt', self::OTHER_USER);
+        $deleted->delete(self::USER, $this->clock->now());
+        $other = $this->attachment('Jana N.txt', self::OTHER_USER);
+        $this->em->flush();
+        $subject = new DataSubject([], [self::USER], ['jana@example.com'], ['Jana Nováková']);
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $this->source()->erase(new DataSubject([], [self::USER]), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source()->erase($subject, $this->source()->find($subject), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        $results = array_map(static fn (RecordErasure $record): string => $record->record.' '.$record->id.' '.$record->result->value, $outcome->records);
+        self::assertEqualsCanonicalizing([
+            'attachment '.$uploaded->id().' erased',
+            'attachment '.$named->id().' erased',
+            'attachment '.$deleted->id().' erased',
+        ], $results);
+        self::assertSame([], $context->workAfterwards());
+        $report = $this->em->find(Attachment::class, $uploaded->id());
+        self::assertSame('report.pdf', $report?->fileName());
+        self::assertSame(self::USER, $report->uploadedBy());
+        $cv = $this->em->find(Attachment::class, $named->id());
+        self::assertSame('CV of [erased].pdf', $cv?->fileName());
+        self::assertSame('cv', file_get_contents($this->files->read($cv->id(), $cv->storageKey(), $cv->sha256())));
+        self::assertSame(self::USER, $this->em->find(Attachment::class, $deleted->id())?->deletedBy());
+        self::assertSame('Jana N.txt', $this->em->find(Attachment::class, $other->id())?->fileName());
+    }
+
+    public function testErasureOfAnAttachmentGoneSinceItWasFoundSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source()->erase(new DataSubject([], [self::USER]), new FoundRecords(new FoundRecord('attachment', $gone, FoundBy::User)), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertEquals([RecordErasure::deleted('attachment', $gone)], $outcome->records);
     }
 
     /**
@@ -188,7 +223,7 @@ final class AttachmentPersonalDataTest extends KernelTestCase
 
     private function source(): AttachmentPersonalData
     {
-        return new AttachmentPersonalData($this->em, self::getContainer()->get(RecordValues::class), $this->files);
+        return new AttachmentPersonalData($this->em, self::getContainer()->get(RecordValues::class), $this->files, self::getContainer()->get(PersonalValues::class));
     }
 
     private function attachment(string $fileName, string $uploadedBy, string $content = 'content'): Attachment
