@@ -24,6 +24,7 @@ use Foresi\Party\Domain\PartyEmail;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Integration\Privacy\PartyPersonalData;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Contract\Privacy\DataSubject;
@@ -215,12 +216,155 @@ final class PartyPersonalDataTest extends KernelTestCase
         self::assertSame([], $export->records);
     }
 
-    public function testErasureIsNotThereYet(): void
+    public function testErasesTheContactThatIsThePersonDeletesItsPartsAndArchivesIt(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $this->jana->changeMobile('+420 602 000 002');
+        $this->jana->changeWebsite('https://jana.example.com');
+        $this->jana->changePrivateNote('Prefers mornings.');
+        $address = $this->persisted(new PartyAddress($this->jana, AddressType::Billing, new Address('Example Street 1', 'Example City', '100 00', 'CZ')));
+        $email = $this->persisted(new PartyEmail($this->jana, 'jana@example.com', EmailPurpose::General));
+        $account = $this->persisted(new PartyBankAccount($this->jana, Iban::fromString('CZ6508000000192000145399')));
+        $link = $this->persisted(new ContactLink($this->company, $this->jana, 'Buyer'));
+        $kept = $this->persisted(new PartyEmail($this->company, 'office@example.com', EmailPurpose::General));
+        $otherLink = $this->persisted(new ContactLink($this->company, $this->other, 'Owner'));
+        $this->em->flush();
+        $trader = $this->persisted(new Party(PartyKind::SoleTrader, 'Jana Example Trading', new RegistrationNumber('CZ', '12345679'), null, '+420 603 000 003'));
+        $this->em->flush();
+        $subject = new DataSubject([$this->jana->id(), $trader->id()], [], ['jana@example.com'], ['Jana Example']);
+        $source = $this->source();
+        $found = $source->find($subject);
+        $context = new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now());
 
-        $this->source()->erase(new DataSubject([$this->jana->id()], []), new FoundRecords(), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $outcome = $source->erase($subject, $found, $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame([
+            'contact '.$this->jana->id().' erased',
+            'contact '.$trader->id().' erased',
+            'contact_address '.$address->id().' deleted',
+            'contact_email '.$email->id().' deleted',
+            'contact_bank_account '.$account->id().' deleted',
+            'contact_person_link '.$link->id().' deleted',
+        ], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        $jana = $this->em->find(Party::class, $this->jana->id());
+        self::assertInstanceOf(Party::class, $jana);
+        self::assertSame('[erased]', $jana->displayName());
+        self::assertSame('[erased]', $jana->phone());
+        self::assertSame('[erased]', $jana->mobile());
+        self::assertSame('[erased]', $jana->website());
+        self::assertSame('', $jana->privateNote());
+        self::assertTrue($jana->isArchived());
+        self::assertEquals($this->clock->now(), $jana->archivedAt());
+        $erasedTrader = $this->em->find(Party::class, $trader->id());
+        self::assertInstanceOf(Party::class, $erasedTrader);
+        self::assertSame('[erased]', $erasedTrader->displayName());
+        self::assertNull($erasedTrader->registrationNumber());
+        self::assertNull($erasedTrader->vatId());
+        foreach ([PartyAddress::class => $address, PartyEmail::class => $email, PartyBankAccount::class => $account, ContactLink::class => $link] as $class => $part) {
+            self::assertNull($this->em->find($class, $part->id()), $class);
+        }
+        self::assertNotNull($this->em->find(PartyEmail::class, $kept->id()));
+        self::assertNotNull($this->em->find(ContactLink::class, $otherLink->id()));
+        $company = $this->em->find(Party::class, $this->company->id());
+        self::assertInstanceOf(Party::class, $company);
+        self::assertSame('Example Company', $company->displayName());
+        self::assertFalse($company->isArchived());
+        // A contact holds no files.
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testErasesTheCustomFieldsOfTheContact(): void
+    {
+        if (!class_exists(ContactPeppolAddress::class)) {
+            self::markTestSkipped('The custom fields of contacts come from the country module.');
+        }
+        $fields = self::getContainer()->get(Fields::class);
+        $fields->write(ContactExtension::RECORD, $this->jana->id(), [ContactPeppolAddress::SCHEME => '0088', ContactPeppolAddress::ID => '1548079098355']);
+        $fields->write(ContactExtension::RECORD, $this->other->id(), [ContactPeppolAddress::ID => '9999999999999']);
+        $this->em->flush();
+        $subject = new DataSubject([$this->jana->id()], []);
+        $source = $this->source();
+
+        $outcome = $source->erase($subject, $source->find($subject), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertContains('contact_custom_fields '.$this->jana->id().' erased', array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        // Straight from the table: the fields keep what they read for the request.
+        $stored = array_column($this->em->getConnection()->fetchAllAssociative('SELECT id, peppol_scheme, peppol_id FROM country_contact_peppol_address'), null, 'id');
+        self::assertSame('[erased]', $stored[$this->jana->id()]['peppol_id'] ?? null);
+        self::assertSame('0088', $stored[$this->jana->id()]['peppol_scheme'] ?? null);
+        self::assertSame('9999999999999', $stored[$this->other->id()]['peppol_id'] ?? null);
+    }
+
+    public function testDeletesAnotherContactsEmailAddressThatIsThePersons(): void
+    {
+        $email = $this->persisted(new PartyEmail($this->company, 'Jana@Example.com', EmailPurpose::Invoices));
+        $kept = $this->persisted(new PartyEmail($this->company, 'office@example.com', EmailPurpose::General));
+        $this->em->flush();
+        $subject = new DataSubject([], ['01900000-0000-7000-8000-000000000001'], ['jana@example.com']);
+        $source = $this->source();
+
+        $outcome = $source->erase($subject, $source->find($subject), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['contact_email '.$email->id().' deleted'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        self::assertNull($this->em->find(PartyEmail::class, $email->id()));
+        self::assertNotNull($this->em->find(PartyEmail::class, $kept->id()));
+        $company = $this->em->find(Party::class, $this->company->id());
+        self::assertInstanceOf(Party::class, $company);
+        self::assertSame('Example Company', $company->displayName());
+    }
+
+    public function testReplacesOnlyTheMentionsInTheNoteOfAnotherContact(): void
+    {
+        $this->company->changePrivateNote('Ask JANA EXAMPLE about the order, or write to jana@example.com.');
+        $this->em->flush();
+        $subject = new DataSubject([], ['01900000-0000-7000-8000-000000000001'], ['jana@example.com'], ['Jana Example']);
+        $source = $this->source();
+
+        $outcome = $source->erase($subject, $source->find($subject), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['contact '.$this->company->id().' erased'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        $company = $this->em->find(Party::class, $this->company->id());
+        self::assertInstanceOf(Party::class, $company);
+        self::assertSame('Ask [erased] about the order, or write to [erased].', $company->privateNote());
+        self::assertSame('Example Company', $company->displayName());
+        self::assertSame('12345695', $company->registrationNumber()?->value);
+        self::assertFalse($company->isArchived());
+    }
+
+    public function testNeverErasesACompanyEvenWhenAskedTo(): void
+    {
+        $email = $this->persisted(new PartyEmail($this->company, 'office@example.com', EmailPurpose::General));
+        $this->company->changePrivateNote('Jana Example signs the orders.');
+        $this->em->flush();
+        $subject = new DataSubject([$this->company->id()], [], [], ['Jana Example']);
+
+        $outcome = $this->source()->erase($subject, new FoundRecords(new FoundRecord('contact', $this->company->id(), FoundBy::Contact)), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame(['contact '.$this->company->id().' erased'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
+        $company = $this->em->find(Party::class, $this->company->id());
+        self::assertInstanceOf(Party::class, $company);
+        self::assertSame('Example Company', $company->displayName());
+        self::assertSame('[erased] signs the orders.', $company->privateNote());
+        self::assertFalse($company->isArchived());
+        self::assertNotNull($this->em->find(PartyEmail::class, $email->id()));
+    }
+
+    public function testARecordGoneSinceItWasFoundIsDeleted(): void
+    {
+        $outcome = $this->source()->erase(new DataSubject([$this->jana->id()], []), new FoundRecords(
+            new FoundRecord('contact_email', '01900000-0000-7000-8000-0000000000e1', FoundBy::Contact),
+        ), new ErasureContext('01900000-0000-7000-8000-000000000002', $this->clock->now()));
+
+        self::assertSame(['contact_email 01900000-0000-7000-8000-0000000000e1 deleted'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
     }
 
     /**
@@ -235,7 +379,7 @@ final class PartyPersonalDataTest extends KernelTestCase
     {
         $container = self::getContainer();
 
-        return new PartyPersonalData($this->em, $container->get(RecordValues::class), $container->get(Fields::class));
+        return new PartyPersonalData($this->em, $container->get(RecordValues::class), $container->get(Fields::class), $container->get(PersonalValues::class));
     }
 
     /**
