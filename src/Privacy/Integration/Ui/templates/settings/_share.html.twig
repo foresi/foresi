@@ -1,0 +1,8 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{# Shares the reviewed export with the person, who downloads it from their profile. Variables: request, shareable, token. #}
+{% if shareable %}
+    <form method="post" action="{{ path('privacy_request_share', {id: request.id}) }}" class="contents" data-privacy-share>
+        <input type="hidden" name="_token" value="{{ token }}">
+        <twig:Ui:Button type="submit" variant="secondary" icon="send">{{ 'privacy.export.share'|trans }}</twig:Ui:Button>
+    </form>
+{% endif %}

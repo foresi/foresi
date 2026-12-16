@@ -2,6 +2,7 @@ nav:
   item:
     privacy: Privacy
 privacy:
+  filed_by_person: By the person, from their profile
   title: Privacy requests
   intro: 'A person may ask the firm for a copy of their data, for it in a portable form, or for its erasure. Record each request on the day it comes: the firm has one month to answer it.'
   new: New request
@@ -37,6 +38,7 @@ privacy:
     closed_title: No closed requests
     closed: A request is closed here once the firm has answered it.
   field:
+    filed: Filed
     kind: What they ask for
     kind_help: 'Access: a copy of their data. Portability: the data they gave, machine-readable. Erasure: their data erased.'
     contact: Contact
@@ -58,6 +60,40 @@ privacy:
     reason_help: The person must be told within the first month why the answer takes longer.
     note: Note
     note_help: 'How the request was answered, such as when the export was sent.'
+  account:
+    title: Your data
+    user_menu: Your data
+    intro: 'The firm keeps data about you in Foresi. You may ask it for a copy of that data or for its erasure. The firm answers within one month and may extend that by two more months with a reason. It keeps records the law makes it keep, such as tax records, until their period ends, and sees to it that they are not used for anything else meanwhile.'
+    expires: 'You can download it until {expires}.'
+    kind:
+      access: A copy of your data
+      erasure: Erasure of your data
+    state:
+      open: Waiting for the firm
+      shared: Your copy is ready
+      erased: Erased
+      closed: Answered
+    empty:
+      title: You have not asked about your data yet
+      text: Ask for a copy of your data or for its erasure from the buttons at the top.
+    access:
+      action: Ask for a copy of your data
+      title: Ask for a copy of your data
+      intro: 'The firm prepares one archive with every record it keeps about you in Foresi, its history, your files and a readable overview.'
+      next: 'An owner of the firm reviews it before it reaches you, because it also holds what others wrote about you. You then download it here, within one month of today.'
+      submit: Ask for a copy
+    erasure:
+      action: Ask for erasure
+      title: Ask for erasure of your data
+      intro: 'The firm erases the data it keeps about you in Foresi, except records the law makes it keep, such as tax records: those are kept, unused, until their period ends, and then erased too.'
+      next: 'An owner of the firm handles the request within one month of today. If you still work in Foresi, erasure also ends your access to it.'
+      submit: Ask for erasure
+    flash:
+      access: 'The firm has your request for a copy of your data and answers it by {due}.'
+      erasure: 'The firm has your request for erasure of your data and answers it by {due}.'
+    refused:
+      already_filed: You have asked for this already. The firm answers by the due day below.
+      kind_unknown: You may ask for a copy of your data or for its erasure.
   extend:
     title: Extend the deadline
     intro: 'When a request is complex, or there are many, the deadline may be extended by up to two further months (GDPR Art. 12(3)).'
@@ -68,6 +104,9 @@ privacy:
     intro: Close the request once the firm has answered it. A closed request cannot be changed.
     submit: Close
   export:
+    share: Share with the person
+    share_about: 'Review the export first: it holds what colleagues wrote about the person. Shared, the person downloads it from their profile.'
+    shared: 'Shared with the person on {at}: they download it from their profile.'
     title: Export
     generate: Generate export
     again: Generate again
@@ -121,12 +160,16 @@ privacy:
     confirm: 'I understand that the person''s data is erased for good.'
     submit: Erase
   flash:
+    shared: The person can now download the export from their profile.
     erased: The person's data is erased. Answer the person and close the request.
     recorded: The request is recorded.
     export_started: The export is being generated.
     extended: The deadline is extended.
     closed: The request is closed.
   refused:
+    export_not_ready: Only a ready export can be shared.
+    no_user: The person has no user to download the export with. Hand it over another way.
+    already_filed: A request of this kind is open already.
     forbidden: Only the owners of the firm handle these requests.
     not_found: There is no such request.
     kind_unknown: Choose what the person asks for.

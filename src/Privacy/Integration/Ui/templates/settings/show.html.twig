@@ -2,8 +2,9 @@
 {#
     One request of a person about their data: its details, its export and what every module keeps about
     the person. The actions are in the header: generate the export (again), download it when it is
-    ready, and in the menu extend the deadline and close the request, each in a dialog.
-    Variables: view (RequestView), request, details (Ui:DescriptionList items), generating, ready,
+    ready, share it with the person once reviewed (they download it from their profile), and in the menu
+    extend the deadline and close the request, each in a dialog.
+    Variables: view (RequestView), request, details (Ui:DescriptionList items), generating, ready, shareable,
     extendable, exportDays, erasable (an erasure not carried out yet), erasure (ErasurePlan, what it did) or null.
 #}
 {% extends '@Ui/layout/app.html.twig' %}
@@ -14,6 +15,7 @@
 
 {% block title %}{{ heading }}{% endblock %}
 
+
 {% block actions %}
     {% if request.open %}
         <twig:Ui:MoreActions menuId="privacy-request-actions">
@@ -21,6 +23,7 @@
                 {% if ready %}
                     <twig:Ui:Button variant="primary" icon="download" :href="path('privacy_request_download', {id: request.id})" data-turbo="false" data-privacy-download>{{ 'privacy.export.download'|trans }}</twig:Ui:Button>
                 {% endif %}
+                {{ include('@Privacy/settings/_share.html.twig') }}
                 <form method="post" action="{{ path('privacy_request_export', {id: request.id}) }}" class="contents" data-privacy-generate>
                     <input type="hidden" name="_token" value="{{ token }}">
                     <twig:Ui:Button type="submit" :variant="ready ? 'secondary' : 'primary'" icon="refresh-cw" :disabled="generating">{{ (ready or request.exportState.value == 'failed' ? 'privacy.export.again' : 'privacy.export.generate')|trans }}</twig:Ui:Button>
@@ -38,8 +41,10 @@
         </twig:Ui:MoreActions>
     {% elseif ready %}
         <twig:Ui:Button variant="primary" icon="download" :href="path('privacy_request_download', {id: request.id})" data-turbo="false" data-privacy-download>{{ 'privacy.export.download'|trans }}</twig:Ui:Button>
+        {{ include('@Privacy/settings/_share.html.twig') }}
     {% endif %}
 {% endblock %}
+
 
 {% block content %}
     {{ include('@Privacy/settings/_flashes.html.twig') }}
@@ -56,6 +61,11 @@
                         {{ ('privacy.export.state_text.' ~ request.exportState.value)|trans }}
                     {%- endif -%}
                 </p>
+                {% if request.exportShared %}
+                    <p class="m-0" data-export-shared>{{ 'privacy.export.shared'|trans({at: request.sharedAt|date('format.datetime'|trans)}) }}</p>
+                {% elseif ready and request.userId %}
+                    <p class="m-0 text-small text-muted">{{ 'privacy.export.share_about'|trans }}</p>
+                {% endif %}
                 <p class="m-0 text-small text-muted">{{ 'privacy.export.about'|trans({days: exportDays}) }}</p>
             </div>
         </twig:Ui:Card>

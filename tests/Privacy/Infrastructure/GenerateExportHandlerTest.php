@@ -85,6 +85,11 @@ final class GenerateExportHandlerTest extends PrivacyTestCase
                 return [];
             }
 
+            public function ofUser(string $userId): array
+            {
+                return [];
+            }
+
             public function exportsExpiredBy(\DateTimeImmutable $now): array
             {
                 return [];

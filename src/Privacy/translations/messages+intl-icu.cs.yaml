@@ -6,6 +6,11 @@ privacy:
     access: přístup ke svým údajům
     portability: přenositelnou kopii svých údajů
     erasure: výmaz svých údajů
+  filed_mail:
+    subject: 'Člověk požádal o {kind}'
+    intro: 'Člověk požádal firmu o {kind} ze svého profilu ve Foresi. Žádost je v Nastavení → Ochrana údajů.'
+    due: 'Vyřiďte ji do {due}: firma má na odpověď jeden měsíc ode dne, kdy přišla.'
+    action: Otevřít žádost
   readme:
     title: Vaše osobní údaje
     intro: 'Tento export odpovídá na vaši žádost o {kind}, přijatou {received}. Byl vytvořen {generated} a obsahuje všechny záznamy, které o vás firma vede ve svém firemním systému Foresi.'

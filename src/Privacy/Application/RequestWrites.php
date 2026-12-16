@@ -12,6 +12,7 @@ use Foresi\Identity\Application\UserRepository;
 use Foresi\Privacy\Application\Api\CloseRequestInput;
 use Foresi\Privacy\Application\Api\ExtendRequestInput;
 use Foresi\Privacy\Application\Api\RecordRequestInput;
+use Foresi\Privacy\Application\Api\ShareExportInput;
 use Foresi\Privacy\Application\Api\StartExportInput;
 use Foresi\Privacy\Application\Export\ExportQueue;
 use Foresi\Privacy\Application\Export\GenerateExport;
@@ -23,7 +24,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * An owner records the requests of people about their data, extends their
- * deadline, starts their export and closes them (ADR 0058), on the screens and
+ * deadline, starts their export, shares it with the person and closes them (ADR 0058), on the screens and
  * over REST alike; over MCP only the export is started.
  */
 final readonly class RequestWrites
@@ -108,6 +109,24 @@ final readonly class RequestWrites
         $this->queue->queue(new GenerateExport($request->id(), $locale ?? self::DEFAULT_LOCALE));
 
         return $request;
+    }
+
+    /**
+     * Lets the person download the ready export from their profile, once the
+     * owner has reviewed it (GDPR Art. 15(4)).
+     *
+     * @throws PrivacyRefused forbidden, not_found, export_not_ready, no_user
+     */
+    public function shareExport(ShareExportInput $input): PrivacyRequest
+    {
+        $request = $this->reads->request($input->requestId);
+        $owner = $this->access->userId() ?? throw PrivacyRefused::forbidden();
+
+        return $this->unit->run(fn (): PrivacyRequest => $this->rule(function () use ($request, $owner): PrivacyRequest {
+            $request->shareExport($owner, $this->now());
+
+            return $request;
+        }));
     }
 
     /**

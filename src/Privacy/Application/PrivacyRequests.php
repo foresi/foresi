@@ -29,6 +29,11 @@ interface PrivacyRequests
     public function list(?RequestState $state = null): array;
 
     /**
+     * @return list<PrivacyRequest> the requests about this user, the last received first
+     */
+    public function ofUser(string $userId): array;
+
+    /**
      * @return list<PrivacyRequest> those whose stored export expired by then
      */
     public function exportsExpiredBy(\DateTimeImmutable $now): array;

@@ -16,6 +16,8 @@ use Foresi\Privacy\Application\Export\ExportStore;
 use Foresi\Privacy\Application\Export\PurgeExpiredExports;
 use Foresi\Privacy\Application\RequestReads;
 use Foresi\Privacy\Application\RequestWrites;
+use Foresi\Privacy\Application\SelfService\OwnUserRequests;
+use Foresi\Privacy\Application\SelfService\RequestFiledNotice;
 use Foresi\Privacy\Application\Sources;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
@@ -26,6 +28,7 @@ use Foresi\Privacy\Infrastructure\Doctrine\DoctrinePersonalValues;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineRecordValues;
 use Foresi\Privacy\Infrastructure\Export\ZipExportStore;
 use Foresi\Privacy\Infrastructure\File\JsonlErasureLedger;
+use Foresi\Privacy\Infrastructure\Mail\SystemRequestFiledNotice;
 use Foresi\Privacy\Infrastructure\Messenger\GenerateExportHandler;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Tests\Privacy\Fixtures\InMemoryErasureLedger;
@@ -51,6 +54,8 @@ return static function (ContainerConfigurator $container): void {
         ? '%kernel.cache_dir%/privacy/erasures.jsonl'
         : '%kernel.share_dir%/privacy/erasures.jsonl');
     $services->alias(ErasureLedger::class, JsonlErasureLedger::class);
+    // The owners hear by system mail of a request a person files from their profile.
+    $services->alias(RequestFiledNotice::class, SystemRequestFiledNotice::class);
 
     // The source of every installed module that keeps data about people (ADR 0058).
     $services->set(Sources::class)->arg('$sources', tagged_iterator(PersonalDataSource::TAG));
@@ -63,7 +68,7 @@ return static function (ContainerConfigurator $container): void {
 
     if ('test' === $container->env()) {
         // The tests drive the use cases directly.
-        foreach ([RequestWrites::class, RequestReads::class, Erasures::class, ReplayErasures::class, ExportGeneration::class, PurgeExpiredExports::class] as $service) {
+        foreach ([RequestWrites::class, RequestReads::class, OwnUserRequests::class, Erasures::class, ReplayErasures::class, ExportGeneration::class, PurgeExpiredExports::class] as $service) {
             $services->set($service)->public();
         }
         $services->get(Sources::class)->public();

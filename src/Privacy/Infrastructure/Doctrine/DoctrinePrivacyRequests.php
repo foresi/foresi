@@ -37,6 +37,15 @@ final readonly class DoctrinePrivacyRequests implements PrivacyRequests
         return $this->em->find(PrivacyRequest::class, $id);
     }
 
+    public function ofUser(string $userId): array
+    {
+        /* @var list<PrivacyRequest> */
+        return $this->em->createQueryBuilder()->select('r')->from(PrivacyRequest::class, 'r')
+            ->where('r.userId = :user')->setParameter('user', $userId)
+            ->orderBy('r.receivedOn', \SortDirection::Descending)->addOrderBy('r.createdAt', \SortDirection::Descending)->addOrderBy('r.id', \SortDirection::Descending)
+            ->getQuery()->getResult();
+    }
+
     public function list(?RequestState $state = null): array
     {
         $query = $this->em->createQueryBuilder()->select('r')->from(PrivacyRequest::class, 'r');

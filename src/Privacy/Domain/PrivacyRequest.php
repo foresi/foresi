@@ -29,6 +29,7 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Table(name: 'privacy_request')]
 #[ORM\Index(name: 'idx_privacy_request_state', columns: ['state', 'due_on'])]
 #[ORM\Index(name: 'idx_privacy_request_export', columns: ['export_state', 'export_expires_at'])]
+#[ORM\Index(name: 'idx_privacy_request_user', columns: ['user_id'])]
 class PrivacyRequest implements Audited
 {
     /** How long a ready export is kept. */
@@ -89,6 +90,22 @@ class PrivacyRequest implements Audited
     #[ORM\Column(name: 'erased_by', type: 'guid', nullable: true)]
     private ?string $erasedBy = null;
 
+    // Whether the person filed it themselves, from their profile, rather than an owner recording it.
+    #[ORM\Column(name: 'filed_by_person', type: 'boolean', options: ['default' => false])]
+    private bool $filedByPerson = false;
+
+    /** The export an owner reviewed and shared with the person (GDPR Art. 15(4)); a newer export is not shared until shared again. */
+    #[ORM\Column(name: 'shared_file_key', type: 'string', length: 255, nullable: true)]
+    #[PersonalData(PersonalDataKind::File)]
+    private ?string $sharedFileKey = null;
+
+    #[ORM\Column(name: 'shared_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $sharedAt = null;
+
+    // The owner who shared the export with the person.
+    #[ORM\Column(name: 'shared_by', type: 'guid', nullable: true)]
+    private ?string $sharedBy = null;
+
     /**
      * @throws RequestRuleBroken subject_required, received_in_future
      */
@@ -117,6 +134,63 @@ class PrivacyRequest implements Audited
         }
         $this->id = Id::generate();
         $this->dueOn = Deadline::of($this->receivedOn);
+    }
+
+    /**
+     * A request the person files themselves from their profile, received today:
+     * an owner handles it as any other.
+     *
+     * @throws RequestRuleBroken subject_required
+     */
+    public static function filedBy(RequestKind $kind, ?string $partyId, string $userId, \DateTimeImmutable $now): self
+    {
+        $request = new self($kind, $partyId, $userId, $now, null, $now);
+        $request->filedByPerson = true;
+
+        return $request;
+    }
+
+    /**
+     * Shares the ready export with the person, after an owner reviewed it
+     * (GDPR Art. 15(4)): the person downloads it from their profile until it
+     * expires or a new export replaces it.
+     *
+     * @throws RequestRuleBroken export_not_ready, no_user
+     */
+    public function shareExport(string $by, \DateTimeImmutable $now): void
+    {
+        if (ExportState::Ready !== $this->exportState || null === $this->exportFileKey) {
+            throw new RequestRuleBroken('export_not_ready', null, 'Only a ready export can be shared.');
+        }
+        if (null === $this->userId) {
+            throw new RequestRuleBroken('no_user', 'userId', 'The person has no user to download the export with: hand it over another way.');
+        }
+        $this->sharedFileKey = $this->exportFileKey;
+        $this->sharedAt = $now;
+        $this->sharedBy = $by;
+    }
+
+    /**
+     * Whether the person may download the export now: the one shared with them is still the ready one.
+     */
+    public function isExportShared(): bool
+    {
+        return ExportState::Ready === $this->exportState && null !== $this->sharedFileKey && $this->sharedFileKey === $this->exportFileKey;
+    }
+
+    public function isFiledByPerson(): bool
+    {
+        return $this->filedByPerson;
+    }
+
+    public function sharedAt(): ?\DateTimeImmutable
+    {
+        return $this->isExportShared() ? $this->sharedAt : null;
+    }
+
+    public function sharedBy(): ?string
+    {
+        return $this->isExportShared() ? $this->sharedBy : null;
     }
 
     /**
@@ -187,6 +261,9 @@ class PrivacyRequest implements Audited
     public function exportReady(string $fileKey, \DateTimeImmutable $now): void
     {
         $this->exportState = ExportState::Ready;
+        if ($fileKey !== $this->exportFileKey) {
+            $this->sharedFileKey = null;
+        }
         $this->exportFileKey = $fileKey;
         $this->exportReadyAt = $now;
         $this->exportExpiresAt = $now->modify(\sprintf('+%d days', self::EXPORT_DAYS));
@@ -212,6 +289,7 @@ class PrivacyRequest implements Audited
     {
         $this->exportState = ExportState::None;
         $this->exportFileKey = null;
+        $this->sharedFileKey = null;
         $this->exportReadyAt = null;
         $this->exportExpiresAt = null;
     }
