@@ -104,7 +104,7 @@ final readonly class ImportPersonalData implements PersonalDataSource
 
         $ids = array_map(static fn (FoundRecord $one): string => $one->id, $found->of(self::IMPORT));
         $imports = [];
-        foreach (array_chunk(array_values(array_unique([...$ids, ...$copied])), self::CHUNK) as $chunk) {
+        foreach (array_chunk(array_unique([...$ids, ...$copied]), self::CHUNK) as $chunk) {
             foreach ($this->em->getRepository(Import::class)->findBy(['id' => $chunk]) as $import) {
                 $imports[$import->id()] = $import;
             }

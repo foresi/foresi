@@ -357,6 +357,7 @@ final class WorkPersonalDataTest extends WorkTestCase
     {
         $responsible = $this->recurring('Weekly', $this->owner, responsible: $this->member);
         $watched = $this->recurring('Daily', $this->owner, watchers: [$this->owner->id(), $this->guest->id()]);
+        $watchedFirst = $this->recurring('Hourly', $this->owner, watchers: [$this->guest->id(), $this->owner->id()]);
         $field = $this->recurring('Plan', $this->owner, subtasks: ['Send it to marek member'], customFields: ['note' => 'Ask Jana Nováková first', 'size' => 3]);
         $this->em->flush();
 
@@ -365,10 +366,12 @@ final class WorkPersonalDataTest extends WorkTestCase
         $this->assertOutcome([
             ['recurring_task', $responsible->id(), 'erased'],
             ['recurring_task', $watched->id(), 'erased'],
+            ['recurring_task', $watchedFirst->id(), 'erased'],
             ['recurring_task', $field->id(), 'erased'],
         ], $outcome->records);
         self::assertSame($this->member->id(), $this->em->find(RecurringTask::class, $responsible->id())?->responsible()?->id());
         self::assertSame([$this->owner->id()], $this->em->find(RecurringTask::class, $watched->id())?->watcherIds());
+        self::assertSame([$this->owner->id()], $this->em->find(RecurringTask::class, $watchedFirst->id())?->watcherIds(), 'The watchers left stay a list.');
         $planned = $this->em->find(RecurringTask::class, $field->id());
         self::assertSame(['note' => 'Ask [erased] first', 'size' => 3], $planned?->customFields());
         self::assertSame(['Send it to [erased]'], $planned->template()->subtasks);
@@ -391,13 +394,46 @@ final class WorkPersonalDataTest extends WorkTestCase
         self::assertStringEqualsFile(self::getContainer()->get(AttachmentFiles::class)->read($kept->id(), $kept->storageKey(), $kept->sha256()), 'The brief');
     }
 
+    public function testErasureErasesAProjectForThePersonAsAboutThemAndTheRestOnlyForItsMentions(): void
+    {
+        $forClient = $this->namedProject('Client work', $this->client, $this->owner);
+        $own = $this->namedProject('Own work', null, $this->member);
+        $assigned = $this->task('Draft', $this->owner, $this->member);
+        $byGuest = $this->task('Print', $this->owner, $this->guest);
+        $this->em->flush();
+        $erased = new \ArrayObject();
+
+        $this->source($this->recording($erased))->erase($this->subject(), $this->source()->find($this->subject()), new ErasureContext('request', $this->clock->now()));
+
+        $expected = [
+            ['erase', Project::class, $forClient->id()],
+            ['eraseMentions', Project::class, $own->id()],
+            ['eraseMentions', Task::class, $assigned->id()],
+            ['eraseMentions', Task::class, $byGuest->id()],
+        ];
+        if (class_exists(ProjectTimeFields::class)) {
+            $expected[] = ['erase', ProjectTimeFields::class, $forClient->id()];
+        }
+        self::assertEqualsCanonicalizing($expected, $this->calls($erased));
+    }
+
+    public function testErasureRefusesARecordOfAKindWorkDoesNotHave(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Work has no record of the kind "invoice".');
+
+        $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+    }
+
     public function testErasureOfARecordGoneSinceItWasFoundSaysItIsDeleted(): void
     {
         $gone = Id::generate();
+        $task = $this->task('Draft', $this->member);
+        $this->em->flush();
 
-        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('task', $gone, FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('task', $gone, FoundBy::User), new FoundRecord('task', $task->id(), FoundBy::User)), new ErasureContext('request', $this->clock->now()));
 
-        $this->assertOutcome([['task', $gone, 'deleted']], $outcome->records);
+        $this->assertOutcome([['task', $gone, 'deleted'], ['task', $task->id(), 'erased']], $outcome->records);
     }
 
     /**
@@ -435,11 +471,53 @@ final class WorkPersonalDataTest extends WorkTestCase
         return array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->result->value], $records);
     }
 
-    private function source(): PersonalDataSource
+    private function source(?PersonalValues $personal = null): PersonalDataSource
     {
         $container = self::getContainer();
 
-        return new WorkPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $container->get(PersonalValues::class));
+        return new WorkPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $personal ?? $container->get(PersonalValues::class));
+    }
+
+    /**
+     * The personal values of the application, noting which way each entity
+     * is erased: whole, as about the person, or only for their mentions.
+     *
+     * @param \ArrayObject<int, array{string, object}> $erased
+     */
+    private function recording(\ArrayObject $erased): PersonalValues
+    {
+        return new class(self::getContainer()->get(PersonalValues::class), $erased) implements PersonalValues {
+            /**
+             * @param \ArrayObject<int, array{string, object}> $erased
+             */
+            public function __construct(private readonly PersonalValues $personal, private readonly \ArrayObject $erased)
+            {
+            }
+
+            public function erase(object $entity, DataSubject $subject, array $keep = []): array
+            {
+                $this->erased->append(['erase', $entity]);
+
+                return $this->personal->erase($entity, $subject, $keep);
+            }
+
+            public function eraseMentions(object $entity, DataSubject $subject): bool
+            {
+                $this->erased->append(['eraseMentions', $entity]);
+
+                return $this->personal->eraseMentions($entity, $subject);
+            }
+        };
+    }
+
+    /**
+     * @param \ArrayObject<int, array{string, object}> $erased
+     *
+     * @return list<array{string, class-string, mixed}> the way, the class and the id of each entity erased
+     */
+    private function calls(\ArrayObject $erased): array
+    {
+        return array_map(fn (array $call): array => [$call[0], $call[1]::class, $this->em->getUnitOfWork()->getEntityIdentifier($call[1])['id'] ?? null], array_values($erased->getArrayCopy()));
     }
 
     private function export(FoundRecords $found): InMemoryPersonalDataExport

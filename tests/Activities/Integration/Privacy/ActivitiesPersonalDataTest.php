@@ -180,10 +180,11 @@ final class ActivitiesPersonalDataTest extends ActivitiesTestCase
     public function testErasureOfAnActivityGoneSinceItWasFoundSaysItIsDeleted(): void
     {
         $gone = Id::generate();
+        $owned = $this->activity('Planning', owner: $this->member->user()->id());
 
-        $outcome = $this->source()->erase($this->jana(), new FoundRecords(new FoundRecord(ActivitiesPersonalData::ACTIVITY, $gone, FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source()->erase($this->jana(), new FoundRecords(new FoundRecord(ActivitiesPersonalData::ACTIVITY, $gone, FoundBy::Contact), new FoundRecord(ActivitiesPersonalData::ACTIVITY, $owned->id(), FoundBy::User)), new ErasureContext(Id::generate(), $this->clock->now()));
 
-        self::assertEquals([RecordErasure::deleted(ActivitiesPersonalData::ACTIVITY, $gone)], $outcome->records);
+        self::assertEquals([RecordErasure::deleted(ActivitiesPersonalData::ACTIVITY, $gone), RecordErasure::erased(ActivitiesPersonalData::ACTIVITY, $owned->id())], $outcome->records);
     }
 
     /**

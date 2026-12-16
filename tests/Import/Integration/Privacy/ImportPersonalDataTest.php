@@ -184,6 +184,37 @@ final class ImportPersonalDataTest extends KernelTestCase
         self::assertFileDoesNotExist($path);
     }
 
+    public function testErasureRemovesTheFileOfEveryImportWhoseRowsMentionThePersonOnce(): void
+    {
+        $first = $this->import('first.csv', Id::generate(), "Name\nJana Nováková");
+        $second = $this->import('second.csv', Id::generate(), "Name\nJana Nováková");
+        $purged = $this->import('purged.csv', Id::generate());
+        $third = $this->import('third.csv', Id::generate(), 'Name');
+        $paths = [$this->files->path((string) $first->fileKey()), $this->files->path((string) $second->fileKey()), $this->files->path((string) $third->fileKey())];
+        $this->persist(new ImportRow($first, 2, 0, ['Jana Nováková']));
+        $this->persist(new ImportRow($first, 3, 0, ['jana@example.com']));
+        $this->persist(new ImportRow($second, 2, 0, ['Jana Nováková']));
+        $this->persist(new ImportMissingRecord($purged, 0, Id::generate()))->archived(['name' => 'Jana Nováková']);
+        $this->persist(new ImportMissingRecord($third, 0, Id::generate()))->archived(['name' => 'Jana Nováková']);
+        $this->em->flush();
+        $context = new ErasureContext('request', $this->clock->now());
+
+        $this->source()->erase($this->subject(), $this->source()->find($this->subject()), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertNull($this->em->find(Import::class, $first->id())?->fileKey());
+        self::assertNull($this->em->find(Import::class, $second->id())?->fileKey());
+        self::assertNull($this->em->find(Import::class, $third->id())?->fileKey());
+        self::assertCount(3, $context->workAfterwards(), 'One file of each import that has one; the purged import has none.');
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+        foreach ($paths as $path) {
+            self::assertFileDoesNotExist($path);
+        }
+    }
+
     public function testErasureTakesThePersonOutOfTheImportsTheyUploadedOrThatNameThem(): void
     {
         $uploaded = $this->import('contacts.csv', $this->user, 'Name');
@@ -210,10 +241,12 @@ final class ImportPersonalDataTest extends KernelTestCase
     public function testErasureOfARecordThatIsGoneSaysItIsDeleted(): void
     {
         $gone = Id::generate();
+        $uploaded = $this->import('contacts.csv', $this->user);
+        $this->em->flush();
 
-        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('import', $gone, FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('import', $gone, FoundBy::User), new FoundRecord('import', $uploaded->id(), FoundBy::User)), new ErasureContext('request', $this->clock->now()));
 
-        self::assertEquals(new ErasureOutcome(RecordErasure::deleted('import', $gone)), $outcome);
+        self::assertEquals(new ErasureOutcome(RecordErasure::deleted('import', $gone), RecordErasure::erased('import', $uploaded->id())), $outcome);
     }
 
     private function source(): ImportPersonalData

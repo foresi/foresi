@@ -156,10 +156,20 @@ final class TimesheetPersonalDataTest extends WorkTestCase
     public function testErasureOfARecordGoneSinceItWasFoundSaysItIsDeleted(): void
     {
         $gone = Id::generate();
+        $entry = $this->entry($this->member, $this->owner, 'Design');
+        $this->em->flush();
 
-        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('time_entry', $gone, FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('time_entry', $gone, FoundBy::User), new FoundRecord('time_entry', $entry->id(), FoundBy::User)), new ErasureContext('request', $this->clock->now()));
 
-        self::assertEquals([RecordErasure::deleted('time_entry', $gone)], $outcome->records);
+        self::assertEquals([RecordErasure::deleted('time_entry', $gone), RecordErasure::erased('time_entry', $entry->id())], $outcome->records);
+    }
+
+    public function testErasureRefusesARecordOfAKindTimesheetDoesNotHave(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Timesheet has no record of the kind "invoice".');
+
+        $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('invoice', Id::generate(), FoundBy::User)), new ErasureContext('request', $this->clock->now()));
     }
 
     private function source(): TimesheetPersonalData
