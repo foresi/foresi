@@ -107,12 +107,37 @@ final class CalendarPersonalDataTest extends KernelTestCase
         self::assertSame([], $export->records);
     }
 
-    public function testErasureIsNotThereYet(): void
+    public function testDeletesTheFeedsOfTheUser(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $phone = $this->feed(self::USER, 'Phone');
+        $laptop = $this->feed(self::USER, 'Laptop');
+        $laptop->revoke($this->clock->now());
+        $other = $this->feed(self::OTHER_USER, 'Phone');
+        $this->em->flush();
+        $subject = new DataSubject([], [self::USER]);
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
 
-        $this->source()->erase(new DataSubject([], [self::USER]), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        $outcome = $this->source()->erase($subject, $this->source()->find($subject), $context);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEqualsCanonicalizing(
+            ['calendar_feed '.$phone->id().' deleted', 'calendar_feed '.$laptop->id().' deleted'],
+            array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records),
+        );
+        self::assertNull($this->em->find(CalendarFeed::class, $phone->id()));
+        self::assertNull($this->em->find(CalendarFeed::class, $laptop->id()));
+        self::assertNotNull($this->em->find(CalendarFeed::class, $other->id()));
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    public function testAFeedGoneSinceItWasFoundIsDeletedAllTheSame(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source()->erase(new DataSubject([], [self::USER]), new FoundRecords(new FoundRecord('calendar_feed', $gone, FoundBy::User)), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertSame(['calendar_feed '.$gone.' deleted'], array_map(static fn (\Foresi\Shared\Contract\Privacy\RecordErasure $one): string => $one->record.' '.$one->id.' '.$one->result->value, $outcome->records));
     }
 
     private function source(): CalendarPersonalData
