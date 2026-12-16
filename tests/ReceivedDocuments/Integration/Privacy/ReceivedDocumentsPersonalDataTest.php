@@ -20,6 +20,7 @@ use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\ReceivedDocuments\Contract\Reading\ReadField;
 use Foresi\ReceivedDocuments\Contract\Reading\Reading;
@@ -39,9 +40,11 @@ use Foresi\ReceivedDocuments\Domain\VatRecapLine;
 use Foresi\ReceivedDocuments\Integration\Privacy\ReceivedDocumentsPersonalData;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -83,7 +86,7 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
         Clock::set($this->clock);
         // Built here, as nothing asks the sources before the Privacy module does.
         $container = self::getContainer();
-        $this->source = new ReceivedDocumentsPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class));
+        $this->source = new ReceivedDocumentsPersonalData($this->em, $container->get(RecordValues::class), $container->get(Attachments::class), $container->get(AttachmentFiles::class), $container->get(PersonalValues::class));
 
         $this->jana = new Party(PartyKind::Person, 'Jana Nováková', null, null, '');
         $this->company = new Party(PartyKind::Company, 'Supplier Example s.r.o.', new RegistrationNumber('CZ', '87654321'), null, '');
@@ -260,12 +263,213 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
         self::assertSame([['record' => 'received_document', 'id' => $file['id'], 'name' => 'Invoice of Jana.pdf', 'path' => $file['path']]], $export->files);
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureKeepsARecordedDocumentWithItsLinesReadingFileAndPaymentsUnchanged(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $document = $this->document($this->jana, 'Jana Nováková', $this->janaUser, ['Consulting by Jana Nováková', 'Travel']);
+        $reading = new DocumentReading($document, 1, $this->clock->now());
+        $reading->finish(new Reading([new ReadValue(ReadField::SupplierName, 'Jana Nováková', 'text')]), [], [], [], $this->clock->now());
+        $this->em->persist($reading);
+        $file = $this->attach($document, 'Invoice of Jana.pdf');
+        $payment = new ReceivedDocumentPayment($document, $this->clock->now(), Money::of('100', Currency::of('CZK')), PaymentMethod::Card, null, $this->janaUser, $this->clock->now());
+        $this->em->persist($payment);
+        $this->em->flush();
+        $this->record($document);
+        $found = $this->source->find($this->jana());
+        $before = $this->rows();
+        $this->em->clear();
 
-        $this->source->erase($this->jana(), new FoundRecords(), new ErasureContext(Id::generate(), $this->clock->now()));
+        [$outcome, $context] = $this->erase($found);
+
+        self::assertEquals($this->sorted([
+            new FoundRecord('received_document', $document->id(), FoundBy::Contact),
+            new FoundRecord('received_document_line', $document->lines()[0]->id(), FoundBy::Contact),
+            new FoundRecord('received_document_line', $document->lines()[1]->id(), FoundBy::Contact),
+            new FoundRecord('received_document_reading', $document->id(), FoundBy::Contact),
+            new FoundRecord('received_document_payment', $payment->id(), FoundBy::User),
+        ]), $this->sorted($found->all()));
+        self::assertCount(5, $outcome->retained());
+        foreach ($outcome->retained() as $retained) {
+            self::assertSame('Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))', $retained->legalBasis);
+            self::assertNull($retained->retainedUntil);
+        }
+        self::assertSame($before, $this->rows());
+        self::assertSame([], $context->workAfterwards());
+        self::assertFileExists($file['path']);
+    }
+
+    public function testErasureDeletesTheDraftsThePersonSuppliedWithTheirFilesAfterwards(): void
+    {
+        $theirs = $this->document($this->jana, 'Jana Nováková', $this->otherUser, ['Consulting', 'Travel']);
+        $this->em->persist(new DocumentReading($theirs, 1, $this->clock->now()));
+        $file = $this->attach($theirs, 'Invoice of Jana.pdf');
+        $named = $this->document(null, 'JANA Nováková ', $this->otherUser);
+        $namedFile = $this->attach($named, 'Scan.pdf');
+        $other = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser, ['Paper']);
+        $otherFile = $this->attach($other, 'Paper.pdf');
+        $this->em->flush();
+        $found = $this->source->find($this->jana());
+        $this->em->clear();
+
+        [$outcome, $context] = $this->erase($found);
+
+        self::assertSame($this->sortedResults([
+            ['received_document', $theirs->id(), 'deleted'],
+            ['received_document_line', $theirs->lines()[0]->id(), 'deleted'],
+            ['received_document_line', $theirs->lines()[1]->id(), 'deleted'],
+            ['received_document_reading', $theirs->id(), 'deleted'],
+            ['received_document', $named->id(), 'deleted'],
+        ]), $this->sortedResults($this->results($outcome)));
+        $connection = $this->em->getConnection();
+        self::assertSame([$other->id()], $connection->fetchFirstColumn('SELECT id FROM received_document'));
+        self::assertCount(1, $connection->fetchFirstColumn('SELECT id FROM received_document_line'));
+        self::assertSame([], $connection->fetchFirstColumn('SELECT document_id FROM received_document_reading'));
+        self::assertSame([$otherFile['id']], $connection->fetchFirstColumn('SELECT id FROM attachment'));
+        self::assertFileExists($file['path'], 'A file goes only once the erasure is stored.');
+        self::assertFileExists($namedFile['path']);
+
+        foreach ($context->workAfterwards() as $work) {
+            $work();
+        }
+
+        self::assertFileDoesNotExist($file['path']);
+        self::assertFileDoesNotExist($namedFile['path']);
+        self::assertFileExists($otherFile['path']);
+    }
+
+    public function testErasureOfAFoundDraftThatIsGoneGivesItDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source->erase($this->jana(), new FoundRecords(new FoundRecord('received_document', $gone, FoundBy::Contact), new FoundRecord('received_document_mail_intake', $gone, FoundBy::EmailAddress)), new ErasureContext(Id::generate(), $this->clock->now()));
+
+        self::assertSame([['received_document', $gone, 'deleted'], ['received_document_mail_intake', $gone, 'deleted']], $this->results($outcome));
+    }
+
+    public function testErasureReplacesOnlyTheMentionsInTheDraftsOfOthers(): void
+    {
+        $created = $this->document($this->company, 'Supplier Example s.r.o.', $this->janaUser, ['Training of Jana Nováková', 'Room']);
+        $file = $this->attach($created, 'Training.pdf');
+        $trashed = $this->document($this->company, 'Supplier Example s.r.o.', $this->otherUser);
+        $trashed->trash($this->clock->now(), $this->otherUser, 'Sent again by jana.novakova@example.com');
+        $read = $this->document($this->company, 'Jana Nováková s.r.o.', $this->otherUser);
+        $reading = new DocumentReading($read, 1, $this->clock->now());
+        $reading->finish(new Reading([new ReadValue(ReadField::SupplierName, 'Jana Nováková s.r.o.', 'text')]), [], [], [], $this->clock->now());
+        $this->em->persist($reading);
+        $this->em->flush();
+        $found = $this->source->find($this->jana(parties: [Id::generate()]));
+        $this->em->clear();
+
+        [$outcome, $context] = $this->erase($found);
+
+        self::assertSame($this->sortedResults([
+            ['received_document', $created->id(), 'erased'],
+            ['received_document_line', $created->lines()[0]->id(), 'erased'],
+            ['received_document_line', $created->lines()[1]->id(), 'erased'],
+            ['received_document', $trashed->id(), 'erased'],
+            ['received_document', $read->id(), 'erased'],
+            ['received_document_reading', $read->id(), 'erased'],
+        ]), $this->sortedResults($this->results($outcome)));
+        $connection = $this->em->getConnection();
+        self::assertSame(['Training of [erased]', 'Room'], $connection->fetchFirstColumn('SELECT text FROM received_document_line WHERE document_id = ? ORDER BY position', [$created->id()]));
+        self::assertSame($this->janaUser, $connection->fetchOne('SELECT created_by FROM received_document WHERE id = ?', [$created->id()]));
+        self::assertSame('Sent again by [erased]', $connection->fetchOne('SELECT deleted_reason FROM received_document WHERE id = ?', [$trashed->id()]));
+        self::assertSame('Jana Nováková s.r.o.', $connection->fetchOne('SELECT supplier_name FROM received_document WHERE id = ?', [$read->id()]), 'A company keeps its name.');
+        $values = $connection->fetchOne('SELECT read_values FROM received_document_reading WHERE document_id = ?', [$read->id()]);
+        self::assertIsString($values);
+        self::assertStringContainsString('[erased] s.r.o.', $values);
+        self::assertStringNotContainsStringIgnoringCase('Nov', $values);
+        self::assertSame([], $context->workAfterwards());
+        self::assertFileExists($file['path']);
+    }
+
+    public function testErasureErasesTheMailsThePersonSentAndTheMentionsInOthers(): void
+    {
+        $owned = $this->intake($this->janaUser, 'office@example.com', [['name' => 'Notes of Jana Nováková.pdf', 'reason' => 'not_a_document']]);
+        $sent = $this->intake($this->otherUser, 'Jana.Novakova@Example.com', [['name' => 'Jana Nováková CV.pdf', 'reason' => 'not_a_document']]);
+        $skipped = $this->intake($this->otherUser, 'office@example.com', [['name' => 'For jana.novakova@example.com.pdf', 'reason' => 'too_large']]);
+        $this->em->flush();
+        $found = $this->source->find($this->jana(parties: []));
+        $this->em->clear();
+
+        [$outcome] = $this->erase($found);
+
+        self::assertSame($this->sortedResults([
+            ['received_document_mail_intake', $owned->id(), 'erased'],
+            ['received_document_mail_intake', $sent->id(), 'erased'],
+            ['received_document_mail_intake', $skipped->id(), 'erased'],
+        ]), $this->sortedResults($this->results($outcome)));
+        $connection = $this->em->getConnection();
+        self::assertSame($this->janaUser, $connection->fetchOne('SELECT owner_user_id FROM received_document_mail_intake WHERE id = ?', [$owned->id()]));
+        foreach ([$owned->id() => 'Notes of [erased].pdf', $sent->id() => '[erased] CV.pdf', $skipped->id() => 'For [erased].pdf'] as $id => $name) {
+            $skippedJson = $connection->fetchOne('SELECT skipped FROM received_document_mail_intake WHERE id = ?', [$id]);
+            self::assertIsString($skippedJson);
+            $list = json_decode($skippedJson, true, flags: \JSON_THROW_ON_ERROR);
+            self::assertIsArray($list);
+            self::assertIsArray($list[0]);
+            self::assertSame($name, $list[0]['name'] ?? null);
+        }
+    }
+
+    /**
+     * Erases as the Privacy module does: in a transaction, one flush at the end.
+     *
+     * @return array{ErasureOutcome, ErasureContext}
+     */
+    private function erase(FoundRecords $found): array
+    {
+        $context = new ErasureContext(Id::generate(), $this->clock->now());
+        $outcome = $this->em->wrapInTransaction(function () use ($found, $context): ErasureOutcome {
+            $outcome = $this->source->erase($this->jana(), $found, $context);
+            $this->em->flush();
+
+            return $outcome;
+        });
+        $this->em->clear();
+        self::assertCount(\count($found), $outcome->records, 'Every found record has an outcome.');
+
+        return [$outcome, $context];
+    }
+
+    /**
+     * @return list<array{string, string, string}>
+     */
+    private function results(ErasureOutcome $outcome): array
+    {
+        return array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->result->value], $outcome->records);
+    }
+
+    /**
+     * @param list<array{string, string, string}> $results
+     *
+     * @return list<array{string, string, string}>
+     */
+    private function sortedResults(array $results): array
+    {
+        sort($results);
+
+        return $results;
+    }
+
+    /**
+     * Records the document as recording leaves it, without the checks of a complete one.
+     */
+    private function record(ReceivedDocument $document): void
+    {
+        $this->em->getConnection()->executeStatement("UPDATE received_document SET state = 'recorded', evidence_number = 'PD-1', recorded_by = ?, recorded_at = created_at WHERE id = ?", [$this->otherUser, $document->id()]);
+        $this->em->clear();
+    }
+
+    /**
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function rows(): array
+    {
+        $rows = [];
+        foreach (['received_document', 'received_document_line', 'received_document_reading', 'received_document_payment', 'attachment'] as $table) {
+            $rows[$table] = $this->em->getConnection()->fetchAllAssociative('SELECT * FROM '.$table.' ORDER BY 1');
+        }
+
+        return $rows;
     }
 
     /**

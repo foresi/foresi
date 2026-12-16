@@ -20,6 +20,7 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Vat\Domain\PaymentAssignment;
 use Foresi\Vat\Domain\PeriodEntry;
 
@@ -28,11 +29,17 @@ use Foresi\Vat\Domain\PeriodEntry;
  * settled, the tax payments their user assigned, and the notes of settled
  * periods that mention them. VAT keeps no record of a contact: its periods
  * are counted from the documents of other modules.
+ *
+ * Erasure keeps them all unchanged: a settled period and its payment are tax
+ * records.
  */
 final readonly class VatPersonalData implements PersonalDataSource
 {
     public const string PERIOD = 'vat_period_entry';
     public const string PAYMENT_ASSIGNMENT = 'vat_payment_assignment';
+
+    /** What keeps the periods and the payments assigned to them unchanged. */
+    private const string LEGAL_BASIS = 'Accounting and tax records (VAT Act § 35(2), Accounting Act § 31(2))';
 
     private const int BATCH = 500;
 
@@ -77,7 +84,10 @@ final readonly class VatPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        return new ErasureOutcome(...array_map(
+            static fn (FoundRecord $record): RecordErasure => RecordErasure::retained($record->record, $record->id, self::LEGAL_BASIS, null),
+            $found->all(),
+        ));
     }
 
     /**
