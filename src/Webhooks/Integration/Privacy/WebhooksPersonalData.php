@@ -22,6 +22,8 @@ use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\PersonalDataExport;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
+use Foresi\Webhooks\Domain\DisabledReason;
 use Foresi\Webhooks\Domain\WebhookEndpoint;
 use Foresi\Webhooks\Infrastructure\Dbal\WebhookDeliveryTable as T;
 
@@ -30,6 +32,12 @@ use Foresi\Webhooks\Infrastructure\Dbal\WebhookDeliveryTable as T;
  * body names them, by the id of their contact or user, their name or their
  * e-mail address. Deliveries are pruned after thirty days, so only the recent
  * ones are found. The signing secrets never leave.
+ *
+ * Erasure replaces the person's names and e-mail addresses in the bodies of
+ * the deliveries at once, rather than wait for the prune; the ids stay, as
+ * everywhere else. An endpoint the person owns stays the firm's, turned off
+ * as when its owner loses access, with their names taken out of its
+ * description.
  */
 final readonly class WebhooksPersonalData implements PersonalDataSource
 {
@@ -38,6 +46,9 @@ final readonly class WebhooksPersonalData implements PersonalDataSource
 
     /** The columns of a delivery in an export; the attempts hold nothing about a person. */
     private const array COLUMNS = [T::ID, T::ENDPOINT_ID, T::EVENT_ID, T::EVENT_TYPE, T::KIND, T::BODY, T::STATUS, T::ATTEMPTS, T::LAST_STATUS_CODE, T::CREATED_AT, T::NEXT_ATTEMPT_AT, T::FINISHED_AT];
+
+    /** Ids per query at most, well below the parameter limits of the databases. */
+    private const int CHUNK = 500;
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -87,7 +98,55 @@ final readonly class WebhooksPersonalData implements PersonalDataSource
 
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome
     {
-        throw new \LogicException('Erasure of personal data comes in a later release.');
+        $erased = [];
+        $endpoints = [];
+        foreach (array_chunk($this->ids($found, self::ENDPOINT), self::CHUNK) as $chunk) {
+            foreach ($this->em->getRepository(WebhookEndpoint::class)->findBy(['id' => $chunk]) as $endpoint) {
+                $endpoints[$endpoint->id()] = $endpoint;
+            }
+        }
+        foreach ($this->ids($found, self::ENDPOINT) as $id) {
+            $endpoint = $endpoints[$id] ?? null;
+            if (!$endpoint instanceof WebhookEndpoint) {
+                $erased[] = RecordErasure::deleted(self::ENDPOINT, $id);
+
+                continue;
+            }
+            // Nobody acts as an erased person any more: as when its owner loses access.
+            if ($endpoint->isActive()) {
+                $endpoint->disable(DisabledReason::OwnerLostAccess, $context->at);
+            }
+            $description = Mentions::replace($subject, $endpoint->description());
+            if ($description !== $endpoint->description()) {
+                $endpoint->change($context->at, description: mb_substr((string) $description, 0, WebhookEndpoint::DESCRIPTION_MAX_LENGTH));
+            }
+            $erased[] = RecordErasure::erased(self::ENDPOINT, $id);
+        }
+
+        $db = $this->em->getConnection();
+        $ids = $this->ids($found, self::DELIVERY);
+        $stored = [];
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            $rows = $db->fetchAllAssociative(\sprintf('SELECT %s, %s FROM %s WHERE %s IN (?)', T::ID, T::BODY, T::DELIVERY, T::ID), [$chunk], [ArrayParameterType::STRING]);
+            foreach ($rows as $row) {
+                $id = self::text($row[T::ID]);
+                $stored[$id] = true;
+                $body = json_decode(self::text($row[T::BODY]), true);
+                if (null === $body) {
+                    continue;
+                }
+                $replaced = Mentions::replaceIn($subject, $body);
+                if ($replaced !== $body) {
+                    // Encoded as the fan-out encodes it.
+                    $db->executeStatement(\sprintf('UPDATE %s SET %s = ? WHERE %s = ?', T::DELIVERY, T::BODY, T::ID), [json_encode($replaced, \JSON_THROW_ON_ERROR), $id]);
+                }
+            }
+        }
+        foreach ($ids as $id) {
+            $erased[] = isset($stored[$id]) ? RecordErasure::erased(self::DELIVERY, $id) : RecordErasure::deleted(self::DELIVERY, $id);
+        }
+
+        return new ErasureOutcome(...$erased);
     }
 
     /**

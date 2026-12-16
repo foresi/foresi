@@ -15,11 +15,14 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
+use Foresi\Webhooks\Domain\DisabledReason;
 use Foresi\Webhooks\Domain\EndpointUrl;
 use Foresi\Webhooks\Domain\EventTypes;
 use Foresi\Webhooks\Domain\WebhookEndpoint;
@@ -30,7 +33,8 @@ use Symfony\Component\Clock\MockClock;
 
 /**
  * The webhooks answer a request about a person (ADR 0058): the endpoints they
- * own and the deliveries whose body names them, never a signing secret.
+ * own and the deliveries whose body names them, never a signing secret; and
+ * their erasure.
  */
 final class WebhooksPersonalDataTest extends KernelTestCase
 {
@@ -181,18 +185,68 @@ final class WebhooksPersonalDataTest extends KernelTestCase
         self::assertSame([], $export->records);
     }
 
-    public function testErasureComesLater(): void
+    public function testErasureReplacesThePersonInTheBodiesOfTheDeliveriesAndKeepsTheIds(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $endpoint = $this->endpoint(self::OTHER_USER);
+        $byContact = $this->delivery($endpoint, ['data' => ['contact_id' => self::PARTY, 'name' => 'Jana Nováková', 'url' => 'https://app.example.com/contacts']]);
+        $byAddress = $this->delivery($endpoint, ['data' => ['emails' => ['JANA@example.com', 'sam@example.com']]]);
+        $other = $this->delivery($endpoint, ['data' => ['name' => 'Sam Sample']]);
+        $subject = new DataSubject([self::PARTY], [], ['jana@example.com'], ['Jana Nováková']);
+        $context = new ErasureContext('request', $this->clock->now());
 
-        $this->source->erase(new DataSubject([], [self::USER]), new FoundRecords(), new ErasureContext('request', $this->clock->now()));
+        $outcome = $this->source->erase($subject, $this->source->find($subject), $context);
+
+        self::assertEqualsCanonicalizing([
+            RecordErasure::erased('webhook_delivery', $byContact),
+            RecordErasure::erased('webhook_delivery', $byAddress),
+        ], $outcome->records);
+        self::assertSame(json_encode(['type' => 'contacts.contact.updated', 'data' => ['contact_id' => self::PARTY, 'name' => '[erased]', 'url' => 'https://app.example.com/contacts']], \JSON_THROW_ON_ERROR), $this->body($byContact), 'Encoded as the fan-out encodes a body.');
+        self::assertSame(['type' => 'contacts.contact.updated', 'data' => ['emails' => ['[erased]', 'sam@example.com']]], json_decode($this->body($byAddress), true));
+        self::assertSame(['type' => 'contacts.contact.updated', 'data' => ['name' => 'Sam Sample']], json_decode($this->body($other), true));
+        self::assertSame([], $context->workAfterwards());
     }
 
-    private function endpoint(string $ownerId): string
+    public function testErasureTurnsOffTheEndpointsOfTheUserAndKeepsThemTheFirms(): void
+    {
+        $own = $this->endpoint(self::USER, 'CRM of Jana Nováková');
+        $other = $this->endpoint(self::OTHER_USER);
+        $subject = new DataSubject([], [self::USER], [], ['Jana Nováková']);
+
+        $outcome = $this->source->erase($subject, new FoundRecords(new FoundRecord('webhook_endpoint', $own, FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertEquals(new ErasureOutcome(RecordErasure::erased('webhook_endpoint', $own)), $outcome);
+        $stored = $this->em->find(WebhookEndpoint::class, $own);
+        self::assertNotNull($stored);
+        self::assertFalse($stored->isActive());
+        self::assertSame(DisabledReason::OwnerLostAccess, $stored->disabledReason());
+        self::assertSame('CRM of [erased]', $stored->description());
+        self::assertSame(self::USER, $stored->ownerId());
+        self::assertTrue($this->em->find(WebhookEndpoint::class, $other)?->isActive());
+    }
+
+    public function testErasureOfARecordThatIsGoneSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+
+        $outcome = $this->source->erase(new DataSubject([], [self::USER]), new FoundRecords(new FoundRecord('webhook_delivery', $gone, FoundBy::User)), new ErasureContext('request', $this->clock->now()));
+
+        self::assertEquals(new ErasureOutcome(RecordErasure::deleted('webhook_delivery', $gone)), $outcome);
+    }
+
+    private function body(string $id): string
+    {
+        $body = $this->db->fetchOne('SELECT '.T::BODY.' FROM '.T::DELIVERY.' WHERE '.T::ID.' = ?', [$id]);
+        self::assertIsString($body);
+
+        return $body;
+    }
+
+    private function endpoint(string $ownerId, string $description = 'Our CRM'): string
     {
         $id = Id::generate();
-        $this->em->persist(WebhookEndpoint::create($id, new EndpointUrl('https://hooks.example.com/'.$id), 'Our CRM', EventTypes::of(['contacts.*']), 1, 'sealed-secret', $ownerId, $this->clock->now()));
+        $this->em->persist(WebhookEndpoint::create($id, new EndpointUrl('https://hooks.example.com/'.$id), $description, EventTypes::of(['contacts.*']), 1, 'sealed-secret', $ownerId, $this->clock->now()));
         $this->em->flush();
 
         return $id;
