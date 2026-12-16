@@ -10,14 +10,14 @@ namespace Foresi\Catalog\Integration\Tags;
 
 use Foresi\Catalog\Application\CatalogAccess;
 use Foresi\Catalog\Application\CatalogStore;
+use Foresi\Catalog\Contract\CatalogScreens;
 use Foresi\Catalog\Contract\Event\ProductUpdated;
 use Foresi\Catalog\Domain\Product;
-use Foresi\Catalog\Infrastructure\Controller\ProductController;
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tags\Contract\TagAuditRoot;
 use Foresi\Tags\Contract\TagTarget;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The products carry the firm's tags (spec 36.18): the owners and members of the
@@ -33,7 +33,7 @@ final readonly class ProductTagTarget implements TagTarget
         private CatalogAccess $access,
         private CatalogStore $store,
         private EventRecorder $events,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
     ) {
     }
 
@@ -64,7 +64,7 @@ final readonly class ProductTagTarget implements TagTarget
 
     public function url(string $kind, string $id): ?string
     {
-        return $this->product($kind, $id) instanceof Product ? $this->urls->generate(ProductController::PRODUCT_ROUTE, ['id' => $id]) : null;
+        return $this->product($kind, $id) instanceof Product ? $this->urls->of(CatalogScreens::PRODUCT, ['id' => $id]) : null;
     }
 
     public function auditRoot(string $kind, string $id): ?TagAuditRoot

@@ -16,9 +16,9 @@ use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tags\Contract\TagAuditRoot;
 use Foresi\Tags\Contract\TagTarget;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The contacts carry the firm's tags (spec 36.18): the owners and members of the
@@ -36,7 +36,7 @@ final readonly class ContactTagTarget implements TagTarget
         private PartyAccess $access,
         private PartyQuery $parties,
         private EventRecorder $events,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
     ) {
     }
 
@@ -79,7 +79,7 @@ final readonly class ContactTagTarget implements TagTarget
 
     public function url(string $kind, string $id): ?string
     {
-        return $this->party($kind, $id) instanceof Party ? $this->urls->generate('app_contact_show', ['id' => $id]) : null;
+        return $this->party($kind, $id) instanceof Party ? $this->urls->of('app_contact_show', ['id' => $id]) : null;
     }
 
     public function auditRoot(string $kind, string $id): ?TagAuditRoot

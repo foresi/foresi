@@ -15,7 +15,7 @@ use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Domain\Role;
 use Foresi\Margin\Domain\PlannedAllocation;
-use Foresi\Margin\Integration\CashFlow\PlannedMappingPanel;
+use Foresi\Margin\Integration\CashFlow\Ui\PlannedMappingPanel;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;

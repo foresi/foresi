@@ -11,6 +11,7 @@ namespace Foresi\Tests\Work\Application\View;
 use Foresi\Shared\Application\View\DefaultView;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Domain\View\Placement;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Work\Application\View\ProjectTaskLists;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -42,6 +43,7 @@ final class ProjectTaskListsTest extends KernelTestCase
 
     public function testItsFieldsAreTheFiltersTheListHad(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = $this->lists()->list()->fields;
 
         self::assertSame(['responsible', 'status', 'due', 'title', 'priority'], array_keys($fields));

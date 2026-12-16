@@ -12,6 +12,7 @@ use Foresi\Invoicing\Application\View\RecurringLists;
 use Foresi\Shared\Application\View\DefaultView;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Domain\View\Placement;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -44,6 +45,7 @@ final class RecurringListsTest extends KernelTestCase
 
     public function testItsFieldsNameTheirValues(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = $this->lists()->list()->fields;
 
         self::assertSame(['state', 'failing', 'trashed', 'delivery', 'name', 'description', 'next'], array_keys($fields));

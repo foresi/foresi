@@ -12,7 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Instance\Application\ConfiguredZone;
 use Foresi\Instance\Application\InstanceClock;
-use Foresi\Invoicing\Application\InvoicingCountries;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Infrastructure\FirmCountryZones;
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Party\Domain\Address;

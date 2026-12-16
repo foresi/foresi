@@ -10,7 +10,7 @@ namespace Foresi\Tests\Contacts\Integration\DocumentTemplates;
 
 use Foresi\Contacts\Contract\ContactTabs;
 use Foresi\Contacts\Integration\DocumentTemplates\AddressLines;
-use Foresi\Contacts\Integration\DocumentTemplates\DocumentsContactTab;
+use Foresi\Contacts\Integration\DocumentTemplates\Ui\DocumentsContactTab;
 use Foresi\Party\Domain\Address;
 use Foresi\Shared\Domain\Id;
 use PHPUnit\Framework\Attributes\Test;

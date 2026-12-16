@@ -11,7 +11,7 @@ namespace Foresi\Contacts\Integration\DocumentTemplates;
 use Foresi\DocumentTemplates\Contract\DocumentLinkTarget;
 use Foresi\Party\Contract\PartyDirectory;
 use Foresi\Party\Contract\PartySummary;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 
 /**
  * Documents linked to a contact of the address book. An archived contact counts
@@ -21,7 +21,7 @@ final readonly class ContactLinkTarget implements DocumentLinkTarget
 {
     public const string KIND = 'contact';
 
-    public function __construct(private PartyDirectory $directory, private UrlGeneratorInterface $urls)
+    public function __construct(private PartyDirectory $directory, private ScreenUrls $urls)
     {
     }
 
@@ -44,7 +44,7 @@ final readonly class ContactLinkTarget implements DocumentLinkTarget
     {
         $contact = $this->contact($kind, $id);
 
-        return $contact instanceof PartySummary ? $this->urls->generate('app_contact_show', ['id' => $contact->id]) : null;
+        return $contact instanceof PartySummary ? $this->urls->of('app_contact_show', ['id' => $contact->id]) : null;
     }
 
     private function contact(string $kind, string $id): ?PartySummary

@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Idoklad\Application;
 
-use Foresi\Invoicing\Application\MailSecrets;
+use Foresi\Invoicing\Contract\MailSecrets;
 
 /**
  * Tries the stored credentials with one small read: a token alone

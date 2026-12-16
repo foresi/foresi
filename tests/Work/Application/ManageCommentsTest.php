@@ -294,7 +294,7 @@ final class ManageCommentsTest extends WorkTestCase
      */
     private function mentioned(TaskComment $comment): array
     {
-        $names = array_map(static fn (CommentMention $mention): string => $mention->membership()->user()->displayName(), $this->em->getRepository(CommentMention::class)->findBy(['comment' => $comment]));
+        $names = array_map(static fn (CommentMention $mention): string => $mention->membership()->displayName(), $this->em->getRepository(CommentMention::class)->findBy(['comment' => $comment]));
         sort($names);
 
         return $names;
@@ -305,7 +305,7 @@ final class ManageCommentsTest extends WorkTestCase
      */
     private function watchers(): array
     {
-        $names = array_map(static fn (TaskWatcher $watcher): string => $watcher->membership()->user()->displayName(), $this->em->getRepository(TaskWatcher::class)->findBy(['task' => $this->task]));
+        $names = array_map(static fn (TaskWatcher $watcher): string => $watcher->membership()->displayName(), $this->em->getRepository(TaskWatcher::class)->findBy(['task' => $this->task]));
         sort($names);
 
         return $names;

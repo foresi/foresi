@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\ExchangeRate\Application;
 
-use Foresi\ExchangeRate\Domain\RateNotAvailable;
+use Foresi\ExchangeRate\Contract\RateNotAvailable;
 use Foresi\Tests\ExchangeRate\Support\RateWorld;
 use PHPUnit\Framework\TestCase;
 

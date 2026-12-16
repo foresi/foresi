@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Domain;
 
-use Foresi\Invoicing\Domain\InvalidSeriesFormat;
-use Foresi\Invoicing\Domain\NumberKey;
-use Foresi\Invoicing\Domain\SeriesFormat;
+use Foresi\Invoicing\Contract\InvalidSeriesFormat;
+use Foresi\Invoicing\Contract\NumberKey;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Domain\VariableSymbol;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

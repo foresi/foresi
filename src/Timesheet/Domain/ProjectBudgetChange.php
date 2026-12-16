@@ -14,7 +14,7 @@ use Foresi\Audit\Domain\AuditRooted;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
-use Foresi\Work\Domain\Project;
+use Foresi\Work\Contract\ProjectRef;
 
 /**
  * One dated change of a project's time budget, plus or minus, such as "+8 h
@@ -42,9 +42,9 @@ class ProjectBudgetChange implements Audited, AuditRooted
      * @throws \DomainException when the minutes are zero or out of range, or the note is too long
      */
     public function __construct(
-        #[ORM\ManyToOne(targetEntity: Project::class)]
+        #[ORM\ManyToOne(targetEntity: ProjectRef::class)]
         #[ORM\JoinColumn(name: 'project_id', nullable: false, onDelete: 'CASCADE')]
-        private readonly Project $project,
+        private readonly ProjectRef $project,
         #[ORM\Column(name: 'effective_on', type: 'date_immutable')]
         private readonly \DateTimeImmutable $effectiveOn,
         #[ORM\Column(type: 'integer')]
@@ -79,7 +79,7 @@ class ProjectBudgetChange implements Audited, AuditRooted
         return $this->id;
     }
 
-    public function project(): Project
+    public function project(): ProjectRef
     {
         return $this->project;
     }

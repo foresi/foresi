@@ -10,11 +10,11 @@ namespace Foresi\Work\Integration\Activities;
 
 use Foresi\Activities\Contract\ActivityTarget;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Work\Application\ProjectRow;
 use Foresi\Work\Application\WorkQueries;
 use Foresi\Work\Contract\ProjectDirectory;
-use Foresi\Work\Infrastructure\Controller\ProjectController;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Foresi\Work\Contract\WorkScreens;
 
 /**
  * Activities about a project, seen by whoever sees the project as its page
@@ -26,7 +26,7 @@ final readonly class ProjectActivityTarget implements ActivityTarget
 {
     public const string KIND = ProjectDirectory::KIND;
 
-    public function __construct(private WorkQueries $queries, private UrlGeneratorInterface $urls)
+    public function __construct(private WorkQueries $queries, private ScreenUrls $urls)
     {
     }
 
@@ -56,7 +56,7 @@ final readonly class ProjectActivityTarget implements ActivityTarget
     {
         $project = $this->project($kind, $id);
 
-        return $project instanceof ProjectRow ? $this->urls->generate(ProjectController::PROJECT_ROUTE, ['id' => $project->id]) : null;
+        return $project instanceof ProjectRow ? $this->urls->of(WorkScreens::PROJECT, ['id' => $project->id]) : null;
     }
 
     private function project(string $kind, string $id): ?ProjectRow

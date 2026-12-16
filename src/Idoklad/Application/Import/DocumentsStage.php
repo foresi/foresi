@@ -13,34 +13,30 @@ use Foresi\Idoklad\Application\IdokladFileUnreadable;
 use Foresi\Idoklad\Domain\IdokladRecord;
 use Foresi\Idoklad\Domain\IdokladResource;
 use Foresi\Idoklad\Domain\ImportOutcome;
-use Foresi\Invoicing\Application\Deductible;
-use Foresi\Invoicing\Application\DeductibleAdvances;
-use Foresi\Invoicing\Application\ImportedDocumentInput;
-use Foresi\Invoicing\Application\ImportedTotals;
-use Foresi\Invoicing\Application\ImportIssuedDocument;
-use Foresi\Invoicing\Application\ImportOutcome as DocumentOutcome;
-use Foresi\Invoicing\Application\InvoiceInput;
-use Foresi\Invoicing\Application\InvoiceStore;
-use Foresi\Invoicing\Application\InvoicingCountries;
-use Foresi\Invoicing\Application\IssueProblem;
-use Foresi\Invoicing\Application\LineInput;
-use Foresi\Invoicing\Application\SeriesCatalog;
+use Foresi\Invoicing\Contract\Deductible;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\ImportedDocumentInput;
+use Foresi\Invoicing\Contract\ImportedTotals;
+use Foresi\Invoicing\Contract\ImportOutcome as DocumentOutcome;
+use Foresi\Invoicing\Contract\InvalidSeriesFormat;
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\InvoicingCountry;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
+use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Contract\VatRegime;
-use Foresi\Invoicing\Domain\InvalidSeriesFormat;
-use Foresi\Invoicing\Domain\NumberKey;
-use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
 use Foresi\Party\Application\InstanceFirm;
 use Foresi\Party\Domain\Address;
 use Foresi\Shared\Contract\Language\Languages;
@@ -115,12 +111,9 @@ final readonly class DocumentsStage implements ImportStage
     private const int EXPORT_TO_ACCOUNTING = 11;
 
     public function __construct(
-        private ImportIssuedDocument $import,
-        private SeriesCatalog $catalog,
+        private InvoiceImports $invoicing,
         private InvoicingCountries $countries,
         private IdokladFiles $files,
-        private DeductibleAdvances $deductible,
-        private InvoiceStore $store,
         private SeriesNames $names,
         private InstanceFirm $firm,
         private Languages $languages,
@@ -241,7 +234,7 @@ final readonly class DocumentsStage implements ImportStage
 
             return;
         }
-        $result = $this->import->import($input);
+        $result = $this->invoicing->document($input);
         // What Foresi priced it at, for the sums by year of a check.
         $computed = $result->computed instanceof ImportedTotals ? $this->totals('computed', $result->computed) : [];
         if (DocumentOutcome::Mismatch === $result->outcome) {
@@ -329,7 +322,7 @@ final readonly class DocumentsStage implements ImportStage
             ...$method instanceof PaymentMethod ? [] : [self::PAYMENT_OPTION_UNSUPPORTED],
             ...$language instanceof DocumentLanguage ? [] : [self::LANGUAGE_UNSUPPORTED],
         ];
-        $other = '' === NumberKey::of($number) ? null : $this->store->kindOfNumber(NumberKey::of($number));
+        $other = '' === NumberKey::of($number) ? null : $this->invoicing->kindOfNumber(NumberKey::of($number));
         if ($other instanceof DocumentKind && $other !== $kind) {
             $reasons[] = self::NUMBER_USED_BY_OTHER_KIND;
             $values += ['kind' => $kind->value, 'other_kind' => $other->value];
@@ -445,7 +438,7 @@ final readonly class DocumentsStage implements ImportStage
     private function deductions(ImportContext $context, array $payload, string $customerId, DocumentLanguage $language, array $taxDocuments, array &$reasons): array
     {
         $proformas = $this->proformasOf($payload);
-        $offered = [] === $proformas ? [] : $this->deductible->for($customerId, null, $language);
+        $offered = [] === $proformas ? [] : $this->invoicing->deductible($customerId, $language);
         $lines = [];
         foreach ($proformas as $proforma) {
             $advanceId = $context->linkedTo(IdokladResource::ProformaInvoices, $proforma);
@@ -558,7 +551,7 @@ final readonly class DocumentsStage implements ImportStage
             if (null === $linked || $this->entityType($record) !== ($sequence->payload()['DocumentType'] ?? null)) {
                 continue;
             }
-            $format = $this->catalog->get($linked)->format();
+            $format = $this->invoicing->oneSeries($linked)->format;
             if (null !== $format->sequenceIn($number, $date)) {
                 $found[$linked] = $this->fixedLength($format, $date);
             }
@@ -598,15 +591,13 @@ final readonly class DocumentsStage implements ImportStage
      */
     private function olderSeries(DocumentKind $kind, SeriesFormat $format): string
     {
-        foreach ($this->catalog->all($kind) as $series) {
-            if ($series->format()->collidesWith($format)) {
-                return $series->id();
+        foreach ($this->invoicing->series($kind) as $series) {
+            if ($series->format->collidesWith($format)) {
+                return $series->id;
             }
         }
-        $series = new Series($this->names->free('iDoklad '.$format->toString()), $format, $kind);
-        $this->catalog->store($series);
 
-        return $series->id();
+        return $this->invoicing->addSeries($this->names->free('iDoklad '.$format->toString()), $format, $kind);
     }
 
     /** How many characters of the series' numbers are not the sequence. */

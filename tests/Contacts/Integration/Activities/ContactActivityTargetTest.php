@@ -11,6 +11,7 @@ namespace Foresi\Tests\Contacts\Integration\Activities;
 use Foresi\Activities\Application\ActivityTargets;
 use Foresi\Contacts\Integration\Activities\ContactActivityTarget;
 use Foresi\Party\Contract\PartyDirectory;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Party\Application\Query\ContactTestCase;
 
 /**
@@ -68,6 +69,6 @@ final class ContactActivityTargetTest extends ContactTestCase
 
     private function target(): ContactActivityTarget
     {
-        return new ContactActivityTarget(self::getContainer()->get(PartyDirectory::class), self::getContainer()->get('router'));
+        return new ContactActivityTarget(self::getContainer()->get(PartyDirectory::class), new ScreenUrls(self::getContainer()->get('router')));
     }
 }

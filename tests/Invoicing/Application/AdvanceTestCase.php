@@ -10,12 +10,12 @@ namespace Foresi\Tests\Invoicing\Application;
 
 use Foresi\Invoicing\Application\AllocationRequest;
 use Foresi\Invoicing\Application\CancelPayment;
-use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\InvoicePayments;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\PaymentRequest;
 use Foresi\Invoicing\Application\RecordPayment;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\VatRateKind;

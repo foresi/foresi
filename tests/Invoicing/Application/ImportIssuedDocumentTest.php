@@ -8,15 +8,15 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Application;
 
-use Foresi\Invoicing\Application\ImportedDocumentInput;
-use Foresi\Invoicing\Application\ImportedDocumentResult;
-use Foresi\Invoicing\Application\ImportedTotals;
 use Foresi\Invoicing\Application\ImportIssuedDocument;
-use Foresi\Invoicing\Application\IssueProblem;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\UndoImportedDocuments;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\ImportedDocumentInput;
+use Foresi\Invoicing\Contract\ImportedDocumentResult;
+use Foresi\Invoicing\Contract\ImportedTotals;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Invoicing\Domain\Invoice;

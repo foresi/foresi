@@ -80,7 +80,7 @@ components:
                 month: { type: string, example: '2026-11', description: 'The month of the occurrence.' }
                 recipient_id: { type: string, format: uuid, description: 'The client, a contact.' }
                 template_id: { type: string, format: uuid, description: 'The recurring invoice whose line rebills the cost.' }
-                template_url: { type: string }
+                template_url: { type: string, nullable: true, description: 'Where a person reads the recurring invoice template in Foresi; null on an installation without its screens.' }
                 recurring_line_id: { type: string, format: uuid }
         MarginRebillLink:
             type: object
@@ -134,7 +134,7 @@ components:
             properties:
                 document_id: { type: string, format: uuid }
                 label: { type: string, description: 'The number and the supplier of the document, for people.' }
-                url: { type: string, description: 'Where a person reads the document in Foresi.' }
+                url: { type: string, nullable: true, description: 'Where a person reads the document in Foresi; null on an installation without its screens.' }
                 trashed: { type: boolean, description: 'A document in the trash has no shares; its mapping stays for a restore.' }
                 document_allocation:
                     type: object

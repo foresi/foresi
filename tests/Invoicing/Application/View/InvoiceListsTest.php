@@ -14,6 +14,7 @@ use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Application\View\ViewFilter;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -33,6 +34,7 @@ final class InvoiceListsTest extends KernelTestCase
 
     public function testEveryAttributeWithAnExpressionIsAFieldBesideTheModulesOwn(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = $this->lists()->of(DocumentKind::Invoice)->fields;
         // The live customer contact is a field of the address book's data source, tested with Contacts.
         $own = array_filter($fields, static fn (string $key): bool => !str_starts_with($key, 'customer.'), \ARRAY_FILTER_USE_KEY);
@@ -53,6 +55,7 @@ final class InvoiceListsTest extends KernelTestCase
 
     public function testAViewKeptOnTheAmountReadsAsTheTotalToPay(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $list = $this->lists()->of(DocumentKind::Invoice);
 
         self::assertEquals(ViewFilter::all(new Condition('payable', 'gt', 1000)), ViewFilter::parse(['conditions' => [['field' => InvoiceLists::AMOUNT, 'op' => 'gt', 'value' => 1000]]], $list));

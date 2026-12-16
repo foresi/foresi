@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Infrastructure\Mail;
 
 use Foresi\Identity\Application\MembershipDirectory;
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Shared\Application\Markdown;
 use Foresi\Shared\Application\SystemMail;
 use Foresi\Shared\Application\SystemMailer;
@@ -48,15 +48,15 @@ final readonly class SystemNotificationMailer implements NotificationMailer
         return $this->mailer->isConfigured();
     }
 
-    public function immediate(Notification $notification, NotificationKind $kind, Membership $actor, ?TaskComment $comment): void
+    public function immediate(Notification $notification, NotificationKind $kind, MembershipRef $actor, ?TaskComment $comment): void
     {
         $recipient = $notification->recipient();
-        $locale = $recipient->user()->locale();
+        $locale = $recipient->locale();
         $task = $notification->task();
         $unsubscribe = $this->links->unsubscribe($recipient, $kind->value);
         $context = [
             'locale' => $locale,
-            'event' => $this->translator->trans('work.history.entry', ['who' => $actor->user()->displayName(), 'what' => $this->translator->trans('work.notifications.event.'.$kind->value, [], null, $locale)], null, $locale),
+            'event' => $this->translator->trans('work.history.entry', ['who' => $actor->displayName(), 'what' => $this->translator->trans('work.notifications.event.'.$kind->value, [], null, $locale)], null, $locale),
             'task' => $task->title(),
             'project' => $task->project()->name(),
             'excerpt' => $comment instanceof TaskComment ? self::excerpt($this->markdown->toHtml($comment->text())) : null,
@@ -69,13 +69,13 @@ final readonly class SystemNotificationMailer implements NotificationMailer
         $this->send($recipient, $locale, $subject, '@Work/email/notification', $context, $unsubscribe);
     }
 
-    public function digest(Membership $recipient, array $notifications): void
+    public function digest(MembershipRef $recipient, array $notifications): void
     {
-        $locale = $recipient->user()->locale();
+        $locale = $recipient->locale();
         $projects = [];
         foreach ($notifications as $notification) {
             $task = $notification->task();
-            $event = $this->translator->trans('work.history.entry', ['who' => $notification->actor()->user()->displayName(), 'what' => $this->translator->trans('work.notifications.event.'.$notification->kind()->value, [], null, $locale)], null, $locale);
+            $event = $this->translator->trans('work.history.entry', ['who' => $notification->actor()->displayName(), 'what' => $this->translator->trans('work.notifications.event.'.$notification->kind()->value, [], null, $locale)], null, $locale);
             if ($notification->events() > 1) {
                 $event = $this->translator->trans('work.notifications.more', ['event' => $event, 'count' => $notification->events() - 1], null, $locale);
             }
@@ -115,21 +115,21 @@ final readonly class SystemNotificationMailer implements NotificationMailer
     /**
      * @param array<string, mixed> $context
      */
-    private function send(Membership $recipient, string $locale, string $subject, string $template, array $context, string $unsubscribe): void
+    private function send(MembershipRef $recipient, string $locale, string $subject, string $template, array $context, ?string $unsubscribe): void
     {
         $this->mailer->send(new SystemMail(
-            $recipient->user()->email(),
+            $recipient->email(),
             $subject,
             trim($this->twig->render($template.'.txt.twig', $context)),
             $this->twig->render($template.'.html.twig', $context),
             $locale,
             $this->organisation($recipient),
-            ['List-Unsubscribe' => '<'.$unsubscribe.'>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'],
+            null === $unsubscribe ? [] : ['List-Unsubscribe' => '<'.$unsubscribe.'>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'],
         ));
     }
 
-    private function organisation(Membership $recipient): ?string
+    private function organisation(MembershipRef $recipient): ?string
     {
-        return $this->directory->organisationOf($recipient->user()->id())?->name;
+        return $this->directory->organisationOf($recipient->userId())?->name;
     }
 }

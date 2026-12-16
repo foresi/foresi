@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Contacts\Integration\Activities;
 
 use Foresi\Contacts\Contract\ContactTabs;
-use Foresi\Contacts\Integration\Activities\ActivitiesContactTab;
+use Foresi\Contacts\Integration\Activities\Ui\ActivitiesContactTab;
 use Foresi\Shared\Domain\Id;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

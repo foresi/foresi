@@ -29,4 +29,11 @@ interface ProjectDirectory
      * @return list<ProjectSummary> the projects of the client the person sees, by name; the archived ones too unless active only
      */
     public function ofClient(?string $clientId, bool $activeOnly = true): array;
+
+    /**
+     * The projects the person sees, by name, for a picker or a report (since module API 4.0).
+     *
+     * @return list<ProjectSummary> the active ones, or the archived ones alone
+     */
+    public function all(bool $archived = false): array;
 }

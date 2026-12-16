@@ -10,18 +10,18 @@ namespace Foresi\Timesheet\Infrastructure\Mcp;
 
 use Foresi\Shared\Contract\Mcp\ReadTool;
 use Foresi\Shared\Contract\Mcp\ToolOutput;
+use Foresi\Shared\Contract\Mcp\ToolRefusal;
 use Foresi\Shared\Contract\Mcp\ToolSchema;
-use Foresi\Timesheet\Application\ProjectBudget;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Timesheet\Application\ProjectBudgetReads;
 use Foresi\Timesheet\Infrastructure\Api\TimesheetJson;
-use Foresi\Work\Infrastructure\Mcp\WorkToolPages;
 
 /**
  * The time budget of one project, as GET /api/v1/projects/{id}/budget writes it.
  */
 final readonly class GetProjectBudgetTool implements ReadTool
 {
-    public function __construct(private ProjectBudgetReads $budgets, private WorkToolPages $pages)
+    public function __construct(private ProjectBudgetReads $budgets)
     {
     }
 
@@ -59,7 +59,11 @@ final readonly class GetProjectBudgetTool implements ReadTool
 
     public function call(array $arguments): ToolOutput
     {
-        $budget = $this->pages->read(fn (): ProjectBudget => $this->budgets->budget(ToolSchema::text($arguments, 'project_id') ?? ''));
+        try {
+            $budget = $this->budgets->budget(ToolSchema::text($arguments, 'project_id') ?? '');
+        } catch (Refused $refused) {
+            throw ToolRefusal::of($refused);
+        }
 
         return new ToolOutput(TimesheetJson::budget($budget), $budget->hasBudget() ? 'The time budget of the project with its changes.' : 'The project has no time budget yet.');
     }

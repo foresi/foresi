@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Form;
 
-use Foresi\Invoicing\Application\RecurringInput;
+use Foresi\Invoicing\Contract\RecurringInput;
 
 /**
  * The form of a recurring template as sent. As with an invoice, the input is always

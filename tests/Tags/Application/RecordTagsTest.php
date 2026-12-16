@@ -234,20 +234,17 @@ final class RecordTagsTest extends TagsTestCase
         self::assertNull($this->tags()->historyChange(TagLink::class, ['tag' => [null, 'not-an-id']]));
     }
 
-    public function testTheRelationFiltersARecordByTheNamesOfItsLiveTags(): void
+    public function testTheFilterReachesTheLiveTagsOfARecord(): void
     {
-        $relation = $this->tags()->relation('fixture_note', 'note');
+        $filter = $this->tags()->filter('fixture_note', 'note');
 
-        self::assertSame('tags', $relation->key);
-        self::assertSame('tags.relation.tags', $relation->label);
-        self::assertSame('tags_tag.name', $relation->name);
-        self::assertSame('tags.relation.name', $relation->nameLabel);
-        self::assertSame(\sprintf("%s tags_link, %s tags_tag WHERE tags_link.tag = tags_tag AND tags_tag.deletedAt IS NULL AND tags_link.kind = 'fixture_note' AND tags_link.recordId = note.id", TagLink::class, Tag::class), $relation->within);
-        self::assertTrue($relation->many());
+        self::assertSame(\sprintf("%s tags_link, %s tags_tag WHERE tags_link.tag = tags_tag AND tags_tag.deletedAt IS NULL AND tags_link.kind = 'fixture_note' AND tags_link.recordId = note.id", TagLink::class, Tag::class), $filter->within);
+        self::assertSame('tags_tag.name', $filter->name);
+        self::assertSame('tags_tag.id', $filter->id);
 
         foreach ([['Fixture', 'note'], ['fixture_note', 'n.id'], ["x' OR 1=1", 'note']] as [$kind, $alias]) {
             try {
-                $this->tags()->relation($kind, $alias);
+                $this->tags()->filter($kind, $alias);
                 self::fail($kind.' '.$alias);
             } catch (\InvalidArgumentException $error) {
                 self::assertStringContainsString('snake case', $error->getMessage());

@@ -18,7 +18,7 @@
         "firebase/php-jwt": "^7.2",
         "foresi/audit": "self.version",
         "foresi/instance": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
         "nelmio/api-doc-bundle": "^5.13",

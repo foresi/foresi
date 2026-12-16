@@ -9,10 +9,9 @@
         "source": "https://github.com/foresi/foresi"
     },
     "require": {
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/received-documents": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "symfony/console": "7.4.*",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/http-client": "^7.4.24",
@@ -29,7 +28,9 @@
             "kind": "module",
             "namespace": "Foresi\\AiReader\\",
             "bundle": "Foresi\\AiReader\\AiReaderBundle",
-            "optional": [],
+            "optional": [
+                "ui"
+            ],
             "config-requires": [
                 "symfony/http-client"
             ]

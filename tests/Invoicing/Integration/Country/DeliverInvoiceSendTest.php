@@ -81,7 +81,7 @@ final class DeliverInvoiceSendTest extends SendingTestCase
         self::assertSame('invoices@example.com', $message->from);
         self::assertSame('Example Firm', $message->fromName);
 
-        $raw = new SymfonyMailGateway(self::getContainer()->get(\Foresi\Invoicing\Application\MailSecrets::class), self::getContainer()->get(\Foresi\Invoicing\Application\MailHostPolicy::class))->email($message)->toString();
+        $raw = new SymfonyMailGateway(self::getContainer()->get(\Foresi\Invoicing\Contract\MailSecrets::class), self::getContainer()->get(\Foresi\Invoicing\Application\MailHostPolicy::class))->email($message)->toString();
         [$head] = explode("\r\n\r\n", $raw, 2);
         $lines = preg_split('/\r\n(?![ \t])/', $head);
         self::assertIsArray($lines);

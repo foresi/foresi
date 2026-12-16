@@ -12,6 +12,7 @@ use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Party\Application\PartyDetails;
 use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Application\PartyRow;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyRole;
@@ -75,8 +76,13 @@ final readonly class CustomerPicker
         return $party instanceof Party && !$party->isArchived() ? $this->option($party) : null;
     }
 
-    public function option(Party $party): CustomerOption
+    public function option(PartyRef $customer): CustomerOption
     {
+        // The contact is in the unit of work already: Doctrine resolves PartyRef to Party.
+        $party = $this->parties->find($customer->id());
+        if (!$party instanceof Party) {
+            throw new \LogicException(\sprintf('There is no contact %s.', $customer->id()));
+        }
         $email = $this->details->invoicingEmails($party)[0] ?? $this->details->generalEmail($party);
 
         return new CustomerOption(

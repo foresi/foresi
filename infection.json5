@@ -49,7 +49,7 @@
             "Foresi\\Instance\\Domain\\TenantId::generate",
             "Foresi\\Invoicing\\Contract\\Percent::fromString",
             "Foresi\\Invoicing\\Contract\\Quantity::fromString",
-            "Foresi\\Invoicing\\Domain\\SeriesFormat::beyondCounter",
+            "Foresi\\Invoicing\\Contract\\SeriesFormat::beyondCounter",
             "Foresi\\Country\\CzechRepublic\\Party\\CzechBankAccount::toIban",
             "Foresi\\Country\\CzechRepublic\\Party\\CzechRegistrationNumberValidator::validate",
             "Foresi\\Shared\\Domain\\Schedule\\RecurringSchedule::estimate",
@@ -220,7 +220,7 @@
         // and NumberFormatter formats an integer without failing.
         "CastString": {"ignore": [
             // Equivalent mutant: the invoicing enums are backed by strings, so their values are string keys already.
-            "Foresi\\Invoicing\\Integration\\Contacts\\ContactDefaultsColumns::options",
+            "Foresi\\Invoicing\\Integration\\Contacts\\Ui\\ContactDefaultsColumns::options",
             // Equivalent mutants of Margin: the percent of a percent split is always set (checked when the allocation is made), and only a staff member decides, who is a stored user, so the actor has an id.
             "Foresi\\Margin\\Domain\\ShareSplitter::percent",
             "Foresi\\Margin\\Application\\AllocationWrites::setLine",
@@ -231,7 +231,7 @@
             "Foresi\\Invoicing\\Application\\MailText::renderBody",
             "Foresi\\Invoicing\\Application\\MailMarkdown::escape",
             "Foresi\\Invoicing\\Application\\MailMarkdown::plain",
-            "Foresi\\Invoicing\\Application\\DocumentFormat::money::31",
+            "Foresi\\Invoicing\\Contract\\DocumentFormat::money::31",
             // The first group of the pattern always takes part in a match.
             "Foresi\\Invoicing\\Domain\\PeriodText::resolve::43",
             // preg_replace() without the u flag always returns a string.

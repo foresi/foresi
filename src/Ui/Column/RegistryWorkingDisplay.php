@@ -11,6 +11,7 @@ namespace Foresi\Ui\Column;
 use Foresi\Shared\Application\View\ViewRules;
 use Foresi\Ui\Contract\Column;
 use Foresi\Ui\Contract\ListDisplay;
+use Foresi\Ui\Contract\QuickPins;
 use Foresi\Ui\Contract\ResolvedColumn;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
@@ -37,8 +38,8 @@ final readonly class RegistryWorkingDisplay implements WorkingDisplay
     public function read(string $list, array $context, ?array $saved, array $query, array $groups = [], ?array $pins = null, bool $calendar = false): WorkingState
     {
         // The view's quick filters, or the list's own while it keeps none (a shipped view).
-        $basePins = null === $pins ? [] : (self::pins($saved['pinned'] ?? null, $pins['fields']) ?? self::pins($pins['default'], $pins['fields']) ?? []);
-        $wantedPins = null === $pins || !\array_key_exists(self::PINNED, $query) ? null : (self::pins($query[self::PINNED], $pins['fields']) ?? []);
+        $basePins = null === $pins ? [] : (QuickPins::names($saved['pinned'] ?? null, $pins['fields']) ?? QuickPins::names($pins['default'], $pins['fields']) ?? []);
+        $wantedPins = null === $pins || !\array_key_exists(self::PINNED, $query) ? null : (QuickPins::names($query[self::PINNED], $pins['fields']) ?? []);
         $base = $this->registry->display($list, $context, $saved);
         $keys = $this->keys($query[self::COLUMNS] ?? null);
         $baseGroup = $this->group($base->groupBy, $groups);
@@ -103,34 +104,6 @@ final readonly class RegistryWorkingDisplay implements WorkingDisplay
         ], static fn (?string $value): bool => null !== $value);
 
         return new WorkingState($display, $payload, $all, true, $kept, $shownPins);
-    }
-
-    /**
-     * The quick filters a value names: a comma separated string (or a list, as a form without
-     * JavaScript sends it), each a field the list can pin, once and at most MAX_PINNED; null when
-     * it names none at all.
-     *
-     * @param list<string> $fields
-     *
-     * @return list<string>|null
-     */
-    public static function pins(mixed $value, array $fields): ?array
-    {
-        if (\is_string($value)) {
-            $value = '' === $value ? [] : explode(',', $value);
-        }
-        if (!\is_array($value)) {
-            return null;
-        }
-        $keys = [];
-        foreach ($value as $key) {
-            $key = \is_string($key) ? trim($key) : '';
-            if (\in_array($key, $fields, true) && !\in_array($key, $keys, true)) {
-                $keys[] = $key;
-            }
-        }
-
-        return \array_slice($keys, 0, self::MAX_PINNED);
     }
 
     /**

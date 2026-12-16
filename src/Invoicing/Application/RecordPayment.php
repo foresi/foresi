@@ -11,6 +11,8 @@ namespace Foresi\Invoicing\Application;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\Event\PaymentRecorded;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\Payment;
 use Foresi\Invoicing\Domain\PaymentAllocation;

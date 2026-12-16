@@ -11,6 +11,7 @@ namespace Foresi\Tests\Work\Application\View;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Tests\Shared\Support\NeedsTags;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Work\Application\View\ProjectLists;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -41,6 +42,7 @@ final class ProjectListsTest extends KernelTestCase
 
     public function testTheFieldsFitAProject(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = $this->lists()->list()->fields;
 
         // The client is Work's Contacts integration's (tests/Work/Integration/Contacts); other modules' fields have a prefix.

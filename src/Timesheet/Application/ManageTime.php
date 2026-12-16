@@ -13,15 +13,12 @@ use Foresi\Identity\Application\OwnerCheck;
 use Foresi\Identity\Application\People;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Instance\Application\InstanceClock;
+use Foresi\Shared\Contract\Refused;
+use Foresi\Shared\Domain\Duration;
 use Foresi\Timesheet\Domain\TimeEntry;
-use Foresi\Work\Application\Projects;
-use Foresi\Work\Application\VisibleWork;
-use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Application\WorkUnit;
-use Foresi\Work\Application\WorkVisibility;
-use Foresi\Work\Domain\Duration;
-use Foresi\Work\Domain\Project;
-use Foresi\Work\Domain\Task;
+use Foresi\Work\Contract\ProjectRef;
+use Foresi\Work\Contract\RecordedWork;
+use Foresi\Work\Contract\TaskRef;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -46,15 +43,14 @@ final readonly class ManageTime
     public function __construct(
         private ProjectTimeSettings $settings,
         private TimeEntries $entries,
-        private Projects $projects,
-        private VisibleWork $work,
-        private WorkVisibility $visibility,
+        private RecordedWork $work,
+        private RecordedWork $visibility,
         private People $people,
         private OwnerCheck $owner,
         private AuditActor $actor,
         private ClockInterface $clock,
         private InstanceClock $instanceClock,
-        private WorkUnit $unit,
+        private TimeUnit $unit,
     ) {
     }
 
@@ -63,7 +59,7 @@ final readonly class ManageTime
      *
      * @param ?bool $billable null for the project's default
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function log(
         string $projectId,
@@ -91,7 +87,7 @@ final readonly class ManageTime
      * Changes everything an entry says but its project and its person; the
      * task may change within the project.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function edit(
         string $entryId,
@@ -119,7 +115,7 @@ final readonly class ManageTime
     /**
      * Puts the entry in the trash; a running timer is stopped first.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function delete(string $entryId): TimeEntry
     {
@@ -138,12 +134,12 @@ final readonly class ManageTime
      * Takes the entry out of the trash, for whom may delete it; its task, when
      * in the trash itself, comes out first.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function restore(string $entryId): TimeEntry
     {
         $entry = $this->entries->entry($entryId);
-        if (!$entry instanceof TimeEntry || !$entry->isDeleted() || !$this->visibility->scope()->seesWorkOn($entry->project(), $entry->task())) {
+        if (!$entry instanceof TimeEntry || !$entry->isDeleted() || !$this->visibility->seesWorkOn($entry->project(), $entry->task())) {
             throw new TimeRefused('unknown');
         }
         $this->mayChange($entry);
@@ -164,7 +160,7 @@ final readonly class ManageTime
      *
      * @param ?bool $billable null for the project's default
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function startTimer(string $projectId, ?string $taskId, string $note = '', ?bool $billable = null): TimeEntry
     {
@@ -178,7 +174,7 @@ final readonly class ManageTime
             if ($running instanceof TimeEntry) {
                 $running->stop($now);
                 // The running one is saved before the new one, which the unique index of running timers would refuse otherwise.
-                $this->projects->flush();
+                $this->entries->flush();
             }
             $this->entries->add($entry);
 
@@ -191,7 +187,7 @@ final readonly class ManageTime
      *
      * @return ?TimeEntry the stopped entry, or null when no timer ran
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     public function stopTimer(): ?TimeEntry
     {
@@ -211,15 +207,15 @@ final readonly class ManageTime
      * The project and the task time goes on, where the person may log it: a
      * task they see, of the project; or the project, open to them as a whole.
      *
-     * @return array{Project, ?Task}
+     * @return array{ProjectRef, ?TaskRef}
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     private function target(string $projectId, ?string $taskId): array
     {
         // Time on a task needs only the task to be seen, not the whole project.
         $task = null === $taskId ? null : $this->work->task($taskId);
-        if ($task instanceof Task && $task->project()->id() !== $projectId) {
+        if ($task instanceof TaskRef && $task->project()->id() !== $projectId) {
             throw new TimeRefused('time_task');
         }
         $project = $task?->project() ?? $this->work->project($projectId);
@@ -237,13 +233,13 @@ final readonly class ManageTime
      * An entry the person sees and may change: their own, or anyone's for an
      * owner, not invoiced and not in the trash.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     private function editable(string $entryId): TimeEntry
     {
         $entry = $this->entries->entry($entryId);
         $task = $entry?->task();
-        if (!$entry instanceof TimeEntry || $entry->isDeleted() || true === $task?->isDeleted() || !$this->visibility->scope()->seesWorkOn($entry->project(), $task)) {
+        if (!$entry instanceof TimeEntry || $entry->isDeleted() || true === $task?->isDeleted() || !$this->visibility->seesWorkOn($entry->project(), $task)) {
             throw new TimeRefused('unknown');
         }
         $this->mayChange($entry);
@@ -275,7 +271,7 @@ final readonly class ManageTime
     /**
      * The person's own entry, or anyone's for an owner.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     private function mayChange(TimeEntry $entry): void
     {
@@ -287,7 +283,7 @@ final readonly class ManageTime
     /**
      * The active membership of the signed-in person.
      *
-     * @throws TimeRefused|WorkRefused
+     * @throws Refused
      */
     private function me(): Membership
     {
@@ -303,7 +299,7 @@ final readonly class ManageTime
     /**
      * The minutes given, or those from the start to the end: one of the two.
      *
-     * @throws TimeRefused|WorkRefused when neither or both are given, or the time is nothing or more than a day
+     * @throws Refused when neither or both are given, or the time is nothing or more than a day
      */
     private function minutes(?int $minutes, ?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $endedAt): int
     {
@@ -313,8 +309,6 @@ final readonly class ManageTime
                 null === $minutes && $startedAt instanceof \DateTimeImmutable && $endedAt instanceof \DateTimeImmutable => Duration::between($startedAt, $endedAt)->minutes,
                 default => throw new TimeRefused('duration'),
             };
-        } catch (TimeRefused|WorkRefused $refused) {
-            throw $refused;
         } catch (\DomainException) {
             throw new TimeRefused('duration');
         }

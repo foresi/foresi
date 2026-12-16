@@ -8,17 +8,17 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Application;
 
-use Foresi\Invoicing\Application\IssueProblem;
-use Foresi\Invoicing\Application\LineInput;
-use Foresi\Invoicing\Application\RecurringInput;
 use Foresi\Invoicing\Application\RecurringInvoices;
 use Foresi\Invoicing\Application\RecurringLifecycle;
-use Foresi\Invoicing\Application\RecurringRefused;
 use Foresi\Invoicing\Application\SaveRecurringInvoice;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
-use Foresi\Invoicing\Domain\RecurringDelivery;
-use Foresi\Invoicing\Domain\TaxPointRule;
+use Foresi\Invoicing\Contract\RecurringDelivery;
+use Foresi\Invoicing\Contract\RecurringInput;
+use Foresi\Invoicing\Contract\RecurringRefused;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Domain\Schedule\RecurrenceUnit;

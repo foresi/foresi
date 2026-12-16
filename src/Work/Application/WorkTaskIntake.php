@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Work\Application;
 
 use Foresi\Work\Contract\TaskIntake;
+use Foresi\Work\Contract\TaskProject;
+use Foresi\Work\Domain\ProjectVisibility;
 
 /**
  * The contract over Work's own use cases: ManageTasks makes the task and
@@ -22,6 +24,7 @@ final readonly class WorkTaskIntake implements TaskIntake
         private ManageSharing $sharing,
         private Projects $store,
         private WorkUnit $unit,
+        private WorkQueries $queries,
     ) {
     }
 
@@ -41,5 +44,17 @@ final readonly class WorkTaskIntake implements TaskIntake
 
             return $task->id();
         });
+    }
+
+    public function projects(int $limit = 20): array
+    {
+        return array_map(static fn (ProjectRow $row): TaskProject => new TaskProject($row->id, $row->name, ProjectVisibility::Organisation === $row->visibility), $this->queries->taskableProjects(limit: $limit));
+    }
+
+    public function people(string $projectId): ?array
+    {
+        $people = $this->queries->projectPeople($projectId);
+
+        return null === $people ? null : array_column(array_map(static fn (Choice $choice): array => ['id' => $choice->id, 'name' => $choice->name], $people), 'name', 'id');
     }
 }

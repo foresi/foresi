@@ -16,6 +16,7 @@ use Foresi\Invoicing\Contract\LineAmounts;
 use Foresi\Invoicing\Domain\DocumentTotals;
 use Foresi\Invoicing\Domain\InvalidDeletionReason;
 use Foresi\Invoicing\Domain\Invoice;
+use Foresi\Invoicing\Domain\InvoiceChange;
 use Foresi\Invoicing\Domain\LineValues;
 use Foresi\Shared\Application\ConflictRetry;
 use Foresi\Shared\Application\TransactionalWork;
@@ -191,7 +192,7 @@ final class TrashInvoiceTest extends InvoiceTestCase
         $values = new LineValues($line->price(), $line->quantity(), $line->priceType(), $line->treatment(), $line->rate(), $line->discount());
         $amounts = new LineAmounts($line->unitNet(), $line->net(), $line->vat(), $line->gross());
         $customerParty = $invoice->customerParty();
-        $change = $this->input()->change($customerParty, $invoice->customer(), DocumentKind::Invoice);
+        $change = InvoiceChange::of($this->input(), $customerParty, $invoice->customer(), DocumentKind::Invoice);
         $tries = [
             'change' => static fn () => $invoice->change($change, new \DateTimeImmutable('2026-11-06 12:00')),
             'totals' => static fn () => $invoice->assignTotals($totals),

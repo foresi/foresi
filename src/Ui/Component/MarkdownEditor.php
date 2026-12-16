@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Component;
 
+use Foresi\Ui\Contract\Component\MarkdownPreview;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
@@ -32,7 +33,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 #[AsTwigComponent]
 final class MarkdownEditor extends AbstractControl
 {
-    public const string TOKEN = 'markdown_preview';
+    public const string TOKEN = MarkdownPreview::TOKEN;
 
     public string $value = '';
     public int $rows = 4;

@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Domain;
 
-use Foresi\Invoicing\Domain\TaxPointRule;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use PHPUnit\Framework\TestCase;
 
 final class TaxPointRuleTest extends TestCase

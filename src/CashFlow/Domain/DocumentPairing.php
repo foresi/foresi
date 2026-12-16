@@ -10,7 +10,7 @@ namespace Foresi\CashFlow\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\CashFlow\Contract\PairingState;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -62,9 +62,9 @@ class DocumentPairing
         private readonly string $subjectType,
         #[ORM\Column(name: 'subject_id', type: 'string', length: self::MAX_SUBJECT_ID)]
         private readonly string $subjectId,
-        #[ORM\ManyToOne(targetEntity: Party::class)]
+        #[ORM\ManyToOne(targetEntity: PartyRef::class)]
         #[ORM\JoinColumn(name: 'counterparty_id', nullable: true, onDelete: 'RESTRICT')]
-        private ?Party $counterparty,
+        private ?PartyRef $counterparty,
         #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
         private readonly \DateTimeImmutable $createdAt,
     ) {
@@ -76,7 +76,7 @@ class DocumentPairing
     /**
      * A document that belongs to exactly this occurrence, with no one to decide.
      */
-    public static function auto(string $subjectType, string $subjectId, ?Party $counterparty, PlannedItem $item, \DateTimeImmutable $on, \DateTimeImmutable $now): self
+    public static function auto(string $subjectType, string $subjectId, ?PartyRef $counterparty, PlannedItem $item, \DateTimeImmutable $on, \DateTimeImmutable $now): self
     {
         $pairing = new self($subjectType, $subjectId, $counterparty, $now);
         $pairing->becomeAuto($item, $on, $counterparty, $now);
@@ -90,7 +90,7 @@ class DocumentPairing
      * @param list<PairingCandidate> $candidates at least one
      * @param PlannedItem|null       $only       the item of the one candidate, when there is exactly one
      */
-    public static function propose(string $subjectType, string $subjectId, ?Party $counterparty, array $candidates, ?PlannedItem $only, \DateTimeImmutable $now): self
+    public static function propose(string $subjectType, string $subjectId, ?PartyRef $counterparty, array $candidates, ?PlannedItem $only, \DateTimeImmutable $now): self
     {
         $pairing = new self($subjectType, $subjectId, $counterparty, $now);
         $pairing->becomeProposed($candidates, $only, $counterparty, $now);
@@ -103,7 +103,7 @@ class DocumentPairing
      *
      * @throws \LogicException when a person decided already
      */
-    public function becomeAuto(PlannedItem $item, \DateTimeImmutable $on, ?Party $counterparty, \DateTimeImmutable $now): void
+    public function becomeAuto(PlannedItem $item, \DateTimeImmutable $on, ?PartyRef $counterparty, \DateTimeImmutable $now): void
     {
         $this->denyWhenDecided();
         $this->state = PairingState::Auto;
@@ -121,7 +121,7 @@ class DocumentPairing
      *
      * @throws \LogicException when a person decided already, no candidate is given, or $only is not the one candidate
      */
-    public function becomeProposed(array $candidates, ?PlannedItem $only, ?Party $counterparty, \DateTimeImmutable $now): void
+    public function becomeProposed(array $candidates, ?PlannedItem $only, ?PartyRef $counterparty, \DateTimeImmutable $now): void
     {
         $this->denyWhenDecided();
         if ([] === $candidates) {

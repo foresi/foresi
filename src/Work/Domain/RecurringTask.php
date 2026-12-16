@@ -11,6 +11,7 @@ namespace Foresi\Work\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Shared\Contract\Privacy\NotPersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalData;
@@ -76,9 +77,9 @@ class RecurringTask implements Audited
     #[ORM\JoinColumn(name: 'section_id', nullable: true, onDelete: 'SET NULL')]
     private ?Section $section;
 
-    #[ORM\ManyToOne(targetEntity: Membership::class)]
+    #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
     #[ORM\JoinColumn(name: 'responsible_id', nullable: true, onDelete: 'SET NULL')]
-    private ?Membership $responsible;
+    private ?MembershipRef $responsible;
 
     #[ORM\Column(type: 'string', length: 16, enumType: Priority::class)]
     private Priority $priority;
@@ -447,7 +448,7 @@ class RecurringTask implements Audited
         return $this->section;
     }
 
-    public function responsible(): ?Membership
+    public function responsible(): ?MembershipRef
     {
         return $this->responsible;
     }

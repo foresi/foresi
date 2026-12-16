@@ -10,10 +10,11 @@ namespace Foresi\Work\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
+use Foresi\Work\Contract\ProjectRef;
 
 /**
  * A body of work of the organisation, for a client or internal. It belongs to
@@ -28,7 +29,7 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Entity]
 #[ORM\Table(name: 'project')]
 #[ORM\Index(name: 'idx_project_client', columns: ['client_id'])]
-class Project implements Audited
+class Project implements Audited, ProjectRef
 {
     public const int MAX_NAME_LENGTH = 200;
 
@@ -53,9 +54,9 @@ class Project implements Audited
     public function __construct(
         string $name,
         /** The contact the work is for, of any kind; null for internal work. */
-        #[ORM\ManyToOne(targetEntity: Party::class)]
+        #[ORM\ManyToOne(targetEntity: PartyRef::class)]
         #[ORM\JoinColumn(name: 'client_id', nullable: true, onDelete: 'RESTRICT')]
-        private ?Party $client,
+        private ?PartyRef $client,
         #[ORM\Column(name: 'workflow_template', type: 'string', length: 16, enumType: WorkflowTemplate::class)]
         private WorkflowTemplate $workflowTemplate,
         #[ORM\Column(name: 'created_by', type: 'guid')]
@@ -80,7 +81,7 @@ class Project implements Audited
         $this->description = $description;
     }
 
-    public function assignClient(?Party $client): void
+    public function assignClient(?PartyRef $client): void
     {
         $this->client = $client;
     }
@@ -132,7 +133,7 @@ class Project implements Audited
         return $this->description;
     }
 
-    public function client(): ?Party
+    public function client(): ?PartyRef
     {
         return $this->client;
     }

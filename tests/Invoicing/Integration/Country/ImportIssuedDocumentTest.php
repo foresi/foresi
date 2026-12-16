@@ -13,37 +13,38 @@ use Foresi\Invoicing\Application\AdvanceDeductions;
 use Foresi\Invoicing\Application\AdvanceDocuments;
 use Foresi\Invoicing\Application\CustomerCopies;
 use Foresi\Invoicing\Application\DocumentExports;
-use Foresi\Invoicing\Application\ImportedDocumentInput;
-use Foresi\Invoicing\Application\ImportedDocumentResult;
 use Foresi\Invoicing\Application\ImportedDocuments;
-use Foresi\Invoicing\Application\ImportedTotals;
 use Foresi\Invoicing\Application\ImportIssuedDocument;
-use Foresi\Invoicing\Application\ImportOutcome;
 use Foresi\Invoicing\Application\InvoiceBundle;
 use Foresi\Invoicing\Application\InvoicePayments;
 use Foresi\Invoicing\Application\InvoicePdf;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRules;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\LinePricing;
 use Foresi\Invoicing\Application\NumberAllocator;
 use Foresi\Invoicing\Application\OriginalDocuments;
 use Foresi\Invoicing\Application\SeriesCatalog;
-use Foresi\Invoicing\Application\UndoBlocker;
 use Foresi\Invoicing\Application\UndoImportedDocuments;
 use Foresi\Invoicing\Application\UndrawableDocument;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\ImportedDocumentInput;
+use Foresi\Invoicing\Contract\ImportedDocumentResult;
+use Foresi\Invoicing\Contract\ImportedTotals;
+use Foresi\Invoicing\Contract\ImportOutcome;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\TotalRounding;
+use Foresi\Invoicing\Contract\UndoBlocker;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Invoicing\Domain\ExportState;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
 use Foresi\Party\Application\PartyQuery;
+use Foresi\Party\Contract\PartyRoles;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\PartyRole;
 use Foresi\Shared\Application\ConflictRetry;
@@ -346,6 +347,7 @@ final class ImportIssuedDocumentTest extends AdvanceTestCase
             $container->get(AdvanceDeductions::class),
             $container->get(AdvanceDocuments::class),
             $container->get(InvoicePayments::class),
+            $container->get(PartyRoles::class),
         );
 
         try {

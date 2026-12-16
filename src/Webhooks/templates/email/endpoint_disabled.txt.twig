@@ -5,6 +5,8 @@
 
 {{ 'webhooks.disabled_mail.pending'|trans({}, null, locale) }}
 
+{% if endpointUrl %}
 {{ 'webhooks.disabled_mail.open'|trans({}, null, locale) }}:
 {{ endpointUrl }}
+{% endif %}
 {% endautoescape %}

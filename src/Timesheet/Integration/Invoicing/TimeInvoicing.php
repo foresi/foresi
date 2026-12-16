@@ -17,8 +17,8 @@ use Foresi\Shared\Domain\Money;
 use Foresi\Timesheet\Application\TimeEntryRow;
 use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeReportFilter;
-use Foresi\Work\Application\ProjectRow;
-use Foresi\Work\Application\WorkQueries;
+use Foresi\Work\Contract\ProjectDirectory;
+use Foresi\Work\Contract\ProjectSummary;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
@@ -38,7 +38,7 @@ final readonly class TimeInvoicing
      */
     public function __construct(
         private TimeQueries $time,
-        private WorkQueries $work,
+        private ProjectDirectory $work,
         private RateResolver $rates,
         private InstanceFirm $firm,
         private OwnerCheck $owner,
@@ -51,15 +51,15 @@ final readonly class TimeInvoicing
     /**
      * Every project, archived ones included, by name: their time may still be due.
      *
-     * @return list<ProjectRow>
+     * @return list<ProjectSummary>
      *
      * @throws TimeInvoicingRefused for anyone but an owner
      */
     public function projects(): array
     {
         $this->checkOwner();
-        $projects = [...$this->work->projects(), ...$this->work->projects(true)];
-        usort($projects, static fn (ProjectRow $a, ProjectRow $b): int => strnatcasecmp($a->name, $b->name));
+        $projects = [...$this->work->all(), ...$this->work->all(true)];
+        usort($projects, static fn (ProjectSummary $a, ProjectSummary $b): int => strnatcasecmp($a->name, $b->name));
 
         return $projects;
     }

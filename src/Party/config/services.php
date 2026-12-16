@@ -9,6 +9,7 @@ declare(strict_types=1);
 use Foresi\Party\Application\AccountNumbers;
 use Foresi\Party\Application\CompanyRegistry;
 use Foresi\Party\Application\ContactImports;
+use Foresi\Party\Application\ContactRoles;
 use Foresi\Party\Application\FirmBankAccounts;
 use Foresi\Party\Application\FirmWrites;
 use Foresi\Party\Application\ImportPartyValues;
@@ -19,6 +20,7 @@ use Foresi\Party\Application\VatPayerReliability;
 use Foresi\Party\Application\VatRegistry;
 use Foresi\Party\Contract\BankAccountUsage;
 use Foresi\Party\Contract\PartyDirectory;
+use Foresi\Party\Contract\PartyRoles;
 use Foresi\Party\Domain\DomesticBankAccount;
 use Foresi\Party\Domain\RegistrationNumberValidator;
 use Foresi\Party\Infrastructure\CollectedBankAccountUsage;
@@ -76,6 +78,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(ContactImports::class, CollectedContactImports::class);
     // Other modules read contacts through the contract (Sales, Outreach).
     $services->alias(PartyDirectory::class, DoctrinePartyDirectory::class);
+    $services->alias(PartyRoles::class, ContactRoles::class);
 
     $services->set(FilesystemFirmImages::class)
         ->arg('$root', param('app.firm_image_dir'));

@@ -10,7 +10,7 @@ namespace Foresi\Timesheet\Infrastructure\Events;
 
 use Foresi\Shared\Application\Event\EventSubjectUrl;
 use Foresi\Shared\Contract\Event\EventSubject;
-use Foresi\Work\Infrastructure\Api\ProjectApiController;
+use Foresi\Work\Contract\WorkApi;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -31,7 +31,7 @@ final readonly class TimesheetSubjectUrls implements EventSubjectUrl
     public function url(EventSubject $subject): ?string
     {
         return 'project' === $subject->type
-            ? $this->urls->generate(ProjectApiController::SHOW, ['projectId' => $subject->id], UrlGeneratorInterface::ABSOLUTE_PATH)
+            ? $this->urls->generate(WorkApi::PROJECT, ['projectId' => $subject->id], UrlGeneratorInterface::ABSOLUTE_PATH)
             : null;
     }
 }

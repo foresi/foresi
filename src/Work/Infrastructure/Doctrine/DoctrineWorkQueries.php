@@ -20,13 +20,13 @@ use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\Field\VisibleFields;
+use Foresi\Shared\Application\Format\Avatar;
 use Foresi\Shared\Application\Markdown;
 use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Infrastructure\View\DqlConditions;
-use Foresi\Ui\Avatar;
 use Foresi\Work\Application\Choice;
 use Foresi\Work\Application\CommentAttachment;
 use Foresi\Work\Application\Comments;
@@ -436,7 +436,7 @@ final readonly class DoctrineWorkQueries implements WorkQueries
             $task->description(),
             $parent instanceof Task ? new Choice($parent->id(), $parent->title()) : null,
             $task->section()?->name(),
-            array_map(static fn (TaskWatcher $watcher): Choice => new Choice($watcher->membership()->id(), $watcher->membership()->user()->displayName()), $watchers),
+            array_map(static fn (TaskWatcher $watcher): Choice => new Choice($watcher->membership()->id(), $watcher->membership()->displayName()), $watchers),
             array_map(static fn (ProjectStatus $status): StatusChoice => new StatusChoice($status->id(), $status->name(), $status->type()), $this->projects->statuses($project)),
             array_map(static fn (Section $section): Choice => new Choice($section->id(), $section->name()), array_values(array_filter($this->projects->sections($project), $scope->seesSection(...)))),
             $people,
@@ -907,7 +907,7 @@ final readonly class DoctrineWorkQueries implements WorkQueries
 
     private function commentView(TaskComment $comment, ?Membership $me, bool $owner): CommentView
     {
-        $name = $comment->author()->user()->displayName();
+        $name = $comment->author()->displayName();
         $deleted = $comment->isDeleted();
         $mine = $me instanceof Membership && $comment->author()->id() === $me->id();
 
@@ -1166,7 +1166,7 @@ final readonly class DoctrineWorkQueries implements WorkQueries
             $status->name(),
             $status->type(),
             $responsible?->id(),
-            $responsible?->user()->displayName(),
+            $responsible?->displayName(),
             $task->dueDate(),
             $task->priority(),
             $tags[$task->id()] ?? [],

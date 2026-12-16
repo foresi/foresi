@@ -17,9 +17,8 @@
         "foresi/events": "self.version",
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -53,7 +52,8 @@
             "namespace": "Foresi\\Webhooks\\",
             "bundle": "Foresi\\Webhooks\\WebhooksBundle",
             "optional": [
-                "privacy"
+                "privacy",
+                "ui"
             ],
             "scopes": [
                 "webhooks"

@@ -10,6 +10,7 @@ namespace Foresi\Party\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Party\Contract\FirmBankAccountRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
@@ -27,7 +28,7 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Table(name: 'firm_bank_account')]
 #[ORM\UniqueConstraint(name: 'uniq_firm_bank_account_iban', columns: ['iban'])]
 #[ORM\UniqueConstraint(name: 'uniq_firm_bank_account_primary', columns: ['primary_flag'])]
-class FirmBankAccount implements Audited
+class FirmBankAccount implements Audited, FirmBankAccountRef
 {
     public const int MAX_LABEL_LENGTH = 100;
 

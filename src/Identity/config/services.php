@@ -9,6 +9,7 @@ declare(strict_types=1);
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Audit\Application\TokenAuditActor;
 use Foresi\Identity\Application\ManageApiTokens;
+use Foresi\Identity\Application\ManagePeople;
 use Foresi\Identity\Application\PasswordPolicy;
 use Foresi\Identity\Application\StaffCheck;
 use Foresi\Identity\Application\UserPhotos;
@@ -73,6 +74,10 @@ return static function (ContainerConfigurator $container): void {
     $services->set('foresi.mcp_token_handler', ApiTokenHandler::class)->arg('$acceptsOAuth', true);
 
     if ('test' === $container->env()) {
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([ManagePeople::class] as $service) {
+            $services->set($service)->public();
+        }
         // The MCP server on stdio will sign in with it; until then only the tests do.
         $services->set(ApiTokenLogin::class)->public();
         // Inside the test cache, one directory per ParaTest process, never the real share directory.

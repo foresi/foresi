@@ -12,13 +12,16 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Invoicing\Contract\BilledWorkDraft;
+use Foresi\Invoicing\Contract\CorrectionType;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Invoicing\Contract\TaxOnReceiptChoice;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRegime;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
@@ -96,9 +99,9 @@ class Invoice implements Audited
     #[ORM\Column(name: 'number_key', type: 'string', length: self::MAX_NUMBER_LENGTH)]
     private string $numberKey;
 
-    #[ORM\ManyToOne(targetEntity: Party::class)]
+    #[ORM\ManyToOne(targetEntity: PartyRef::class)]
     #[ORM\JoinColumn(name: 'customer_id', nullable: false, onDelete: 'RESTRICT')]
-    private Party $customerParty;
+    private PartyRef $customerParty;
 
     #[ORM\Embedded(class: DocumentParty::class, columnPrefix: 'customer_')]
     private DocumentParty $customer;
@@ -666,7 +669,7 @@ class Invoice implements Audited
         return $this->exchangeRate;
     }
 
-    public function customerParty(): Party
+    public function customerParty(): PartyRef
     {
         return $this->customerParty;
     }

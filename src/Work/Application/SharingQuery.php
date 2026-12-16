@@ -58,9 +58,11 @@ final readonly class SharingQuery
         }
         $people = [];
         foreach ($this->shares->on($item) as $share) {
-            $membership = $share->membership();
-            $person = $persons[$membership->id()] ?? null;
-            $people[] = new SharedPerson($membership->id(), $membership->user()->id(), $person->name ?? $membership->user()->displayName(), $membership->role());
+            // Identity lists every person of the organisation, the inactive ones too.
+            $person = $persons[$share->membership()->id()] ?? null;
+            if (null !== $person) {
+                $people[] = new SharedPerson($person->membershipId, $person->userId, $person->name, $person->role);
+            }
         }
         usort($people, static fn (SharedPerson $a, SharedPerson $b): int => [mb_strtolower($a->name), $a->membershipId] <=> [mb_strtolower($b->name), $b->membershipId]);
         $shared = array_map(static fn (SharedPerson $person): string => $person->membershipId, $people);

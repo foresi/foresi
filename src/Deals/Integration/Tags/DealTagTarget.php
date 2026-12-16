@@ -11,15 +11,15 @@ namespace Foresi\Deals\Integration\Tags;
 use Foresi\Deals\Application\SalesAccess;
 use Foresi\Deals\Application\SalesClock;
 use Foresi\Deals\Application\SalesStore;
+use Foresi\Deals\Contract\DealScreens;
 use Foresi\Deals\Contract\Event\DealUpdated;
 use Foresi\Deals\Contract\SalesRecords;
 use Foresi\Deals\Domain\Deal;
-use Foresi\Deals\Infrastructure\Controller\DealController;
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tags\Contract\TagAuditRoot;
 use Foresi\Tags\Contract\TagTarget;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The deals carry the firm's tags (spec 36.18): the owners and members of the
@@ -37,7 +37,7 @@ final readonly class DealTagTarget implements TagTarget
         private SalesStore $store,
         private EventRecorder $events,
         private SalesClock $clock,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
     ) {
     }
 
@@ -68,7 +68,7 @@ final readonly class DealTagTarget implements TagTarget
 
     public function url(string $kind, string $id): ?string
     {
-        return $this->deal($kind, $id) instanceof Deal ? $this->urls->generate(DealController::DEAL_ROUTE, ['id' => $id]) : null;
+        return $this->deal($kind, $id) instanceof Deal ? $this->urls->of(DealScreens::DEAL, ['id' => $id]) : null;
     }
 
     public function auditRoot(string $kind, string $id): ?TagAuditRoot

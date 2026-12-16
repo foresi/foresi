@@ -24,7 +24,7 @@ use Foresi\Deals\Domain\Deal;
 use Foresi\Deals\Domain\DealLine;
 use Foresi\Deals\Infrastructure\Api\SalesJson;
 use Foresi\Deals\Integration\Timesheet\DealLineRates;
-use Foresi\Deals\Integration\Work\DealProjectFacts;
+use Foresi\Deals\Integration\Work\Ui\DealProjectFacts;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;

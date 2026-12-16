@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application;
 
+use Foresi\Invoicing\Contract\CorrectionInput;
 use Foresi\Invoicing\Domain\Invoice;
 
 /**

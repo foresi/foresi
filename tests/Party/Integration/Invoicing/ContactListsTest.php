@@ -10,6 +10,7 @@ namespace Foresi\Tests\Party\Integration\Invoicing;
 
 use Foresi\Party\Application\View\ContactLists;
 use Foresi\Shared\Application\View\FieldType;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -20,6 +21,7 @@ final class ContactListsTest extends KernelTestCase
 {
     public function testTheInvoicesOfAContactAreAFieldWithTheNameOfARelatedInvoice(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = self::getContainer()->get(ContactLists::class)->list()->fields;
 
         $keys = array_keys($fields);

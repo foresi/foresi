@@ -71,7 +71,7 @@ final class ProjectModulesTest extends TestCase
             foreach ((array) ($composer['require'] ?? []) as $dependency => $constraint) {
                 // The module API has a version of its own, not the release's (ADR 0044).
                 if (ModuleApi::PACKAGE === $dependency) {
-                    self::assertSame('^3.0', $constraint, \sprintf('%s must require %s at ^3.0, the major this Foresi provides.', $package, $dependency));
+                    self::assertSame('^4.0', $constraint, \sprintf('%s must require %s at ^4.0, the major this Foresi provides.', $package, $dependency));
                 } elseif (str_starts_with((string) $dependency, 'foresi/')) {
                     self::assertSame('self.version', $constraint, \sprintf('%s must require %s at self.version.', $package, $dependency));
                 }
@@ -109,6 +109,7 @@ final class ProjectModulesTest extends TestCase
         'Foresi\\Audit\\Application\\TokenAuditActor -> Foresi\\Identity\\Infrastructure\\Security\\SecurityAuditActor',
         'Foresi\\Identity\\Contract\\GuestHome -> Foresi\\Work\\Infrastructure\\Identity\\SharedWorkGuestHome',
         'Foresi\\Identity\\Contract\\PersonContactPicker -> Foresi\\Contacts\\Infrastructure\\Identity\\RoutedPersonContactPicker',
+        'Foresi\\Identity\\Contract\\PersonRates -> Foresi\\Timesheet\\Application\\TimesheetPersonRates',
         'Foresi\\Party\\Contract\\ContactPages -> Foresi\\Contacts\\Infrastructure\\Routing\\RoutedContactPages',
         'Foresi\\Shared\\Application\\ActorRole -> Foresi\\Identity\\Infrastructure\\Security\\MembershipActorRole',
         'Foresi\\Shared\\Application\\Api\\ApiClient -> Foresi\\Identity\\Infrastructure\\Security\\TokenApiClient',

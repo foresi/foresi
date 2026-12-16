@@ -102,4 +102,9 @@ final readonly class DoctrineTimeEntries implements TimeEntries
     {
         $this->entityManager->remove($entry);
     }
+
+    public function flush(): void
+    {
+        $this->entityManager->flush();
+    }
 }

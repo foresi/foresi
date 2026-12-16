@@ -14,7 +14,7 @@
 
 {% block dialog_body %}
     <form method="post" id="margin-rebill-pair-form" action="{{ path('app_margin_rebill_pair', {id: lineId}) }}" class="grid gap-4" novalidate data-margin-rebill-pair-form>
-        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Margin\\Integration\\Invoicing\\RebillController::TOKEN')) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Margin\\Integration\\Invoicing\\Ui\\RebillController::TOKEN')) }}">
         {% if error %}<twig:Ui:Alert tone="error" data-margin-error autofocus>{{ error }}</twig:Ui:Alert>{% endif %}
         <twig:Ui:Select name="plannedItemId" id="margin-rebill-item" :label="'margin.rebill.item'|trans" :value="values.plannedItemId" :options="options" />
         <twig:Ui:TextInput type="date" name="occurrenceOn" id="margin-rebill-day" :label="'margin.rebill.occurrence'|trans" :help="'margin.rebill.occurrence_help'|trans" :value="values.occurrenceOn" width="medium" />

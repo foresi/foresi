@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui\Component;
 
+use Foresi\Shared\Application\Format\Avatar;
 use Foresi\Tests\Ui\Support\TestPersonPhotos;
-use Foresi\Ui\Avatar;
 use Foresi\Ui\Component\DataTable;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;

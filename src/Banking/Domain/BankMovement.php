@@ -14,7 +14,7 @@ use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Banking\Contract\MovementChannel;
 use Foresi\Banking\Contract\MovementDirection;
 use Foresi\Banking\Contract\MovementTrust;
-use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Party\Contract\FirmBankAccountRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
@@ -105,9 +105,9 @@ class BankMovement implements Audited
      *                                   state that needs a reason without one, or a reason with another state
      */
     public function __construct(
-        #[ORM\ManyToOne(targetEntity: FirmBankAccount::class)]
+        #[ORM\ManyToOne(targetEntity: FirmBankAccountRef::class)]
         #[ORM\JoinColumn(name: 'firm_bank_account_id', nullable: false, onDelete: 'RESTRICT')]
-        private FirmBankAccount $account,
+        private FirmBankAccountRef $account,
         #[ORM\Column(name: 'inbound_message_id', type: 'guid', nullable: true)]
         private ?string $inboundMessageId,
         #[ORM\Column(type: 'string', length: 16, enumType: MovementDirection::class)]
@@ -313,7 +313,7 @@ class BankMovement implements Audited
         return $this->id;
     }
 
-    public function account(): FirmBankAccount
+    public function account(): FirmBankAccountRef
     {
         return $this->account;
     }

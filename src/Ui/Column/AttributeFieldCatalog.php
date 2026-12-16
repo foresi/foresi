@@ -16,6 +16,7 @@ use Foresi\Ui\Contract\Column;
 use Foresi\Ui\Contract\Relation;
 use Foresi\Ui\Contract\RelationSource;
 use Foresi\Ui\Contract\RelationTarget;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
@@ -29,7 +30,11 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * "Customer: City") and read in the target's row, and in the target's own related row where
  * the attribute reads in one; of a relation to many, whether the row has related records, and
  * the name of one when the relation gives it. One hop: a target's relations are not followed.
+ *
+ * They come right after the list's own fields, before those of other catalogues, whichever
+ * order the modules load in: Ui is an optional module and may load after them (ADR 0061).
  */
+#[AsTaggedItem(priority: 100)]
 final readonly class AttributeFieldCatalog implements ListFieldCatalog
 {
     /** What an amount in whole units is multiplied by to compare with its minor units. */

@@ -24,7 +24,7 @@ return static function (ContainerConfigurator $container): void {
 
     $services = $container->services()->defaults()->autowire()->autoconfigure();
     $services->load('Foresi\\AiReader\\', '../')
-        ->exclude(['../config/', '../AiReaderBundle.php']);
+        ->exclude(['../config/', '../Integration/', '../AiReaderBundle.php']);
 
     $services->set(AiReaderSettings::class)->args([
         env('AI_READER_PROVIDER'),

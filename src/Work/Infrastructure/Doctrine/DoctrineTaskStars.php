@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Work\Application\TaskStars;
 use Foresi\Work\Domain\Task;
@@ -20,7 +21,7 @@ final readonly class DoctrineTaskStars implements TaskStars
     {
     }
 
-    public function of(Membership $membership): array
+    public function of(MembershipRef $membership): array
     {
         return $this->entityManager->getRepository(TaskStar::class)->findBy(['membership' => $membership], ['position' => 'ASC', 'createdAt' => 'ASC']);
     }

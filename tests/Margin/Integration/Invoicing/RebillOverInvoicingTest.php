@@ -42,6 +42,7 @@ use Foresi\Margin\Integration\Invoicing\PairRebillOnInvoiceRestored;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Contract\Event\RecordedEvent;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Invoicing\Application\RecurringTestCase;
 use Foresi\Tests\Margin\Support\FixedPairings;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -72,7 +73,7 @@ final class RebillOverInvoicingTest extends RecurringTestCase
         $this->em->flush();
         $container->get(TokenStorageInterface::class)->setToken(new UsernamePasswordToken(new SecurityUser($user->id(), $user->email(), 'hash'), 'main', ['ROLE_USER']));
 
-        $revenue = $this->revenue = new RevenueSources([new IssuedRevenue($container->get(InvoiceStore::class), $container->get(IssuedDocumentFactory::class), $container->get(UrlGeneratorInterface::class), $this->em, $container->get(InstanceClock::class))]);
+        $revenue = $this->revenue = new RevenueSources([new IssuedRevenue($container->get(InvoiceStore::class), $container->get(IssuedDocumentFactory::class), new ScreenUrls($container->get(UrlGeneratorInterface::class)), $this->em, $container->get(InstanceClock::class))]);
         $this->pairings = new FixedPairings();
         $this->pairings->items[self::ITEM] = new PlannedCostItem(self::ITEM, 'Cloud Host', true, true, null);
         $costPairings = new CostPairings([$this->pairings]);

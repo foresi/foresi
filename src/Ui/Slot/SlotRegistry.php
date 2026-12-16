@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Ui\Slot;
 
 use Foresi\Ui\Contract\Slot\SlotItem;
+use Foresi\Ui\Contract\Slot\SlotItems;
 use Foresi\Ui\Contract\Slot\SlotProvider;
 use Foresi\Ui\Contract\Slot\Slots;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -17,7 +18,7 @@ use Twig\Attribute\AsTwigFunction;
 /**
  * The registry of the screen slots (Slots), filled by tag like the navigation and the dashboard.
  */
-final readonly class SlotRegistry
+final readonly class SlotRegistry implements SlotItems
 {
     /**
      * @param iterable<SlotProvider> $providers

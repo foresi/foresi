@@ -15,11 +15,11 @@ use Foresi\Invoicing\Application\InvoiceFilter;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\PriceType;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Domain\AbandonedNumber;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
 use Foresi\Party\Domain\Party;
 use Foresi\Tests\Invoicing\Application\InvoiceTestCase;
 

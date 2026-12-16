@@ -13,6 +13,7 @@ use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Party\Application\PartyDetails;
 use Foresi\Party\Application\PartyHistoryEntry;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\ContactLink;
 use Foresi\Party\Domain\EmailPurpose;
@@ -40,7 +41,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
     {
     }
 
-    public function addresses(Party $party): array
+    public function addresses(PartyRef $party): array
     {
         /** @var list<PartyAddress> $addresses */
         $addresses = $this->em->createQuery('SELECT a FROM '.PartyAddress::class.' a WHERE a.party = :party ORDER BY a.id')->setParameter('party', $party)->getResult();
@@ -49,7 +50,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $addresses;
     }
 
-    public function billingAddress(Party $party): ?PartyAddress
+    public function billingAddress(PartyRef $party): ?PartyAddress
     {
         foreach ($this->addresses($party) as $address) {
             if (AddressType::Billing === $address->type()) {
@@ -60,7 +61,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return null;
     }
 
-    public function emails(Party $party): array
+    public function emails(PartyRef $party): array
     {
         /** @var list<PartyEmail> $emails */
         $emails = $this->em->createQuery('SELECT e FROM '.PartyEmail::class.' e WHERE e.party = :party ORDER BY e.id')->setParameter('party', $party)->getResult();
@@ -68,7 +69,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $emails;
     }
 
-    public function generalEmail(Party $party): ?PartyEmail
+    public function generalEmail(PartyRef $party): ?PartyEmail
     {
         foreach ($this->emails($party) as $email) {
             if (EmailPurpose::General === $email->purpose()) {
@@ -79,12 +80,12 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return null;
     }
 
-    public function invoicingEmails(Party $party): array
+    public function invoicingEmails(PartyRef $party): array
     {
         return array_values(array_filter($this->emails($party), static fn (PartyEmail $email): bool => EmailPurpose::General !== $email->purpose()));
     }
 
-    public function bankAccounts(Party $party): array
+    public function bankAccounts(PartyRef $party): array
     {
         /** @var list<PartyBankAccount> $accounts */
         $accounts = $this->em->createQuery('SELECT b FROM '.PartyBankAccount::class.' b WHERE b.party = :party ORDER BY b.id')->setParameter('party', $party)->getResult();
@@ -93,7 +94,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $accounts;
     }
 
-    public function contactLinks(Party $party): array
+    public function contactLinks(PartyRef $party): array
     {
         /** @var list<ContactLink> $links */
         $links = $this->em->createQuery('SELECT l FROM '.ContactLink::class.' l WHERE l.company = :party OR l.person = :party ORDER BY l.id')->setParameter('party', $party)->getResult();
@@ -101,7 +102,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $links;
     }
 
-    public function history(Party $party, ?\Closure $linked = null): array
+    public function history(PartyRef $party, ?\Closure $linked = null): array
     {
         $entries = $this->auditEntries('a.rootClass = :class AND a.rootId IN (:ids)', Party::class, [$party->id()]);
         // The person's side of a contact link is read by the links the person has now.

@@ -18,7 +18,7 @@ use Foresi\CashFlow\Contract\ForecastPeriod;
 use Foresi\CashFlow\Domain\Checkpoint;
 use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\CashFlow\Domain\Scenario;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Domain\FirmBankAccount;
 use Foresi\Shared\Domain\Currency;

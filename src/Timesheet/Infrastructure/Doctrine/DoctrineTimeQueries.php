@@ -40,16 +40,15 @@ use Foresi\Timesheet\Application\TrashedTime;
 use Foresi\Timesheet\Application\View\TimeReportLists;
 use Foresi\Timesheet\Domain\TimeEntry;
 use Foresi\Timesheet\Infrastructure\InvoiceNumbers;
-use Foresi\Work\Application\WorkScope;
-use Foresi\Work\Application\WorkVisibility;
-use Foresi\Work\Domain\Project;
-use Foresi\Work\Domain\Task;
-use Foresi\Work\Infrastructure\Doctrine\ScopedDql;
+use Foresi\Work\Contract\ProjectRef;
+use Foresi\Work\Contract\RecordedWork;
+use Foresi\Work\Contract\SeenDql;
+use Foresi\Work\Contract\TaskRef;
 
 /**
  * The read side of time in DQL. A query keeps to the scope of WorkVisibility
- * through ScopedDql, so a report over a year reads only what the person sees and adds it up in the database; a single entry is
- * checked in PHP through WorkScope, the rule commands use too. Time in the
+ * through Work's SeenDql, so a report over a year reads only what the person sees and adds it up in the database; a single entry is
+ * checked in PHP through Work's RecordedWork, the rule commands use too. Time in the
  * trash, and time on a task in the trash, is left out everywhere but the trash. The lines of a task and of a week name
  * the invoice that billed them.
  */
@@ -74,7 +73,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
     public function __construct(
         private ProjectTimeSettings $settings,
         private EntityManagerInterface $entityManager,
-        private WorkVisibility $visibility,
+        private RecordedWork $visibility,
         private TimeEntries $entries,
         private People $people,
         private AuditActor $actor,
@@ -87,8 +86,8 @@ final readonly class DoctrineTimeQueries implements TimeQueries
 
     public function ofTask(string $taskId): ?TaskTime
     {
-        $task = $this->entityManager->getRepository(Task::class)->findOneBy(['id' => $taskId, 'deletedAt' => null]);
-        if (!$task instanceof Task || !$this->visibility->canSeeTask($task)) {
+        $task = $this->entityManager->getRepository(TaskRef::class)->findOneBy(['id' => $taskId, 'deletedAt' => null]);
+        if (!$task instanceof TaskRef || !$this->visibility->canSeeTask($task)) {
             return null;
         }
         // The task is seen, and its time with it.
@@ -113,10 +112,10 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             return null;
         }
         $monday = $day->setISODate((int) $day->format('o'), (int) $day->format('W'))->setTime(0, 0);
-        $seen = ScopedDql::recorded($this->visibility->scope(), 'p', 't');
+        $seen = $this->visibility->seenRecorded('p', 't');
         $text = trim(mb_substr($text, 0, 100));
         $found = '' === $text ? '' : " AND (LOWER(e.note) LIKE :text ESCAPE '!' OR LOWER(t.title) LIKE :text ESCAPE '!' OR LOWER(p.name) LIKE :text ESCAPE '!' OR LOWER(c.displayName) LIKE :text ESCAPE '!')";
-        $query = $seen->apply($this->entityManager
+        $query = $this->seen($seen, $this->entityManager
             ->createQuery(self::ENTRIES.$seen->joins.' WHERE e.membership = :membership AND e.workedOn >= :from AND e.workedOn < :until'.self::NOT_TRASHED.$found.$seen->where.' ORDER BY e.workedOn ASC, e.createdAt ASC, e.id ASC'))
             ->setParameter('membership', $person->id())
             ->setParameter('from', $monday, Types::DATE_IMMUTABLE)
@@ -155,8 +154,8 @@ final readonly class DoctrineTimeQueries implements TimeQueries
 
     public function taskTarget(string $taskId): ?TimeTarget
     {
-        $task = $this->entityManager->getRepository(Task::class)->findOneBy(['id' => $taskId, 'deletedAt' => null]);
-        if (!$task instanceof Task || !$this->me() instanceof Membership) {
+        $task = $this->entityManager->getRepository(TaskRef::class)->findOneBy(['id' => $taskId, 'deletedAt' => null]);
+        if (!$task instanceof TaskRef || !$this->me() instanceof Membership) {
             return null;
         }
         $project = $task->project();
@@ -168,8 +167,8 @@ final readonly class DoctrineTimeQueries implements TimeQueries
 
     public function projectTarget(string $projectId): ?TimeTarget
     {
-        $project = $this->entityManager->getRepository(Project::class)->findOneBy(['id' => $projectId]);
-        if (!$project instanceof Project || !$this->me() instanceof Membership) {
+        $project = $this->entityManager->getRepository(ProjectRef::class)->findOneBy(['id' => $projectId]);
+        if (!$project instanceof ProjectRef || !$this->me() instanceof Membership) {
             return null;
         }
 
@@ -180,18 +179,18 @@ final readonly class DoctrineTimeQueries implements TimeQueries
 
     public function taskTargets(string $projectId): array
     {
-        $project = $this->entityManager->getRepository(Project::class)->findOneBy(['id' => $projectId]);
-        if (!$project instanceof Project || $project->isArchived() || !$this->me() instanceof Membership || !$this->visibility->canManage()) {
+        $project = $this->entityManager->getRepository(ProjectRef::class)->findOneBy(['id' => $projectId]);
+        if (!$project instanceof ProjectRef || $project->isArchived() || !$this->me() instanceof Membership || !$this->visibility->canManage()) {
             return [];
         }
-        $seen = ScopedDql::tasks($this->visibility->scope(), 't');
-        /** @var list<Task> $tasks */
-        $tasks = $seen->apply($this->entityManager
-            ->createQuery('SELECT t FROM '.Task::class.' t'.$seen->joins.' WHERE t.project = :project AND t.deletedAt IS NULL'.$seen->where.' ORDER BY t.title ASC, t.id ASC'))
+        $seen = $this->visibility->seenTasks('t');
+        /** @var list<TaskRef> $tasks */
+        $tasks = $this->seen($seen, $this->entityManager
+            ->createQuery('SELECT t FROM '.TaskRef::class.' t'.$seen->joins.' WHERE t.project = :project AND t.deletedAt IS NULL'.$seen->where.' ORDER BY t.title ASC, t.id ASC'))
             ->setParameter('project', $project->id())
             ->getResult();
 
-        return array_map(fn (Task $task): TimeTarget => new TimeTarget($project->id(), $project->name(), $task->id(), $task->title(), $this->settings->billsByDefault($project)), $tasks);
+        return array_map(fn (TaskRef $task): TimeTarget => new TimeTarget($project->id(), $project->name(), $task->id(), $task->title(), $this->settings->billsByDefault($project)), $tasks);
     }
 
     public function report(TimeReportFilter $filter, TimeGrouping $grouping, int $page = 1): TimeReport
@@ -204,7 +203,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             TimeGrouping::Task => ['p.id AS id, t.title AS label, p.name AS detail, t.id AS task', 'p.id, p.name, t.id, t.title'],
         };
         /** @var list<array{id: string, label: ?string, detail?: string, task?: ?string, minutes: int|string|null, billable: int|string|null, entries: int|string}> $lines */
-        $lines = $this->bind($seen->apply($this->entityManager
+        $lines = $this->bind($this->seen($seen, $this->entityManager
             ->createQuery('SELECT '.$select.', SUM(e.minutes) AS minutes, '.$billable.' AS billable, COUNT(e.id) AS entries'.self::FROM.$seen->joins.' WHERE '.$where.' GROUP BY '.$group)), $parameters)
             ->setParameter('yes', true, Types::BOOLEAN)
             ->getArrayResult();
@@ -223,7 +222,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         $me = $this->me();
         $owner = $this->owner->isOwner();
         /** @var list<TimeEntry> $entries */
-        $entries = $this->bind($seen->apply($this->entityManager
+        $entries = $this->bind($this->seen($seen, $this->entityManager
             ->createQuery(self::ENTRIES.$seen->joins.' WHERE '.$where.' ORDER BY e.workedOn DESC, e.createdAt DESC, e.id DESC')), $parameters)
             ->setFirstResult(($page - 1) * self::PAGE_SIZE)
             ->setMaxResults(self::PAGE_SIZE)
@@ -248,7 +247,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         // Keyset batches: a page of a long report never shifts under the one before it.
         $after = null;
         do {
-            $query = $this->bind($seen->apply($this->entityManager
+            $query = $this->bind($this->seen($seen, $this->entityManager
                 ->createQuery(self::ENTRIES.$seen->joins.' WHERE '.$where.(null === $after ? '' : ' AND (e.workedOn > :after_day OR (e.workedOn = :after_day AND e.id > :after_id))').' ORDER BY e.workedOn ASC, e.id ASC')), $parameters)
                 ->setMaxResults(self::BATCH);
             if (null !== $after) {
@@ -269,7 +268,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         $me = $this->me()?->id();
         $owner = $this->owner->isOwner();
         /** @var list<TimeEntry> $entries */
-        $entries = $this->bind($seen->apply($this->entityManager
+        $entries = $this->bind($this->seen($seen, $this->entityManager
             ->createQuery(self::ENTRIES.$seen->joins.' WHERE '.$where.' ORDER BY e.workedOn ASC, e.id ASC')), $parameters)
             ->getResult();
 
@@ -280,7 +279,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
      * The condition of a report, its values and the scope of the person; of
      * the timers that still run instead of the time logged when $running.
      *
-     * @return array{string, array<string, array{mixed, string|ArrayParameterType|null}>, ScopedDql}
+     * @return array{string, array<string, array{mixed, string|ArrayParameterType|null}>, SeenDql}
      */
     private function reportWhere(TimeReportFilter $filter, bool $running = false): array
     {
@@ -328,7 +327,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             $parameters += $bound;
         }
         // Guests never see time; nor does anyone without a membership.
-        $seen = ScopedDql::recorded($this->visibility->canManage() ? $this->visibility->scope() : WorkScope::nothing(), 'p', 't');
+        $seen = $this->visibility->canManage() ? $this->visibility->seenRecorded('p', 't') : SeenDql::nothing();
 
         return [$where.$seen->where, $parameters, $seen];
     }
@@ -345,6 +344,25 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         return new ViewFilter(array_map(static fn (Condition $condition): Condition => FieldType::Reference === ($list->fields[$condition->field] ?? null)?->type
             ? new Condition($condition->field, $condition->op, \is_array($condition->value) ? array_map($id, $condition->value) : $id($condition->value))
             : $condition, $filter->conditions));
+    }
+
+    /**
+     * Binds the parameters of what the person sees; Doctrine infers their types.
+     *
+     * @template TKey
+     * @template TResult
+     *
+     * @param Query<TKey, TResult> $query
+     *
+     * @return Query<TKey, TResult>
+     */
+    private function seen(SeenDql $seen, Query $query): Query
+    {
+        foreach ($seen->parameters as $name => $value) {
+            $query->setParameter($name, $value);
+        }
+
+        return $query;
     }
 
     /**
@@ -404,9 +422,9 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             $where .= ' AND e.id < :after';
             $parameters['after'] = [$afterId, Types::GUID];
         }
-        $seen = ScopedDql::recorded($this->visibility->scope(), 'p', 't');
+        $seen = $this->visibility->seenRecorded('p', 't');
         /** @var list<TimeEntry> $entries */
-        $entries = $this->bind($seen->apply($this->entityManager->createQuery(self::ENTRIES.$seen->joins.' WHERE '.$where.$seen->where.' ORDER BY e.id DESC')), $parameters)
+        $entries = $this->bind($this->seen($seen, $this->entityManager->createQuery(self::ENTRIES.$seen->joins.' WHERE '.$where.$seen->where.' ORDER BY e.id DESC')), $parameters)
             ->setMaxResults($limit)
             ->getResult();
         $numbers = $this->invoiceNumbers($entries);
@@ -423,7 +441,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             return null;
         }
 
-        return $this->rows([$entry], $this->visibility->scope(), $me)[0] ?? null;
+        return $this->rows([$entry], $me)[0] ?? null;
     }
 
     public function editable(string $entryId): ?TimeEntryRow
@@ -433,7 +451,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         if (!$me instanceof Membership || !$entry instanceof TimeEntry) {
             return null;
         }
-        $rows = $this->rows([$entry], $this->visibility->scope(), $me);
+        $rows = $this->rows([$entry], $me);
 
         return [] !== $rows && $rows[0]->editable ? $rows[0] : null;
     }
@@ -449,7 +467,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
         return array_map(static fn (TimeEntry $entry): TrashedTime => new TrashedTime(
             $entry->id(),
             $entry->workedOn(),
-            $entry->membership()->user()->displayName(),
+            $entry->membership()->displayName(),
             $entry->minutes() ?? 0,
             $entry->task()?->title(),
             null === $entry->deletedBy() ? null : ($names[$entry->deletedBy()] ?? null),
@@ -473,13 +491,13 @@ final readonly class DoctrineTimeQueries implements TimeQueries
      */
     private function trashed(string $projectId, string $select, string $order): ?Query
     {
-        $project = $this->entityManager->getRepository(Project::class)->findOneBy(['id' => $projectId]);
-        if (!$project instanceof Project || !$this->me() instanceof Membership || !$this->visibility->canManage()) {
+        $project = $this->entityManager->getRepository(ProjectRef::class)->findOneBy(['id' => $projectId]);
+        if (!$project instanceof ProjectRef || !$this->me() instanceof Membership || !$this->visibility->canManage()) {
             return null;
         }
-        $seen = ScopedDql::recorded($this->visibility->scope(), 'p', 't');
+        $seen = $this->visibility->seenRecorded('p', 't');
 
-        return $seen->apply($this->entityManager
+        return $this->seen($seen, $this->entityManager
             ->createQuery($select.self::FROM.$seen->joins.' WHERE e.project = :project AND e.deletedAt IS NOT NULL'.$seen->where.$order))
             ->setParameter('project', $project->id());
     }
@@ -491,13 +509,13 @@ final readonly class DoctrineTimeQueries implements TimeQueries
      *
      * @return list<TimeEntryRow>
      */
-    private function rows(array $entries, WorkScope $scope, ?Membership $me): array
+    private function rows(array $entries, ?Membership $me): array
     {
         $owner = $this->owner->isOwner();
         $rows = [];
         foreach ($entries as $entry) {
             $task = $entry->task();
-            if (!$entry->isDeleted() && true !== $task?->isDeleted() && $scope->seesWorkOn($entry->project(), $task)) {
+            if (!$entry->isDeleted() && true !== $task?->isDeleted() && $this->visibility->seesWorkOn($entry->project(), $task)) {
                 $rows[] = $this->row($entry, $me?->id(), $owner);
             }
         }
@@ -523,7 +541,7 @@ final readonly class DoctrineTimeQueries implements TimeQueries
             $entry->task()?->id(),
             $entry->task()?->title(),
             $entry->membership()->id(),
-            $entry->membership()->user()->displayName(),
+            $entry->membership()->displayName(),
             $entry->workedOn(),
             $entry->minutes(),
             $entry->startedAt(),

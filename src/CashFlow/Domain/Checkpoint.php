@@ -10,7 +10,7 @@ namespace Foresi\CashFlow\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
-use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Party\Contract\FirmBankAccountRef;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
 
@@ -39,9 +39,9 @@ class Checkpoint implements Audited
      * @param Money $amount in the currency of the account
      */
     public function __construct(
-        #[ORM\ManyToOne(targetEntity: FirmBankAccount::class)]
+        #[ORM\ManyToOne(targetEntity: FirmBankAccountRef::class)]
         #[ORM\JoinColumn(name: 'firm_bank_account_id', nullable: false, onDelete: 'RESTRICT')]
-        private readonly FirmBankAccount $account,
+        private readonly FirmBankAccountRef $account,
         #[ORM\Column(name: 'balance_on', type: 'date_immutable')]
         private readonly \DateTimeImmutable $on,
         Money $amount,
@@ -65,7 +65,7 @@ class Checkpoint implements Audited
         return $this->id;
     }
 
-    public function account(): FirmBankAccount
+    public function account(): FirmBankAccountRef
     {
         return $this->account;
     }

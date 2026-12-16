@@ -14,7 +14,7 @@ use Foresi\CashFlow\Contract\ForecastQuery;
 use Foresi\CashFlow\Contract\ForecastRead;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\CashFlow\Contract\ReadFlow;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Instance\Application\InstanceClock;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;

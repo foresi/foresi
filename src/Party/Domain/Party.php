@@ -10,6 +10,7 @@ namespace Foresi\Party\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
@@ -26,7 +27,7 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Table(name: 'party')]
 #[ORM\Index(name: 'idx_party_registration_key', columns: ['registration_key'])]
 #[ORM\Index(name: 'idx_party_vat_id', columns: ['vat_id'])]
-class Party implements Audited
+class Party implements Audited, PartyRef
 {
     #[ORM\Id]
     #[ORM\Column(type: 'guid')]
@@ -119,6 +120,11 @@ class Party implements Audited
     public function kind(): PartyKind
     {
         return $this->kind;
+    }
+
+    public function isPerson(): bool
+    {
+        return PartyKind::Person === $this->kind;
     }
 
     public function displayName(): string

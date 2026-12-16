@@ -10,6 +10,7 @@ namespace Foresi\Work\Integration\Tags;
 
 use Foresi\Shared\Contract\Event\EventRecorder;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tags\Contract\TagAuditRoot;
 use Foresi\Tags\Contract\TagTarget;
 use Foresi\Work\Application\Projects;
@@ -17,9 +18,8 @@ use Foresi\Work\Application\VisibleWork;
 use Foresi\Work\Application\WorkRefused;
 use Foresi\Work\Application\WorkVisibility;
 use Foresi\Work\Contract\Event\ProjectUpdated;
+use Foresi\Work\Contract\WorkScreens;
 use Foresi\Work\Domain\Project;
-use Foresi\Work\Infrastructure\Controller\ProjectController;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The projects carry the firm's tags (spec 36.18): whoever sees a project sees its
@@ -36,7 +36,7 @@ final readonly class ProjectTagTarget implements TagTarget
         private WorkVisibility $visibility,
         private Projects $projects,
         private EventRecorder $events,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
     ) {
     }
 
@@ -67,7 +67,7 @@ final readonly class ProjectTagTarget implements TagTarget
 
     public function url(string $kind, string $id): ?string
     {
-        return $this->project($kind, $id) instanceof Project ? $this->urls->generate(ProjectController::PROJECT_ROUTE, ['id' => $id]) : null;
+        return $this->project($kind, $id) instanceof Project ? $this->urls->of(WorkScreens::PROJECT, ['id' => $id]) : null;
     }
 
     public function auditRoot(string $kind, string $id): ?TagAuditRoot

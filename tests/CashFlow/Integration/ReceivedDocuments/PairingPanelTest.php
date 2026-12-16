@@ -12,7 +12,7 @@ use Foresi\CashFlow\Contract\DocumentPairings;
 use Foresi\CashFlow\Contract\PairingState;
 use Foresi\CashFlow\Contract\PairingView;
 use Foresi\ReceivedDocuments\Contract\PurchasingSlots;
-use Foresi\ReceivedDocuments\Integration\CashFlow\PairingPanel;
+use Foresi\ReceivedDocuments\Integration\CashFlow\Ui\PairingPanel;
 use PHPUnit\Framework\TestCase;
 
 /**

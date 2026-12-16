@@ -71,14 +71,9 @@ final class TagsContactTags implements ContactTags, ResetInterface
 
     public function filter(string $alias): array
     {
-        $relation = $this->tags->relation(ContactTagTarget::KIND, $alias);
-        // The name is read on the tag's alias, whose id the filter compares.
-        $tag = strstr((string) $relation->name, '.', true);
-        if (false === $tag || null === $relation->within) {
-            throw new \LogicException('The relation of tags reads their names in their rows.');
-        }
+        $filter = $this->tags->filter(ContactTagTarget::KIND, $alias);
 
-        return [$relation->within, $tag.'.id'];
+        return [$filter->within, $filter->id];
     }
 
     public function matching(array $values): array

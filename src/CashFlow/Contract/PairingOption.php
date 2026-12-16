@@ -18,7 +18,7 @@ final readonly class PairingOption
         public string $plannedItemId,
         public string $name,
         public \DateTimeImmutable $occurrenceOn,
-        public string $url,
+        public ?string $url,
     ) {
     }
 }

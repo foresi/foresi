@@ -12,13 +12,13 @@ use Doctrine\DBAL\Connection;
 use Foresi\Country\CountryBundle;
 use Foresi\Invoicing\Application\OriginalDocuments;
 use Foresi\Invoicing\Application\SentFiles;
+use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Domain\FirmInvoicing;
 use Foresi\Invoicing\Domain\FirmMailServer;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceSend;
 use Foresi\Invoicing\Domain\MailEncryption;
-use Foresi\Invoicing\Domain\NumberKey;
 use Foresi\Invoicing\Domain\Payment;
 use Foresi\Invoicing\Domain\PaymentAllocation;
 use Foresi\Invoicing\Domain\PaymentSource;
@@ -378,7 +378,7 @@ final class InvoicingPersonalDataTest extends RecurringTestCase
      */
     private function issued(Party $customer, array $lines, array $overrides = []): Invoice
     {
-        $invoice = $this->issue->issue($this->input(array_map(fn (string $text): \Foresi\Invoicing\Application\LineInput => $this->line(text: $text), $lines), ['customerId' => $customer->id(), ...$overrides]));
+        $invoice = $this->issue->issue($this->input(array_map(fn (string $text): \Foresi\Invoicing\Contract\LineInput => $this->line(text: $text), $lines), ['customerId' => $customer->id(), ...$overrides]));
         $this->em->flush();
 
         return $invoice;

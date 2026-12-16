@@ -10,6 +10,7 @@ namespace Foresi\Work\Infrastructure\Controller;
 
 use Foresi\Work\Application\TaskRow;
 use Foresi\Work\Domain\Priority;
+use Foresi\Work\Integration\Ui\Controller\InlineTaskEdits;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**

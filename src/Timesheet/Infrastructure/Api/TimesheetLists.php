@@ -10,8 +10,6 @@ namespace Foresi\Timesheet\Infrastructure\Api;
 
 use Foresi\Shared\Domain\Id;
 use Foresi\Timesheet\Application\TimeQueries;
-use Foresi\Work\Infrastructure\Api\WorkLists;
-use Foresi\Work\Infrastructure\Api\WorkPage;
 
 /**
  * The time read by cursor, for the REST API and MCP alike, as Work reads its
@@ -20,16 +18,19 @@ use Foresi\Work\Infrastructure\Api\WorkPage;
  */
 final readonly class TimesheetLists
 {
+    /** The most entries one page holds, as Work's lists. */
+    public const int MAX_LIMIT = 100;
+
     public function __construct(private TimeQueries $time)
     {
     }
 
-    public function timeEntries(TimeEntryListQuery $query, ?string $afterId): WorkPage
+    public function timeEntries(TimeEntryListQuery $query, ?string $afterId): TimePage
     {
         if (null !== $afterId && !Id::isValid($afterId)) {
-            return new WorkPage([], null);
+            return new TimePage([], null);
         }
-        $limit = max(1, min($query->limit, WorkLists::MAX_LIMIT));
+        $limit = max(1, min($query->limit, self::MAX_LIMIT));
         $rows = $this->time->slice($query->filter(), $afterId, $limit + 1);
         $next = null;
         if (\count($rows) > $limit) {
@@ -37,6 +38,6 @@ final readonly class TimesheetLists
             $next = $rows[$limit - 1]->id;
         }
 
-        return new WorkPage(array_map(TimesheetJson::timeEntry(...), $rows), $next);
+        return new TimePage(array_map(TimesheetJson::timeEntry(...), $rows), $next);
     }
 }

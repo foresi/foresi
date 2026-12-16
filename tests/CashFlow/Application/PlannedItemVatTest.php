@@ -25,7 +25,7 @@ use Foresi\CashFlow\Contract\ReadFlow;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\CashFlow\Domain\PlannedItemVat;
 use Foresi\CashFlow\Infrastructure\Source\PlannedItemFlows;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Contract\VatPeriodLength;
 use Foresi\Party\Domain\VatStatus;

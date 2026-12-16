@@ -21,10 +21,9 @@
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
         "foresi/mail": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "smalot/pdfparser": "^2.13",
@@ -60,6 +59,7 @@
                 "margin",
                 "privacy",
                 "taxes-and-contributions",
+                "ui",
                 "vat"
             ],
             "scopes": [

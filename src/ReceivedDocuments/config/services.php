@@ -6,10 +6,16 @@
 
 declare(strict_types=1);
 
+use Foresi\ReceivedDocuments\Application\DeleteReceivedDocumentDraft;
+use Foresi\ReceivedDocuments\Application\EditReceivedDocument;
 use Foresi\ReceivedDocuments\Application\Mail\MailFilingQueue;
 use Foresi\ReceivedDocuments\Application\Mail\MailIntakes;
+use Foresi\ReceivedDocuments\Application\Query\ReceivedDocumentDetails;
+use Foresi\ReceivedDocuments\Application\Query\ReceivedDocumentHistory;
+use Foresi\ReceivedDocuments\Application\Query\SupplierChoices;
 use Foresi\ReceivedDocuments\Application\Reading\ReadDocument;
 use Foresi\ReceivedDocuments\Application\RecordReceivedDocument;
+use Foresi\ReceivedDocuments\Application\RestoreReceivedDocument;
 use Foresi\ReceivedDocuments\Contract\Reading\DocumentReader;
 use Foresi\ReceivedDocuments\Infrastructure\Doctrine\DoctrineMailIntakes;
 use Foresi\ReceivedDocuments\Infrastructure\Messenger\MessengerMailFilingQueue;
@@ -35,6 +41,12 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(MailIntakes::class, DoctrineMailIntakes::class);
     $services->alias(MailFilingQueue::class, MessengerMailFilingQueue::class);
 
+    if ('test' === $container->env()) {
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([EditReceivedDocument::class, RestoreReceivedDocument::class, ReceivedDocumentDetails::class, SupplierChoices::class, DeleteReceivedDocumentDraft::class, ReceivedDocumentHistory::class] as $service) {
+            $services->set($service)->public();
+        }
+    }
     if ('e2e' === $container->env()) {
         // Public handles for tests/e2e/seed.php.
         $services->alias('e2e.record_received_document', RecordReceivedDocument::class)->public();

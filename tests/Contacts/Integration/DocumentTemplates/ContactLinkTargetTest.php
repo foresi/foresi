@@ -12,6 +12,7 @@ use Foresi\Contacts\Integration\DocumentTemplates\ContactLinkTarget;
 use Foresi\DocumentTemplates\Application\LinkTargets;
 use Foresi\Party\Application\PartyNotAllowed;
 use Foresi\Party\Contract\PartyDirectory;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Party\Application\Query\ContactTestCase;
 
 /**
@@ -67,6 +68,6 @@ final class ContactLinkTargetTest extends ContactTestCase
 
     private function target(): ContactLinkTarget
     {
-        return new ContactLinkTarget(self::getContainer()->get(PartyDirectory::class), self::getContainer()->get('router'));
+        return new ContactLinkTarget(self::getContainer()->get(PartyDirectory::class), new ScreenUrls(self::getContainer()->get('router')));
     }
 }

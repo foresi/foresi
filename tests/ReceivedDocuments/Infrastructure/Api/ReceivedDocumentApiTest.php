@@ -13,6 +13,7 @@ use Foresi\Identity\Domain\ApiScope;
 use Foresi\Shared\Infrastructure\Operation\InputSchema;
 use Foresi\Shared\Infrastructure\Operation\Operations;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -355,6 +356,10 @@ final class ReceivedDocumentApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
+        if ('a view of another list' === $this->dataName()) {
+            // Its pins or its filter name a field of the data sources of the screens.
+            ScreenAddress::listFieldsNeeded();
+        }
         $this->get('/api/v1/received-documents', $query);
 
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => $parameter]);

@@ -19,10 +19,9 @@
         "foresi/import": "self.version",
         "foresi/instance": "self.version",
         "foresi/invoicing": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "symfony/clock": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
@@ -50,7 +49,8 @@
             "namespace": "Foresi\\Idoklad\\",
             "bundle": "Foresi\\Idoklad\\IdokladBundle",
             "optional": [
-                "privacy"
+                "privacy",
+                "ui"
             ]
         }
     }

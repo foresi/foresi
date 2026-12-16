@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Infrastructure;
 
-use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\IssueRefused;
+use Foresi\Invoicing\Contract\InvoiceInput;
 use Foresi\Invoicing\Infrastructure\CollectedBilledWork;
 use PHPUnit\Framework\TestCase;
 

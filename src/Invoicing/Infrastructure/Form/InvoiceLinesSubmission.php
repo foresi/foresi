@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Form;
 
-use Foresi\Invoicing\Application\LineInput;
+use Foresi\Invoicing\Contract\LineInput;
 
 /**
  * The lines of a form on their own, row for row, for a recount.

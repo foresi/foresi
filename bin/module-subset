@@ -40,7 +40,13 @@ declare(strict_types=1);
  *
  *   bin/module-subset phpunit DIR
  *       Writes phpunit.subset.xml: phpunit.dist.xml with one test suite, tests/DIR, less
- *       tests/DIR/Integration/OTHER for every OTHER module that is not installed.
+ *       tests/DIR/Integration/OTHER for every OTHER module that is not installed, and
+ *       tests/DIR/Integration/OTHER/Ui when Ui is not.
+ *
+ *   Headless, given as DIR to list, touched, composer and phpunit, is every module but Ui
+ *   together: the business modules meet through their contracts without screens, which no
+ *   subset of one module reaches (ADR 0061). Its tests are tests/Headless and the tests of
+ *   the contracts through which one module gives another a screen's address (HEADLESS_TESTS).
  *
  *   bin/module-subset paths
  *       Prints the template directories of the installed application for lint:twig.
@@ -48,6 +54,18 @@ declare(strict_types=1);
 
 // The core every Foresi application has (packages/core); the skeleton keeps it.
 const CORE = 'foresi/core';
+
+// Every module but Ui: not a directory of src/, a set the matrix runs as one more entry.
+const HEADLESS = 'Headless';
+
+// The tests of pairs of modules the Headless set runs besides tests/Headless: those of the
+// contracts through which one module gives another the address of a screen (ADR 0061).
+const HEADLESS_TESTS = [
+    'tests/Banking/Integration/Invoicing/InvoicingPaymentPairingTest.php',
+    'tests/Invoicing/Integration/Country/IssueRecurringOccurrenceTest.php',
+    'tests/Invoicing/Integration/Margin/IssuedRevenueTest.php',
+    'tests/ReceivedDocuments/Integration/Margin/ReceivedDocumentCostsTest.php',
+];
 
 $root = dirname(__DIR__);
 $arguments = $_SERVER['argv'];
@@ -106,7 +124,7 @@ function modules(string $root): array
 
 function listModules(string $root): int
 {
-    echo json_encode(array_keys(modules($root)), \JSON_THROW_ON_ERROR), "\n";
+    echo json_encode([...array_keys(modules($root)), HEADLESS], \JSON_THROW_ON_ERROR), "\n";
 
     return 0;
 }
@@ -135,7 +153,8 @@ function touchedModules(string $root, string $base, string $head): int
         $touched['Shared'] = true;
     }
     ksort($touched);
-    echo json_encode(array_keys($touched), \JSON_THROW_ON_ERROR), "\n";
+    // Any module may break a pair it meets in without screens.
+    echo json_encode([] === $touched ? [] : [...array_keys($touched), HEADLESS], \JSON_THROW_ON_ERROR), "\n";
 
     return 0;
 }
@@ -148,8 +167,8 @@ function isLibrary(string $package): bool
 function writeComposer(string $root, string $dir): int
 {
     $modules = modules($root);
-    if (!isset($modules[$dir])) {
-        return fail("src/{$dir} is not a module. Modules: ".implode(', ', array_keys($modules))."\n");
+    if (!isset($modules[$dir]) && HEADLESS !== $dir) {
+        return fail("src/{$dir} is not a module. Modules: ".implode(', ', array_keys($modules)).', '.HEADLESS."\n");
     }
 
     // The libraries a module declares come with that module, not with the skeleton;
@@ -170,7 +189,9 @@ function writeComposer(string $root, string $dir): int
             $require[$package] = $constraint;
         }
     }
-    $require[$modules[$dir]['name']] = 'dev-main';
+    foreach (HEADLESS === $dir ? array_diff(array_keys($modules), ['Ui']) : [$dir] as $module) {
+        $require[$modules[$module]['name']] = 'dev-main';
+    }
     ksort($require);
     $composer['name'] = 'foresi/module-subset';
     $composer['require'] = $require;
@@ -252,13 +273,20 @@ function prune(string $root): int
 function writePhpunit(string $root, string $dir): int
 {
     $installed = installed($root);
-    if (!in_array($dir, $installed, true)) {
+    if (HEADLESS === $dir) {
+        if (in_array('Ui', $installed, true)) {
+            return fail("Ui is installed, so this is not the modules without it.\n");
+        }
+    } elseif (!in_array($dir, $installed, true)) {
         return fail("The module in src/{$dir} is not installed.\n");
     }
     $excludes = '';
     foreach (glob($root.'/tests/'.$dir.'/Integration/*', \GLOB_ONLYDIR) ?: [] as $integration) {
         if (!in_array(basename($integration), $installed, true)) {
             $excludes .= "\n            <exclude>tests/{$dir}/Integration/".basename($integration).'</exclude>';
+        } elseif (!in_array('Ui', $installed, true) && is_dir($integration.'/Ui')) {
+            // The screens the module adds to another's load only with Ui too.
+            $excludes .= "\n            <exclude>tests/{$dir}/Integration/".basename($integration).'/Ui</exclude>';
         }
     }
     $suite = <<<XML
@@ -266,6 +294,15 @@ function writePhpunit(string $root, string $dir): int
                 <directory>tests/{$dir}</directory>{$excludes}
             </testsuite>
         XML;
+    if (HEADLESS === $dir) {
+        // Its own tests and those of the modules that give another the address of a screen.
+        $files = implode('', array_map(static fn (string $file): string => "\n            <file>{$file}</file>", HEADLESS_TESTS));
+        $suite = <<<XML
+                <testsuite name="{$dir}">
+                    <directory>tests/{$dir}</directory>{$files}
+                </testsuite>
+            XML;
+    }
 
     $config = file_get_contents($root.'/phpunit.dist.xml');
     $config = preg_replace('~<testsuites>.*</testsuites>~s', "<testsuites>\n{$suite}\n    </testsuites>", (string) $config, 1, $count);

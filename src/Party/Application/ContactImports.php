@@ -22,7 +22,7 @@ interface ContactImports
     public function fileName(string $importId): ?string;
 
     /** The page that sums the import up. */
-    public function summaryUrl(string $importId): string;
+    public function summaryUrl(string $importId): ?string;
 
     /**
      * A DQL condition that $partyId, an expression for the id of a party, names

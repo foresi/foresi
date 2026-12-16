@@ -14,11 +14,13 @@ use Foresi\Invoicing\Contract\InvoicingDefaults;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
+use Foresi\Timesheet\Application\PersonRateStore;
 use Foresi\Timesheet\Application\ProjectTimeSettingStore;
 use Foresi\Timesheet\Contract\ProjectRateSource;
+use Foresi\Timesheet\Domain\PersonRate;
 use Foresi\Timesheet\Domain\ProjectTimeSetting;
-use Foresi\Work\Application\Projects;
-use Foresi\Work\Domain\Project;
+use Foresi\Work\Contract\ProjectRef;
+use Foresi\Work\Contract\RecordedWork;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
@@ -39,10 +41,11 @@ final readonly class RateResolver
      * @param iterable<ProjectRateSource> $sources asked in turn
      */
     public function __construct(
-        private Projects $projects,
+        private RecordedWork $projects,
         private People $people,
         private ProjectTimeSettingStore $settings,
         private PartyInvoicingDefaults $partyDefaults,
+        private PersonRateStore $personRates,
         #[AutowireIterator(ProjectRateSource::TAG)]
         private iterable $sources = [],
     ) {
@@ -53,8 +56,8 @@ final readonly class RateResolver
      */
     public function resolve(string $projectId, string $membershipId): ?ResolvedRate
     {
-        $project = $this->projects->project($projectId);
-        if (!$project instanceof Project) {
+        $project = $this->projects->find($projectId);
+        if (!$project instanceof ProjectRef) {
             throw new UnknownRateTarget('Unknown project.');
         }
         $membership = Id::isValid($membershipId) ? $this->people->membership($membershipId) : null;
@@ -64,7 +67,7 @@ final readonly class RateResolver
         $client = $project->client()?->id();
 
         return $this->projectRate($project, $this->settings->setting($project), null === $client ? null : $this->partyDefaults->of($client))
-            ?? $this->personRate($membership);
+            ?? $this->personRate($this->personRates->of($membershipId));
     }
 
     /**
@@ -77,8 +80,10 @@ final readonly class RateResolver
      */
     public function resolveMany(array $people): array
     {
-        $projects = $this->projects->many(array_map(strval(...), array_keys($people)));
-        $memberships = $this->people->memberships(array_values(array_unique(array_merge(...array_values($people)))));
+        $projects = $this->projects->findMany(array_map(strval(...), array_keys($people)));
+        $membershipIds = array_values(array_unique(array_merge(...array_values($people))));
+        $memberships = $this->people->memberships($membershipIds);
+        $personRates = $this->personRates->ofMany($membershipIds);
         $settings = $this->settings->settingsOf(array_values($projects));
         $clients = [];
         foreach ($projects as $project) {
@@ -95,7 +100,7 @@ final readonly class RateResolver
             $projectRate = $this->projectRate($project, $settings[$projectId] ?? null, null === $client ? null : $defaults[$client] ?? null);
             foreach ($people[$projectId] as $membershipId) {
                 $membership = $memberships[$membershipId] ?? null;
-                $rate = $membership instanceof Membership ? $projectRate ?? $this->personRate($membership) : null;
+                $rate = $membership instanceof Membership ? $projectRate ?? $this->personRate($personRates[$membershipId] ?? null) : null;
                 if ($rate instanceof ResolvedRate) {
                     $rates[$projectId][$membershipId] = $rate;
                 }
@@ -108,7 +113,7 @@ final readonly class RateResolver
     /**
      * The rate of the project, whoever worked: its deal line's, else its own, else its client's.
      */
-    private function projectRate(Project $project, ?ProjectTimeSetting $setting, ?InvoicingDefaults $clientDefaults): ?ResolvedRate
+    private function projectRate(ProjectRef $project, ?ProjectTimeSetting $setting, ?InvoicingDefaults $clientDefaults): ?ResolvedRate
     {
         foreach ($this->sources as $source) {
             $rate = $source->rateFor($project->id());
@@ -125,10 +130,8 @@ final readonly class RateResolver
         return $rate instanceof Money ? new ResolvedRate($rate, RateSource::Client) : null;
     }
 
-    private function personRate(Membership $membership): ?ResolvedRate
+    private function personRate(?PersonRate $rate): ?ResolvedRate
     {
-        $rate = $membership->hourlyRate();
-
-        return $rate instanceof Money ? new ResolvedRate($rate, RateSource::Person) : null;
+        return $rate instanceof PersonRate ? new ResolvedRate($rate->rate(), RateSource::Person) : null;
     }
 }

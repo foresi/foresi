@@ -10,6 +10,7 @@ namespace Foresi\Tests\Work\Infrastructure\Api;
 
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Shared\Infrastructure\Api\Cursor;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\Project;
@@ -48,7 +49,7 @@ final class WorkReadApiTest extends WorkApiTestCase
                 'done' => false,
                 'private' => false,
                 'starred' => false,
-                'url' => 'http://localhost/tasks/'.$id,
+                'url' => ScreenAddress::of('http://localhost/tasks/'.$id),
                 'custom_fields' => [],
             ]],
             'next_cursor' => null,

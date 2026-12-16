@@ -10,6 +10,7 @@ namespace Foresi\Tests\CashFlow\Application;
 
 use Foresi\CashFlow\Contract\PlannedItemDirectory;
 use Foresi\Tests\CashFlow\Support\CashFlowTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 
 /**
  * The directory gives the summary of a planned item with the url of its sheet, and the occurrence a day belongs to.
@@ -24,7 +25,7 @@ final class PlannedItemsDirectoryTest extends CashFlowTestCase
         $summary = $directory->one($item->id());
 
         self::assertNotNull($summary);
-        self::assertSame('/cash-flow/planned-costs/'.$item->id(), $summary->url);
+        self::assertSame(ScreenAddress::of('/cash-flow/planned-costs/'.$item->id()), $summary->url);
         self::assertTrue($summary->recurring);
         self::assertSame($this->customer->id(), $summary->counterpartyId);
         self::assertNull($directory->one('01937f4e-0000-7000-8000-000000000001'));

@@ -11,13 +11,13 @@ namespace Foresi\Work\Infrastructure\Directory;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Work\Application\WorkVisibility;
 use Foresi\Work\Contract\TaskDirectory;
 use Foresi\Work\Contract\TaskSummary;
+use Foresi\Work\Contract\WorkScreens;
 use Foresi\Work\Domain\Task;
-use Foresi\Work\Infrastructure\Controller\TaskController;
 use Foresi\Work\Infrastructure\Doctrine\ScopedDql;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The tasks by id in one query, kept to what the person sees by ScopedDql, the
@@ -29,7 +29,7 @@ final readonly class WorkTaskDirectory implements TaskDirectory
     public function __construct(
         private EntityManagerInterface $em,
         private WorkVisibility $visibility,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
     ) {
     }
 
@@ -56,11 +56,11 @@ final readonly class WorkTaskDirectory implements TaskDirectory
                 $status->name(),
                 $status->type()->value,
                 $responsible?->id(),
-                $responsible?->user()->displayName(),
+                $responsible?->displayName(),
                 $task->dueDate(),
                 $status->type()->isFinished(),
                 $task->isDeleted(),
-                $this->urls->generate(TaskController::ROUTE, ['id' => $task->id()]),
+                $this->urls->of(WorkScreens::TASK, ['id' => $task->id()]),
             );
         }
 

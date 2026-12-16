@@ -11,6 +11,7 @@ namespace Foresi\Tests\Work\Infrastructure\Directory;
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Contract\Refused;
 use Foresi\Shared\Domain\Id;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Work\Application\ManageSharing;
 use Foresi\Work\Contract\TaskDirectory;
@@ -51,7 +52,7 @@ final class TaskDirectoryTest extends WorkTestCase
         self::assertSame('2026-11-30', $summary->dueOn?->format('Y-m-d'));
         self::assertFalse($summary->done);
         self::assertFalse($summary->trashed);
-        self::assertSame('/tasks/'.$id, $summary->url);
+        self::assertSame(ScreenAddress::of('/tasks/'.$id), $summary->url);
     }
 
     public function testThePersonReadsOnlyTheTasksTheySeeTheTrashedOnesFlagged(): void

@@ -33,7 +33,7 @@ final class InvoicePdfTimingTest extends InvoiceTestCase
         $documents = self::getContainer()->get(IssuedDocumentFactory::class);
         $results = [];
         foreach (self::LINES as $count) {
-            $lines = array_map(fn (int $n): \Foresi\Invoicing\Application\LineInput => $this->line('100.00', text: \sprintf('Line %d of the work, with diacritics: žluťoučký kůň', $n)), range(1, $count));
+            $lines = array_map(fn (int $n): \Foresi\Invoicing\Contract\LineInput => $this->line('100.00', text: \sprintf('Line %d of the work, with diacritics: žluťoučký kůň', $n)), range(1, $count));
             $document = $documents->of($this->issue->issue($this->input($lines, ['variableSymbol' => (string) (20260100 + $count)]))->id());
             // The first render loads the fonts; only the warm ones count.
             $pdf->render($document);

@@ -47,14 +47,9 @@ final readonly class TagsTaskTags implements TaskTags
 
     public function filter(string $alias): array
     {
-        $relation = $this->tags->relation(TaskTagTarget::KIND, $alias);
-        // The name is read on the tag's alias, whose id the filter compares.
-        $tag = strstr((string) $relation->name, '.', true);
-        if (false === $tag || null === $relation->within) {
-            throw new \LogicException('The relation of tags reads their names in their rows.');
-        }
+        $filter = $this->tags->filter(TaskTagTarget::KIND, $alias);
 
-        return [$relation->within, $tag.'.id'];
+        return [$filter->within, $filter->id];
     }
 
     private static function tag(TagView $view): TaskTag

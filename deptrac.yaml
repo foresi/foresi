@@ -17,8 +17,19 @@ deptrac:
           value: src/Shared/Domain/.*
     - name: SharedApplication
       collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: src/Shared/Application/.*
+          must_not:
+            - type: directory
+              value: src/Shared/Application/View/.*
+    # The definitions of lists and their saved views, which a contract may name: Ui's
+    # contract is about lists (ADR 0061).
+    - name: SharedView
+      collectors:
         - type: directory
-          value: src/Shared/Application/.*
+          value: src/Shared/Application/View/.*
     # The contract of a module: what other modules may use of it. Depends on the shared domain and Party's domain only.
     - name: Contract
       collectors:
@@ -437,6 +448,16 @@ deptrac:
     SharedApplication:
       - Contract
       - SharedDomain
+      - SharedView
+      # The writes of saved views stamp their time.
+      - VendorClock
+      # The autoconfigure tag attribute of the listener ports.
+      - VendorSymfony
+    SharedView:
+      - Contract
+      - SharedDomain
+      # The fields a person sees and the scopes of the API, which views apply.
+      - SharedApplication
       # The writes of saved views stamp their time.
       - VendorClock
       # The autoconfigure tag attribute of the listener ports.
@@ -445,6 +466,7 @@ deptrac:
       - Contract
       - SharedDomain
       - SharedApplication
+      - SharedView
       - VendorSymfony
       - VendorMonolog
       - VendorMcp
@@ -467,6 +489,7 @@ deptrac:
       - InstanceDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
     InstanceInfrastructure:
       - Contract
       - SharedInfrastructure
@@ -479,6 +502,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - TenantStamp
     TenantFilterBypass:
       - VendorDoctrine
@@ -500,6 +524,7 @@ deptrac:
       - InstanceDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - IdentityApplication
       - AuditApplication
@@ -517,6 +542,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - IdentityApplication
       - AuditApplication
@@ -533,6 +559,7 @@ deptrac:
       - InstanceDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - IdentityApplication
       - AuditApplication
@@ -552,6 +579,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - IdentityApplication
       - AuditApplication
@@ -572,6 +600,7 @@ deptrac:
       - InstanceDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - IdentityApplication
       - AuditApplication
@@ -589,6 +618,7 @@ deptrac:
       - VendorOpenSpout
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - IdentityApplication
       - IdentityDomain
@@ -608,6 +638,7 @@ deptrac:
       - IdokladDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - PartyDomain
       - PartyApplication
@@ -632,6 +663,7 @@ deptrac:
       - SharedDomain
       # Its tables are lists with views.
       - SharedApplication
+      - SharedView
       - SharedInfrastructure
       - Ui
       - PartyDomain
@@ -653,6 +685,7 @@ deptrac:
       - InstanceDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - PartyApplication
       - AuditApplication
@@ -675,6 +708,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - TenantFilterBypass
       - InstanceApplication
@@ -697,6 +731,7 @@ deptrac:
       - AuditDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - PartyApplication
       - IdentityApplication
@@ -717,6 +752,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - PartyApplication
       - IdentityApplication
@@ -732,6 +768,7 @@ deptrac:
       - InvoicingDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - IdentityApplication
       - AuditApplication
@@ -751,6 +788,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       # Also implements the Instance port TenantZoneFallback (FirmCountryZones):
       # Invoicing knows the firms and their countries, Instance never depends on it.
       - InstanceApplication
@@ -782,6 +820,7 @@ deptrac:
       - BankingDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -804,6 +843,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -831,6 +871,7 @@ deptrac:
       - MailDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -851,6 +892,7 @@ deptrac:
       - VendorOpenApi
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -864,6 +906,7 @@ deptrac:
       - VendorImapEngine
       - SharedDomain
       - SharedApplication
+      - SharedView
     # Work builds on Party (the client of a project) and Identity (the people
     # responsible for and watching a task); neither of them uses Work.
     WorkDomain:
@@ -879,6 +922,7 @@ deptrac:
       - WorkDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -901,6 +945,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -934,6 +979,7 @@ deptrac:
       - TimesheetDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -958,6 +1004,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -989,6 +1036,7 @@ deptrac:
       - AttachmentDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -1002,6 +1050,7 @@ deptrac:
       - IdentityApplication
       - SharedDomain
       - SharedApplication
+      - SharedView
       - SharedInfrastructure
       - InstanceDomain
       - InstanceApplication
@@ -1023,6 +1072,7 @@ deptrac:
       - CashFlowDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -1043,6 +1093,7 @@ deptrac:
       - VendorOpenApi
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
       - PartyDomain
       - IdentityApplication
@@ -1064,6 +1115,7 @@ deptrac:
       - ReceivedDocumentsDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -1090,6 +1142,7 @@ deptrac:
       - VendorDbalConnection
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditDomain
@@ -1131,6 +1184,7 @@ deptrac:
       - EventsDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceApplication
     # The catalogue reads the installed modules and reflects their event classes;
     # the recorder writes the log on the connection of the use case, with the
@@ -1142,6 +1196,7 @@ deptrac:
       - EventsApplication
       - SharedDomain
       - SharedApplication
+      - SharedView
       - SharedInfrastructure
       - InstanceApplication
       - TenantStamp
@@ -1166,6 +1221,7 @@ deptrac:
       - WebhooksDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - InstanceDomain
       - InstanceApplication
       - AuditApplication
@@ -1175,6 +1231,7 @@ deptrac:
       - WebhooksApplication
       - SharedDomain
       - SharedApplication
+      - SharedView
       - SharedInfrastructure
       - InstanceDomain
       - InstanceApplication
@@ -1201,6 +1258,7 @@ deptrac:
       - ExchangeRateDomain
       - SharedDomain
       - SharedApplication
+      - SharedView
       - AuditDomain
       - AuditApplication
       - PartyDomain
@@ -1212,6 +1270,7 @@ deptrac:
       - ExchangeRateApplication
       - SharedDomain
       - SharedApplication
+      - SharedView
       - SharedInfrastructure
       - VendorSymfony
       - VendorDoctrine
@@ -1230,9 +1289,12 @@ deptrac:
       - VendorUid
       - SharedDomain
       - SharedApplication
+      - SharedView
       - Contract
     Contract:
       - SharedDomain
+      # The definitions of lists, which Ui's contract builds on.
+      - SharedView
       # Party is in the core (ADR 0034): a contract may name its values, such as an address.
       - PartyDomain
       # A value a module publishes and stores, such as the frozen party of a document.

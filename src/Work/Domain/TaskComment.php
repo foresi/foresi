@@ -11,7 +11,7 @@ namespace Foresi\Work\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
@@ -62,9 +62,9 @@ class TaskComment implements Audited, AuditRooted
         #[ORM\ManyToOne(targetEntity: Task::class)]
         #[ORM\JoinColumn(name: 'task_id', nullable: false, onDelete: 'RESTRICT')]
         private readonly Task $task,
-        #[ORM\ManyToOne(targetEntity: Membership::class)]
+        #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
         #[ORM\JoinColumn(name: 'author_id', nullable: false, onDelete: 'RESTRICT')]
-        private readonly Membership $author,
+        private readonly MembershipRef $author,
         string $body,
         #[ORM\Column(type: 'boolean')]
         private readonly bool $internal,
@@ -177,7 +177,7 @@ class TaskComment implements Audited, AuditRooted
         return $this->task;
     }
 
-    public function author(): Membership
+    public function author(): MembershipRef
     {
         return $this->author;
     }

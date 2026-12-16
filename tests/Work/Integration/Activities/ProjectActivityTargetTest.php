@@ -9,12 +9,13 @@ declare(strict_types=1);
 namespace Foresi\Tests\Work\Integration\Activities;
 
 use Foresi\Identity\Contract\StaffCheck;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Work\Application\ManageSharing;
 use Foresi\Work\Contract\ProjectSlots;
 use Foresi\Work\Domain\ProjectVisibility;
-use Foresi\Work\Integration\Activities\ProjectActivitiesSection;
 use Foresi\Work\Integration\Activities\ProjectActivityTarget;
+use Foresi\Work\Integration\Activities\Ui\ProjectActivitiesSection;
 
 /**
  * A project as the record of an activity: its activities are seen by whoever
@@ -27,7 +28,7 @@ final class ProjectActivityTargetTest extends WorkTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->target = new ProjectActivityTarget($this->queries, self::getContainer()->get('router'));
+        $this->target = new ProjectActivityTarget($this->queries, self::getContainer()->get(ScreenUrls::class));
     }
 
     public function testCanSeeFollowsTheProjectsVisibility(): void

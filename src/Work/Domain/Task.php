@@ -11,10 +11,11 @@ namespace Foresi\Work\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
+use Foresi\Work\Contract\TaskRef;
 
 /**
  * A piece of work in a project, its own audit root: comments, attachments and
@@ -56,7 +57,7 @@ use Foresi\Shared\Domain\Id;
 #[ORM\Index(name: 'idx_task_responsible', columns: ['responsible_id'])]
 #[ORM\Index(name: 'idx_task_deleted', columns: ['deleted_at'])]
 #[ORM\UniqueConstraint(name: 'uniq_task_occurrence', columns: ['recurring_task_id', 'occurrence_on'])]
-class Task implements Audited
+class Task implements Audited, TaskRef
 {
     public const int MAX_TITLE_LENGTH = 500;
     /** 9,999 hours: more is no estimate. */
@@ -82,9 +83,9 @@ class Task implements Audited
     #[ORM\JoinColumn(name: 'status_id', nullable: false, onDelete: 'RESTRICT')]
     private ProjectStatus $status;
 
-    #[ORM\ManyToOne(targetEntity: Membership::class)]
+    #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
     #[ORM\JoinColumn(name: 'responsible_id', nullable: true, onDelete: 'RESTRICT')]
-    private ?Membership $responsible = null;
+    private ?MembershipRef $responsible = null;
 
     #[ORM\Column(name: 'due_on', type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $dueOn = null;
@@ -189,7 +190,7 @@ class Task implements Audited
         $this->section = $section;
     }
 
-    public function assign(?Membership $responsible): void
+    public function assign(?MembershipRef $responsible): void
     {
         $this->responsible = $responsible;
     }
@@ -332,7 +333,7 @@ class Task implements Audited
         return $this->status;
     }
 
-    public function responsible(): ?Membership
+    public function responsible(): ?MembershipRef
     {
         return $this->responsible;
     }

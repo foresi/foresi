@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Identity;
 
+use Foresi\Identity\Contract\MembershipRef;
+use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Infrastructure\Security\ApiFirewalls;
 use Foresi\Identity\Infrastructure\Security\ApiTokenFailure;
 use Foresi\Identity\Infrastructure\Security\ApiTokenHandler;
@@ -34,6 +36,11 @@ use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 final class IdentityBundle extends ModuleBundle
 {
     public const string SESSION_FIREWALL = 'main';
+
+    protected function resolvedEntities(): array
+    {
+        return [MembershipRef::class => Membership::class];
+    }
 
     public function build(ContainerBuilder $container): void
     {

@@ -95,9 +95,9 @@ final readonly class ModulesCommand
                 static fn (array $integration): string => \sprintf(
                     '%s uses %s through %s (%s)',
                     $integration['module'],
-                    $integration['uses'],
+                    $integration['uses'].(isset($integration['with']) ? ' with '.$integration['with'] : ''),
                     $integration['namespace'],
-                    $integration['loaded'] ? 'loaded' : 'not loaded, '.$integration['uses'].' is absent',
+                    $integration['loaded'] ? 'loaded' : 'not loaded, '.$integration['uses'].(isset($integration['with']) ? ' or '.$integration['with'] : '').' is absent',
                 ),
                 $view['integrations'],
             ));

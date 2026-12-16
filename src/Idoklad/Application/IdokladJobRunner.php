@@ -13,7 +13,7 @@ use Foresi\Idoklad\Domain\IdokladJob;
 use Foresi\Idoklad\Domain\IdokladJobKind;
 use Foresi\Idoklad\Domain\IdokladPull;
 use Foresi\Idoklad\Domain\ImportMode;
-use Foresi\Invoicing\Application\ReminderSettings;
+use Foresi\Invoicing\Contract\InvoiceImports;
 use Foresi\Shared\Application\TransactionalWork;
 use Psr\Clock\ClockInterface;
 
@@ -40,7 +40,7 @@ final readonly class IdokladJobRunner
         private PullIdokladSnapshot $pull,
         private IdokladSnapshot $snapshot,
         private RunIdokladImport $import,
-        private ReminderSettings $reminders,
+        private InvoiceImports $invoicing,
         private TransactionalWork $work,
         private ClockInterface $clock,
     ) {
@@ -107,11 +107,7 @@ final readonly class IdokladJobRunner
         $run = $this->import->run($mode, $job->options());
         $remindFrom = $job->remindFrom();
         if (ImportMode::Run === $mode && null === $run->error() && $remindFrom instanceof \DateTimeImmutable) {
-            $this->work->run(function () use ($remindFrom): void {
-                $settings = $this->reminders->get();
-                $settings->remindFrom($remindFrom);
-                $this->reminders->save($settings);
-            });
+            $this->work->run(fn () => $this->invoicing->remindFrom($remindFrom));
         }
 
         return [$run->id(), $run->error()];

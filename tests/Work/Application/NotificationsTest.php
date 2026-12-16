@@ -483,7 +483,7 @@ final class NotificationsTest extends WorkTestCase
      */
     private function watchers(): array
     {
-        $names = array_map(static fn (TaskWatcher $watcher): string => $watcher->membership()->user()->displayName(), $this->em->getRepository(TaskWatcher::class)->findBy(['task' => $this->task]));
+        $names = array_map(static fn (TaskWatcher $watcher): string => $watcher->membership()->displayName(), $this->em->getRepository(TaskWatcher::class)->findBy(['task' => $this->task]));
         sort($names);
 
         return $names;

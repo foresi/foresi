@@ -16,10 +16,9 @@
         "foresi/exchange-rate": "self.version",
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "symfony/console": "7.4.*",
@@ -48,7 +47,8 @@
             "bundle": "Foresi\\CashFlow\\CashFlowBundle",
             "optional": [
                 "margin",
-                "privacy"
+                "privacy",
+                "ui"
             ],
             "scopes": [
                 "cashflow"

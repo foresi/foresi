@@ -5,3 +5,10 @@ system_mail:
 api_tokens:
   resource:
     views: Uložené pohledy
+field_text:
+  yes: Ano
+  no: Ne
+  unknown: Neznámé
+duration:
+  hours: '{hours} h'
+  minutes: '{minutes} min'

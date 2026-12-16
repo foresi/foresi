@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Application;
 
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\TaskStar;
@@ -23,7 +24,7 @@ interface TaskStars
      *
      * @return list<TaskStar>
      */
-    public function of(Membership $membership): array;
+    public function of(MembershipRef $membership): array;
 
     public function star(Task $task, Membership $membership): ?TaskStar;
 

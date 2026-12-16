@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Form;
 
-use Foresi\Invoicing\Application\InvoiceInput;
+use Foresi\Invoicing\Contract\InvoiceInput;
 
 /**
  * The invoice form as sent. The input is always there, with neutral values where

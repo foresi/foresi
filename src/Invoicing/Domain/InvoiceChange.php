@@ -8,10 +8,14 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Domain;
 
+use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\InvoiceInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
-use Foresi\Party\Domain\Party;
+use Foresi\Invoicing\Contract\TaxOnReceiptChoice;
+use Foresi\Party\Contract\PartyRef;
+use Foresi\Party\Domain\Iban;
 
 /**
  * What can change on an invoice after it is issued. A tax point only on a tax
@@ -20,7 +24,7 @@ use Foresi\Party\Domain\Party;
 final readonly class InvoiceChange
 {
     public function __construct(
-        public Party $customerParty,
+        public PartyRef $customerParty,
         public DocumentParty $customer,
         public \DateTimeImmutable $issueDate,
         public ?\DateTimeImmutable $taxPointDate,
@@ -36,6 +40,33 @@ final readonly class InvoiceChange
         public DocumentLanguage $language,
         public ?TaxOnReceiptChoice $taxOnReceipt = null,
     ) {
+    }
+
+    /**
+     * The editable fields of a document, once IssueRules accepted the input. A
+     * document that is no tax document drops the tax point.
+     *
+     * @param DocumentKind $kind what the document is: on an edit, what it was issued as
+     */
+    public static function of(InvoiceInput $input, PartyRef $customerParty, DocumentParty $customer, DocumentKind $kind): self
+    {
+        return new self(
+            $customerParty,
+            $customer,
+            $input->issueDate,
+            $kind->isTaxDocument() ? $input->taxPointDate ?? throw new \LogicException('IssueRules refuses a missing tax point.') : null,
+            $input->dueDate ?? throw new \LogicException('IssueRules refuses a missing due date.'),
+            $input->paymentMethod,
+            PaymentMethod::BankTransfer === $input->paymentMethod && null !== $input->bankAccount ? Iban::fromString($input->bankAccount)->toString() : null,
+            $input->variableSymbol,
+            $input->constantSymbol,
+            $input->orderNumber,
+            $input->description,
+            $input->textBefore,
+            $input->textAfter,
+            $input->language,
+            $input->taxOnReceipt,
+        );
     }
 
     /**

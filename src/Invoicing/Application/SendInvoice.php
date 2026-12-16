@@ -11,7 +11,9 @@ namespace Foresi\Invoicing\Application;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Identity\Contract\StaffCheck;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\Output\PaymentCode;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\FirmMailServer;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceSend;
@@ -85,6 +87,9 @@ final readonly class SendInvoice
             $this->checkContact($request->invoiceId, [...$to, ...$cc]);
         }
         $this->checkText($request);
+        if (!$this->links->served()) {
+            throw new SendRefused(SendRefused::NO_LINK_PAGE);
+        }
         if (!$this->links->allowed()) {
             throw new SendRefused(SendRefused::LOCAL_LINK_BASE);
         }

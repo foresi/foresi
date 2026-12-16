@@ -245,6 +245,7 @@ invoice:
       bad_body: The e-mail text is too long.
       trashed: The invoice has been moved to the trash meanwhile.
       no_server: The firm has lost its mail server meanwhile.
+      no_link_page: This installation has no page where the customer would open the document.
       local_link_base: The link would lead to this computer. The administrator sets the public address of the installation in DEFAULT_URI.
       insecure_link_base: The link would go over unencrypted http. The administrator sets an https address in DEFAULT_URI.
       rate_limited: Too many sends in a short time. Try again in a moment.

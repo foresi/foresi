@@ -12,8 +12,11 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoiceImports;
 use Foresi\Invoicing\Contract\PaymentMethod;
-use Foresi\Party\Domain\Party;
+use Foresi\Invoicing\Contract\RecurringDelivery;
+use Foresi\Invoicing\Contract\TaxPointRule;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
@@ -48,7 +51,7 @@ use Foresi\Shared\Domain\Schedule\RecurringSchedule;
 class RecurringInvoice implements Audited
 {
     public const int MAX_DUE_DAYS = 365;
-    public const int MAX_NAME_LENGTH = 120;
+    public const int MAX_NAME_LENGTH = InvoiceImports::RECURRING_NAME_LENGTH;
     public const int MAX_IMPORTED_FROM_LENGTH = 64;
     public const int MAX_FAILURE_CODE_LENGTH = 64;
     /** The most skipped dates a resume names; a longer pause is not worth listing date by date. */
@@ -68,9 +71,9 @@ class RecurringInvoice implements Audited
     #[ORM\JoinColumn(name: 'series_id', nullable: true, onDelete: 'RESTRICT')]
     private ?Series $series;
 
-    #[ORM\ManyToOne(targetEntity: Party::class)]
+    #[ORM\ManyToOne(targetEntity: PartyRef::class)]
     #[ORM\JoinColumn(name: 'customer_id', nullable: false, onDelete: 'RESTRICT')]
-    private Party $customer;
+    private PartyRef $customer;
 
     #[ORM\Column(name: 'payment_method', type: 'string', length: 32, enumType: PaymentMethod::class)]
     private PaymentMethod $paymentMethod;
@@ -510,7 +513,7 @@ class RecurringInvoice implements Audited
         return $this->series;
     }
 
-    public function customer(): Party
+    public function customer(): PartyRef
     {
         return $this->customer;
     }

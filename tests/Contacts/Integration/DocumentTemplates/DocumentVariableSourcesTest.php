@@ -26,9 +26,9 @@ use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatId;
 use Foresi\Party\Domain\VatStatus;
+use Foresi\Shared\Application\Field\CustomFieldTemplates;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Tests\Party\Application\Query\ContactTestCase;
-use Foresi\Ui\Field\CustomFieldTemplates;
 
 /**
  * The firm and the client as a document template reads them: {{ firm.* }} from

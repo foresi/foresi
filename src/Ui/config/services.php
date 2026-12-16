@@ -12,9 +12,20 @@ use Foresi\Tests\Ui\Support\ShellProbeController;
 use Foresi\Tests\Ui\Support\TestNavigationProvider;
 use Foresi\Tests\Ui\Support\TestPersonPhotos;
 use Foresi\Tests\Ui\Support\TestRowColumns;
+use Foresi\Ui\Column\ListColumnRegistry;
+use Foresi\Ui\Column\RememberedDisplay;
+use Foresi\Ui\Contract\Field\CustomFieldForms;
+use Foresi\Ui\Contract\ListColumns;
+use Foresi\Ui\Contract\ListTables as ScreenListTables;
 use Foresi\Ui\Contract\PersonPhotos;
+use Foresi\Ui\Contract\RememberedDisplays;
+use Foresi\Ui\Contract\Slot\SlotItems;
+use Foresi\Ui\Contract\ViewBars;
 use Foresi\Ui\Controller\CatalogueController;
+use Foresi\Ui\Field\CustomFieldForm;
+use Foresi\Ui\Slot\SlotRegistry;
 use Foresi\Ui\View\ListTable;
+use Foresi\Ui\View\ViewBar;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 /*
@@ -27,6 +38,13 @@ return static function (ContainerConfigurator $container): void {
         ->exclude(['../config/', '../Integration/', '../UiBundle.php', '../Controller/CatalogueController.php']);
     // The tables with views of the pages an integration adds to the interface (Shared\Application\View\ListTables).
     $services->alias(ListTables::class, ListTable::class);
+    $services->alias(ScreenListTables::class, ListTable::class);
+    // The ports of Ui's contract that the screens of the modules use (ADR 0033).
+    $services->alias(ListColumns::class, ListColumnRegistry::class);
+    $services->alias(RememberedDisplays::class, RememberedDisplay::class);
+    $services->alias(ViewBars::class, ViewBar::class);
+    $services->alias(SlotItems::class, SlotRegistry::class);
+    $services->alias(CustomFieldForms::class, CustomFieldForm::class);
 
     if (\in_array($container->env(), ['dev', 'test', 'e2e'], true)) {
         // Development tool: registered, and so routable, outside production only.

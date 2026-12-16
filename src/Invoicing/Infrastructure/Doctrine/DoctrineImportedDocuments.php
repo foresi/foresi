@@ -10,7 +10,7 @@ namespace Foresi\Invoicing\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Invoicing\Application\ImportedDocuments;
-use Foresi\Invoicing\Application\UndoBlocker;
+use Foresi\Invoicing\Contract\UndoBlocker;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Invoicing\Domain\InvoiceSend;

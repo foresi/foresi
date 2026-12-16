@@ -9,8 +9,12 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Audit\Application\AuditActor;
+use Foresi\Invoicing\Contract\CorrectionInput;
 use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\Event\InvoiceIssued;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\IssueProblem;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Invoicing\Domain\DocumentParties;
@@ -90,7 +94,7 @@ final readonly class IssueInvoice
             $settings = $this->settings->get();
             $regime = VatRegime::of($firm->vatStatus());
             $issuer = DocumentParties::ofIssuer($firm, $settings);
-            $content = $input->change($party, $customer, $series->kind());
+            $content = InvoiceChange::of($input, $party, $customer, $series->kind());
             $rateDate = $this->corrections->rateDate($input) ?? $content->rateDate();
             // A person's corrective tax document names what it corrects in the same transaction, a form of billed work what it bills.
             $origin ??= match (true) {

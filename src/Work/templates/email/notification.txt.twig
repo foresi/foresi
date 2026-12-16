@@ -9,6 +9,7 @@
 
 > {{ excerpt }}
 {% endif %}
+{% if taskUrl %}
 
 {{ 'work.notification_mail.open_task'|trans({}, null, locale) }}:
 {{ taskUrl }}
@@ -16,4 +17,5 @@
 --
 {{ 'work.notification_mail.settings'|trans({}, null, locale) }}: {{ settingsUrl }}
 {{ unsubscribeLabel }}: {{ unsubscribeUrl }}
+{% endif %}
 {% endautoescape %}

@@ -15,13 +15,13 @@ use Foresi\Shared\Contract\UnitOfWork;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tags\Application\Api\CreateTagInput;
 use Foresi\Tags\Contract\TagChange;
+use Foresi\Tags\Contract\TagFilter;
 use Foresi\Tags\Contract\Tags;
 use Foresi\Tags\Contract\TagTarget;
 use Foresi\Tags\Contract\TagView;
 use Foresi\Tags\Domain\InvalidTagName;
 use Foresi\Tags\Domain\Tag;
 use Foresi\Tags\Domain\TagLink;
-use Foresi\Ui\Contract\Relation;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -90,21 +90,6 @@ final readonly class RecordTags implements Tags
                 $this->targets->changed($kind, $id);
             }
         });
-    }
-
-    public function relation(string $kind, string $alias): Relation
-    {
-        if (1 !== preg_match(self::NAME, $kind) || 1 !== preg_match(self::NAME, $alias)) {
-            throw new \InvalidArgumentException(\sprintf('A tagged kind and the alias of its record are snake case, not "%s" and "%s".', $kind, $alias));
-        }
-
-        return new Relation(
-            'tags',
-            'tags.relation.tags',
-            within: \sprintf("%s tags_link, %s tags_tag WHERE tags_link.tag = tags_tag AND tags_tag.deletedAt IS NULL AND tags_link.kind = '%s' AND tags_link.recordId = %s.id", TagLink::class, Tag::class, $kind, $alias),
-            name: 'tags_tag.name',
-            nameLabel: 'tags.relation.name',
-        );
     }
 
     public function all(): array
@@ -250,5 +235,18 @@ final readonly class RecordTags implements Tags
         $link->rootedAt($root);
 
         return $link;
+    }
+
+    public function filter(string $kind, string $alias): TagFilter
+    {
+        if (1 !== preg_match(self::NAME, $kind) || 1 !== preg_match(self::NAME, $alias)) {
+            throw new \InvalidArgumentException(\sprintf('A tagged kind and the alias of its record are snake case, not "%s" and "%s".', $kind, $alias));
+        }
+
+        return new TagFilter(
+            \sprintf("%s tags_link, %s tags_tag WHERE tags_link.tag = tags_tag AND tags_tag.deletedAt IS NULL AND tags_link.kind = '%s' AND tags_link.recordId = %s.id", TagLink::class, Tag::class, $kind, $alias),
+            'tags_tag.name',
+            'tags_tag.id',
+        );
     }
 }

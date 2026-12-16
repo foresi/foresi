@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Application;
 
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\Task;
@@ -24,7 +24,7 @@ interface WorkShares
      *
      * @return list<WorkShare>
      */
-    public function of(Membership $membership): array;
+    public function of(MembershipRef $membership): array;
 
     /**
      * The people the item is shared with.
@@ -33,7 +33,7 @@ interface WorkShares
      */
     public function on(Project|Section|Task $item): array;
 
-    public function find(Project|Section|Task $item, Membership $membership): ?WorkShare;
+    public function find(Project|Section|Task $item, MembershipRef $membership): ?WorkShare;
 
     public function add(WorkShare $share): void;
 

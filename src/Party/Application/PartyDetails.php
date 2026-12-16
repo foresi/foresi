@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Party\Application;
 
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Party\Domain\ContactLink;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyAddress;
@@ -22,35 +23,35 @@ interface PartyDetails
     /**
      * @return list<PartyAddress> the billing address first
      */
-    public function addresses(Party $party): array;
+    public function addresses(PartyRef $party): array;
 
-    public function billingAddress(Party $party): ?PartyAddress;
+    public function billingAddress(PartyRef $party): ?PartyAddress;
 
     /**
      * @return list<PartyEmail>
      */
-    public function emails(Party $party): array;
+    public function emails(PartyRef $party): array;
 
-    public function generalEmail(Party $party): ?PartyEmail;
+    public function generalEmail(PartyRef $party): ?PartyEmail;
 
     /**
      * The addresses invoices go to and are copied to; the general e-mail is not one of them.
      *
      * @return list<PartyEmail>
      */
-    public function invoicingEmails(Party $party): array;
+    public function invoicingEmails(PartyRef $party): array;
 
     /**
      * @return list<PartyBankAccount> the primary account first
      */
-    public function bankAccounts(Party $party): array;
+    public function bankAccounts(PartyRef $party): array;
 
     /**
      * Links where the party is the company, or the person.
      *
      * @return list<ContactLink>
      */
-    public function contactLinks(Party $party): array;
+    public function contactLinks(PartyRef $party): array;
 
     /**
      * The audit entries of the party and of the addresses, e-mails, bank
@@ -63,5 +64,5 @@ interface PartyDetails
      *
      * @return list<PartyHistoryEntry>
      */
-    public function history(Party $party, ?\Closure $linked = null): array;
+    public function history(PartyRef $party, ?\Closure $linked = null): array;
 }

@@ -22,7 +22,7 @@ final readonly class DocumentAllocationView
     public function __construct(
         public string $documentId,
         public string $label,
-        public string $url,
+        public ?string $url,
         public bool $trashed,
         public ?string $documentRecipient,
         public ?string $documentRecipientName,

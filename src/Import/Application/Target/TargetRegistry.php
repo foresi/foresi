@@ -9,12 +9,13 @@ declare(strict_types=1);
 namespace Foresi\Import\Application\Target;
 
 use Foresi\Import\Contract\ImportTarget;
+use Foresi\Import\Contract\ImportTargets;
 
 /**
  * All import targets, found by their key. A target whose records take custom
  * fields comes extended with them (TargetExtension).
  */
-final class TargetRegistry
+final class TargetRegistry implements ImportTargets
 {
     /** @var array<string, ImportTarget> */
     private array $targets = [];

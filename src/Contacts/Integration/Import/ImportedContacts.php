@@ -27,7 +27,7 @@ final readonly class ImportedContacts implements ContactImports
         return $this->records->fileName($importId);
     }
 
-    public function summaryUrl(string $importId): string
+    public function summaryUrl(string $importId): ?string
     {
         return $this->records->summaryUrl($importId);
     }

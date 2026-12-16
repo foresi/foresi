@@ -10,6 +10,7 @@ namespace Foresi\Work\Application;
 
 use Foresi\Instance\Application\Schedule\DailyPeriod;
 use Foresi\Instance\Contract\ScheduledJob;
+use Foresi\Work\Contract\TaskPurge;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -20,7 +21,7 @@ use Psr\Clock\ClockInterface;
 final readonly class PurgeTaskTrashDaily implements ScheduledJob
 {
     public const string NAME = 'task-trash-purge';
-    public const int START_HOUR = 3;
+    public const int START_HOUR = TaskPurge::START_HOUR;
 
     public function __construct(private PurgeDeletedTasks $purge, private ClockInterface $clock)
     {

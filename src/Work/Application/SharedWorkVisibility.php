@@ -10,8 +10,8 @@ namespace Foresi\Work\Application;
 
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Identity\Application\People;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
-use Foresi\Identity\Domain\Role;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\Section;
 use Foresi\Work\Domain\Task;
@@ -90,7 +90,7 @@ final readonly class SharedWorkVisibility implements WorkVisibility
         };
     }
 
-    public function canMembershipSeeTask(Membership $membership, Task $task): bool
+    public function canMembershipSeeTask(MembershipRef $membership, Task $task): bool
     {
         return $this->scopeOf($membership)->seesTask($task);
     }
@@ -102,17 +102,14 @@ final readonly class SharedWorkVisibility implements WorkVisibility
         return $me instanceof Membership ? $this->scopeOf($me) : WorkScope::nothing();
     }
 
-    public function scopeOf(Membership $membership): WorkScope
+    public function scopeOf(MembershipRef $membership): WorkScope
     {
         if (!$membership->isActive()) {
             return WorkScope::nothing();
         }
 
-        return match ($membership->role()) {
-            Role::Owner => WorkScope::everything(),
-            Role::Member => WorkScope::shared(true, $this->shares->of($membership)),
-            Role::Guest => WorkScope::shared(false, $this->shares->of($membership)),
-        };
+        // A team member sees what is open to the organisation, a guest only what is shared.
+        return $membership->isOwner() ? WorkScope::everything() : WorkScope::shared($membership->isStaff(), $this->shares->of($membership));
     }
 
     /**

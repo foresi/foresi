@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Component;
 
+use Foresi\Shared\Application\Field\CustomFieldText;
 use Foresi\Shared\Application\Field\FieldReferenceNames;
 use Foresi\Shared\Application\Field\ReferenceNames;
 use Foresi\Shared\Application\Field\VisibleFields;
@@ -15,7 +16,6 @@ use Foresi\Shared\Contract\Field\FieldDefinition;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\Fields;
 use Foresi\Ui\Field\CustomFieldForm;
-use Foresi\Ui\Field\CustomFieldText;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;

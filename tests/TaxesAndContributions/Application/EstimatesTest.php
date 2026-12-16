@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\TaxesAndContributions\Application;
 
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\TaxesAndContributions\Application\Amounts;
 use Foresi\TaxesAndContributions\Application\Estimates;

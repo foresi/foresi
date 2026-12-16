@@ -11,15 +11,16 @@ namespace Foresi\Timesheet\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
+use Foresi\Shared\Domain\Duration;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
-use Foresi\Work\Domain\Duration;
-use Foresi\Work\Domain\Project;
-use Foresi\Work\Domain\Task;
+use Foresi\Work\Contract\ProjectRef;
+use Foresi\Work\Contract\TaskRef;
 
 /**
  * Time a person worked on a project, on one of its tasks or on none (spec P11:
@@ -58,9 +59,9 @@ class TimeEntry implements Audited, AuditRooted
     #[ORM\Column(type: 'guid')]
     private string $id;
 
-    #[ORM\ManyToOne(targetEntity: Task::class)]
+    #[ORM\ManyToOne(targetEntity: TaskRef::class)]
     #[ORM\JoinColumn(name: 'task_id', nullable: true, onDelete: 'RESTRICT')]
-    private ?Task $task;
+    private ?TaskRef $task;
 
     #[ORM\Column(name: 'worked_on', type: 'date_immutable')]
     private \DateTimeImmutable $workedOn;
@@ -109,13 +110,13 @@ class TimeEntry implements Audited, AuditRooted
     private ?string $deletedBy = null;
 
     private function __construct(
-        #[ORM\ManyToOne(targetEntity: Project::class)]
+        #[ORM\ManyToOne(targetEntity: ProjectRef::class)]
         #[ORM\JoinColumn(name: 'project_id', nullable: false, onDelete: 'RESTRICT')]
-        private readonly Project $project,
-        ?Task $task,
-        #[ORM\ManyToOne(targetEntity: Membership::class)]
+        private readonly ProjectRef $project,
+        ?TaskRef $task,
+        #[ORM\ManyToOne(targetEntity: MembershipRef::class)]
         #[ORM\JoinColumn(name: 'membership_id', nullable: false, onDelete: 'RESTRICT')]
-        private readonly Membership $membership,
+        private readonly MembershipRef $membership,
         \DateTimeImmutable $workedOn,
         #[ORM\Column(type: 'boolean')]
         private bool $billable,
@@ -137,9 +138,9 @@ class TimeEntry implements Audited, AuditRooted
      * @throws \DomainException when the task is of another project, the minutes are not positive, the note is too long or the end does not come after the start
      */
     public static function logged(
-        Project $project,
-        ?Task $task,
-        Membership $membership,
+        ProjectRef $project,
+        ?TaskRef $task,
+        MembershipRef $membership,
         \DateTimeImmutable $workedOn,
         int $minutes,
         ?\DateTimeImmutable $startedAt,
@@ -161,9 +162,9 @@ class TimeEntry implements Audited, AuditRooted
      * @throws \DomainException when the task is of another project or the note is too long
      */
     public static function started(
-        Project $project,
-        ?Task $task,
-        Membership $membership,
+        ProjectRef $project,
+        ?TaskRef $task,
+        MembershipRef $membership,
         \DateTimeImmutable $workedOn,
         \DateTimeImmutable $startedAt,
         string $note,
@@ -213,7 +214,7 @@ class TimeEntry implements Audited, AuditRooted
      * @throws \DomainException when the entry runs or is invoiced, the task is of another project, the minutes are not positive, the note is too long or the end does not come after the start
      */
     public function change(
-        ?Task $task,
+        ?TaskRef $task,
         \DateTimeImmutable $workedOn,
         int $minutes,
         ?\DateTimeImmutable $startedAt,
@@ -361,17 +362,17 @@ class TimeEntry implements Audited, AuditRooted
         return $this->task ?? $this->project;
     }
 
-    public function project(): Project
+    public function project(): ProjectRef
     {
         return $this->project;
     }
 
-    public function task(): ?Task
+    public function task(): ?TaskRef
     {
         return $this->task;
     }
 
-    public function membership(): Membership
+    public function membership(): MembershipRef
     {
         return $this->membership;
     }
@@ -442,9 +443,9 @@ class TimeEntry implements Audited, AuditRooted
     /**
      * @throws \DomainException when the task is of another project
      */
-    private function moveToTask(?Task $task): void
+    private function moveToTask(?TaskRef $task): void
     {
-        if ($task instanceof Task && $task->project()->id() !== $this->project->id()) {
+        if ($task instanceof TaskRef && $task->project()->id() !== $this->project->id()) {
             throw new \DomainException('The task belongs to another project.');
         }
         $this->task = $task;
