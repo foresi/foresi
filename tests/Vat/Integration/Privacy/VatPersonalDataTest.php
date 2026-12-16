@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Vat\Integration\Privacy;
 
+use Foresi\Country\CountryBundle;
 use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Privacy\Contract\RetainedDocument;
@@ -123,6 +124,9 @@ final class VatPersonalDataTest extends VatTestCase
 
     public function testErasureKeepsTheSettledPeriodsAndTheAssignedPaymentsUnchangedToTheEndOfTheirPeriod(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $userId = $this->member->user()->id();
         $this->entry('2026-10', $userId, 'Filed by Jana Example');
         $this->entry('2025-Q4', $userId, 'Filed');

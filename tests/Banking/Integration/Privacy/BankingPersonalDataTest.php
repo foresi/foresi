@@ -18,6 +18,7 @@ use Foresi\Banking\Domain\MovementState;
 use Foresi\Banking\Domain\ReceivedStatement;
 use Foresi\Banking\Domain\UnmatchedReason;
 use Foresi\Banking\Integration\Privacy\BankingPersonalData;
+use Foresi\Country\CountryBundle;
 use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Mail\Domain\InboundAddress;
 use Foresi\Mail\Domain\InboundChannel;
@@ -149,6 +150,9 @@ final class BankingPersonalDataTest extends BankingTestCase
 
     public function testErasureKeepsTheMovementsStatementsAndBankMailsUnchangedToTheEndOfTheirPeriod(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $movement = $this->movement('Jana Nováková', 'For jana.novakova@example.com', '2025-12-31');
         $statement = $this->statement($this->janaUser, '2025-12-31');
         $undated = $this->statement($this->janaUser);

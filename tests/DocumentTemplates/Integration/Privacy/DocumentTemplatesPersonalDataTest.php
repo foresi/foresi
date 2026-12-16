@@ -11,6 +11,7 @@ namespace Foresi\Tests\DocumentTemplates\Integration\Privacy;
 use Foresi\Attachment\Application\AttachmentFiles;
 use Foresi\Attachment\Application\Attachments;
 use Foresi\Attachment\Domain\Attachment;
+use Foresi\Country\CountryBundle;
 use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\DocumentTemplates\Application\Api\AddSignerInput;
 use Foresi\DocumentTemplates\Application\Api\AttachSignedCopyInput;
@@ -165,6 +166,9 @@ final class DocumentTemplatesPersonalDataTest extends DocumentsTestCase
 
     public function testErasureKeepsASignedDocumentWithItsSignersAndFilesUnchanged(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $withCopy = $this->draft(null, $this->janaId);
         $signer = $this->addSigner($withCopy, 'Jana Nováková', 'jana.novakova@example.com', $this->janaId);
         $this->documents()->generate(new GenerateDocumentInput($withCopy->id()));
@@ -204,6 +208,9 @@ final class DocumentTemplatesPersonalDataTest extends DocumentsTestCase
 
     public function testErasureTellsEachDocumentSignedOrNotWhateverTheOneBefore(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $unsigned = $this->draft(null, $this->janaId);
         $signed = $this->draft(null, $this->janaId);
         $this->documents()->generate(new GenerateDocumentInput($signed->id()));
@@ -224,6 +231,9 @@ final class DocumentTemplatesPersonalDataTest extends DocumentsTestCase
 
     public function testErasureKeepsASignedDocumentFromItsLatestSignatureOrItsCompletion(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $twice = $this->draft(null, $this->janaId);
         $first = $this->addSigner($twice, 'Jana Nováková', 'jana.novakova@example.com', $this->janaId);
         $last = $this->addSigner($twice, 'Petr Example', 'petr.example@example.com');

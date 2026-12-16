@@ -11,6 +11,7 @@ namespace Foresi\Tests\Privacy\Application;
 use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Contacts\Application\ArchiveParty;
 use Foresi\Contacts\Application\ContactRestricted;
+use Foresi\Country\CountryBundle;
 use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Contract\RestrictedContacts;
@@ -59,6 +60,9 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testACzechFirmKeepsASentLetterTenYearsFromTheEndOfItsYearAndRestrictsTheContactUntilThen(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $this->firm('CZ');
         $sent = $this->sent();
 
@@ -109,6 +113,9 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testNoListShowsARestrictedContactUntilItsLastDayHasPassed(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $this->firm('CZ');
         $this->sent();
         $this->erasures()->erase($this->request('erasure')->id());
@@ -124,6 +131,12 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testARestrictedContactIsNotRestored(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
+        if (!class_exists(ArchiveParty::class)) {
+            self::markTestSkipped('Contacts restores a contact.');
+        }
         $this->firm('CZ');
         $this->sent();
         $this->erasures()->erase($this->request('erasure')->id());
@@ -142,6 +155,9 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testWhenThePeriodEndsTheRecordAndItsHistoryAreErasedAndTheContactNoLongerRestricted(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $this->firm('CZ');
         file_put_contents($this->copies.'/sent.txt', 'sent');
         $sent = $this->sent($this->copies.'/sent.txt');
@@ -172,6 +188,9 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testTheJobErasesRequestByRequestUnderEachErasuresCorrelationAndCountsWhatItErased(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $this->firm('CZ');
         $janas = $this->sent();
         $jana = $this->request('erasure');
@@ -194,6 +213,9 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testARecordAModuleStillKeepsWhenItsPeriodEndsIsNotCountedAndStaysKept(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $this->firm('CZ');
         $sent = $this->sent();
         $request = $this->request('erasure');
@@ -208,6 +230,9 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testARecordOfAModuleNoLongerInstalledIsLeftAsTheLedgerHasIt(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $this->firm('CZ');
         $sent = $this->sent();
         $request = $this->request('erasure');
@@ -222,6 +247,9 @@ final class RetentionEndTest extends PrivacyTestCase
 
     public function testARetentionPeriodEndsOnTheLastDayOfItsYearsAfterTheYearOfTheRecord(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $period = new CzechRetentionRules()->period(\Foresi\Privacy\Contract\RetainedDocument::Payment);
 
         self::assertSame(['CZ', 10], [new CzechRetentionRules()->country(), $period->years]);

@@ -10,6 +10,7 @@ namespace Foresi\Tests\Mail\Integration\Privacy;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Foresi\Country\CountryBundle;
 use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Mail\Application\InboundFiles;
 use Foresi\Mail\Contract\RetainedMessages;
@@ -206,6 +207,9 @@ final class MailPersonalDataTest extends KernelTestCase
 
     public function testErasureKeepsAMessageARetainedRecordHoldsUnchanged(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $kept = $this->message('jana.novakova@example.com', 'Statement for Jana Nováková');
         $this->em->flush();
         $context = $this->context();
@@ -225,6 +229,9 @@ final class MailPersonalDataTest extends KernelTestCase
 
     public function testErasureKeepsAMessageFromTheEndOfTheYearItCameIn(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $this->clock->modify('2027-01-01 00:30:00');
         $kept = $this->message('jana.novakova@example.com', 'Invoice 2027001', sentAt: new \DateTimeImmutable('2026-12-31 23:50:00'));
         $this->em->flush();
@@ -332,6 +339,9 @@ final class MailPersonalDataTest extends KernelTestCase
 
     public function testErasureAnswersForEachRecordInTurnWhateverTheOneBeforeGot(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $gone = Id::generate();
         $kept = $this->message('jana.novakova@example.com', 'Statement 1');
         $mention = $this->message('petr.example@example.com', 'Meeting with Jana Nováková');

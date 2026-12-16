@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Application;
 
+use Foresi\Country\CountryBundle;
 use Foresi\Invoicing\Application\AllocationRequest;
 use Foresi\Invoicing\Application\PaymentRequest;
 use Foresi\Invoicing\Application\RecordPayment;
@@ -47,6 +48,9 @@ final class RecordPaymentTest extends InvoiceTestCase
 
     public function testAPaymentOfARestrictedCustomerIsStillRecorded(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $invoice = $this->issue->issue($this->input());
         self::getContainer()->get(RestrictedContacts::class)->restrict([$this->customer->id()], new \DateTimeImmutable('2026-11-10'), null);
         $this->em->flush();

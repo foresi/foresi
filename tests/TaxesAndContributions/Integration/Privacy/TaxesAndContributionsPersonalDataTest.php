@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\TaxesAndContributions\Integration\Privacy;
 
+use Foresi\Country\CountryBundle;
 use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
@@ -97,6 +98,9 @@ final class TaxesAndContributionsPersonalDataTest extends TaxesTestCase
 
     public function testErasureKeepsTheProfileAndItsStatusesUnchangedToTheEndOfWhatTheyCover(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $first = $this->writes()->addStatus(new AddStatusInput('activity', 'main', '2023-05-01'));
         $second = $this->writes()->addStatus(new AddStatusInput('activity', 'secondary', '2025-01-01'));
         $third = $this->writes()->addStatus(new AddStatusInput('activity', 'main', '2026-02-01'));
@@ -142,6 +146,9 @@ final class TaxesAndContributionsPersonalDataTest extends TaxesTestCase
 
     public function testAProfileWithoutAYearIsKeptFromToday(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $this->writes()->setAuthority(new SetAuthorityAccountInput('social', '000000-1234567890/0710', '1234'));
         $this->em->clear();
         $subject = new DataSubject([], [$this->owner->user()->id()]);

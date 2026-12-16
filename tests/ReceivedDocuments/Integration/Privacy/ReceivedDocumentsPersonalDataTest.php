@@ -13,6 +13,7 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Foresi\Attachment\Application\AttachmentFiles;
 use Foresi\Attachment\Application\Attachments;
 use Foresi\Attachment\Domain\Attachment;
+use Foresi\Country\CountryBundle;
 use Foresi\Country\Integration\Privacy\CzechRepublic\CzechRetentionRules;
 use Foresi\Mail\Domain\InboundAddress;
 use Foresi\Mail\Domain\InboundChannel;
@@ -271,6 +272,9 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
 
     public function testErasureKeepsARecordedDocumentWithItsLinesReadingFileAndPaymentsUnchanged(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $document = $this->document($this->jana, 'Jana Nováková', $this->janaUser, ['Consulting by Jana Nováková', 'Travel']);
         $reading = new DocumentReading($document, 1, $this->clock->now());
         $reading->finish(new Reading([new ReadValue(ReadField::SupplierName, 'Jana Nováková', 'text')]), [], [], [], $this->clock->now());
@@ -305,6 +309,9 @@ final class ReceivedDocumentsPersonalDataTest extends KernelTestCase
 
     public function testErasureKeepsADocumentFromTheLaterOfItsIssueAndTaxableSupplyDatesAndAPaymentFromTheDayItWasPaid(): void
     {
+        if (!class_exists(CountryBundle::class)) {
+            self::markTestSkipped('The periods are those of the rules of the Country module.');
+        }
         $supplied = $this->document($this->jana, 'Jana Nováková', $this->otherUser, ['Consulting', 'Travel']);
         $this->em->persist(new DocumentReading($supplied, 1, $this->clock->now()));
         $issuedLater = $this->document($this->jana, 'Jana Nováková', $this->otherUser);
