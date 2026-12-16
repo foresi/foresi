@@ -212,19 +212,12 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
      */
     private function eraseRetained(DataSubject $named, FoundRecord $record, object $entity, ErasureContext $context): RecordErasure
     {
-        switch (true) {
-            case $entity instanceof Invoice && $this->isAbout($entity, $named):
-                $this->eraseCustomer($named, $entity, $context);
-                break;
-            case $entity instanceof InvoiceSend:
-                $this->eraseSend($named, $entity, $context);
-                break;
-            case $entity instanceof Payment:
-                $this->erasePayment($named, $entity);
-                break;
-            default:
-                $this->personal->eraseMentions($entity, $named);
-        }
+        match (true) {
+            $entity instanceof Invoice && $this->isAbout($entity, $named) => $this->eraseCustomer($named, $entity, $context),
+            $entity instanceof InvoiceSend => $this->eraseSend($named, $entity, $context),
+            $entity instanceof Payment => $this->erasePayment($named, $entity),
+            default => $this->personal->eraseMentions($entity, $named),
+        };
 
         return RecordErasure::erased($record->record, $record->id);
     }

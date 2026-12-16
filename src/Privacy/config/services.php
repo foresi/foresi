@@ -6,6 +6,7 @@
 
 declare(strict_types=1);
 
+use Foresi\Privacy\Application\Erasure\CountryRetention;
 use Foresi\Privacy\Application\Erasure\Erasures;
 use Foresi\Privacy\Application\Erasure\HistoryRedaction;
 use Foresi\Privacy\Application\Export\ExportGeneration;
@@ -21,7 +22,6 @@ use Foresi\Privacy\Infrastructure\Doctrine\DoctrinePersonalValues;
 use Foresi\Privacy\Infrastructure\Doctrine\DoctrineRecordValues;
 use Foresi\Privacy\Infrastructure\Export\ZipExportStore;
 use Foresi\Privacy\Infrastructure\Messenger\GenerateExportHandler;
-use Foresi\Privacy\Application\Erasure\CountryRetention;
 use Foresi\Shared\Contract\Privacy\PersonalDataSource;
 use Foresi\Shared\Contract\Privacy\Retention;
 use Foresi\Shared\Contract\Privacy\RetentionRules;

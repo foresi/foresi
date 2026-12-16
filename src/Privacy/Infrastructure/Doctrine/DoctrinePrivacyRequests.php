@@ -8,14 +8,13 @@ declare(strict_types=1);
 
 namespace Foresi\Privacy\Infrastructure\Doctrine;
 
-use Foresi\Shared\Contract\Privacy\ErasureResult;
-
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Application\PrivacyRequests;
 use Foresi\Privacy\Domain\ErasedRecord;
 use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestState;
+use Foresi\Shared\Contract\Privacy\ErasureResult;
 
 final readonly class DoctrinePrivacyRequests implements PrivacyRequests
 {

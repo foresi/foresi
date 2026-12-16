@@ -314,7 +314,7 @@ class Party implements Audited, PartyRef
     public function isRestricted(\DateTimeImmutable $today): bool
     {
         return $this->restrictedAt instanceof \DateTimeImmutable
-            && (null === $this->restrictedUntil || $this->restrictedUntil >= $today->setTime(0, 0));
+            && (!$this->restrictedUntil instanceof \DateTimeImmutable || $this->restrictedUntil >= $today->setTime(0, 0));
     }
 
     public function restrictedUntil(): ?\DateTimeImmutable

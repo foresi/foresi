@@ -8,8 +8,6 @@ declare(strict_types=1);
 
 namespace Foresi\Privacy\Application\Erasure;
 
-use Foresi\Shared\Contract\Privacy\FoundRecords;
-
 use Foresi\Audit\Application\AuditCorrelation;
 use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Privacy\Application\PrivacyAccess;
@@ -29,6 +27,7 @@ use Foresi\Shared\Contract\Privacy\ErasureContext;
 use Foresi\Shared\Contract\Privacy\ErasureResult;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
+use Foresi\Shared\Contract\Privacy\FoundRecords;
 use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Contract\UnitOfWork;
 use Psr\Clock\ClockInterface;

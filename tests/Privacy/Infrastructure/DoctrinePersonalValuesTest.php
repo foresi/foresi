@@ -41,6 +41,7 @@ final class DoctrinePersonalValuesTest extends PrivacyTestCase
         $this->em->flush();
         $this->em->clear();
         $reference = $this->em->getReference(FixtureLetter::class, $letter->id);
+        self::assertInstanceOf(FixtureLetter::class, $reference);
 
         self::assertTrue($this->personal()->eraseMentions($reference, $this->subject()));
         $this->personal()->erase($reference, $this->subject());

@@ -188,7 +188,7 @@ final class TaxesAndContributionsPersonalDataTest extends TaxesTestCase
     public function testRefusesARecordItNeverKeeps(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Taxes and contributions keep no record "owner_year".');
+        $this->expectExceptionMessageIsOrContains('Taxes and contributions keep no record "owner_year".');
 
         $this->source()->erase(new DataSubject([], [$this->owner->user()->id()]), new FoundRecords(new FoundRecord('owner_year', '2024', FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
     }

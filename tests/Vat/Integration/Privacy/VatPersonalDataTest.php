@@ -202,7 +202,7 @@ final class VatPersonalDataTest extends VatTestCase
         $byKey = array_column($entries, null, 'period_key');
         self::assertSame(['[erased]', $userId], [$byKey['2025-10']['settled_note'], $byKey['2025-10']['settled_by']], 'The user stays, a former user Identity keeps.');
         self::assertNull($byKey['2025-09']['settled_note'], 'A missing note stays missing.');
-        self::assertEquals(['[erased]', 120000], [$byKey['2025-08']['settled_note'], $byKey['2025-08']['return_amount_minor']], 'The amount of the return stays.');
+        self::assertSame(['[erased]', 120000], [$byKey['2025-08']['settled_note'], $byKey['2025-08']['return_amount_minor']], 'The amount of the return stays.');
         self::assertSame($before[0][0], $byKey['2025-07'], 'A period not given stays as it was.');
         self::assertSame($before[1], $assignments, 'An assigned payment holds nothing of the person but the user.');
     }
@@ -210,7 +210,7 @@ final class VatPersonalDataTest extends VatTestCase
     public function testRefusesARecordItNeverKeeps(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('VAT keeps no record "vat_settings".');
+        $this->expectExceptionMessageIsOrContains('VAT keeps no record "vat_settings".');
 
         $this->source()->erase(new DataSubject([], [$this->member->user()->id()]), new FoundRecords(new FoundRecord('vat_settings', '1', FoundBy::Contact)), new ErasureContext(Id::generate(), $this->clock->now()));
     }

@@ -36,11 +36,11 @@ final readonly class CountryRetention implements Retention
     public function retained(string $record, string $id, RetainedDocument $document, ?\DateTimeImmutable $dated): RecordErasure
     {
         $period = $this->rules()?->period($document);
-        if (null === $period) {
+        if (!$period instanceof \Foresi\Shared\Contract\Privacy\RetentionPeriod) {
             return RecordErasure::retained($record, $id, self::UNKNOWN_BASIS, null);
         }
 
-        return RecordErasure::retained($record, $id, $period->legalBasis, null === $dated ? null : $period->until($dated));
+        return RecordErasure::retained($record, $id, $period->legalBasis, $dated instanceof \DateTimeImmutable ? $period->until($dated) : null);
     }
 
     private function rules(): ?RetentionRules

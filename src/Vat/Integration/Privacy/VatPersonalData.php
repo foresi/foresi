@@ -101,7 +101,7 @@ final readonly class VatPersonalData implements PersonalDataSource
             } elseif ($context->retentionEnded) {
                 $erasures[] = $this->eraseRetained($record, $entity);
             } else {
-                $dated = self::periodEnd($entity->periodKey()) ?? ($entity instanceof PaymentAssignment ? $entity->assignedAt() : null);
+                $dated = $this->periodEnd($entity->periodKey()) ?? ($entity instanceof PaymentAssignment ? $entity->assignedAt() : null);
                 $erasures[] = $this->retention->retained($record->record, $record->id, RetainedDocument::TaxRecord, $dated);
             }
         }
@@ -113,7 +113,7 @@ final readonly class VatPersonalData implements PersonalDataSource
      * The last day of the VAT period of a key, a month ("2026-11") or a
      * quarter ("2026-Q4"), or null for no period.
      */
-    private static function periodEnd(?string $key): ?\DateTimeImmutable
+    private function periodEnd(?string $key): ?\DateTimeImmutable
     {
         if (null !== $key && 1 === preg_match('/^(\d{4})-Q([1-4])$/D', $key, $quarter)) {
             $key = \sprintf('%s-%02d', $quarter[1], 3 * (int) $quarter[2]);

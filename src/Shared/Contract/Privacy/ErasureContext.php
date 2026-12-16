@@ -33,7 +33,7 @@ final readonly class ErasureContext
 
     /**
      * @param list<array{string, string}> $deletions      the deletable found records, by kind and id, the owner chose to delete whole (since module API 4.1)
-     * @param bool                         $retentionEnded whether the records found are the source's own retained records whose period has ended, to erase now as it erases any record it need not keep (since module API 4.2)
+     * @param bool                        $retentionEnded whether the records found are the source's own retained records whose period has ended, to erase now as it erases any record it need not keep (since module API 4.2)
      */
     public function __construct(
         public string $requestId,

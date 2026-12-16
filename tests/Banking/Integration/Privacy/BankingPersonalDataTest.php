@@ -226,7 +226,7 @@ final class BankingPersonalDataTest extends BankingTestCase
         $after = $this->rows();
         $erased = $this->row($after, 'bank_movement', $movement->id());
         self::assertSame(['[erased]', '[erased]', '[erased]', '[erased]'], [$erased['counter_name'], $erased['counter_account'], $erased['counter_iban'], $erased['message']]);
-        self::assertEquals([10000, '2025-12-31', '2026001'], [$erased['amount_minor'], $erased['booked_on'], $erased['variable_symbol']], 'The amount, the day and the symbol stay.');
+        self::assertSame([10000, '2025-12-31', '2026001'], [$erased['amount_minor'], $erased['booked_on'], $erased['variable_symbol']], 'The amount, the day and the symbol stay.');
         $silentRow = $this->row($after, 'bank_movement', $silent->id());
         self::assertSame([null, null], [$silentRow['counter_name'], $silentRow['message']], 'A missing value stays missing.');
         self::assertSame('[erased]', $this->row($after, 'inbound_message', $failed->id())['failure_detail']);
@@ -258,7 +258,7 @@ final class BankingPersonalDataTest extends BankingTestCase
     public function testRefusesARecordItNeverKeeps(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Banking keeps no record "bank_feed".');
+        $this->expectExceptionMessageIsOrContains('Banking keeps no record "bank_feed".');
 
         $this->source->erase($this->jana(), new FoundRecords(new FoundRecord('bank_feed', Id::generate(), FoundBy::Contact)), new ErasureContext(Id::generate(), new \DateTimeImmutable('2026-11-20 12:00:00')));
     }
@@ -266,7 +266,7 @@ final class BankingPersonalDataTest extends BankingTestCase
     public function testRefusesARecordItNeverKeepsWhenItsPeriodEnds(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Banking keeps no record "bank_feed".');
+        $this->expectExceptionMessageIsOrContains('Banking keeps no record "bank_feed".');
 
         $this->source->erase($this->jana(), new FoundRecords(new FoundRecord('bank_feed', Id::generate(), FoundBy::Contact)), new ErasureContext(Id::generate(), new \DateTimeImmutable('2036-01-01 03:00:00'), retentionEnded: true));
     }
@@ -334,7 +334,7 @@ final class BankingPersonalDataTest extends BankingTestCase
     private function statement(string $actor, ?string $periodTo = null): ReceivedStatement
     {
         $to = null === $periodTo ? null : new \DateTimeImmutable($periodTo);
-        $statement = new ReceivedStatement($this->account, new BankStatement($this->account->iban(), Currency::of('CZK'), [], from: null === $to ? null : $to->modify('first day of this month'), to: $to), MovementProvenance::uploaded('test.json', $actor), self::HASH, 'statement.json', new \DateTimeImmutable('2026-11-20 10:00:00'));
+        $statement = new ReceivedStatement($this->account, new BankStatement($this->account->iban(), Currency::of('CZK'), [], from: $to?->modify('first day of this month'), to: $to), MovementProvenance::uploaded('test.json', $actor), self::HASH, 'statement.json', new \DateTimeImmutable('2026-11-20 10:00:00'));
         $this->em->persist($statement);
 
         return $statement;
