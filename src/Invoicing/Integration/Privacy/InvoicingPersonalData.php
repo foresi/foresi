@@ -178,8 +178,10 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
             $entity = $entities[$record->record][$record->id] ?? null;
             $document = self::RETAINED[$record->record] ?? null;
             $erasures[] = match (true) {
-                null === $document => null === $entity ? RecordErasure::deleted($record->record, $record->id) : $this->eraseOne($subject, $record, $entity, $context),
-                $context->retentionEnded => null === $entity ? RecordErasure::deleted($record->record, $record->id) : $this->eraseRetained($named, $record, $entity, $context),
+                // Gone since it was found, such as from a database restored after the erasure (ADR 0064).
+                null === $entity => RecordErasure::deleted($record->record, $record->id),
+                null === $document => $this->eraseOne($subject, $record, $entity, $context),
+                $context->retentionEnded => $this->eraseRetained($named, $record, $entity, $context),
                 default => $this->retention->retained($record->record, $record->id, $document, $this->dated($entity)),
             };
         }
@@ -188,10 +190,9 @@ final readonly class InvoicingPersonalData implements PersonalDataSource
     }
 
     /**
-     * The day a retained record's period counts from; none for a record gone
-     * meanwhile, whose end is then not known.
+     * The day a retained record's period counts from.
      */
-    private function dated(?object $entity): ?\DateTimeImmutable
+    private function dated(object $entity): ?\DateTimeImmutable
     {
         return match (true) {
             // A country counts the period from the taxable supply, from the accounting period of the

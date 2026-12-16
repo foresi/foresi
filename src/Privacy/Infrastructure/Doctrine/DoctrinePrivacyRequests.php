@@ -11,6 +11,7 @@ namespace Foresi\Privacy\Infrastructure\Doctrine;
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Privacy\Application\PrivacyRequests;
 use Foresi\Privacy\Domain\ErasedRecord;
+use Foresi\Privacy\Domain\ErasureRun;
 use Foresi\Privacy\Domain\HistoryErasure;
 use Foresi\Privacy\Domain\PrivacyRequest;
 use Foresi\Privacy\Domain\RequestState;
@@ -99,5 +100,30 @@ final readonly class DoctrinePrivacyRequests implements PrivacyRequests
             ->getSingleScalarResult();
 
         return (int) $count;
+    }
+
+    public function addRun(ErasureRun $run): void
+    {
+        $this->em->persist($run);
+    }
+
+    public function knownRuns(array $ids): array
+    {
+        $known = [];
+        foreach (array_chunk(array_values(array_unique($ids)), 500) as $chunk) {
+            /** @var list<string> $found */
+            $found = $this->em
+                ->createQuery('SELECT r.id FROM '.ErasureRun::class.' r WHERE r.id IN (:ids)')
+                ->setParameter('ids', $chunk)
+                ->getSingleColumnResult();
+            $known = [...$known, ...$found];
+        }
+
+        return $known;
+    }
+
+    public function lastRun(string $requestId): ?ErasureRun
+    {
+        return $this->em->getRepository(ErasureRun::class)->findOneBy(['requestId' => $requestId], ['ranAt' => 'DESC']);
     }
 }

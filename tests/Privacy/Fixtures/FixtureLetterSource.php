@@ -100,6 +100,7 @@ final class FixtureLetterSource implements PersonalDataSource
         foreach ($found->of(self::RECORD) as $record) {
             $letter = $this->em->find(FixtureLetter::class, $record->id);
             if (!$letter instanceof FixtureLetter) {
+                $erased[] = RecordErasure::deleted(self::RECORD, $record->id);
                 continue;
             }
             if (FixtureLetterState::Sent === $letter->state && (!$context->retentionEnded || $this->keepingAfterEnd)) {

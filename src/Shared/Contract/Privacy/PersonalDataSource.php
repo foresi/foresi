@@ -43,6 +43,8 @@ interface PersonalDataSource
      * replaced, the record deleted, or the record kept unchanged on a legal
      * basis until a day. It runs in the unit of work of the whole erasure
      * (ADR 0048): a failure of one module leaves every record as it was.
+     * A found record that is no longer there is reported deleted: an erasure
+     * applied again after a restore (ADR 0064) passes the records found then.
      */
     public function erase(DataSubject $subject, FoundRecords $found, ErasureContext $context): ErasureOutcome;
 }
