@@ -18,12 +18,16 @@ use Foresi\Meetings\Domain\SeriesMember;
 use Foresi\Meetings\Domain\SeriesVisibility;
 use Foresi\Meetings\Integration\Privacy\MeetingsPersonalData;
 use Foresi\Party\Domain\Party;
+use Foresi\Privacy\Contract\PersonalValues;
 use Foresi\Privacy\Contract\RecordValues;
 use Foresi\Shared\Contract\Privacy\DataSubject;
 use Foresi\Shared\Contract\Privacy\ErasureContext;
+use Foresi\Shared\Contract\Privacy\ErasureOutcome;
+use Foresi\Shared\Contract\Privacy\ErasureResult;
 use Foresi\Shared\Contract\Privacy\FoundBy;
 use Foresi\Shared\Contract\Privacy\FoundRecord;
 use Foresi\Shared\Contract\Privacy\FoundRecords;
+use Foresi\Shared\Contract\Privacy\RecordErasure;
 use Foresi\Shared\Domain\Id;
 use Foresi\Tests\Meetings\Support\MeetingsTestCase;
 use Foresi\Tests\Support\Privacy\InMemoryPersonalDataExport;
@@ -155,19 +159,104 @@ final class MeetingsPersonalDataTest extends MeetingsTestCase
         self::assertSame([], $export->files);
     }
 
-    public function testErasureComesInALaterRelease(): void
+    public function testErasureReplacesTheMentionsInTheMeetingsAndDeletesTheLinkToTheContact(): void
     {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Erasure of personal data comes in a later release.');
+        $created = $this->meeting('Weekly with Morgan Member', $this->member, 'member@example.com shares the plan.');
+        $withContact = $this->meeting('Review', $this->owner, 'Alex Guest liked it.');
+        $link = $this->persist(new MeetingLink($withContact, 'contact', $this->contact->id()));
+        $project = $this->persist(new MeetingLink($withContact, 'project', Id::generate()));
+        $minuted = $this->meeting('Planning', $this->owner, 'MORGAN member will send it.');
+        $other = $this->meeting('Retro', $this->owner, 'Morgan and Alex were away.');
+        $this->em->flush();
 
-        $this->source()->erase($this->subject(), new FoundRecords(), new ErasureContext('request', Clock::get()->now()));
+        $outcome = $this->erase();
+
+        self::assertEqualsCanonicalizing([
+            ['meeting', $created->id(), ErasureResult::Erased],
+            ['meeting', $withContact->id(), ErasureResult::Erased],
+            ['meeting_link', $link->id(), ErasureResult::Deleted],
+            ['meeting', $minuted->id(), ErasureResult::Erased],
+        ], $this->results($outcome));
+        $weekly = $this->em->find(Meeting::class, $created->id());
+        self::assertSame('Weekly with [erased]', $weekly?->title());
+        self::assertSame('[erased] shares the plan.', $weekly->minutes());
+        self::assertSame($this->member->user()->id(), $weekly->createdBy());
+        self::assertSame('[erased] liked it.', $this->em->find(Meeting::class, $withContact->id())?->minutes());
+        self::assertSame('[erased] will send it.', $this->em->find(Meeting::class, $minuted->id())?->minutes());
+        self::assertSame('Morgan and Alex were away.', $this->em->find(Meeting::class, $other->id())?->minutes());
+        self::assertNull($this->em->find(MeetingLink::class, $link->id()));
+        self::assertNotNull($this->em->find(MeetingLink::class, $project->id()));
+    }
+
+    public function testErasureKeepsTheAttendeesAndActionItemsAndTakesThePersonOutOfTheSeries(): void
+    {
+        $meeting = $this->meeting('Retro', $this->owner);
+        $member = $this->persist(new Attendee($meeting, $this->member->id()));
+        $guest = $this->persist(new Attendee($meeting, $this->guest->id()));
+        $item = $this->persist(new ActionItem(Id::generate(), $meeting, Id::generate(), $this->member->user()->id(), Clock::get()->now()));
+        $ownSeries = $this->series('Standup', $this->member, 'Morgan Member opens.');
+        $agenda = $this->series('Board', $this->owner, 'Ask member@example.com for the numbers.');
+        $joined = $this->series('Sales', $this->owner, 'Nobody we know.');
+        $seriesMember = $this->persist(new SeriesMember($joined, $this->member->id(), true));
+        $kept = $this->persist(new SeriesMember($joined, $this->owner->id(), true));
+        $this->em->flush();
+
+        $outcome = $this->erase();
+
+        self::assertEqualsCanonicalizing([
+            ['meeting_attendee', $member->id(), ErasureResult::Erased],
+            ['meeting_attendee', $guest->id(), ErasureResult::Erased],
+            ['meeting_action_item', $item->id(), ErasureResult::Erased],
+            ['meeting_series', $ownSeries->id(), ErasureResult::Erased],
+            ['meeting_series', $agenda->id(), ErasureResult::Erased],
+            ['meeting_series_member', $seriesMember->id(), ErasureResult::Deleted],
+        ], $this->results($outcome));
+        self::assertSame($this->member->id(), $this->em->find(Attendee::class, $member->id())?->membershipId());
+        self::assertNotNull($this->em->find(Attendee::class, $guest->id()));
+        self::assertNotNull($this->em->find(ActionItem::class, $item->id()));
+        self::assertSame('[erased] opens.', $this->em->find(MeetingSeries::class, $ownSeries->id())?->agendaTemplate());
+        self::assertSame('Ask [erased] for the numbers.', $this->em->find(MeetingSeries::class, $agenda->id())?->agendaTemplate());
+        self::assertNull($this->em->find(SeriesMember::class, $seriesMember->id()));
+        self::assertNotNull($this->em->find(SeriesMember::class, $kept->id()));
+    }
+
+    public function testErasureOfARecordGoneSinceItWasFoundSaysItIsDeleted(): void
+    {
+        $gone = Id::generate();
+        $context = new ErasureContext('request', Clock::get()->now());
+
+        $outcome = $this->source()->erase($this->subject(), new FoundRecords(new FoundRecord('meeting', $gone, FoundBy::User)), $context);
+
+        self::assertEquals([RecordErasure::deleted('meeting', $gone)], $outcome->records);
+        self::assertSame([], $context->workAfterwards());
+    }
+
+    /**
+     * Finds and erases the subject's records, stores the erasure and forgets
+     * the entities, so that what follows reads the database.
+     */
+    private function erase(): ErasureOutcome
+    {
+        $outcome = $this->source()->erase($this->subject(), $this->source()->find($this->subject()), new ErasureContext('request', Clock::get()->now()));
+        $this->em->flush();
+        $this->em->clear();
+
+        return $outcome;
+    }
+
+    /**
+     * @return list<array{string, string, ErasureResult}>
+     */
+    private function results(ErasureOutcome $outcome): array
+    {
+        return array_map(static fn (RecordErasure $record): array => [$record->record, $record->id, $record->result], $outcome->records);
     }
 
     private function source(): MeetingsPersonalData
     {
-        $values = self::getContainer()->get(RecordValues::class);
+        $container = self::getContainer();
 
-        return new MeetingsPersonalData($this->em, $values);
+        return new MeetingsPersonalData($this->em, $container->get(RecordValues::class), $container->get(PersonalValues::class));
     }
 
     /**
