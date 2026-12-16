@@ -380,12 +380,12 @@ final class DataTable
 
     /**
      * The width of a fixed table in px: its columns', the checkbox's and the room the actions
-     * need. It is never narrower than its frame.
+     * need. It is never narrower than its frame. A fixed table's only columns without a width are
+     * columns of toggles (see fixed()), and each takes TOGGLE_WIDTH.
      */
     public function fixedWidth(): int
     {
-        $toggles = $this->toggleColumns();
-        $sum = array_sum(array_map(static fn (array $column): int => $column['width'] ?? (in_array($column['key'], $toggles, true) ? self::TOGGLE_WIDTH : 0), $this->columnViews));
+        $sum = array_sum(array_map(static fn (array $column): int => $column['width'] ?? self::TOGGLE_WIDTH, $this->columnViews));
 
         return $sum + ($this->selectable ? 48 : 0) + ($this->hasActions() ? 48 : 0);
     }
