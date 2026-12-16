@@ -165,7 +165,7 @@ at the top of its minor version, with the same text (see
 
 ### 0.15
 
-#### [0.15.0](https://github.com/foresi/foresi/releases/tag/v0.15.0): every module runs without screens, and business modules meet through their contracts (#482)
+#### [0.15.0](https://github.com/foresi/foresi/releases/tag/v0.15.0): every module runs without screens, and business modules meet through their contracts (#486)
 
 - Run `bin/console app:upgrade`. The hourly rate of a person moves from Identity to Timesheet: the migration copies every rate into the new table `person_hourly_rate`, and the rates stay where they were in the people settings. The old columns `hourly_rate_minor` and `hourly_rate_currency` of `membership` stay unused until a later release removes them, so a rollback still finds them; a rate changed after the upgrade is not in them. An instance without Timesheet (`foresi/timesheet`) shows no rate field on a person.
 - Modules: the module API is 4.0.0 ([ADR 0060](adr/0060-headless-modules-and-contracts-between-business-modules.md)). A module of your own that requires `^3.x` stops the boot until it is updated; `bin/console app:modules:check --api=4.0` names those modules before the upgrade. To update one:
