@@ -81,7 +81,7 @@ final class Version20261128120000 extends AbstractMigration implements RunsOnlyF
     public function down(Schema $schema): void
     {
         $task = $schema->getTable('task');
-        $task->removeForeignKey('fk_task_recurring_task');
+        $task->dropForeignKey('fk_task_recurring_task');
         $task->dropIndex('uniq_task_occurrence');
         $task->dropColumn('occurrence_on');
         $task->dropColumn('recurring_task_id');

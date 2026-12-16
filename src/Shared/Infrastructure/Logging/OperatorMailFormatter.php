@@ -21,7 +21,7 @@ final readonly class OperatorMailFormatter implements FormatterInterface
 {
     public function format(LogRecord $record): string
     {
-        $record = (new RedactSecrets())($record);
+        $record = new RedactSecrets()($record);
         $lines = [\sprintf('%s %s %s: %s', $record->datetime->format('Y-m-d H:i:s T'), $record->level->getName(), $record->channel, $record->message)];
         $context = $record->context;
         $exception = $context['exception'] ?? null;

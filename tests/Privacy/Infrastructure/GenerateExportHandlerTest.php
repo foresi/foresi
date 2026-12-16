@@ -90,7 +90,7 @@ final class GenerateExportHandlerTest extends PrivacyTestCase
         };
         $generation = new ExportGeneration($unreadable, $container->get(Subjects::class), $container->get(Sources::class), $container->get(RecordHistories::class), $this->store(), $container->get(Readme::class), $container->get(InstalledModules::class), $container->get(UnitOfWork::class), $this->clock, new NullLogger());
 
-        (new GenerateExportHandler($generation, $container->get('doctrine')))(new GenerateExport($request->id(), 'en'));
+        new GenerateExportHandler($generation, $container->get('doctrine'))(new GenerateExport($request->id(), 'en'));
         $this->em->clear();
 
         self::assertSame(ExportState::Failed, $this->em->find(PrivacyRequest::class, $request->id())?->exportState());

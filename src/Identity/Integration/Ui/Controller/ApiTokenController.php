@@ -96,7 +96,7 @@ final class ApiTokenController extends AbstractController
             throw $this->denied($refused);
         }
         $people = [];
-        if (null !== $others || null !== $othersConnections) {
+        if (null !== $others) {
             foreach ($this->people->all() as $person) {
                 $people[$person->userId] = $person;
             }

@@ -188,7 +188,7 @@ final class ViewFilterTest extends TestCase
 
     public function testOnlyAnEnumFieldNeedsItsValues(): void
     {
-        self::assertSame(['x'], (new Field('name', FieldType::Text, 'Name', options: ['x']))->options);
+        self::assertSame(['x'], new Field('name', FieldType::Text, 'Name', options: ['x'])->options);
 
         $this->expectException(\InvalidArgumentException::class);
         new Field('state', FieldType::Enum, 'State');

@@ -242,7 +242,7 @@ final readonly class ForecastFlows
             $first = null === $first || $from < $first ? $from : $first;
             $last = null === $last || $to > $last ? $to : $last;
         }
-        if (!$first instanceof \DateTimeImmutable || !$last instanceof \DateTimeImmutable) {
+        if (!$first instanceof \DateTimeImmutable) {
             return array_values($lines);
         }
         $actuals = [];
@@ -289,7 +289,7 @@ final readonly class ForecastFlows
             $first = null === $first || $day < $first ? $day : $first;
             $last = null === $last || $day > $last ? $day : $last;
         }
-        if (!$first instanceof \DateTimeImmutable || !$last instanceof \DateTimeImmutable) {
+        if (!$first instanceof \DateTimeImmutable) {
             return [];
         }
         $paired = [];

@@ -40,7 +40,7 @@ final readonly class DoctrineDocumentQueries implements DocumentQueries
         [$condition, $parameters] = new DqlConditions($this->lists->list(), self::COLUMNS, $trashed)->compile($filter, $this->clock->today(...), 'v');
         $query = $this->em->createQueryBuilder()->select('d')->from(Document::class, 'd')
             ->where($condition)
-            ->orderBy('d.createdAt', 'DESC')->addOrderBy('d.id', 'DESC')
+            ->orderBy('d.createdAt', \SortDirection::Descending)->addOrderBy('d.id', \SortDirection::Descending)
             ->setMaxResults($limit);
         if ([] === $filter->on(DocumentLists::TRASHED)) {
             $query->andWhere('d.trashedAt IS NULL');

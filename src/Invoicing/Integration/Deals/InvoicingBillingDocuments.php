@@ -56,8 +56,8 @@ final readonly class InvoicingBillingDocuments implements BillingDocumentSource
                 ->andWhere('i.kind IN (:kinds)')
                 ->setParameter('client', $clientPartyId)
                 ->setParameter('kinds', array_map(static fn (DocumentKind $kind): string => $kind->value, self::KINDS))
-                ->orderBy('i.issueDate', 'DESC')
-                ->addOrderBy('i.id', 'DESC')
+                ->orderBy('i.issueDate', \SortDirection::Descending)
+                ->addOrderBy('i.id', \SortDirection::Descending)
                 ->setMaxResults($limit)
                 ->getQuery()
                 ->getResult();
@@ -73,7 +73,7 @@ final readonly class InvoicingBillingDocuments implements BillingDocumentSource
             ->andWhere('r.state != :ended')
             ->setParameter('client', $clientPartyId)
             ->setParameter('ended', RecurringState::Ended->value)
-            ->orderBy('r.id', 'DESC')
+            ->orderBy('r.id', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

@@ -49,7 +49,7 @@ final readonly class DoctrineMonetaAccounts implements MonetaAccounts
             ->from(MonetaAccount::class, 'a')
             ->where('IDENTITY(a.connection) = :connection')
             ->setParameter('connection', $connectionId)
-            ->orderBy('a.iban', 'ASC')
+            ->orderBy('a.iban', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -60,7 +60,7 @@ final readonly class DoctrineMonetaAccounts implements MonetaAccounts
             ->select('a')
             ->from(MonetaAccount::class, 'a')
             ->where('a.syncEnabled = true')
-            ->orderBy('a.iban', 'ASC')
+            ->orderBy('a.iban', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

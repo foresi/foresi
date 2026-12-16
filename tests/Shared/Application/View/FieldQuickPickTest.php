@@ -28,20 +28,20 @@ final class FieldQuickPickTest extends TestCase
         self::assertSame(QuickPick::Sheet, QuickPick::of(FieldType::Text));
         self::assertSame(QuickPick::Sheet, QuickPick::of(FieldType::Number));
 
-        self::assertSame(QuickPick::Values, (new Field('paid', FieldType::Boolean, 'Paid'))->quickPick);
-        self::assertSame(QuickPick::Lookup, (new Field('customer', FieldType::Reference, 'Customer', source: 'contact'))->quickPick);
-        self::assertSame(QuickPick::Sheet, (new Field('customer', FieldType::Reference, 'Customer'))->quickPick, 'A reference without a picker of its source is picked in the sheet.');
+        self::assertSame(QuickPick::Values, new Field('paid', FieldType::Boolean, 'Paid')->quickPick);
+        self::assertSame(QuickPick::Lookup, new Field('customer', FieldType::Reference, 'Customer', source: 'contact')->quickPick);
+        self::assertSame(QuickPick::Sheet, new Field('customer', FieldType::Reference, 'Customer')->quickPick, 'A reference without a picker of its source is picked in the sheet.');
     }
 
     public function testAFieldMayDeclareAnotherPick(): void
     {
-        self::assertSame(QuickPick::Sheet, (new Field('kind', FieldType::Enum, 'Kind', options: ['a', 'b'], quick: QuickPick::Sheet))->quickPick);
-        self::assertSame(QuickPick::Lookup, (new Field('name', FieldType::Text, 'Name', source: 'contact', quick: QuickPick::Lookup))->quickPick);
+        self::assertSame(QuickPick::Sheet, new Field('kind', FieldType::Enum, 'Kind', options: ['a', 'b'], quick: QuickPick::Sheet)->quickPick);
+        self::assertSame(QuickPick::Lookup, new Field('name', FieldType::Text, 'Name', source: 'contact', quick: QuickPick::Lookup)->quickPick);
     }
 
     public function testOnlyAFieldWithASourceLooksUpItsRecords(): void
     {
-        self::assertSame(QuickPick::Sheet, (new Field('name', FieldType::Text, 'Name', source: 'contact'))->quickPick, 'A source alone does not make a lookup.');
+        self::assertSame(QuickPick::Sheet, new Field('name', FieldType::Text, 'Name', source: 'contact')->quickPick, 'A source alone does not make a lookup.');
 
         $this->expectExceptionMessageIsOrContains('The field "name" looks up the records of its source, which it names none of.');
 
@@ -50,7 +50,7 @@ final class FieldQuickPickTest extends TestCase
 
     public function testAShortListOfRecordsNeedsItsSourceToo(): void
     {
-        self::assertSame(QuickPick::Choices, (new Field('stage', FieldType::Reference, 'Stage', source: 'stage', quick: QuickPick::Choices))->quickPick);
+        self::assertSame(QuickPick::Choices, new Field('stage', FieldType::Reference, 'Stage', source: 'stage', quick: QuickPick::Choices)->quickPick);
         self::assertTrue(QuickPick::Choices->looksUp());
         self::assertFalse(QuickPick::Values->looksUp());
 

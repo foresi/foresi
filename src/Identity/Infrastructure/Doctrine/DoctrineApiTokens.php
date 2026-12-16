@@ -50,7 +50,7 @@ final readonly class DoctrineApiTokens implements ApiTokens
         $query = $this->entityManager->createQueryBuilder()
             ->select('t')->from(ApiToken::class, 't')
             ->where('t.oauthClientId IS NOT NULL')
-            ->orderBy('t.id', 'DESC');
+            ->orderBy('t.id', \SortDirection::Descending);
         if (null !== $userId) {
             $query->andWhere('t.userId = :user')->setParameter('user', $userId);
         }

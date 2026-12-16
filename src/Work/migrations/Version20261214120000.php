@@ -34,7 +34,7 @@ final class Version20261214120000 extends AbstractMigration implements RunsOnlyF
         $labels = $schema->getTable('task_label');
         foreach ($labels->getForeignKeys() as $key) {
             if ('task' === $key->getForeignTableName()) {
-                $labels->removeForeignKey($key->getName());
+                $labels->dropForeignKey($key->getName());
             }
         }
     }
