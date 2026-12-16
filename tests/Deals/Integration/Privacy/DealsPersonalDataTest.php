@@ -195,6 +195,7 @@ final class DealsPersonalDataTest extends SalesTestCase
             'test_fields_long_note' => 'Jana Nováková prefers oak.',
             'test_fields_seats' => 4,
             'test_fields_contact' => $this->petra->id(),
+            'test_fields_site' => 'https://example.com/kitchens',
         ]);
         $this->em->flush();
 
@@ -218,6 +219,7 @@ final class DealsPersonalDataTest extends SalesTestCase
         self::assertSame('[erased] prefers oak.', $fields['test_fields_long_note'] ?? null);
         self::assertSame(4, $fields['test_fields_seats'] ?? null);
         self::assertArrayNotHasKey('test_fields_contact', $fields, 'A contact field identifies, so a deal about the person loses it.');
+        self::assertSame('https://example.com/kitchens', $fields['test_fields_site'] ?? null, 'A URL field its property declares no personal data keeps its value.');
     }
 
     public function testErasureOfADealOfTheUserOrMentioningThePersonReplacesOnlyTheMentions(): void

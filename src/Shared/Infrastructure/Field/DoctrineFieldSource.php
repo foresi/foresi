@@ -20,6 +20,8 @@ use Foresi\Shared\Contract\Field\FieldExpression;
 use Foresi\Shared\Contract\Field\FieldKind;
 use Foresi\Shared\Contract\Field\FieldSource;
 use Foresi\Shared\Contract\Field\RecordExtension;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Currencies;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Module\ModuleGraph;
@@ -300,7 +302,7 @@ final class DoctrineFieldSource implements FieldSource, FieldProperties
                 $options[(string) $option] = $label;
             }
             $fields[$key] = [
-                new FieldDefinition($key, $record->record(), $field->kind, $field->label, $options, $module->id->value, $field->filterable, $field->sortable, $field->required, $field->guests, $field->api, $field->template, $field->import, $field->searchable, $field->currency),
+                new FieldDefinition($key, $record->record(), $field->kind, $field->label, $options, $module->id->value, $field->filterable, $field->sortable, $field->required, $field->guests, $field->api, $field->template, $field->import, $field->searchable, $field->currency, $this->privacyOf($class, $property)),
                 ['class' => $class, 'property' => $property, 'id' => $id, 'length' => 'string' === $type ? ($metadata->getFieldMapping($property)->length ?? 255) : null, 'type' => $type],
             ];
         }
@@ -321,5 +323,20 @@ final class DoctrineFieldSource implements FieldSource, FieldProperties
         }
 
         return $owner ?? throw new \LogicException(\sprintf('%s belongs to no installed module, so its custom fields have no key.', $class));
+    }
+
+    /**
+     * What the property of a custom field declares about personal data, if anything.
+     */
+    private function privacyOf(string $class, string $property): PersonalData|NotPersonalData|null
+    {
+        foreach ([PersonalData::class, NotPersonalData::class] as $attribute) {
+            $declared = new \ReflectionProperty($class, $property)->getAttributes($attribute);
+            if ([] !== $declared) {
+                return $declared[0]->newInstance();
+            }
+        }
+
+        return null;
     }
 }

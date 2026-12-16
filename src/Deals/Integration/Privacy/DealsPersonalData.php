@@ -164,7 +164,7 @@ final readonly class DealsPersonalData implements PersonalDataSource
     }
 
     /**
-     * Erases the custom fields of a deal as their kinds say: the mentions in a
+     * Erases the custom fields of a deal as they declare, else as their kinds say: the mentions in a
      * text, and for a deal about the person also a value that identifies.
      */
     private function eraseFields(string $dealId, DataSubject $subject, bool $whole): void
@@ -176,7 +176,7 @@ final readonly class DealsPersonalData implements PersonalDataSource
             if (null === $value) {
                 continue;
             }
-            $erased = match ($definition->kind->personalData()) {
+            $erased = match ($definition->personalData()) {
                 PersonalDataKind::FreeText => Mentions::replaceIn($subject, $value),
                 PersonalDataKind::Identifying => $whole ? null : $value,
                 default => $value,
