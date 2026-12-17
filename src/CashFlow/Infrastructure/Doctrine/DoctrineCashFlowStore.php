@@ -37,6 +37,9 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
     /** @var list<Scenario>|null */
     private ?array $scenarios = null;
 
+    /** The forecast settings, read once a request: false before they are read. */
+    private ForecastSetting|false|null $forecastSetting = false;
+
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {
     }
@@ -45,6 +48,7 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
     {
         $this->plannedItems = null;
         $this->scenarios = null;
+        $this->forecastSetting = false;
     }
 
     public function plannedItem(string $id): ?PlannedItem
@@ -139,9 +143,12 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
 
     public function forecastSetting(): ?ForecastSetting
     {
-        $setting = $this->entityManager->getRepository(ForecastSetting::class)->findOneBy([]);
+        if (false === $this->forecastSetting) {
+            $setting = $this->entityManager->getRepository(ForecastSetting::class)->findOneBy([]);
+            $this->forecastSetting = $setting instanceof ForecastSetting ? $setting : null;
+        }
 
-        return $setting instanceof ForecastSetting ? $setting : null;
+        return $this->forecastSetting;
     }
 
     public function pairing(string $subjectType, string $subjectId): ?DocumentPairing
@@ -221,6 +228,9 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
     {
         if ($record instanceof PlannedItem) {
             $this->plannedItems = null;
+        }
+        if ($record instanceof ForecastSetting) {
+            $this->forecastSetting = $record;
         }
         if ($record instanceof Scenario) {
             $this->scenarios = null;

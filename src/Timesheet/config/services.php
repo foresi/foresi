@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 use Foresi\Identity\Contract\PersonRates;
+use Foresi\Timesheet\Application\ClientDueDays;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\ProjectBudgetReads;
 use Foresi\Timesheet\Application\ProjectBudgets;
@@ -16,6 +17,7 @@ use Foresi\Timesheet\Application\TimeQueries;
 use Foresi\Timesheet\Application\TimeRates;
 use Foresi\Timesheet\Application\TimesheetPersonRates;
 use Foresi\Timesheet\Contract\TimeTotals;
+use Foresi\Timesheet\Infrastructure\CollectedClientDueDays;
 use Foresi\Timesheet\Infrastructure\CollectedInvoiceNumbers;
 use Foresi\Timesheet\Infrastructure\CollectedTimeRates;
 use Foresi\Timesheet\Infrastructure\Directory\LoggedTimeTotals;
@@ -29,6 +31,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
  */
 return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
     $builder->registerForAutoconfiguration(TimeRates::class)->addTag(TimeRates::TAG);
+    $builder->registerForAutoconfiguration(ClientDueDays::class)->addTag(ClientDueDays::TAG);
     $services = $container->services()->defaults()->autowire()->autoconfigure();
     // Integration code is registered by the kernel, only when its module is installed (ADR 0033).
     $services->load('Foresi\\Timesheet\\', '../')
@@ -38,6 +41,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     $services->alias(InvoiceNumbers::class, CollectedInvoiceNumbers::class);
     // Time has a rate, and so a value, when the billing of time (Integration/Invoicing/) gives one (ADR 0057).
     $services->alias(TimeRates::class, CollectedTimeRates::class);
+    // The cash flow dates unbilled time by its clients' due days, which the billing of time gives.
+    $services->alias(ClientDueDays::class, CollectedClientDueDays::class);
     // The people screens of Identity edit the hourly rate of a person, which time tracking keeps (ADR 0061).
     $services->alias(PersonRates::class, TimesheetPersonRates::class);
 

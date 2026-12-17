@@ -22,8 +22,7 @@ use Foresi\Identity\Application\ApiTokenContext;
 use Foresi\Identity\Application\ApiTokenGrant;
 use Foresi\Identity\Application\OwnerCheck;
 use Foresi\Identity\Domain\ApiScope;
-use Foresi\Party\Contract\PartyDirectory;
-use Foresi\Party\Contract\PartySummary;
+use Foresi\Timesheet\Application\ClientDueDays;
 use Foresi\Timesheet\Application\ProjectTimeSettingStore;
 use Foresi\Timesheet\Application\TimeReportFilter;
 use Foresi\Timesheet\Application\UnbilledTime;
@@ -31,13 +30,14 @@ use Foresi\Timesheet\Application\UnbilledValue;
 use Foresi\Timesheet\Application\ValuedTime;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Billable time logged and not invoiced yet, as money the firm will invoice
  * (ADR 0057): a flow per project, invoicing day and currency, its value at the
  * rates invoicing would take now, money in, revenue, certainty work, the
  * client as the counterparty. It comes in the client's due days (14 for a
- * client the caller does not see) after the day the time is to be invoiced,
+ * client Invoicing knows nothing of) after the day the time is to be invoiced,
  * as a planned invoice of a deal does:
  *
  * - the day set on the project (UnbilledTimeDates) comes first;
@@ -54,23 +54,29 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * The amounts tell the rates, which only an owner sees: anyone else, and a
  * token without hourly_rates:read, reads the total of the source only.
  */
-final readonly class UnbilledTimeFlows implements UndatedFlowSource
+final class UnbilledTimeFlows implements UndatedFlowSource, ResetInterface
 {
     public const string KEY = 'timesheet.unbilled_time';
     public const string SUBJECT = 'project_unbilled_time';
     /** The REST read of the unbilled time, which the billing of time gives when Invoicing is installed. */
     private const string API_ROUTE = 'api_v1_time_entries_unbilled';
-    /** The due days of a client the caller does not see, as Invoicing's default. */
+    /** The due days of a client without its own, as Invoicing's default. */
     private const int DUE_DAYS = 14;
 
+    /**
+     * @var array{string, list<UnbilledTimePart>}|null the parts flows() read, for the undatedFlows() the
+     *                                                 forecast asks for next, so one forecast reads the time once
+     */
+    private ?array $pending = null;
+
     public function __construct(
-        private UnbilledTime $unbilled,
-        private ProjectTimeSettingStore $settings,
-        private CashFlowSettings $cashFlow,
-        private PartyDirectory $parties,
-        private OwnerCheck $owner,
-        private ApiTokenContext $tokens,
-        private UrlGeneratorInterface $urls,
+        private readonly UnbilledTime $unbilled,
+        private readonly ProjectTimeSettingStore $settings,
+        private readonly CashFlowSettings $cashFlow,
+        private readonly ClientDueDays $dueDays,
+        private readonly OwnerCheck $owner,
+        private readonly ApiTokenContext $tokens,
+        private readonly UrlGeneratorInterface $urls,
     ) {
     }
 
@@ -92,7 +98,9 @@ final readonly class UnbilledTimeFlows implements UndatedFlowSource
     public function flows(\DateTimeImmutable $from, \DateTimeImmutable $to, \DateTimeImmutable $today): iterable
     {
         $last = $to->format('Y-m-d');
-        foreach ($this->parts($today) as $part) {
+        $parts = $this->parts($today);
+        $this->pending = [$today->format('Y-m-d'), $parts];
+        foreach ($parts as $part) {
             $invoiceOn = $part->invoice->on;
             if (!$invoiceOn instanceof \DateTimeImmutable) {
                 continue;
@@ -115,7 +123,10 @@ final readonly class UnbilledTimeFlows implements UndatedFlowSource
      */
     public function undatedFlows(\DateTimeImmutable $today): iterable
     {
-        foreach ($this->parts($today) as $part) {
+        // The parts the flows of the same forecast just read, else read now; never kept longer.
+        $parts = null !== $this->pending && $today->format('Y-m-d') === $this->pending[0] ? $this->pending[1] : $this->parts($today);
+        $this->pending = null;
+        foreach ($parts as $part) {
             if ($part->invoice->on instanceof \DateTimeImmutable) {
                 continue;
             }
@@ -125,6 +136,11 @@ final readonly class UnbilledTimeFlows implements UndatedFlowSource
                 }
             }
         }
+    }
+
+    public function reset(): void
+    {
+        $this->pending = null;
     }
 
     /**
@@ -146,17 +162,22 @@ final readonly class UnbilledTimeFlows implements UndatedFlowSource
             $groups[$projectId][$group] ??= [$invoice, $late, []];
             $groups[$projectId][$group][2][] = $time;
         }
+        $clients = [];
+        foreach ($groups as $invoices) {
+            foreach ($invoices as [, , $times]) {
+                if (null !== $times[0]->entry->clientId) {
+                    $clients[$times[0]->entry->clientId] = true;
+                }
+            }
+        }
+        // The due days of every client in one read.
+        $dueDays = $this->dueDays->dueDays(array_keys($clients));
         $parts = [];
-        $dueDays = [];
         foreach ($groups as $projectId => $invoices) {
             foreach ($invoices as [$invoice, $late, $times]) {
                 $first = $times[0]->entry;
                 $client = $first->clientId;
-                if (null !== $client && !isset($dueDays[$client])) {
-                    $party = $this->parties->find($client);
-                    $dueDays[$client] = $party instanceof PartySummary ? $party->dueDays : self::DUE_DAYS;
-                }
-                $parts[] = new UnbilledTimePart($projectId, $first->projectName, $client, UnbilledValue::of($times), $invoice, $late, null === $client ? self::DUE_DAYS : $dueDays[$client]);
+                $parts[] = new UnbilledTimePart($projectId, $first->projectName, $client, UnbilledValue::of($times), $invoice, $late, null === $client ? self::DUE_DAYS : ($dueDays[$client] ?? self::DUE_DAYS));
             }
         }
         usort($parts, static function (UnbilledTimePart $a, UnbilledTimePart $b): int {

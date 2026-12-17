@@ -81,7 +81,9 @@ final class PageQueryCountTest extends WebTestCase
         // The forecast is a list with views, which are read with the columns the person keeps.
         // The unbilled time is a source (ADR 0057), read and valued as in the time report.
         // Its planned items and scenarios are read once a request (DoctrineCashFlowStore).
-        'cash flow' => 74,
+        // The unbilled time is dated by the days set on projects, the firm's rule (read once a
+        // request) and its clients' due days, one read each; its entries are read once a forecast.
+        'cash flow' => 77,
         // The tags of the contacts of the answer, in one query (spec 36.18).
         'api contacts' => 11,
         'api invoices' => 9,
