@@ -289,7 +289,7 @@ taxes:
         plan: Plánované položky
     flag:
       forecast:
-        plan_no_vat_split: opakované faktury a plánované položky se počítají, jak jsou zadané, bez rozdělení DPH
+        plan_no_vat_split: opakované faktury a plánované položky bez DPH se počítají, jak jsou zadané, bez rozdělení DPH
         no_vat_split_restricted: doklady, které nesmíte vidět, se počítají s DPH
         no_vat_split_unknown: doklady bez známého poměru DPH se počítají s DPH
     switch:

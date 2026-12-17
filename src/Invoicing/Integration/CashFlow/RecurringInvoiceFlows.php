@@ -27,7 +27,8 @@ use Foresi\Shared\Domain\Schedule\RecurringSchedule;
 /**
  * The invoices active recurring templates will issue (C2): each next date up
  * to the end of the forecast, due its due days later, for what the template's
- * next invoice comes to. Paused and ended templates issue nothing. An issued
+ * next invoice comes to, stating the VAT that amount holds as the issue
+ * would price it (none when the firm issues without VAT). Paused and ended templates issue nothing. An issued
  * occurrence is an invoice and counted by InvoiceFlows; the template's next
  * date has moved past it then.
  */
@@ -62,11 +63,12 @@ final readonly class RecurringInvoiceFlows implements CashFlowSource
         if ([] === $templates) {
             return;
         }
-        $amounts = $this->amounts->payable($templates, $this->overview->prepare($templates), $today);
+        $amounts = $this->amounts->payableWithVat($templates, $this->overview->prepare($templates), $today);
         $zone = $today->getTimezone();
         $last = $to->format('Y-m-d');
         foreach ($templates as $template) {
-            $amount = $amounts[$template->id()] ?? null;
+            $amount = $amounts[$template->id()]['payable'] ?? null;
+            $vat = $amounts[$template->id()]['vat'] ?? null;
             $next = $template->nextOccurrence();
             if (!$amount instanceof Money || $amount->isZero() || !$next instanceof \DateTimeImmutable) {
                 continue;
@@ -81,7 +83,7 @@ final readonly class RecurringInvoiceFlows implements CashFlowSource
                     if ($due->format('Y-m-d') > $last) {
                         continue 3;
                     }
-                    yield $this->flow($template, $amount, $day, $due);
+                    yield $this->flow($template, $amount, $vat, $day, $due);
                     ++$issued;
                     $cursor = $day->modify('+1 day');
                 }
@@ -105,18 +107,30 @@ final readonly class RecurringInvoiceFlows implements CashFlowSource
         return $templates;
     }
 
-    private function flow(RecurringInvoice $template, Money $amount, \DateTimeImmutable $occurrence, \DateTimeImmutable $due): ExpectedFlow
+    /**
+     * @param Money|null $vat the VAT the amount holds, with the amount's sign; null when the invoice states none
+     */
+    private function flow(RecurringInvoice $template, Money $amount, ?Money $vat, \DateTimeImmutable $occurrence, \DateTimeImmutable $due): ExpectedFlow
     {
+        $refund = $amount->isNegative();
+        if ($refund) {
+            // A refund goes out: the flow holds both amounts positive and its direction says which way.
+            $amount = Money::ofMinor(-$amount->minor(), $amount->currency());
+            $vat = $vat instanceof Money ? Money::ofMinor(-$vat->minor(), $vat->currency()) : null;
+        }
+
         return new ExpectedFlow(
             self::KEY,
             new FlowSubject('recurring_invoice', $template->id()),
-            $amount->isNegative() ? FlowDirection::Out : FlowDirection::In,
-            $amount->isNegative() ? Money::ofMinor(-$amount->minor(), $amount->currency()) : $amount,
+            $refund ? FlowDirection::Out : FlowDirection::In,
+            $amount,
             $due,
             FlowCategory::Revenue,
             FlowCertainty::Schedule,
             \sprintf('%s (%s)', $template->name(), $occurrence->format('Y-m-d')),
             counterpartyId: $template->customer()->id(),
+            // Lines of opposite signs could leave the VAT against the amount; the flow then states none.
+            vat: $vat instanceof Money && !$vat->isNegative() ? $vat : null,
         );
     }
 }

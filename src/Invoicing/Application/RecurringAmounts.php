@@ -80,6 +80,33 @@ final readonly class RecurringAmounts
     }
 
     /**
+     * What the next invoice of each template comes to and the VAT that amount
+     * holds, in its currency, priced once. The VAT is null when the firm
+     * issues without VAT, as a non-payer's invoice states none.
+     *
+     * @param list<RecurringInvoice>                    $templates
+     * @param array<string, list<RecurringInvoiceLine>> $lines     by template id, as RecurringOverview::prepare() gives them
+     *
+     * @return array<string, array{payable: Money, vat: Money|null}|null> by template id; null when it cannot be priced
+     */
+    public function payableWithVat(array $templates, array $lines, \DateTimeImmutable $today): array
+    {
+        if ([] === $templates) {
+            return [];
+        }
+        $firm = $this->instanceFirm->get();
+        $rounding = $this->settings->get()->rounding();
+        $payer = VatRegime::Payer === VatRegime::of($firm->vatStatus());
+        $amounts = [];
+        foreach ($templates as $template) {
+            $totals = $this->price($template, $firm, $lines[$template->id()] ?? [], $rounding, $today)['totals'] ?? null;
+            $amounts[$template->id()] = null === $totals ? null : ['payable' => $totals->payable, 'vat' => $payer ? $totals->vat : null];
+        }
+
+        return $amounts;
+    }
+
+    /**
      * The lines and totals of the next invoice, for a template shown on its own.
      *
      * @param list<RecurringInvoiceLine> $lines

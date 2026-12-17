@@ -97,7 +97,7 @@ final class TaxesPageTest extends WebTestCase
         self::assertSame(['Source', 'Income', 'Costs'], $crawler->filter('[data-taxes-forecast] thead th')->each(static fn (Crawler $head): string => trim($head->text())));
         self::assertSame("Planned items 10,000\u{a0}CZK 0\u{a0}CZK", $this->text($crawler, '[data-taxes-forecast] tr[data-id="plan"]'));
         self::assertSame("Open documents 0\u{a0}CZK 0\u{a0}CZK", $this->text($crawler, '[data-taxes-forecast] tr[data-id="document"]'));
-        self::assertSame('recurring invoices and planned items count as entered, with no VAT split', $this->text($crawler, '[data-taxes-forecast-notes]'));
+        self::assertSame('recurring invoices and planned items without VAT count as entered, with no VAT split', $this->text($crawler, '[data-taxes-forecast-notes]'));
         // No income yet, main activity assumed January to November: eleven months of the minimum base 17,139 at 29.2 %.
         $social = $this->toDate($crawler, 'social');
         self::assertSame('/taxes-and-contributions/steps/2026/actual/social', $social->attr('href'));

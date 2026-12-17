@@ -98,6 +98,12 @@ use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;
 use Foresi\Shared\Domain\Schedule\RecurrenceUnit;
+use Foresi\TaxesAndContributions\Application\YearEndForecast;
+use Foresi\TaxesAndContributions\Contract\AmountKind;
+use Foresi\TaxesAndContributions\Contract\ForecastCertainty;
+use Foresi\TaxesAndContributions\Contract\ForecastView;
+use Foresi\TaxesAndContributions\Contract\ProfileView;
+use Foresi\TaxesAndContributions\Integration\CashFlow\ForecastAmounts;
 use Foresi\Tests\CashFlow\Support\CashFlowTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
@@ -275,6 +281,42 @@ final class CashFlowSourcesTest extends CashFlowTestCase
         self::assertSame('Daily hosting (2027-02-25)', $flows[99]->label);
         self::assertSame('2027-03-11', $flows[99]->expectedOn->format('Y-m-d'));
         self::assertSame($this->customer->id(), $flows[0]->counterpartyId);
+    }
+
+    public function testARecurringInvoiceStatesTheVatItsNextIssueHoldsAndTheTaxForecastCountsItNet(): void
+    {
+        Clock::set(new MockClock('2026-12-01 10:00:00', 'UTC'));
+        $this->recurring('2026-12-15');
+        $this->em->clear();
+        $zone = new \DateTimeZone('Europe/Prague');
+
+        $flows = iterator_to_array(self::getContainer()->get(RecurringInvoiceFlows::class)->flows(new \DateTimeImmutable('2026-12-01', $zone), new \DateTimeImmutable('2026-12-31', $zone), new \DateTimeImmutable('2026-12-01', $zone)), false);
+
+        self::assertCount(1, $flows);
+        self::assertSame([1_210_000, 210_000], [$flows[0]->amount->minor(), $flows[0]->vat?->minor()], '10,000 without VAT on the base rate: the payment holds 21 % VAT.');
+
+        $forecast = $this->taxForecast();
+        self::assertSame([1_210_000, 1_000_000, 210_000, 1_000_000], $this->figures($forecast, ForecastCertainty::Schedule), 'A VAT payer counts the recurring invoice at its net.');
+        self::assertSame([], $forecast->flags);
+    }
+
+    public function testANonPayersRecurringInvoiceStatesNoVatAndCountsAsStated(): void
+    {
+        Clock::set(new MockClock('2026-12-01 10:00:00', 'UTC'));
+        $this->recurring('2026-12-15');
+        $this->firm->update('Example Firm s.r.o.', new RegistrationNumber('CZ', '12345695'), null, new Address('Example Street 1', 'Example City', '100 00', 'CZ'), VatStatus::NotRegistered, 'Example register, entry C 1');
+        $this->em->flush();
+        $this->em->clear();
+        $zone = new \DateTimeZone('Europe/Prague');
+
+        $flows = iterator_to_array(self::getContainer()->get(RecurringInvoiceFlows::class)->flows(new \DateTimeImmutable('2026-12-01', $zone), new \DateTimeImmutable('2026-12-31', $zone), new \DateTimeImmutable('2026-12-01', $zone)), false);
+
+        self::assertCount(1, $flows);
+        self::assertSame([1_000_000, null], [$flows[0]->amount->minor(), $flows[0]->vat], 'A non-payer issues without VAT.');
+
+        $forecast = $this->taxForecast();
+        self::assertSame([1_000_000, 1_000_000, 0, 1_000_000], $this->figures($forecast, ForecastCertainty::Schedule), 'Nothing is taken off what a non-payer is paid.');
+        self::assertSame([ForecastView::FLAG_PLAN_NO_VAT_SPLIT], $forecast->flags);
     }
 
     public function testAnOccurrenceDueOnTheLastDayOfTheHorizonCountsAndTheNextOneDoesNot(): void
@@ -665,5 +707,22 @@ final class CashFlowSourcesTest extends CashFlowTestCase
             matchAccount: $matchAccount,
             matchVariableSymbol: $matchVariableSymbol,
         ))->id();
+    }
+
+    private function taxForecast(): ForecastView
+    {
+        $zone = new \DateTimeZone('Europe/Prague');
+
+        return new YearEndForecast([])->of(self::getContainer()->get(ForecastAmounts::class), new ProfileView([], [], []), new \DateTimeImmutable('2026-12-01', $zone), new \DateTimeImmutable('2026-12-31', $zone));
+    }
+
+    /**
+     * @return array{int, int, int, int} the gross, net, VAT and counted income of the certainty
+     */
+    private function figures(ForecastView $forecast, ForecastCertainty $certainty): array
+    {
+        $totals = $forecast->totalOfCertainty($certainty, AmountKind::Income);
+
+        return [$totals->gross->minor(), $totals->net->minor(), $totals->vat->minor(), $totals->counted->minor()];
     }
 }

@@ -289,7 +289,7 @@ taxes:
         plan: Planned items
     flag:
       forecast:
-        plan_no_vat_split: recurring invoices and planned items count as entered, with no VAT split
+        plan_no_vat_split: recurring invoices and planned items without VAT count as entered, with no VAT split
         no_vat_split_restricted: documents you may not see count with their VAT
         no_vat_split_unknown: documents without a known VAT ratio count with their VAT
     switch:
