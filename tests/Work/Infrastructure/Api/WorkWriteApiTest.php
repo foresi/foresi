@@ -136,6 +136,49 @@ final class WorkWriteApiTest extends WorkApiTestCase
         self::assertSame('Draft', $this->at('data', 'title'));
     }
 
+    public function testAnEstimateIsSetOnCreateKeptChangedAndClearedByAnUpdate(): void
+    {
+        $this->send('POST', '/api/v1/tasks', ['project_id' => $this->project()->id(), 'title' => 'Estimated', 'estimate_minutes' => 480]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(480, $this->at('data', 'estimate_minutes'));
+        $id = $this->at('data', 'id');
+        self::assertIsString($id);
+
+        $this->send('PATCH', '/api/v1/tasks/'.$id, ['title' => 'Still estimated']);
+        self::assertSame(480, $this->at('data', 'estimate_minutes'), 'left out, it is kept');
+        $this->send('PATCH', '/api/v1/tasks/'.$id, ['estimate_minutes' => 540]);
+        self::assertSame(540, $this->at('data', 'estimate_minutes'));
+
+        foreach ([0, Task::MAX_ESTIMATE_MINUTES + 1] as $minutes) {
+            $this->send('PATCH', '/api/v1/tasks/'.$id, ['title' => 'Changed', 'estimate_minutes' => $minutes]);
+            $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'estimate_minutes', 'reason' => 'estimate']);
+        }
+        $this->send('POST', '/api/v1/tasks', ['project_id' => $this->project()->id(), 'title' => 'Too long', 'estimate_minutes' => Task::MAX_ESTIMATE_MINUTES + 1]);
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'estimate_minutes', 'reason' => 'estimate']);
+
+        $this->get('/api/v1/tasks/'.$id, secret: $this->writer);
+        self::assertSame(['Still estimated', 540], [$this->at('data', 'title'), $this->at('data', 'estimate_minutes')], 'a refused update changes nothing');
+
+        $this->send('PATCH', '/api/v1/tasks/'.$id, ['estimate_minutes' => null]);
+        self::assertNull($this->at('data', 'estimate_minutes'));
+    }
+
+    public function testAnEstimateIsWrittenOverMcp(): void
+    {
+        $call = $this->mcpTool('foresi_create_task', ['project_id' => $this->project()->id(), 'title' => 'From an agent', 'estimate_minutes' => 960]);
+        self::assertFalse($call['isError'] ?? false);
+        self::assertSame(960, self::in($call, 'structuredContent', 'data', 'estimate_minutes'));
+        $id = self::in($call, 'structuredContent', 'data', 'id');
+        self::assertIsString($id);
+
+        $call = $this->mcpTool('foresi_update_task', ['task_id' => $id, 'estimate_minutes' => 540]);
+        self::assertSame(540, self::in($call, 'structuredContent', 'data', 'estimate_minutes'));
+
+        $call = $this->mcpTool('foresi_update_task', ['task_id' => $id, 'estimate_minutes' => 0]);
+        self::assertTrue($call['isError'] ?? false);
+        self::assertSame('invalid_argument', self::in($call, 'structuredContent', 'error', 'code'));
+    }
+
     public function testATaskGoesToTheTrashAndComesBack(): void
     {
         $project = $this->project();

@@ -76,6 +76,9 @@ final readonly class WorkWrites
                 $this->tasks->describe($task->id(), $input->description);
             }
             $this->changeTags($task->id(), $input->tagIds, $input->tags, new Omitted(), new Omitted());
+            if (null !== $input->estimateMinutes) {
+                $this->tasks->setEstimate($task->id(), $input->estimateMinutes);
+            }
 
             return $task->id();
         });
@@ -113,6 +116,9 @@ final readonly class WorkWrites
             }
             if (!$input->sectionId instanceof Omitted) {
                 $this->tasks->moveToSection($id, $input->sectionId);
+            }
+            if (!$input->estimateMinutes instanceof Omitted) {
+                $this->tasks->setEstimate($id, $input->estimateMinutes);
             }
             $this->changeTags($id, $input->tagIds, $input->tags, $input->addTags, $input->removeTags);
             if (null !== $customFields) {

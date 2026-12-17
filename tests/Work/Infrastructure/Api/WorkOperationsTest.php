@@ -61,6 +61,15 @@ final class WorkOperationsTest extends KernelTestCase
         self::assertSame(['name' => Project::MAX_NAME_LENGTH], $this->lengths('projects.create'));
         self::assertSame(array_column(Priority::cases(), 'value'), $this->property('tasks.create', 'priority')['enum']);
         self::assertSame(array_column(WorkflowTemplate::cases(), 'value'), $this->property('projects.create', 'workflow')['enum']);
+        self::assertContains('integer', (array) $this->property('tasks.create', 'estimate_minutes')['type']);
+        self::assertContains('integer', (array) $this->property('tasks.update', 'estimate_minutes')['type']);
+        $limit = number_format(Task::MAX_ESTIMATE_MINUTES);
+        foreach (['tasks.create', 'tasks.update'] as $name) {
+            $description = $this->property($name, 'estimate_minutes')['description'];
+            self::assertIsString($description);
+            self::assertStringContainsString('1 to '.$limit, $description, $name);
+            self::assertStringContainsString('1 to '.$limit.' minutes (estimate)', $this->operations()->get($name)->operation->description, $name);
+        }
         self::assertSame(['project_id', 'title'], InputSchema::of($this->operations()->get('tasks.create')->fields)['required']);
     }
 
@@ -74,6 +83,10 @@ final class WorkOperationsTest extends KernelTestCase
         self::assertInstanceOf(Omitted::class, $input->dueOn);
         self::assertInstanceOf(Omitted::class, $input->tagIds);
         self::assertInstanceOf(Omitted::class, $input->addTags);
+        self::assertInstanceOf(Omitted::class, $input->estimateMinutes);
+        $cleared = InputMapper::map($this->operations()->get('tasks.update'), ['task_id' => 't', 'estimate_minutes' => null]);
+        self::assertInstanceOf(UpdateTaskInput::class, $cleared);
+        self::assertNull($cleared->estimateMinutes);
     }
 
     /**

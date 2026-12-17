@@ -30,6 +30,7 @@ use Foresi\Work\Domain\Task;
         .'Without status_id it starts in the first open status of the project; foresi_get_project lists the statuses and sections. '
         .'The responsible must see the task: find them with foresi_list_project_people. Whoever creates the task and its responsible follow it, and the responsible is told. '
         .'Give its tags by id (tag_ids, as foresi_list_tags lists them) or by name (tags), a name of no tag creating it; a guest only names tags that exist. '
+        .'estimate_minutes sets the time the task should take, which counts towards capacity; only the people of the organisation who may log time on the task set it (not_allowed), and it is 1 to 599,940 minutes (estimate). '
         .'An archived project takes no tasks (archived).',
     status: 201,
     response: 'TaskDetail',
@@ -60,6 +61,8 @@ final readonly class CreateTaskInput
         public ?string $dueOn = null,
         #[Field('How urgent it is.', enum: ['none', 'low', 'medium', 'high', 'urgent'])]
         public string $priority = Priority::None->value,
+        #[Field('The time the task should take, in whole minutes, 1 to 599,940 (9,999 hours); 480 is 8 hours. None when left out.')]
+        public ?int $estimateMinutes = null,
         #[Field('The tags of the task, by id as foresi_list_tags gives them; not with tags.', items: 'string')]
         public array|Omitted $tagIds = new Omitted(),
         #[Field('The tags of the task, by name whatever its case; a name of no tag creates it. Not with tag_ids.', items: 'string')]

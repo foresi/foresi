@@ -181,6 +181,10 @@ final class GuestApiTest extends WorkApiTestCase
 
         $update = $this->mcpTool('foresi_update_task', ['task_id' => $this->shared, 'title' => 'Approve the new logo']);
         self::assertFalse($update['isError'] ?? false, json_encode($update, \JSON_THROW_ON_ERROR));
+
+        // The estimate is for who logs time on the task, as on the task page.
+        $estimate = $this->mcpTool('foresi_update_task', ['task_id' => $this->shared, 'title' => 'Not saved', 'estimate_minutes' => 480]);
+        self::assertSame('forbidden', self::in($estimate, 'structuredContent', 'error', 'code'));
     }
 
     /**

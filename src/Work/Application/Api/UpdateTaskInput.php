@@ -27,9 +27,9 @@ use Foresi\Work\Domain\Task;
     tool: 'foresi_update_task',
     scope: 'tasks:write',
     title: 'Update a task',
-    description: 'Changes the fields given of a task and keeps the rest; responsible_id, due_on and section_id sent as null are cleared. '
+    description: 'Changes the fields given of a task and keeps the rest; responsible_id, due_on, section_id and estimate_minutes sent as null are cleared. '
         .'To complete a task, set status_id to a status of type done or closed of its project (foresi_get_project lists them); to reopen it, to one of type open. '
-        .'tag_ids (by id) or tags (by name, a name of no tag creating it) replaces the tags of the task; add_tags and remove_tags, each names or ids, change only those, and go with neither of the two. A guest only names tags that exist. A new responsible is told and follows the task; the watchers hear of a new status. Each field changed records its own change.',
+        .'tag_ids (by id) or tags (by name, a name of no tag creating it) replaces the tags of the task; add_tags and remove_tags, each names or ids, change only those, and go with neither of the two. A guest only names tags that exist. estimate_minutes is the time the task should take, which counts towards capacity: only the people of the organisation who may log time on the task change it (not_allowed), 1 to 599,940 minutes (estimate). A new responsible is told and follows the task; the watchers hear of a new status. Each field changed records its own change.',
     response: 'TaskDetail',
 )]
 final readonly class UpdateTaskInput
@@ -58,6 +58,8 @@ final readonly class UpdateTaskInput
         public string|Omitted $priority = new Omitted(),
         #[Field('A section of its project; null for none.', format: 'uuid')]
         public string|Omitted|null $sectionId = new Omitted(),
+        #[Field('The time the task should take, in whole minutes, 1 to 599,940 (9,999 hours); 480 is 8 hours. null clears it.')]
+        public int|Omitted|null $estimateMinutes = new Omitted(),
         #[Field('The tags of the task, by id as foresi_list_tags gives them; replaces those it has.', items: 'string')]
         public array|Omitted $tagIds = new Omitted(),
         #[Field('The tags of the task, by name whatever its case; replaces those it has, a name of no tag creating it.', items: 'string')]
