@@ -13,6 +13,8 @@ taxes:
       flat_rate_band: Flat-rate tax
       sickness_insurance: Sickness insurance
       health_minimum_exempt: Exempt from the health minimum
+      voluntary_pension: Voluntary pension insurance of a secondary activity
+      benefit_claim: Claim to a sickness, maternity or long-term care benefit
     value:
       legal_form:
         sole_trader: Sole trader
@@ -26,6 +28,12 @@ taxes:
       health_minimum_exempt:
         'yes': Yes, exempt
         'no': No, the minimum applies
+      voluntary_pension:
+        'yes': Registered voluntarily
+        'no': Not registered
+      benefit_claim:
+        'yes': Claim lasts
+        'no': No claim
       flat_rate_band:
         none: No flat-rate tax
         '1': Band 1
@@ -47,6 +55,12 @@ taxes:
       health_minimum_exempt:
         'yes': exempt from the health minimum
         'no': with the health minimum
+      voluntary_pension:
+        'yes': registered for pension insurance voluntarily
+        'no': no voluntary pension insurance
+      benefit_claim:
+        'yes': claim to a sickness insurance benefit
+        'no': no claim to a sickness insurance benefit
       flat_rate_band:
         none: no flat-rate tax
         '1': flat-rate tax band 1
@@ -242,6 +256,7 @@ taxes:
     years: Years
     'yes': 'yes'
     'no': 'no'
+    voluntary: voluntarily
     open_steps: – show how it is computed
     open_steps_year_end: – show how the year end is computed
     summary:
@@ -367,7 +382,7 @@ taxes:
         rule: '{method, select, actual {Income less the costs actually paid, both on the cash basis.} other {Income less {rate} of it as the lump sum, at most {cap}; the real costs do not count.}}'
       social:
         title: Social insurance
-        rule: '{counted, select, no {No month takes part in social insurance: no main activity, and a secondary activity below the decisive amount.} other {A share of the profit, at least the minimum base of each month taking part, at most the maximum base; times {rate}, rounded up.}}'
+        rule: '{counted, select, no {No month takes part in social insurance: no main activity, and a secondary activity below the decisive amount.} other {The profit split between the main and the secondary activity by their months, less the months with a benefit all month. The secondary activity counts when its share reaches the decisive amount less 1/12 for each month without it, or when registered voluntarily. A share of each part, at least the minimum base of its months, in all at most the maximum base; times {rate}, rounded up. By the ČSSZ instructions to the overview of a sole trader, lines 20 to 27.}}'
       health:
         title: Health insurance
         rule: '{counted, select, no {No active month: no health insurance as a sole trader.} other {A share of the profit, at least the minimum base for each active month with the minimum; times {rate}, rounded up.}}'
@@ -402,6 +417,15 @@ taxes:
       secondary_months: Months of secondary activity
       decisive_amount: Decisive amount
       secondary_takes_part: Secondary activity counts
+      reduced_decisive_amount: Decisive amount, reduced
+      benefit_months: Months with a benefit all month
+      avg_monthly_base: Average monthly base
+      main_base: Base of the main activity
+      secondary_base: Base of the secondary activity
+      computed_base_main: Computed base, main
+      computed_base_secondary: Computed base, secondary
+      minimum_base_main: Minimum base, main
+      minimum_base_secondary: Minimum base, secondary
       profit_share: Share of the profit
       minimum_base: Minimum base
       maximum_base: Maximum base
@@ -458,7 +482,7 @@ taxes:
     unverified:
       fx_payment_day: the ČNB rate of the payment day for foreign currencies
       vat_cash_basis: the amounts without VAT from the VAT registration day
-      mixed_year: a year with both a main and a secondary activity
+      mixed_year_secondary_share: a year with both a main and a secondary activity – the secondary minimum from its share of the profit
       starting_minimum: the minimum of a starting sole trader
       insurance_profit_definition: the profit as the base of the insurance
       official_2027_tables: the official tables of 2027

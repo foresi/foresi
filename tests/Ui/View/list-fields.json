@@ -16090,7 +16090,9 @@
                     "vat_payer",
                     "flat_rate_band",
                     "sickness_insurance",
-                    "health_minimum_exempt"
+                    "health_minimum_exempt",
+                    "voluntary_pension",
+                    "benefit_claim"
                 ],
                 "quick_pick": "values",
                 "multi_pick": true
@@ -16147,7 +16149,9 @@
                     "vat_payer": "taxes.status.kind.vat_payer",
                     "flat_rate_band": "taxes.status.kind.flat_rate_band",
                     "sickness_insurance": "taxes.status.kind.sickness_insurance",
-                    "health_minimum_exempt": "taxes.status.kind.health_minimum_exempt"
+                    "health_minimum_exempt": "taxes.status.kind.health_minimum_exempt",
+                    "voluntary_pension": "taxes.status.kind.voluntary_pension",
+                    "benefit_claim": "taxes.status.kind.benefit_claim"
                 },
                 "group": null
             }

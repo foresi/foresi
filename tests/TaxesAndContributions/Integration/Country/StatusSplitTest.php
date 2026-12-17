@@ -155,7 +155,7 @@ final class StatusSplitTest extends TaxesTestCase
         $past = $estimates->of(2026);
         self::assertInstanceOf(RegimeResult::class, $past->yearEnd);
         self::assertSame(['secondary', 'main'], array_values(array_unique(array_map(static fn (MonthStatus $month): string => $month->activity, $past->yearEnd->months))));
-        self::assertContains('mixed_year', $past->unverified);
+        self::assertContains('mixed_year_secondary_share', $past->unverified);
         $social = $this->payment($past->payments, 'social.settlement.2026');
         self::assertSame($this->levy($past->yearEnd, Authority::Social) - 500_500, $social->amount->minor());
         self::assertSame($social->amount->minor(), $this->payment($estimates->openPayments(new \DateTimeImmutable('2027-12-31', new \DateTimeZone('Europe/Prague'))), 'social.settlement.2026')->amount->minor());

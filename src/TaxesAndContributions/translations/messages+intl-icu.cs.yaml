@@ -13,6 +13,8 @@ taxes:
       flat_rate_band: Paušální daň
       sickness_insurance: Nemocenské pojištění
       health_minimum_exempt: Bez minima zdravotního pojištění
+      voluntary_pension: Dobrovolné důchodové pojištění vedlejší činnosti
+      benefit_claim: Nárok na nemocenské, peněžitou pomoc v mateřství nebo dlouhodobé ošetřovné
     value:
       legal_form:
         sole_trader: OSVČ
@@ -26,6 +28,12 @@ taxes:
       health_minimum_exempt:
         'yes': Ano, bez minima
         'no': Ne, platí minimum
+      voluntary_pension:
+        'yes': Přihlášen dobrovolně
+        'no': Nepřihlášen
+      benefit_claim:
+        'yes': Nárok trvá
+        'no': Bez nároku
       flat_rate_band:
         none: Bez paušální daně
         '1': 1. pásmo
@@ -47,6 +55,12 @@ taxes:
       health_minimum_exempt:
         'yes': bez minima zdravotního pojištění
         'no': s minimem zdravotního pojištění
+      voluntary_pension:
+        'yes': dobrovolně přihlášen k důchodovému pojištění
+        'no': bez dobrovolného důchodového pojištění
+      benefit_claim:
+        'yes': nárok na dávku nemocenského pojištění
+        'no': bez nároku na dávku nemocenského pojištění
       flat_rate_band:
         none: bez paušální daně
         '1': paušální daň 1. pásmo
@@ -242,6 +256,7 @@ taxes:
     years: Roky
     'yes': ano
     'no': ne
+    voluntary: dobrovolně
     open_steps: – zobrazit postup výpočtu
     open_steps_year_end: – zobrazit postup výpočtu na konci roku
     summary:
@@ -367,7 +382,7 @@ taxes:
         rule: '{method, select, actual {Příjmy minus skutečně zaplacené výdaje, obojí podle dne platby.} other {Příjmy minus paušál {rate} z nich, nejvýše {cap}; skutečné výdaje se nepočítají.}}'
       social:
         title: Sociální pojištění
-        rule: '{counted, select, no {Žádný měsíc se do sociálního pojištění nepočítá: chybí hlavní činnost a vedlejší je pod rozhodnou částkou.} other {Podíl ze zisku, nejméně minimální vyměřovací základ každého započteného měsíce, nejvýše maximální základ; z toho {rate}, zaokrouhleno nahoru.}}'
+        rule: '{counted, select, no {Žádný měsíc se do sociálního pojištění nepočítá: chybí hlavní činnost a vedlejší je pod rozhodnou částkou.} other {Zisk se rozdělí na hlavní a vedlejší činnost podle počtu jejich měsíců, bez měsíců s nárokem na dávku po celý měsíc. Vedlejší se počítá, když její podíl dosáhne rozhodné částky krácené o 1/12 za každý měsíc bez ní, nebo při dobrovolné účasti. Z každého podílu jeho část, nejméně minimální vyměřovací základ jeho měsíců, celkem nejvýše maximální základ; z toho {rate}, zaokrouhleno nahoru. Podle pokynů ČSSZ k Přehledu OSVČ, ř. 20–27.}}'
       health:
         title: Zdravotní pojištění
         rule: '{counted, select, no {Žádný měsíc činnosti: zdravotní pojištění OSVČ se neplatí.} other {Podíl ze zisku, nejméně minimální vyměřovací základ za každý měsíc činnosti s minimem; z toho {rate}, zaokrouhleno nahoru.}}'
@@ -402,6 +417,15 @@ taxes:
       secondary_months: Měsíce vedlejší činnosti
       decisive_amount: Rozhodná částka
       secondary_takes_part: Vedlejší činnost se počítá
+      reduced_decisive_amount: Rozhodná částka po krácení
+      benefit_months: Měsíce s nárokem na dávku po celý měsíc
+      avg_monthly_base: Průměrný měsíční základ
+      main_base: Základ hlavní činnosti
+      secondary_base: Základ vedlejší činnosti
+      computed_base_main: Vypočtený základ hlavní činnosti
+      computed_base_secondary: Vypočtený základ vedlejší činnosti
+      minimum_base_main: Minimální základ hlavní činnosti
+      minimum_base_secondary: Minimální základ vedlejší činnosti
       profit_share: Podíl ze zisku
       minimum_base: Minimální vyměřovací základ
       maximum_base: Maximální vyměřovací základ
@@ -458,7 +482,7 @@ taxes:
     unverified:
       fx_payment_day: kurz ČNB ke dni platby u cizích měn
       vat_cash_basis: částky bez DPH ode dne registrace k DPH
-      mixed_year: rok s hlavní i vedlejší činností
+      mixed_year_secondary_share: rok s hlavní i vedlejší činností – minimum vedlejší činnosti z jejího podílu na zisku
       starting_minimum: minimum pro začínající OSVČ
       insurance_profit_definition: zisk jako základ pojistného
       official_2027_tables: oficiální tabulky pro rok 2027

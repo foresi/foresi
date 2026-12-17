@@ -23,7 +23,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     scope: 'taxes:write',
     title: 'Add a tax status',
     description: 'Adds a status of the owner that holds from valid_from until the next status of its kind, such as {"kind": "activity", "value": "main", "valid_from": "2026-01-01"}. '
-        .'The values: legal_form sole_trader; activity none, secondary or main; health_minimum_exempt yes or no; flat_rate_band none, 1, 2 or 3; sickness_insurance off or on, where on needs base, the monthly base in CZK. '
+        .'The values: legal_form sole_trader; activity none, secondary or main; health_minimum_exempt yes or no; flat_rate_band none, 1, 2 or 3; sickness_insurance off or on, where on needs base, the monthly base in CZK; voluntary_pension yes or no, a secondary activity registered for pension insurance voluntarily; benefit_claim yes or no, a claim to a sickness, maternity or long-term care benefit of the owner\'s own sickness insurance, which counts in a month only when it lasts all of it. '
         .'The kind vat_payer is refused with vat_payer_on_firm: it follows the VAT statuses of the firm, changed with foresi_add_firm_vat_status. '
         .'Two statuses of one kind never start on one day: remove the old one first with foresi_remove_tax_status. Only the owner of the organisation may do this.',
     status: 201,
@@ -33,7 +33,7 @@ use Foresi\Shared\Contract\Operation\Operation;
 final readonly class AddStatusInput
 {
     public function __construct(
-        #[Field('The kind of status; vat_payer is refused, as it comes from the firm.', enum: ['legal_form', 'activity', 'vat_payer', 'flat_rate_band', 'sickness_insurance', 'health_minimum_exempt'])]
+        #[Field('The kind of status; vat_payer is refused, as it comes from the firm.', enum: ['legal_form', 'activity', 'vat_payer', 'flat_rate_band', 'sickness_insurance', 'health_minimum_exempt', 'voluntary_pension', 'benefit_claim'])]
         public string $kind,
         #[Field('The value, one the kind takes, such as "yes".', maxLength: 20)]
         public string $value,

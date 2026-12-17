@@ -16,7 +16,9 @@ use Foresi\Shared\Domain\Money;
 use Foresi\TaxesAndContributions\Contract\AmountKind;
 use Foresi\TaxesAndContributions\Contract\AmountsView;
 use Foresi\TaxesAndContributions\Contract\AmountTotals;
+use Foresi\TaxesAndContributions\Contract\Authority;
 use Foresi\TaxesAndContributions\Contract\ChildInput;
+use Foresi\TaxesAndContributions\Contract\DuePayment;
 use Foresi\TaxesAndContributions\Contract\ExpenseMethod;
 use Foresi\TaxesAndContributions\Contract\ProfileView;
 use Foresi\TaxesAndContributions\Contract\RegimeInput;
@@ -109,13 +111,45 @@ final class CzechSoleTraderTest extends TestCase
         $social = $result->method(ExpenseMethod::Actual)->step(Step::SOCIAL);
 
         self::assertSame('no', $social->input['secondary_takes_part']);
-        self::assertSame(Czk::text(107_728 * 100), $social->input['decisive_amount'], '117,521 less 1/12 for December, which is not secondary.');
+        self::assertSame(Czk::text(107_727 * 100), $social->input['reduced_decisive_amount'], '117,521 less 9,794, its twelfth rounded up, for December, which is not secondary.');
         self::assertSame(5_005, $this->czk($result->method(ExpenseMethod::Actual)->totals->social), 'Only December, the main month, takes part.');
-        self::assertContains('mixed_year', $result->unverified);
+        self::assertContains('mixed_year_secondary_share', $result->unverified);
 
         $above = $this->compute(2026, $profile, 200_000, 0, [ExpenseMethod::Actual]);
         self::assertSame('yes', $above->method(ExpenseMethod::Actual)->step(Step::SOCIAL)->input['secondary_takes_part']);
-        self::assertSame(32_120, $this->czk($above->method(ExpenseMethod::Actual)->totals->social), '55 % of 200,000 is above the minimums of the months.');
+        self::assertSame(34_449, $this->czk($above->method(ExpenseMethod::Actual)->totals->social), 'December its minimum of 17,139, above 55 % of its 16,666.66; the secondary 55 % of its 183,333.33, 100,834: 117,973 x 29.2 %.');
+    }
+
+    public function testASecondaryMonthWithoutASocialAdvanceHasNoSmallestSocialAdvance(): void
+    {
+        $profile = new ProfileView([
+            new StatusPeriod('a', StatusKind::Activity, 'secondary', new \DateTimeImmutable('2026-01-01')),
+            new StatusPeriod('b', StatusKind::Activity, 'main', new \DateTimeImmutable('2026-12-01')),
+        ], [], []);
+
+        $result = $this->compute(2026, $profile, 60_000, 0, [ExpenseMethod::Actual]);
+
+        // Without a base from the year before the secondary months pay no social advance, so the accruals charge them none.
+        self::assertSame(0, $this->czk($result->months[0]->minimumSocialAdvance));
+        self::assertSame(5_005, $this->czk($result->months[11]->minimumSocialAdvance));
+        self::assertNotContains('2026-01', array_map(static fn (DuePayment $payment): string => $payment->period, array_filter($result->payments, static fn (DuePayment $payment): bool => Authority::Social === $payment->authority)));
+    }
+
+    public function testTheMonthsReadAVoluntarySecondaryActivityAndOnlyAClaimThatLastsAllMonth(): void
+    {
+        $profile = new ProfileView([
+            new StatusPeriod('a', StatusKind::Activity, 'secondary', new \DateTimeImmutable('2026-01-01')),
+            new StatusPeriod('v', StatusKind::VoluntaryPension, 'yes', new \DateTimeImmutable('2026-01-01')),
+            new StatusPeriod('c', StatusKind::BenefitClaim, 'yes', new \DateTimeImmutable('2026-02-01')),
+            new StatusPeriod('d', StatusKind::BenefitClaim, 'no', new \DateTimeImmutable('2026-03-20')),
+        ], [], []);
+
+        $social = $this->compute(2026, $profile, 50_000, 0, [ExpenseMethod::Actual])->method(ExpenseMethod::Actual)->step(Step::SOCIAL);
+
+        // February has the claim all month, March only until the 19th.
+        self::assertSame('1', $social->input['benefit_months']);
+        self::assertSame('voluntary', $social->input['secondary_takes_part']);
+        self::assertSame(Czk::text(11 * 5_387 * 100), $social->input['minimum_base_secondary']);
     }
 
     public function testChildBonusNeedsIncomeOf134400AndAtLeast100(): void
@@ -245,7 +279,7 @@ final class CzechSoleTraderTest extends TestCase
         ], [], []);
         $result = $this->compute(2027, $mixed, 900_000, 200_000);
 
-        self::assertSame(['insurance_profit_definition', 'mixed_year', 'overview_deadlines', 'electronic_deadline_payment_date', 'official_2027_tables', 'act_180_2026'], $result->unverified);
+        self::assertSame(['insurance_profit_definition', 'mixed_year_secondary_share', 'overview_deadlines', 'electronic_deadline_payment_date', 'official_2027_tables', 'act_180_2026'], $result->unverified);
     }
 
     public function testTheWarningsAreListedOnceEach(): void

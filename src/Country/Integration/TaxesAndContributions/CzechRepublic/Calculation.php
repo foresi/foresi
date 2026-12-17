@@ -25,7 +25,7 @@ use Foresi\TaxesAndContributions\Contract\YearInputsView;
  */
 final class Calculation
 {
-    public const string UNVERIFIED_MIXED_YEAR = 'mixed_year';
+    public const string UNVERIFIED_MIXED_YEAR_SECONDARY_SHARE = 'mixed_year_secondary_share';
     public const string UNVERIFIED_STARTING_MINIMUM = 'starting_minimum';
     public const string UNVERIFIED_FLAT_RATE_MIXED_YEAR = 'flat_rate_mixed_year';
     public const string WARNING_DEDUCTION_NOT_COMPUTED = 'deduction_not_computed';

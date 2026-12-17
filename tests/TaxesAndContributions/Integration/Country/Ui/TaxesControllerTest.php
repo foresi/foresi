@@ -111,13 +111,13 @@ final class TaxesControllerTest extends WebTestCase
         self::assertStringContainsString('Social insurance · Actual costs', $crawler->filter('dialog#sheet-page')->text());
         self::assertCount(1, $crawler->filter('[data-taxes-step]'));
         $step = $crawler->filter('[data-taxes-step="social"]');
-        self::assertSame('A share of the profit, at least the minimum base of each month taking part, at most the maximum base; times 29.2 %, rounded up.', str_replace("\u{a0}", ' ', $this->text($step, '[data-taxes-step-rule]')));
+        self::assertSame('The profit split between the main and the secondary activity by their months, less the months with a benefit all month. The secondary activity counts when its share reaches the decisive amount less 1/12 for each month without it, or when registered voluntarily. A share of each part, at least the minimum base of its months, in all at most the maximum base; times 29.2 %, rounded up. By the ČSSZ instructions to the overview of a sole trader, lines 20 to 27.', str_replace("\u{a0}", ' ', $this->text($step, '[data-taxes-step-rule]')));
         self::assertStringStartsWith('https://', (string) $step->filter('a[data-taxes-step-source]')->attr('href'));
         self::assertSame('_blank', $step->filter('a[data-taxes-step-source]')->attr('target'));
         self::assertSame("55,051\u{a0}CZK", $this->text($step, '[data-taxes-step-result]'));
         $input = $this->text($step, '[data-taxes-step-input]');
         self::assertStringContainsString('Months of main activity 11', $input);
-        self::assertStringContainsString("Minimum base 188,529\u{a0}CZK", $input);
+        self::assertStringContainsString("Minimum base, main 188,529\u{a0}CZK", $input);
         self::assertStringContainsString("Rate 29.2\u{a0}%", $input);
 
         // The income tax opens the steps it is made of; the take-home the whole calculation.

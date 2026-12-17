@@ -126,8 +126,8 @@ final readonly class CzechSoleTrader implements Regime
         if ($flatRate instanceof FlatRateResult && $input->year >= Rules2027::YEAR) {
             $knownGaps[] = self::GAP_FLAT_RATE_SURCHARGE;
         }
-        $statuses = $this->monthStatuses($months, $used);
         $payments = $this->payments($input, $inputs, $methods, $used, $unverified);
+        $statuses = $this->withoutUnpaidSecondaryMinimum($this->monthStatuses($months, $used), $payments);
         $switch = $this->switchAdjustment($input, $inputs, $unverified);
         if ($switch instanceof SwitchAdjustment) {
             $warnings[] = CzechSwitchAdjustment::WARNING;
@@ -307,10 +307,34 @@ final readonly class CzechSoleTrader implements Regime
                 'on' === $sickness?->value,
                 $sickness?->base?->minor(),
                 Month::NONE === $activity ? null : $this->flatRateBand($profile, $first, $warnings),
+                'yes' === $profile->valueOn(StatusKind::VoluntaryPension, $first)?->value,
+                $this->claimsAllMonth($profile, $first),
             );
         }
 
         return $months;
+    }
+
+    /**
+     * Whether a claim to a benefit of the owner's sickness insurance lasts
+     * every day of the month: it holds on its first day and no status of the
+     * kind changes it before its end.
+     */
+    private function claimsAllMonth(ProfileView $profile, \DateTimeImmutable $first): bool
+    {
+        if ('yes' !== $profile->valueOn(StatusKind::BenefitClaim, $first)?->value) {
+            return false;
+        }
+        $from = $first->format('Y-m-d');
+        $last = $first->modify('last day of this month')->format('Y-m-d');
+        foreach ($profile->statuses as $status) {
+            $day = $status->validFrom->format('Y-m-d');
+            if (StatusKind::BenefitClaim === $status->kind && 'yes' !== $status->value && $day > $from && $day <= $last) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -389,6 +413,30 @@ final readonly class CzechSoleTrader implements Regime
         }
 
         return $statuses;
+    }
+
+    /**
+     * A secondary activity pays a social advance only when it took part the
+     * year before (SP act § 14a), so a secondary month without one has no
+     * smallest social advance: the accruals never charge it one.
+     *
+     * @param list<MonthStatus> $statuses
+     * @param list<DuePayment>  $payments
+     *
+     * @return list<MonthStatus>
+     */
+    private function withoutUnpaidSecondaryMinimum(array $statuses, array $payments): array
+    {
+        $paid = [];
+        foreach ($payments as $payment) {
+            if (Authority::Social === $payment->authority && DuePayment::KIND_ADVANCE === $payment->kind) {
+                $paid[$payment->period] = true;
+            }
+        }
+
+        return array_map(static fn (MonthStatus $status): MonthStatus => Month::SECONDARY !== $status->activity || null !== $status->flatRateBand || isset($paid[$status->month])
+            ? $status
+            : new MonthStatus($status->month, $status->activity, $status->healthMinimumExempt, $status->sicknessInsurance, Czk::money(0), $status->minimumHealthAdvance), $statuses);
     }
 
     private function totals(Calculation $calculation): Totals

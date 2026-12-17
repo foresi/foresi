@@ -309,7 +309,7 @@ final class EstimatesTest extends TaxesTestCase
         self::assertSame(['2026-12'], array_map(static fn (FlatRateMonth $month): string => $month->month, $estimate->yearEnd->flatRate->months ?? []));
         self::assertNotContains('flat_rate_mixed_year', $estimate->toDate->unverified ?? []);
         self::assertContains('flat_rate_mixed_year', $estimate->unverified);
-        self::assertNotContains('mixed_year', $estimate->unverified, 'The main December is in the flat rate, so no ordinary month is main.');
+        self::assertNotContains('mixed_year_secondary_share', $estimate->unverified, 'The main December is in the flat rate, so no ordinary month is main.');
     }
 
     public function testTheVatPayerDayCountsGrossBeforeAndNetAfterInTheEstimate(): void
@@ -385,7 +385,7 @@ final class EstimatesTest extends TaxesTestCase
 
         $estimate = $this->estimates([new FakeAmountSource('invoicing.payments', []), new FakeAmountSource('received-documents.payments', [])])->of(2026);
 
-        self::assertSame(['insurance_profit_definition', 'mixed_year'], $estimate->unverified);
+        self::assertSame(['insurance_profit_definition', 'mixed_year_secondary_share'], $estimate->unverified);
         self::assertSame(['non_deductible_costs', 'assets', 'assets_and_depreciation', 'loss_carry_forward', 'starter_relief'], $estimate->knownGaps);
     }
 
