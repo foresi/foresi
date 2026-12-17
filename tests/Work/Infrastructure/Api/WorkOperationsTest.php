@@ -63,6 +63,13 @@ final class WorkOperationsTest extends KernelTestCase
         self::assertSame(array_column(WorkflowTemplate::cases(), 'value'), $this->property('projects.create', 'workflow')['enum']);
         self::assertContains('integer', (array) $this->property('tasks.create', 'estimate_minutes')['type']);
         self::assertContains('integer', (array) $this->property('tasks.update', 'estimate_minutes')['type']);
+        $limit = number_format(Task::MAX_ESTIMATE_MINUTES);
+        foreach (['tasks.create', 'tasks.update'] as $name) {
+            $description = $this->property($name, 'estimate_minutes')['description'];
+            self::assertIsString($description);
+            self::assertStringContainsString('1 to '.$limit, $description, $name);
+            self::assertStringContainsString('1 to '.$limit.' minutes (estimate)', $this->operations()->get($name)->operation->description, $name);
+        }
         self::assertSame(['project_id', 'title'], InputSchema::of($this->operations()->get('tasks.create')->fields)['required']);
     }
 
