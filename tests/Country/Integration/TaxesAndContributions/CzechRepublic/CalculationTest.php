@@ -77,12 +77,12 @@ final class CalculationTest extends TestCase
     {
         $calculation = $this->calculation(new YearInputsView(2026));
 
-        $calculation->flag(Calculation::UNVERIFIED_MIXED_YEAR);
-        $calculation->flag(Calculation::UNVERIFIED_MIXED_YEAR);
+        $calculation->flag(Calculation::UNVERIFIED_MIXED_YEAR_SECONDARY_SHARE);
+        $calculation->flag(Calculation::UNVERIFIED_MIXED_YEAR_SECONDARY_SHARE);
         $calculation->warn(Calculation::WARNING_DEDUCTION_NOT_COMPUTED);
         $calculation->warn(Calculation::WARNING_DEDUCTION_NOT_COMPUTED);
 
-        self::assertSame([Calculation::UNVERIFIED_MIXED_YEAR], $calculation->unverified);
+        self::assertSame([Calculation::UNVERIFIED_MIXED_YEAR_SECONDARY_SHARE], $calculation->unverified);
         self::assertSame([Calculation::WARNING_DEDUCTION_NOT_COMPUTED], $calculation->warnings);
         self::assertTrue($calculation->has('credit.taxpayer'));
         self::assertFalse($calculation->has('credit.student'));

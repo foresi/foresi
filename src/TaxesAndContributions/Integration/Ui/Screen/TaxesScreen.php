@@ -553,7 +553,7 @@ final readonly class TaxesScreen
         if ('method' === $name) {
             return $this->methodLabel(ExpenseMethod::tryFrom($value) ?? ExpenseMethod::Actual);
         }
-        if (\in_array($value, ['yes', 'no'], true)) {
+        if (\in_array($value, ['yes', 'no', 'voluntary'], true)) {
             return $this->trans('taxes.page.'.$value);
         }
 

@@ -24,6 +24,8 @@ A status holds from its day (`valid_from`) until the next status of the same kin
 | `flat_rate_band` | `none`, `1`, `2`, `3` |
 | `sickness_insurance` | `off`, `on` with `base`, the monthly base in CZK |
 | `health_minimum_exempt` | `yes`, `no` |
+| `voluntary_pension` | `yes`, `no`: a secondary activity registered for pension insurance voluntarily, which takes part in social insurance whatever its profit |
+| `benefit_claim` | `yes`, `no`: a claim to a sickness, maternity or long-term care benefit of the owner's own sickness insurance; a month counts it only when the claim lasts all of it |
 
 Removing a status lets the one before it hold again.
 
@@ -76,6 +78,17 @@ The year end is "to date" plus the Cash flow forecast from today to 31 December,
 - `accruals` spreads the levies of the year end over its months by each month's share of the profit. A month of low profit, or of none, carries its smallest advances. The months add up to the levies of the year.
 - Without Cash flow, `year_end` is null with the reason `cash_flow_not_installed`. A past year has no forecast, so its year end is what was paid.
 - Next year has not started, so `to_date` is null with the reason `year_not_started`. Its year end is the Cash flow forecast of all its months, 1 January to 31 December: the recurring invoices, the plans and the open documents due in it. With nothing to date, every figure of it is a forecast.
+
+## Social insurance in a year of main and secondary activity
+
+The Czech sole trader's social insurance follows the ČSSZ instructions to the annual overview (lines 20 to 27). The `social` step shows each part in its input.
+
+- The months of each activity are those with it at least for part of the month, less those with a claim to a sickness, maternity or long-term care benefit all month (`benefit_claim`). The profit is split by them: the average monthly profit times the months of each activity (`avg_monthly_base`, `main_base`, `secondary_base`), whenever the money came.
+- A secondary activity takes part when its share reaches the decisive amount less a twelfth of it, rounded up, for each month without it or with the claim (`reduced_decisive_amount`; in 2026 117,521 CZK less 9,794 CZK a month), or in the months it is registered for voluntarily (`voluntary_pension`); `secondary_takes_part` is then `yes`, `voluntary` or `no`.
+- Each part is 55 % of its share, rounded up (`computed_base_main`, `computed_base_secondary`), at least the minimum of its months (`minimum_base_main`, `minimum_base_secondary`); a secondary activity that does not take part counts nothing. The base is the two together, at most 48 average wages, and the insurance 29.2 % of it, rounded up.
+- For example, in 2026 eleven secondary months, a main December and a profit of 113,522 CZK give the secondary activity 104,061.83 CZK, below 107,727 CZK: only December counts, at its minimum of 17,139 CZK, and the insurance is 5,005 CZK. With 130,000 CZK the secondary share is 119,166.66 CZK and takes part: 17,139 + 65,542 CZK, 24,143 CZK.
+- The instructions to line 27 name the whole year's profit for the minimum of a secondary activity; the estimate takes its share, so a year with both activities is flagged `mixed_year_secondary_share`.
+- A secondary month without a social advance, as the activity did not take part the year before, has no smallest social advance in `months`, so the accruals charge it none.
 
 ## The flat-rate tax
 

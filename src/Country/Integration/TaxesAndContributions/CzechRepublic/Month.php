@@ -11,7 +11,10 @@ namespace Foresi\Country\Integration\TaxesAndContributions\CzechRepublic;
 /**
  * A month as the statuses on its first day make it: activity counts by whole
  * months. The sickness base is the monthly base the owner chose, in minor units.
- * A month in the flat-rate tax (paušální daň) has its band, 1, 2 or 3.
+ * A month in the flat-rate tax (paušální daň) has its band, 1, 2 or 3. A
+ * secondary activity may be registered for pension insurance voluntarily, and
+ * a month may have a claim to a sickness, maternity or long-term care benefit
+ * of the owner's own sickness insurance for all of its days.
  */
 final readonly class Month
 {
@@ -26,6 +29,8 @@ final readonly class Month
         public bool $sicknessInsurance,
         public ?int $sicknessBase,
         public ?string $flatRateBand = null,
+        public bool $voluntaryPension = false,
+        public bool $benefitAllMonth = false,
     ) {
     }
 

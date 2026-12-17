@@ -59,7 +59,7 @@ final readonly class ProfileWrites
     public function addStatus(AddStatusInput $input): StatusPeriodView
     {
         $this->access->denyUnlessOwner();
-        $kind = StatusKind::tryFrom(trim($input->kind)) ?? throw TaxesRefused::invalid('kind_invalid', 'kind', 'A kind is legal_form, activity, flat_rate_band, sickness_insurance or health_minimum_exempt.');
+        $kind = StatusKind::tryFrom(trim($input->kind)) ?? throw TaxesRefused::invalid('kind_invalid', 'kind', 'A kind is legal_form, activity, flat_rate_band, sickness_insurance, health_minimum_exempt, voluntary_pension or benefit_claim.');
         if (!\in_array($kind, StatusKind::writable(), true)) {
             throw $this->vatPayerOnFirm('kind');
         }

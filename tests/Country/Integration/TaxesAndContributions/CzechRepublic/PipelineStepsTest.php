@@ -67,14 +67,134 @@ final class PipelineStepsTest extends TestCase
             'profit' => '-10000.00',
             'main_months' => '12',
             'secondary_months' => '0',
-            'profit_share' => '0.00',
-            'minimum_base' => '205668.00',
+            'avg_monthly_base' => '0.00',
+            'main_base' => '0.00',
+            'secondary_base' => '0.00',
+            'computed_base_main' => '0.00',
+            'computed_base_secondary' => '0.00',
+            'minimum_base_main' => '205668.00',
+            'minimum_base_secondary' => '0.00',
             'maximum_base' => '2350416.00',
             'base' => '205668.00',
             'rate' => '29.2',
         ], $step->input);
         self::assertSame('60056.00', $step->result);
         self::assertSame([], $calculation->unverified, 'A main year alone is not a mixed year.');
+    }
+
+    public function testSocialStepSplitsAMixedYearAndLeavesOutASecondaryShareBelowTheReducedDecisiveAmount(): void
+    {
+        $calculation = $this->calculation(new YearInputsView(2026), $this->mixed());
+        $calculation->profit = $this->minor(113_522);
+
+        $step = new SocialStep()->apply($calculation);
+
+        // 113,522 / 12 x 11 is 104,061.83, below 117,521 less 9,794 (its twelfth, rounded up): only December counts.
+        self::assertSame('9460.16', $step->input['avg_monthly_base']);
+        self::assertSame('9460.16', $step->input['main_base']);
+        self::assertSame('104061.83', $step->input['secondary_base']);
+        self::assertSame('117521.00', $step->input['decisive_amount']);
+        self::assertSame('107727.00', $step->input['reduced_decisive_amount']);
+        self::assertSame('no', $step->input['secondary_takes_part']);
+        // 55 % of 9,460.16 is 5,203.09, up to 5,204, below the 17,139 minimum of December.
+        self::assertSame(['5204.00', '0.00', '17139.00', '0.00', '17139.00'], [$step->input['computed_base_main'], $step->input['computed_base_secondary'], $step->input['minimum_base_main'], $step->input['minimum_base_secondary'], $step->input['base']]);
+        self::assertSame('5005.00', $step->result);
+        self::assertSame([Calculation::UNVERIFIED_MIXED_YEAR_SECONDARY_SHARE], $calculation->unverified);
+    }
+
+    public function testSocialStepTakesTheMostOfTheComputedAndMinimumBasesOfAMixedYear(): void
+    {
+        $calculation = $this->calculation(new YearInputsView(2026), $this->mixed());
+        $calculation->profit = $this->minor(130_000);
+
+        $step = new SocialStep()->apply($calculation);
+
+        // 130,000 / 12 x 11 is 119,166.66, above 107,727. Computed: 5,959 and 65,542; minimum: 17,139 and 11 x 5,387 = 59,257.
+        self::assertSame('yes', $step->input['secondary_takes_part']);
+        self::assertSame(['5959.00', '65542.00', '17139.00', '59257.00'], [$step->input['computed_base_main'], $step->input['computed_base_secondary'], $step->input['minimum_base_main'], $step->input['minimum_base_secondary']]);
+        // The most of 5,959 + 65,542, 17,139 + 59,257 and 17,139 + 65,542: 82,681; x 29.2 % is 24,142.85.
+        self::assertSame('82681.00', $step->input['base']);
+        self::assertSame('24143.00', $step->result);
+    }
+
+    public function testSocialStepTakesTheSecondaryShareInAtExactlyTheReducedDecisiveAmount(): void
+    {
+        // 117,520.37 x 11 / 12 is 107,727.005: a secondary share of 107,727.00, to the haler down.
+        $calculation = $this->calculation(new YearInputsView(2026), $this->mixed());
+        $calculation->profit = 11_752_037;
+
+        $step = new SocialStep()->apply($calculation);
+
+        self::assertSame('107727.00', $step->input['secondary_base']);
+        self::assertSame('yes', $step->input['secondary_takes_part'], 'Reaching the decisive amount is enough.');
+
+        $calculation = $this->calculation(new YearInputsView(2026), $this->mixed());
+        $calculation->profit = 11_752_036;
+        self::assertSame('no', new SocialStep()->apply($calculation)->input['secondary_takes_part'], 'A haler below it is not.');
+    }
+
+    public function testSocialStepOfAWholeYearOfOneActivityIsAsBefore(): void
+    {
+        $main = $this->calculation(new YearInputsView(2026), $this->year());
+        $main->profit = $this->minor(600_000);
+        $secondary = $this->calculation(new YearInputsView(2026), $this->year(Month::SECONDARY));
+        $secondary->profit = $this->minor(117_520);
+
+        // 55 % of 600,000 is 330,000, above 12 x 17,139; a secondary year 1 CZK below 117,521 owes nothing.
+        self::assertSame('96360.00', new SocialStep()->apply($main)->result);
+        self::assertSame('0.00', new SocialStep()->apply($secondary)->result);
+        self::assertSame('117521.00', new SocialStep()->apply($secondary)->input['reduced_decisive_amount']);
+        self::assertSame([], [...$main->unverified, ...$secondary->unverified]);
+        self::assertSame('No month takes part in social insurance: no main activity, and a secondary activity below the decisive amount (ČSSZ instructions to the overview of a sole trader (Přehled OSVČ), lines 20 to 27).', new SocialStep()->apply($secondary)->rule);
+        $month = new Month(new \DateTimeImmutable('2026-01-01'), Month::MAIN, false, false, null);
+        self::assertFalse($month->voluntaryPension || $month->benefitAllMonth, 'A month is neither voluntary nor with a benefit unless told.');
+    }
+
+    public function testSocialStepOfAYearWithABenefitEveryMonthCountsNothing(): void
+    {
+        $months = array_map(fn (int $number): Month => $this->month($number, Month::SECONDARY, benefit: true), range(1, 12));
+        $calculation = $this->calculation(new YearInputsView(2026), $months);
+        $calculation->profit = $this->minor(50_000);
+
+        $step = new SocialStep()->apply($calculation);
+
+        // 117,521 less 12 x 9,794 would be below zero.
+        self::assertSame(['12', '0.00', '0.00', '0.00', '0.00', 'no'], [$step->input['benefit_months'], $step->input['avg_monthly_base'], $step->input['main_base'], $step->input['secondary_base'], $step->input['reduced_decisive_amount'], $step->input['secondary_takes_part']]);
+        self::assertSame('0.00', $step->result);
+    }
+
+    public function testSocialStepCountsTheMonthsOfAVoluntarySecondaryActivityBelowTheDecisiveAmount(): void
+    {
+        $months = array_map(fn (int $number): Month => $this->month($number, Month::SECONDARY, voluntary: true), range(1, 12));
+        $calculation = $this->calculation(new YearInputsView(2026), $months);
+        $calculation->profit = $this->minor(50_000);
+
+        $step = new SocialStep()->apply($calculation);
+
+        // 55 % of 50,000 is 27,500, below 12 x 5,387 = 64,644; x 29.2 % is 18,876.05.
+        self::assertSame('voluntary', $step->input['secondary_takes_part']);
+        self::assertSame('64644.00', $step->input['base']);
+        self::assertSame('18877.00', $step->result);
+    }
+
+    public function testSocialStepLeavesAMonthWithABenefitAllMonthOutOfTheAverageAndTheDecisiveAmount(): void
+    {
+        $months = $this->mixed();
+        $months[0] = $this->month(1, Month::SECONDARY, benefit: true);
+        $calculation = $this->calculation(new YearInputsView(2026), $months);
+        $calculation->profit = $this->minor(110_000);
+
+        $step = new SocialStep()->apply($calculation);
+
+        // 11 months count: 110,000 / 11 x 10 is 100,000, against 117,521 less 2 x 9,794 = 97,933.
+        self::assertSame('1', $step->input['benefit_months']);
+        self::assertSame('10000.00', $step->input['avg_monthly_base']);
+        self::assertSame('100000.00', $step->input['secondary_base']);
+        self::assertSame('97933.00', $step->input['reduced_decisive_amount']);
+        self::assertSame('yes', $step->input['secondary_takes_part']);
+        // Minimum 17,139 + 10 x 5,387; computed 5,500 and 55,000: 17,139 + 55,000 = 72,139.
+        self::assertSame('53870.00', $step->input['minimum_base_secondary']);
+        self::assertSame('72139.00', $step->input['base']);
     }
 
     public function testSocialStepTakesASecondaryYearInAtExactlyTheDecisiveAmount(): void
@@ -370,9 +490,19 @@ final class PipelineStepsTest extends TestCase
         return array_map(fn (int $number): Month => $this->month($number, $activity, $exempt), range(1, 12));
     }
 
-    private function month(int $number, string $activity, bool $exempt = false, bool $sickness = false, ?int $base = null): Month
+    private function month(int $number, string $activity, bool $exempt = false, bool $sickness = false, ?int $base = null, bool $voluntary = false, bool $benefit = false): Month
     {
-        return new Month(new \DateTimeImmutable(\sprintf('2026-%02d-01', $number)), $activity, $exempt, $sickness, $base);
+        return new Month(new \DateTimeImmutable(\sprintf('2026-%02d-01', $number)), $activity, $exempt, $sickness, $base, null, $voluntary, $benefit);
+    }
+
+    /**
+     * Secondary from January to November, main in December.
+     *
+     * @return list<Month>
+     */
+    private function mixed(): array
+    {
+        return array_map(fn (int $number): Month => $this->month($number, 12 === $number ? Month::MAIN : Month::SECONDARY), range(1, 12));
     }
 
     private function child(int $order, int $months, bool $ztpP = false): ChildInput

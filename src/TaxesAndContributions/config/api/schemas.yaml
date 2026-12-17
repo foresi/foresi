@@ -8,7 +8,7 @@ components:
             description: A status of the owner from valid_from until the next status of its kind.
             properties:
                 id: { type: string, format: uuid }
-                kind: { type: string, enum: [legal_form, activity, vat_payer, flat_rate_band, sickness_insurance, health_minimum_exempt] }
+                kind: { type: string, enum: [legal_form, activity, vat_payer, flat_rate_band, sickness_insurance, health_minimum_exempt, voluntary_pension, benefit_claim] }
                 value: { type: string, example: 'yes' }
                 valid_from: { type: string, format: date }
                 base: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
