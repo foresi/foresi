@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui\Component;
 
-use Foresi\Ui\Avatar as Initials;
+use Foresi\Shared\Application\Format\Avatar as Initials;
 use Foresi\Ui\Component\Avatar;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

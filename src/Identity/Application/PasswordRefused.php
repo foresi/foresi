@@ -20,6 +20,10 @@ final class PasswordRefused extends \DomainException implements Refused
     public const string TOO_SHORT = 'too_short';
     public const string TOO_LONG = 'too_long';
     public const string COMPROMISED = 'compromised';
+    /** The person has no password to change: they set a first one. */
+    public const string NO_PASSWORD = 'no_password';
+    /** The person has a password already: they change it with the current one. */
+    public const string HAS_PASSWORD = 'has_password';
 
     public const string CURRENT_FIELD = 'currentPassword';
     public const string NEW_FIELD = 'newPassword';
@@ -37,6 +41,16 @@ final class PasswordRefused extends \DomainException implements Refused
     public static function newPassword(string $reason, string $message): self
     {
         return new self($reason, RefusalKind::Invalid, self::NEW_FIELD, $message);
+    }
+
+    public static function noPassword(): self
+    {
+        return new self(self::NO_PASSWORD, RefusalKind::Conflict, self::CURRENT_FIELD, 'The person has no password yet; they set a first one.');
+    }
+
+    public static function hasPassword(): self
+    {
+        return new self(self::HAS_PASSWORD, RefusalKind::Conflict, null, 'The person has a password already; they change it with the current one.');
     }
 
     public static function unknownUser(): self

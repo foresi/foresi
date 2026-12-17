@@ -3,6 +3,14 @@
 # (Infrastructure\Api\*Json), written by hand. Only components.schemas.
 components:
     schemas:
+        SalesDealTag:
+            type: object
+            description: A tag of the firm on a deal (docs/tags.md); none without the Tags module.
+            required: [id, name, colour]
+            properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                colour: { type: string, enum: [blue, green, purple, amber, teal, pink, red, gray] }
         SalesDealSummary:
             type: object
             description: A deal with a client as a list shows it, without its lines, links and contact persons.
@@ -17,6 +25,7 @@ components:
                 won_at: { type: string, format: date-time, nullable: true }
                 lost_at: { type: string, format: date-time, nullable: true }
                 lost_reason: { allOf: [{ $ref: '#/components/schemas/SalesStageReference' }], nullable: true }
+                tags: { type: array, items: { $ref: '#/components/schemas/SalesDealTag' } }
                 created_at: { type: string, format: date-time }
                 updated_at: { type: string, format: date-time }
         SalesDeal:
@@ -84,6 +93,7 @@ components:
                                     id: { type: string, format: uuid }
                                     title: { type: string }
                                     status: { type: string, enum: [open, won, lost] }
+                tags: { type: array, items: { $ref: '#/components/schemas/SalesDealTag' } }
                 trashed: { type: boolean }
                 trashed_at: { type: string, format: date-time, nullable: true }
                 created_at: { type: string, format: date-time }

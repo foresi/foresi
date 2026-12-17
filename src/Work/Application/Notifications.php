@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Application;
 
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Work\Domain\Notification;
 use Foresi\Work\Domain\Task;
@@ -20,7 +21,7 @@ interface Notifications
     /**
      * The row of the person for the task that is not done, if there is one.
      */
-    public function openFor(Membership $recipient, Task $task): ?Notification;
+    public function openFor(MembershipRef $recipient, Task $task): ?Notification;
 
     /**
      * A row of the person, done or not; null for a row of someone else.

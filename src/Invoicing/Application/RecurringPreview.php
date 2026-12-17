@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application;
 
+use Foresi\Invoicing\Contract\PreviewRow;
+use Foresi\Invoicing\Contract\RecurringInput;
 use Foresi\Shared\Domain\Schedule\PeriodText;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;

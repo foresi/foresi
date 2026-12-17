@@ -188,6 +188,17 @@ final class MonetaEntitiesTest extends TestCase
         self::assertSame('unexpected: '.str_repeat('é', 255 - 12), $connection->lastError());
     }
 
+    public function testTheNameOfTheHolderIsCutToTheColumnInCharacters(): void
+    {
+        $account = $this->account();
+
+        $account->renameOwner(str_repeat('é', 300));
+        self::assertSame(str_repeat('é', 255), $account->owner());
+
+        $account->renameOwner(null);
+        self::assertNull($account->owner());
+    }
+
     public function testALabelIsOneLineOfUpToOneHundredCharacters(): void
     {
         $now = new \DateTimeImmutable('2026-12-07');

@@ -25,7 +25,7 @@ use Foresi\CashFlow\Contract\ForecastRead;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\CashFlow\Contract\ReadFlow;
 use Foresi\CashFlow\Infrastructure\Source\PlannedItemFlows;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Identity\Application\ApiTokenContext;
 use Foresi\Identity\Application\ApiTokenGrant;
 use Foresi\Identity\Domain\ApiScope;

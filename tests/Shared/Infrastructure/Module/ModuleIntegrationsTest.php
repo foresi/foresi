@@ -96,7 +96,8 @@ final class ModuleIntegrationsTest extends TestCase
         self::assertNotSame([], $fromComposer);
         self::assertEquals(new ModuleIntegrations($root.'/src')->of($graph), $fromComposer);
         foreach ($fromComposer as $integration) {
-            self::assertSame(InstalledModules::directoryOf($graph->get($integration->module)).'/Integration/'.basename($integration->directory), $integration->directory);
+            $other = null === $integration->with ? basename($integration->directory) : basename(\dirname($integration->directory)).'/'.basename($integration->directory);
+            self::assertSame(InstalledModules::directoryOf($graph->get($integration->module)).'/Integration/'.$other, $integration->directory);
         }
     }
 

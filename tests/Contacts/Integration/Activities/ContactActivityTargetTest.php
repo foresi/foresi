@@ -11,7 +11,9 @@ namespace Foresi\Tests\Contacts\Integration\Activities;
 use Foresi\Activities\Application\ActivityTargets;
 use Foresi\Contacts\Integration\Activities\ContactActivityTarget;
 use Foresi\Party\Contract\PartyDirectory;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Party\Application\Query\ContactTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 
 /**
  * Activities about a contact: an active contact is seen and linked by the
@@ -28,7 +30,7 @@ final class ContactActivityTargetTest extends ContactTestCase
         self::assertTrue($target->canSee('contact', $contact->id()));
         self::assertTrue($target->canLink('contact', $contact->id()));
         self::assertSame('Alpha Example s.r.o.', $target->label('contact', $contact->id()));
-        self::assertSame('/contacts/'.$contact->id(), $target->url('contact', $contact->id()));
+        self::assertSame(ScreenAddress::of('/contacts/'.$contact->id()), $target->url('contact', $contact->id()));
     }
 
     public function testArchivedOrUnknownContactIsGone(): void
@@ -68,6 +70,6 @@ final class ContactActivityTargetTest extends ContactTestCase
 
     private function target(): ContactActivityTarget
     {
-        return new ContactActivityTarget(self::getContainer()->get(PartyDirectory::class), self::getContainer()->get('router'));
+        return new ContactActivityTarget(self::getContainer()->get(PartyDirectory::class), new ScreenUrls(self::getContainer()->get('router')));
     }
 }

@@ -16,15 +16,14 @@
         "foresi/audit": "self.version",
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/clock": "^1.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
-        "symfony/framework-bundle": "7.4.*",
-        "symfony/http-foundation": "^7.4 || ^8.0",
-        "symfony/http-kernel": "^7.4 || ^8.0",
-        "symfony/routing": "^7.4",
+        "symfony/framework-bundle": "~7.4.27",
+        "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+        "symfony/http-kernel": "^7.4.27 || ^8.1.15",
+        "symfony/routing": "^7.4.27",
         "symfony/translation": "7.4.*",
         "symfony/translation-contracts": "^3.8",
         "symfony/uid": "7.4.*",
@@ -45,7 +44,10 @@
             "kind": "module",
             "namespace": "Foresi\\DocumentTemplates\\",
             "bundle": "Foresi\\DocumentTemplates\\DocumentTemplatesBundle",
-            "optional": [],
+            "optional": [
+                "privacy",
+                "ui"
+            ],
             "scopes": [
                 "documents"
             ]

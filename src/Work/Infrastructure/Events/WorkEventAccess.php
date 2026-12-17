@@ -18,6 +18,7 @@ use Foresi\Work\Application\Projects;
 use Foresi\Work\Application\RecurringTasks;
 use Foresi\Work\Application\Tasks;
 use Foresi\Work\Application\WorkVisibility;
+use Foresi\Work\Contract\WorkEventReach;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\Task;
 
@@ -29,7 +30,7 @@ use Foresi\Work\Domain\Task;
  * would out of it. A project's events, such as a change of its budget, are
  * read by who sees the project, and so are those of a recurring task.
  */
-final readonly class WorkEventAccess implements EventReadAccess, EventSubjectAccess
+final readonly class WorkEventAccess implements EventReadAccess, EventSubjectAccess, WorkEventReach
 {
     public function __construct(private WorkVisibility $visibility, private ActorRole $role, private Tasks $tasks, private People $people, private Projects $projects, private RecurringTasks $recurring)
     {

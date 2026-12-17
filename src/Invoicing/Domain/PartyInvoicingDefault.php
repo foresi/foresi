@@ -12,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
 use Foresi\Invoicing\Contract\InvoicingDefaults;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 
 /**
  * The invoicing defaults of one party, in a row of Invoicing beside the party.
@@ -31,9 +31,9 @@ class PartyInvoicingDefault implements Audited, AuditRooted
     private InvoicingDefaults $invoicingDefaults;
 
     public function __construct(
-        #[ORM\OneToOne(targetEntity: Party::class)]
+        #[ORM\OneToOne(targetEntity: PartyRef::class)]
         #[ORM\JoinColumn(name: 'party_id', nullable: false, onDelete: 'CASCADE')]
-        private Party $party,
+        private PartyRef $party,
         ?InvoicingDefaults $defaults = null,
     ) {
         $this->id = $party->id();

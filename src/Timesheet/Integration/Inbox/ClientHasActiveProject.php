@@ -10,7 +10,6 @@ namespace Foresi\Timesheet\Integration\Inbox;
 
 use Foresi\Inbox\Contract\InboxActionCondition;
 use Foresi\Inbox\Contract\InboxItemView;
-use Foresi\Work\Application\ClientProjects;
 
 /**
  * Hours are approved for a project of a client, so the action is offered only

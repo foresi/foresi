@@ -20,6 +20,7 @@ catalog:
     field:
       archived: Archivovaný
     column:
+      tags: Štítky
       name: Název
       unit: Jednotka
       unitPrice: Cena za jednotku
@@ -38,6 +39,8 @@ catalog:
     entry: '{who}: {what}'
     system: Systém
     fields: 'Změna: {fields}'
+    tags_added: '{count, plural, one {Přidán štítek} other {Přidány štítky}}: {names}'
+    tags_removed: '{count, plural, one {Odebrán štítek} other {Odebrány štítky}}: {names}'
     event:
       created: Produkt vytvořen
       archived: Produkt archivován
@@ -51,6 +54,7 @@ catalog:
     archived: Archivovaný
     detail: Produkt
     field:
+      tags: Štítky
       name: Název
       unit: Jednotka
       unit_help: Třeba hodina, kus nebo měsíc; hodinově vždy h.

@@ -24,6 +24,7 @@ use Foresi\Margin\Contract\RevenueLine;
 use Foresi\Margin\Contract\TemplateLine;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -48,7 +49,7 @@ final readonly class IssuedRevenue implements MarginRevenueSource
     public function __construct(
         private InvoiceStore $store,
         private IssuedDocumentFactory $documents,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
         private EntityManagerInterface $em,
         private InstanceClock $clock,
     ) {
@@ -92,7 +93,7 @@ final readonly class IssuedRevenue implements MarginRevenueSource
         }
         $template = $line->template();
 
-        return new TemplateLine($line->id(), $template->id(), $template->customer()->id(), $line->text(), $this->urls->generate('app_recurring_show', ['id' => $template->id()], UrlGeneratorInterface::ABSOLUTE_PATH));
+        return new TemplateLine($line->id(), $template->id(), $template->customer()->id(), $line->text(), $this->urls->of('app_recurring_show', ['id' => $template->id()], UrlGeneratorInterface::ABSOLUTE_PATH));
     }
 
     private function build(string $id, \DateTimeZone $zone): RevenueDocument
@@ -120,7 +121,7 @@ final readonly class IssuedRevenue implements MarginRevenueSource
             $invoice->customerParty()->id(),
             new \DateTimeImmutable(($document->taxPointDate ?? $document->issueDate)->format('Y-m-d'), $zone),
             $net,
-            $this->urls->generate('app_invoice_show', ['id' => $id], UrlGeneratorInterface::ABSOLUTE_PATH),
+            $this->urls->of('app_invoice_show', ['id' => $id], UrlGeneratorInterface::ABSOLUTE_PATH),
             $lines,
         );
     }

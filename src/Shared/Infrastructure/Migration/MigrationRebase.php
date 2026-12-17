@@ -11,6 +11,7 @@ namespace Foresi\Shared\Infrastructure\Migration;
 use Doctrine\DBAL\Schema\AbstractAsset;
 use Doctrine\DBAL\Schema\AbstractNamedObject;
 use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Schema\ForeignKeyConstraint;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\DependencyFactory;
 use Doctrine\Migrations\Metadata\ExecutedMigration;
@@ -32,7 +33,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * DDL runs. It acts only on a database that executed every global version and
  * nothing else, and whose schema is in sync with the mapping. The tables that
  * a migration after the baselines creates, such as those of a module added
- * later, or changes, such as a column added to a table of a baseline, are left
+ * later, or changes, such as a column or a foreign key added to or dropped from a table of a baseline, or drops, are left
  * out of that comparison: such a database has never had them as the mapping
  * has them, and doctrine:migrations:migrate brings them there after the rebase.
  * So are the tables such a migration changes only in this database, such as
@@ -172,7 +173,7 @@ final readonly class MigrationRebase
     }
 
     /**
-     * The tables that migrations after the baselines create or change the
+     * The tables that migrations after the baselines create, drop or change the
      * columns of, played in order on an empty schema, and then on the schema
      * of this database.
      *
@@ -192,8 +193,8 @@ final readonly class MigrationRebase
     }
 
     /**
-     * The tables whose columns the migrations after the baselines change on
-     * the given schema, the baselines played first or not at all.
+     * The tables that the migrations after the baselines create, drop or change
+     * the columns of on the given schema, the baselines played first or not at all.
      *
      * @return list<string>
      */
@@ -216,24 +217,28 @@ final readonly class MigrationRebase
             if ($baseline) {
                 continue;
             }
-            foreach ($this->columnsByTable($schema) as $table => $columns) {
+            $after = $this->columnsByTable($schema);
+            foreach ($after as $table => $columns) {
                 if (($before[$table] ?? null) !== $columns) {
                     $tables[] = $table;
                 }
             }
+            array_push($tables, ...array_keys(array_diff_key($before, $after)));
         }
 
         return $tables;
     }
 
     /**
-     * @return array<string, list<string>> the column names of each table
+     * @return array<string, list<string>> the column names of each table, and the tables and columns its foreign keys point to
      */
     private function columnsByTable(Schema $schema): array
     {
         $columns = [];
         foreach ($schema->getTables() as $table) {
-            $columns[$table->getName()] = array_map(static fn (Column $column): string => $column->getName(), $table->getColumns());
+            $keys = array_map(static fn (ForeignKeyConstraint $key): string => '->'.$key->getForeignTableName().'('.implode(',', $key->getLocalColumns()).')', $table->getForeignKeys());
+            sort($keys);
+            $columns[$table->getName()] = [...array_map(static fn (Column $column): string => $column->getName(), $table->getColumns()), ...$keys];
         }
 
         return $columns;

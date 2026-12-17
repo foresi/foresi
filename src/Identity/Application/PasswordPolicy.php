@@ -45,7 +45,8 @@ final readonly class PasswordPolicy
         if (\strlen($password) > self::MAX_LENGTH) {
             throw PasswordRefused::newPassword(PasswordRefused::TOO_LONG, \sprintf('A password has at most %d characters.', self::MAX_LENGTH));
         }
-        if ($this->compromised->isCompromised($password)) {
+        // Fail open: an outage of the list must not keep anyone from setting a password.
+        if (BreachCheck::Breached === $this->compromised->check($password)) {
             throw PasswordRefused::newPassword(PasswordRefused::COMPROMISED, 'The password is known from a data breach.');
         }
     }

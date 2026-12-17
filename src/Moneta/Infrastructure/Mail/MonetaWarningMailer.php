@@ -12,10 +12,10 @@ use Foresi\Identity\Contract\Owners;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Moneta\Application\WarningMails;
 use Foresi\Moneta\Domain\MonetaConnection;
-use Foresi\Moneta\Infrastructure\Controller\MonetaController;
 use Foresi\Shared\Application\SystemMail;
 use Foresi\Shared\Application\SystemMailer;
 use Foresi\Shared\Application\SystemMailUnavailable;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -32,12 +32,15 @@ use Twig\Environment;
  */
 final readonly class MonetaWarningMailer implements WarningMails
 {
+    /** The settings of the connection, which the warning links to when the instance has screens. */
+    public const string SETTINGS_ROUTE = 'app_moneta';
+
     public function __construct(
         private SystemMailer $mailer,
         private Owners $owners,
         private TranslatorInterface $translator,
         private Environment $twig,
-        private UrlGeneratorInterface $urls,
+        private ScreenUrls $urls,
         private InstanceClock $instanceClock,
         private LoggerInterface $logger,
     ) {
@@ -88,7 +91,7 @@ final readonly class MonetaWarningMailer implements WarningMails
             'headline' => $this->translator->trans('moneta.mail.'.$kind.'.headline', $parameters, null, $locale),
             'expiry' => null === $date ? null : $this->translator->trans('moneta.mail.expiry', $parameters, null, $locale),
             'open' => $this->translator->trans('moneta.mail.open', [], null, $locale),
-            'url' => $this->urls->generate(MonetaController::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL),
+            'url' => $this->urls->of(self::SETTINGS_ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
 
         return new SystemMail(

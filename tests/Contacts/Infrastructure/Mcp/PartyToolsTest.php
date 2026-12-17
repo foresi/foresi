@@ -47,7 +47,7 @@ final class PartyToolsTest extends ReadToolTestCase
         $schema = $tool->inputSchema();
         self::assertSame('object', $schema['type']);
         self::assertFalse($schema['additionalProperties']);
-        self::assertSame(['query', 'role', 'archived', 'registration_number', 'vat_id', 'view_id', 'filter', 'limit', 'cursor'], self::argumentNames($tool));
+        self::assertSame(['query', 'role', 'archived', 'registration_number', 'vat_id', 'view_id', 'tag', 'filter', 'limit', 'cursor'], self::argumentNames($tool));
         self::assertSame(['customer', 'supplier', 'partner', 'authority'], self::argument($tool, 'role')['enum']);
         self::assertSame('boolean', self::argument($tool, 'archived')['type']);
         self::assertSame('string', self::argument($tool, 'registration_number')['type']);

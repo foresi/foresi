@@ -10,6 +10,7 @@ namespace Foresi\Work\Infrastructure\Doctrine;
 
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Shared\Domain\Id;
 use Foresi\Work\Application\Notifications;
@@ -22,7 +23,7 @@ final readonly class DoctrineNotifications implements Notifications
     {
     }
 
-    public function openFor(Membership $recipient, Task $task): ?Notification
+    public function openFor(MembershipRef $recipient, Task $task): ?Notification
     {
         return $this->entityManager->getRepository(Notification::class)->findOneBy(['recipient' => $recipient, 'task' => $task, 'doneAt' => null]);
     }

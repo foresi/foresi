@@ -8,12 +8,10 @@ declare(strict_types=1);
 
 namespace Foresi\Contacts\Infrastructure\Mcp;
 
-use Foresi\Contacts\Infrastructure\Api\ContactJson;
+use Foresi\Contacts\Infrastructure\Api\ContactPayload;
 use Foresi\Party\Application\PartyNotAllowed;
 use Foresi\Party\Application\Query\ContactDetails;
 use Foresi\Party\Application\UnknownParty;
-use Foresi\Party\Contract\Field\ContactExtension;
-use Foresi\Shared\Application\Field\CustomFieldPayload;
 use Foresi\Shared\Contract\Mcp\ReadTool;
 use Foresi\Shared\Contract\Mcp\ToolOutput;
 use Foresi\Shared\Contract\Mcp\ToolRefusal;
@@ -24,7 +22,7 @@ use Foresi\Shared\Contract\Mcp\ToolSchema;
  */
 final readonly class GetContactTool implements ReadTool
 {
-    public function __construct(private ContactDetails $details, private CustomFieldPayload $customFields)
+    public function __construct(private ContactDetails $details, private ContactPayload $payload)
     {
     }
 
@@ -46,7 +44,7 @@ final readonly class GetContactTool implements ReadTool
     public function description(): string
     {
         return 'Returns one contact of the address book by its id, an archived one too: what foresi_search_contacts returns for it, '
-            .'with its phone, mobile, website, whether it is an unreliable VAT payer, all its addresses and e-mail addresses, its bank accounts, its contact persons, and its custom_fields by key (see foresi_list_fields). '
+            .'with its phone, mobile, website, whether it is an unreliable VAT payer, all its addresses and e-mail addresses, its bank accounts, its contact persons, its tags ({id, name, colour}) and its custom_fields by key (see foresi_list_fields). '
             .'Find the id with foresi_search_contacts, or in the customer of a document.';
     }
 
@@ -70,6 +68,6 @@ final readonly class GetContactTool implements ReadTool
             throw ToolRefusal::notFound('The organisation has no contact with this id. Find the id with foresi_search_contacts.');
         }
 
-        return new ToolOutput($this->customFields->attachOne(ContactExtension::RECORD, ContactJson::detail($detail)), 'The contact with its addresses, e-mails, bank accounts and contact persons.');
+        return new ToolOutput($this->payload->detail($detail), 'The contact with its addresses, e-mails, bank accounts and contact persons.');
     }
 }

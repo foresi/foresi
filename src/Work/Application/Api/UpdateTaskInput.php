@@ -29,13 +29,16 @@ use Foresi\Work\Domain\Task;
     title: 'Update a task',
     description: 'Changes the fields given of a task and keeps the rest; responsible_id, due_on and section_id sent as null are cleared. '
         .'To complete a task, set status_id to a status of type done or closed of its project (foresi_get_project lists them); to reopen it, to one of type open. '
-        .'label_ids replaces the labels of the task. A new responsible is told and follows the task; the watchers hear of a new status. Each field changed records its own change.',
+        .'tag_ids (by id) or tags (by name, a name of no tag creating it) replaces the tags of the task; add_tags and remove_tags, each names or ids, change only those, and go with neither of the two. A guest only names tags that exist. A new responsible is told and follows the task; the watchers hear of a new status. Each field changed records its own change.',
     response: 'TaskDetail',
 )]
 final readonly class UpdateTaskInput
 {
     /**
-     * @param list<string>|Omitted         $labelIds
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
+     * @param list<string>|Omitted         $addTags
+     * @param list<string>|Omitted         $removeTags
      * @param array<string, mixed>|Omitted $customFields
      */
     public function __construct(
@@ -55,8 +58,14 @@ final readonly class UpdateTaskInput
         public string|Omitted $priority = new Omitted(),
         #[Field('A section of its project; null for none.', format: 'uuid')]
         public string|Omitted|null $sectionId = new Omitted(),
-        #[Field('The labels of the task, by id; replaces those it has.', items: 'string')]
-        public array|Omitted $labelIds = new Omitted(),
+        #[Field('The tags of the task, by id as foresi_list_tags gives them; replaces those it has.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of the task, by name whatever its case; replaces those it has, a name of no tag creating it.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
+        #[Field('Tags to add, each a name or an id; a name of no tag creates it. Keeps the others.', items: 'string')]
+        public array|Omitted $addTags = new Omitted(),
+        #[Field('Tags to take away, each a name or an id; one the task does not carry changes nothing.', items: 'string')]
+        public array|Omitted $removeTags = new Omitted(),
         #[Field('The custom fields to change, by key, as foresi_list_fields lists them for tasks; null clears one, a field left out keeps its value.', items: Field::ONE_OBJECT)]
         #[CustomFieldsOf(TaskExtension::RECORD)]
         public array|Omitted $customFields = new Omitted(),

@@ -25,6 +25,8 @@ final class UserLocaleTest extends WebTestCase
 
     public function testTheLoginPageFollowsTheLanguageOfTheInstance(): void
     {
+        // The sign-in page lists the sign-in providers that are on (ADR 0060).
+        new IdentityFixtures(self::getContainer()->get('doctrine.orm.entity_manager'))->rebuildSchema();
         $this->client->request('GET', '/login');
 
         self::assertResponseIsSuccessful();

@@ -1,0 +1,194 @@
+#!/usr/bin/env php
+<?php
+// SPDX-License-Identifier: AGPL-3.0-only
+
+declare(strict_types=1);
+
+/*
+ * Writes the skeleton of a Foresi application (foresi/skeleton) into a new directory: the
+ * starting point of an instance that installs foresi/core, foresi/ui and the modules it
+ * wants, and builds its own image with the same Dockerfile as the official one.
+ *
+ *   bin/skeleton DIR [--version=X.Y.Z] [--monorepo]
+ *
+ * The skeleton has no copy of its own of what every Foresi application shares: the
+ * Dockerfile, docker/, .dockerignore, compose.yaml, ops/, .env, importmap.php and the
+ * framework's part of config/ are taken from this repository, and packages/skeleton/ adds
+ * what is the application's own (composer.json, the kernel in the App\ namespace,
+ * bin/console, public/index.php, .gitignore, the README and an image workflow).
+ *
+ * --version is the Foresi release the skeleton requires, as ^X.Y of foresi/core and
+ * foresi/ui; by default the highest v* tag of this repository.
+ *
+ * --monorepo installs Foresi from this checkout instead of Packagist: the modules and the
+ * core metapackage are copied into DIR/foresi/ and become path repositories at version
+ * X.Y.Z, so the application, and the image built from it, runs the code of this commit.
+ * CI builds the example instance this way (the workflow "Application image").
+ */
+
+/**
+ * The files every Foresi application shares, relative to the root of this repository.
+ */
+const SHARED = [
+    '.dockerignore',
+    '.env',
+    'Dockerfile',
+    'LICENSE',
+    'compose.yaml',
+    'config/bundles.php',
+    'config/preload.php',
+    'config/routes',
+    'config/routes.yaml',
+    'docker',
+    'importmap.php',
+    'ops',
+];
+
+/**
+ * What of SHARED stays out: the binary is built from this repository only (docs/binary.md).
+ */
+const LEFT_OUT = ['ops/binary'];
+
+$root = dirname(__DIR__);
+$arguments = $_SERVER['argv'];
+array_shift($arguments);
+
+$dir = null;
+$version = null;
+$monorepo = false;
+foreach ($arguments as $argument) {
+    if (str_starts_with($argument, '--version=')) {
+        $version = substr($argument, strlen('--version='));
+    } elseif ('--monorepo' === $argument) {
+        $monorepo = true;
+    } elseif (null === $dir && !str_starts_with($argument, '-')) {
+        $dir = $argument;
+    } else {
+        exit(usage());
+    }
+}
+if (null === $dir) {
+    exit(usage());
+}
+
+try {
+    $version ??= latestRelease($root);
+    if (1 !== preg_match('/^(\d+)\.(\d+)\.\d+$/', $version, $parts)) {
+        throw new RuntimeException("--version={$version} is not a release version, such as 0.14.2.\n");
+    }
+    writeSkeleton($root, $dir, $version, "^{$parts[1]}.{$parts[2]}", $monorepo);
+} catch (RuntimeException $e) {
+    fwrite(\STDERR, $e->getMessage());
+    exit(1);
+}
+
+echo "The skeleton of Foresi {$version} is in {$dir}", $monorepo ? ', with the modules of this checkout' : '', ".\n";
+exit(0);
+
+function usage(): int
+{
+    fwrite(\STDERR, "Usage: bin/skeleton DIR [--version=X.Y.Z] [--monorepo]\n");
+
+    return 2;
+}
+
+function latestRelease(string $root): string
+{
+    $tags = shell_exec('git -C '.escapeshellarg($root).' tag --list "v[0-9]*" --sort=-v:refname 2>/dev/null');
+    foreach (explode("\n", (string) $tags) as $tag) {
+        if (1 === preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $match)) {
+            return $match[1];
+        }
+    }
+
+    throw new RuntimeException("This checkout has no release tag (git fetch --tags); give --version=X.Y.Z.\n");
+}
+
+function writeSkeleton(string $root, string $dir, string $version, string $constraint, bool $monorepo): void
+{
+    if (file_exists($dir) && (!is_dir($dir) || [] !== array_diff((array) scandir($dir), ['.', '..']))) {
+        throw new RuntimeException("{$dir} exists and is not an empty directory.\n");
+    }
+    foreach (SHARED as $path) {
+        copyTree($root.'/'.$path, $dir.'/'.$path, array_map(static fn (string $out): string => $root.'/'.$out, LEFT_OUT));
+    }
+    copyTree($root.'/packages/skeleton', $dir, []);
+
+    $composer = readJson($dir.'/composer.json');
+    $composer['require']['foresi/core'] = $constraint;
+    $composer['require']['foresi/ui'] = $constraint;
+
+    if ($monorepo) {
+        $versions = [];
+        copyTree($root.'/packages/core', $dir.'/foresi/packages/core', []);
+        $versions[readJson($root.'/packages/core/composer.json')['name']] = $version;
+        foreach (glob($root.'/src/*/composer.json') ?: [] as $file) {
+            $module = readJson($file);
+            if ('foresi-module' === ($module['type'] ?? null)) {
+                copyTree(dirname($file), $dir.'/foresi/src/'.basename(dirname($file)), []);
+                $versions[$module['name']] = $version;
+            }
+        }
+        ksort($versions);
+        // Copies, not links: the image is built from the directory alone.
+        $options = ['symlink' => false, 'versions' => $versions];
+        $composer['repositories'] = [
+            'foresi-core' => ['type' => 'path', 'url' => 'foresi/packages/core', 'options' => $options],
+            'foresi-modules' => ['type' => 'path', 'url' => 'foresi/src/*', 'options' => $options],
+            ...$composer['repositories'] ?? [],
+        ];
+    }
+
+    writeJson($dir.'/composer.json', $composer);
+}
+
+/**
+ * @param list<string> $leftOut
+ */
+function copyTree(string $from, string $to, array $leftOut): void
+{
+    if (in_array($from, $leftOut, true)) {
+        return;
+    }
+    if (is_file($from)) {
+        if (!is_dir(dirname($to)) && !mkdir(dirname($to), 0o777, true)) {
+            throw new RuntimeException("Cannot create {$to}.\n");
+        }
+        if (!copy($from, $to) || !chmod($to, fileperms($from) & 0o777)) {
+            throw new RuntimeException("Cannot copy {$from} to {$to}.\n");
+        }
+
+        return;
+    }
+    if (!is_dir($from)) {
+        throw new RuntimeException("{$from} is missing.\n");
+    }
+    foreach (array_diff((array) scandir($from), ['.', '..']) as $name) {
+        copyTree($from.'/'.$name, $to.'/'.$name, $leftOut);
+    }
+}
+
+/**
+ * @return array<mixed>
+ */
+function readJson(string $file): array
+{
+    $json = file_get_contents($file);
+    if (false === $json) {
+        throw new RuntimeException("Cannot read {$file}.\n");
+    }
+    $data = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
+
+    return is_array($data) ? $data : throw new RuntimeException("{$file} is not a JSON object.\n");
+}
+
+/**
+ * @param array<mixed> $data
+ */
+function writeJson(string $file, array $data): void
+{
+    $json = json_encode($data, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR);
+    if (false === file_put_contents($file, $json."\n")) {
+        throw new RuntimeException("Cannot write {$file}.\n");
+    }
+}

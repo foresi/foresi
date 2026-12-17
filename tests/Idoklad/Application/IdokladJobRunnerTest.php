@@ -28,8 +28,8 @@ use Foresi\Idoklad\Domain\IdokladJobState;
 use Foresi\Idoklad\Domain\IdokladPull;
 use Foresi\Idoklad\Infrastructure\Http\HttpIdokladClient;
 use Foresi\Idoklad\Infrastructure\Http\HttpIdokladSession;
-use Foresi\Invoicing\Application\MailSecrets;
-use Foresi\Invoicing\Application\ReminderSettings;
+use Foresi\Invoicing\Contract\InvoiceImports;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Invoicing\Domain\FirmReminders;
 use Foresi\Shared\Application\TransactionalWork;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -193,7 +193,7 @@ final class IdokladJobRunnerTest extends KernelTestCase
             $this->pull(),
             $this->snapshot(),
             $container->get(RunIdokladImport::class),
-            $container->get(ReminderSettings::class),
+            $container->get(InvoiceImports::class),
             $container->get(TransactionalWork::class),
             $this->clock,
         );

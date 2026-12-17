@@ -14,7 +14,7 @@ and the libraries, which are not listed here.
 - Exchange rate: [`app:exchange-rate:fetch`](#appexchange-ratefetch)
 - Identity: [`app:api-token:issue`](#appapi-tokenissue), [`app:api-token:list`](#appapi-tokenlist), [`app:api-token:revoke`](#appapi-tokenrevoke), [`app:user:create`](#appusercreate), [`app:user:reset-2fa`](#appuserreset-2fa)
 - Import: [`app:import:health`](#appimporthealth), [`app:import:purge`](#appimportpurge)
-- Instance: [`app:health`](#apphealth)
+- Instance: [`app:health`](#apphealth), [`app:upgrade`](#appupgrade)
 - Invoicing: [`app:invoice:revoke-link`](#appinvoicerevoke-link)
 - Margin: [`margin:recalculate`](#marginrecalculate)
 - Shared: [`app:migrations:owners`](#appmigrationsowners), [`app:migrations:rebase`](#appmigrationsrebase), [`app:migrations:rename`](#appmigrationsrename), [`app:modules`](#appmodules), [`app:modules:check`](#appmodulescheck), [`app:modules:deptrac`](#appmodulesdeptrac), [`app:ops:test-alert`](#appopstest-alert), [`app:ops:test-mail`](#appopstest-mail), [`app:views:sync`](#appviewssync), [`app:worker:receivers`](#appworkerreceivers)
@@ -232,10 +232,10 @@ Fail imports that stopped moving and start the imports queued behind them.
 Fails imports that stopped moving and starts the imports queued behind them. An import in
 Reading, Checking, Running or Undoing that changed neither state nor counters for four hours is
 marked Failed, and every target with queued imports and none running then starts its oldest queued
-import. Run it from cron every 15 minutes. It changes imports of the whole instance, it does not
-re-send lost messages, and a failed import can be uploaded again. It is safe to repeat; a release
-that failed is repaired by the next run. It exits with 1 when an import could not be failed or a
-queue not released.
+import. The worker runs it every 15 minutes on the schedule, so no cron is needed; run it by hand
+to check at once. It changes imports of the whole instance, it does not re-send lost messages, and
+a failed import can be uploaded again. It is safe to repeat; a release that failed is repaired by
+the next run. It exits with 1 when an import could not be failed or a queue not released.
 
 ```
 bin/console app:import:health
@@ -248,7 +248,8 @@ Delete the files and staged rows of imports that ended more than 30 days ago.
 Deletes the source file, the staged rows and the staged missing records of imports that ended
 more than 30 days ago. Imports that never ended and are older than 30 days (waiting for the user)
 are cancelled first. The import record and its counters stay, and an import can no longer be undone
-once purged. Run it from cron once a day. It works on the whole instance and is safe to repeat.
+once purged. The worker runs it once a day on the schedule, so no cron is needed; run it by hand to
+purge at once. It works on the whole instance and is safe to repeat.
 
 ```
 bin/console app:import:purge
@@ -268,6 +269,37 @@ with 0 otherwise, including when it is only degraded.
 ```
 bin/console app:health
 ```
+
+### app:upgrade
+
+Bring the database to this release: lock, check, dump, migrate and sync the default views.
+
+Runs every step of an upgrade, in order, and stops at the first that fails:
+
+```
+1. checks that the required settings are set (in the prod environment);
+2. takes the upgrade lock, so a second upgrade of the same database waits (--lock-timeout);
+3. renames the executed migrations of the modules that changed their name (app:migrations:rename);
+4. stops when the database is still on the global migration history (app:migrations:rebase --check);
+5. refuses a database that a newer Foresi migrated: run that version, or restore the backup;
+6. dumps the database into the backup directory when migrations are pending (not with --no-backup);
+7. runs the pending migrations in one transaction, all of them or none;
+8. stores the default views of the installed modules (app:views:sync);
+9. runs the upgrade steps of the installed modules, such as applying again the erasures of
+personal data that a restored database lacks.
+```
+
+Running it again changes nothing. The exit code is 0 when the database is up to date, 2 when it is
+on the global migration history and was left alone, and 1 otherwise. See docs/upgrading.md.
+
+```
+bin/console app:upgrade [options]
+```
+
+| Option | Value | Default | Description |
+| --- | --- | --- | --- |
+| `--no-backup` | none |  | Migrate without dumping the database first, such as when the volume is snapshotted. |
+| `--lock-timeout` | required | `600` | How many seconds to wait for another upgrade of the same database. |
 
 ## Invoicing
 
@@ -401,7 +433,7 @@ bin/console app:modules:check [options]
 
 | Option | Value | Default | Description |
 | --- | --- | --- | --- |
-| `--api` | required | `'3.17.0'` | The module API version to check against, such as 4.0; the one this Foresi provides when left out. |
+| `--api` | required | `'4.4.0'` | The module API version to check against, such as 4.0; the one this Foresi provides when left out. |
 
 ### app:modules:deptrac
 

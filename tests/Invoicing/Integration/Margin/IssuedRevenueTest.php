@@ -10,12 +10,12 @@ namespace Foresi\Tests\Invoicing\Integration\Margin;
 
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Invoicing\Application\DeductibleAdvances;
-use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\InvoiceStore;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Domain\Invoice;
@@ -23,7 +23,9 @@ use Foresi\Invoicing\Integration\Margin\IssuedRevenue;
 use Foresi\Margin\Contract\RevenueDocument;
 use Foresi\Party\Domain\VatStatus;
 use Foresi\Shared\Domain\Id;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Invoicing\Application\AdvanceTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -102,7 +104,7 @@ final class IssuedRevenueTest extends AdvanceTestCase
 
         self::assertCount(1, $documents);
         $document = $documents[0];
-        self::assertSame([$invoice->id(), $this->customer->id(), '/invoices/'.$invoice->id(), 150_000], [$document->id, $document->customerId, $document->url, $document->netCzk->minor()]);
+        self::assertSame([$invoice->id(), $this->customer->id(), ScreenAddress::of('/invoices/'.$invoice->id()), 150_000], [$document->id, $document->customerId, $document->url, $document->netCzk->minor()]);
         self::assertSame($this->reloaded($invoice)->number(), $document->number);
         self::assertSame([100_000, 50_000], array_map(static fn (\Foresi\Margin\Contract\RevenueLine $line): int => $line->netCzk->minor(), $document->lines));
         self::assertSame([null, null], array_map(static fn (\Foresi\Margin\Contract\RevenueLine $line): ?string => $line->sourceLineId, $document->lines));
@@ -185,7 +187,7 @@ final class IssuedRevenueTest extends AdvanceTestCase
     {
         $container = self::getContainer();
 
-        return new IssuedRevenue($container->get(InvoiceStore::class), $container->get(IssuedDocumentFactory::class), $container->get(UrlGeneratorInterface::class), $this->em, $container->get(InstanceClock::class));
+        return new IssuedRevenue($container->get(InvoiceStore::class), $container->get(IssuedDocumentFactory::class), new ScreenUrls($container->get(UrlGeneratorInterface::class)), $this->em, $container->get(InstanceClock::class));
     }
 
     /**

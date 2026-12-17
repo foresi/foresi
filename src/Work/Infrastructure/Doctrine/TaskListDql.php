@@ -20,7 +20,6 @@ use Foresi\Work\Application\View\MyTaskLists;
 use Foresi\Work\Application\View\TaskLists;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\StatusType;
-use Foresi\Work\Domain\TaskLabel;
 use Foresi\Work\Domain\TaskStar;
 use Foresi\Work\Domain\TaskWatcher;
 
@@ -32,7 +31,7 @@ use Foresi\Work\Domain\TaskWatcher;
  *
  * "Me" names the membership of the person looking, bound as :me; one who has none is no
  * one's "me", so a condition on them matches no task. Starred and the sort by my order are
- * about the stars of the person looking, never anyone else's. A label in the trash labels nothing.
+ * about the stars of the person looking, never anyone else's. A tag in the trash tags nothing.
  * A finished task is in a due bucket only by its date: overdue is past and not finished.
  */
 final readonly class TaskListDql
@@ -223,7 +222,8 @@ final readonly class TaskListDql
                 MyTaskLists::WATCHER => \sprintf('EXISTS (SELECT w_%1$s.id FROM %2$s w_%1$s WHERE w_%1$s.task = t AND w_%1$s.membership = :me)', $name, TaskWatcher::class),
             ]), []],
             TaskLists::DUE => $this->due($condition, $name),
-            TaskLists::LABELS => $this->labels($condition->op, $values, $name),
+            // Only without the Tags module, whose list has no field of tags: no task carries one.
+            TaskLists::TAGS => ['1 = 0', []],
             TaskLists::CREATED_BY => $this->createdBy($condition->op, $values, $name),
             TaskLists::STARRED => [DqlConditions::derivedBoolean($condition, \sprintf('EXISTS (SELECT st_%1$s.id FROM %2$s st_%1$s WHERE st_%1$s.task = t AND st_%1$s.membership = :me)', $name, TaskStar::class)), []],
             default => throw new \LogicException(\sprintf('The field "%s" of the tasks has no DQL.', $condition->field)),
@@ -259,25 +259,6 @@ final readonly class TaskListDql
         }
 
         return [$dql, $parameters];
-    }
-
-    /**
-     * @param list<mixed> $ids
-     *
-     * @return array{string, array<string, array{mixed, string|ArrayParameterType|null}>}
-     */
-    private function labels(string $op, array $ids, string $name): array
-    {
-        $labelled = \sprintf('SELECT tl_%1$s.id FROM %2$s tl_%1$s JOIN tl_%1$s.label l_%1$s WHERE tl_%1$s.task = t AND l_%1$s.deletedAt IS NULL', $name, TaskLabel::class);
-        $parameters = [$name => [array_values(array_filter($ids, \is_string(...))), ArrayParameterType::STRING]];
-        $with = $labelled.' AND l_'.$name.'.id IN (:'.$name.')';
-
-        return match ($op) {
-            'is', 'is_any_of' => ['EXISTS ('.$with.')', $parameters],
-            'is_not' => ['NOT EXISTS ('.$with.')', $parameters],
-            'is_empty' => ['NOT EXISTS ('.$labelled.')', []],
-            default => ['EXISTS ('.$labelled.')', []],
-        };
     }
 
     /**

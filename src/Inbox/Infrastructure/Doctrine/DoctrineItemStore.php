@@ -46,7 +46,7 @@ final readonly class DoctrineItemStore implements ItemStore
             ->where('i.ownerUserId = :owner')
             ->andWhere('i.trashedAt IS NULL')
             ->setParameter('owner', $ownerUserId)
-            ->orderBy('i.id', 'DESC')
+            ->orderBy('i.id', \SortDirection::Descending)
             ->setMaxResults($limit);
         if ($state instanceof ItemState) {
             $query->andWhere('i.state = :state')->setParameter('state', $state);
@@ -124,8 +124,8 @@ final readonly class DoctrineItemStore implements ItemStore
             ->andWhere('i.threadKey = :key')
             ->andWhere('i.id <> :id')
             ->andWhere('i.trashedAt IS NULL')
-            ->orderBy('i.receivedAt', 'ASC')
-            ->addOrderBy('i.id', 'ASC')
+            ->orderBy('i.receivedAt', \SortDirection::Ascending)
+            ->addOrderBy('i.id', \SortDirection::Ascending)
             ->setParameter('owner', $item->ownerUserId())
             ->setParameter('key', $item->threadKey())
             ->setParameter('id', $item->id())
@@ -140,9 +140,9 @@ final readonly class DoctrineItemStore implements ItemStore
             ->select('o')
             ->from(ItemOutput::class, 'o')
             ->where('o.item = :item')
-            ->orderBy('o.addedAt', 'ASC')
-            ->addOrderBy('o.kind', 'ASC')
-            ->addOrderBy('o.recordId', 'ASC')
+            ->orderBy('o.addedAt', \SortDirection::Ascending)
+            ->addOrderBy('o.kind', \SortDirection::Ascending)
+            ->addOrderBy('o.recordId', \SortDirection::Ascending)
             ->setParameter('item', $item->id())
             ->getQuery()
             ->getResult();
@@ -177,7 +177,7 @@ final readonly class DoctrineItemStore implements ItemStore
             ->select('i')
             ->from(InboxItem::class, 'i')
             ->where('i.trashedAt < :time')
-            ->orderBy('i.trashedAt', 'ASC')
+            ->orderBy('i.trashedAt', \SortDirection::Ascending)
             ->setParameter('time', $time->setTimezone(new \DateTimeZone('UTC')))
             ->getQuery()
             ->getResult();

@@ -21,7 +21,7 @@ use Symfony\Component\Routing\RouterInterface;
  * A guest reaches only the sign-in, their account, the public links
  * and what is shared with them: every other route of the application, those of
  * modules yet to come included, answers 403. The settings of a project, its
- * trash, sharing, new projects and the labels stay the staff's.
+ * trash, sharing, new projects and the tags stay the staff's.
  */
 final class GuestAccessTest extends WebTestCase
 {
@@ -30,14 +30,24 @@ final class GuestAccessTest extends WebTestCase
      */
     private const array OPEN = [
         // The sign-in, its code step and signing out.
-        'app_login', '2fa_login', '2fa_login_check', 'app_logout',
+        'app_login', '2fa_login', '2fa_login_check', 'app_logout', 'app_login_passkey_options', 'app_login_passkey',
+        'app_login_provider', 'app_login_provider_callback',
+        // Forgot password: the form and the page of the link it sends.
+        'app_password_forgot', 'app_password_reset',
         // Their account, and their profile: every guest has one (name, photo), and the person's photo is shown wherever they appear.
         'app_account_profile', 'app_account_profile_edit', 'app_account_profile_appearance', 'app_account_profile_photo', 'app_account_profile_photo_remove', 'app_user_photo', 'api_v1_operation_identity.profile.update',
         'app_account_language', 'app_two_factor_setup', 'app_two_factor_recovery_codes',
         // Their password, and the prompt that confirms it is them before a sensitive page.
-        'app_account_password', 'app_account_password_change', 'app_reauthenticate',
+        'app_account_password', 'app_account_password_change', 'app_account_password_set', 'app_account_password_breached', 'app_reauthenticate', 'app_reauthenticate_provider',
         // Their sign-in e-mail, and the link that confirms a new one.
         'app_account_email', 'app_account_email_change', 'app_account_email_cancel', 'app_account_email_confirm',
+        // Their passkeys (ADR 0059).
+        'app_account_passkeys', 'app_account_passkeys_new', 'app_account_passkeys_rename', 'app_account_passkeys_remove',
+        // The accounts at sign-in providers they sign in with (ADR 0060).
+        'app_account_linked_accounts', 'app_account_linked_accounts_link', 'app_account_linked_accounts_start', 'app_account_linked_accounts_unlink',
+        // Asking the firm for a copy or erasure of their data, and the export an owner shared with them (ADR 0065).
+        // The download answers 404 unless the request is theirs and shared (tests/Privacy/Integration/Ui/AccountPrivacyControllerTest.php).
+        'app_account_privacy', 'app_account_privacy_new', 'app_account_privacy_download',
         // Machines: the uptime monitor, the bank mail relay and calendar apps fetching a feed, on firewalls without a session.
         'app_health', 'app_inbound_mail', 'app_calendar_feed',
         // OAuth for MCP clients (ADR 0036): metadata, registration and the token endpoint hold no data and
@@ -57,6 +67,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_operation_contacts.link_person', 'api_v1_operation_contacts.unlink_person',
         'api_v1_operation_party.firm.create', 'api_v1_operation_party.firm.update', 'api_v1_firm_bank_accounts', 'api_v1_firm_bank_account', 'api_v1_operation_party.firm.bank_account.add', 'api_v1_operation_party.firm.vat_status.add', 'api_v1_operation_party.firm.vat_status.remove',
         'api_v1_invitations', 'api_v1_operation_identity.invitations.create', 'api_v1_operation_identity.invitations.resend', 'api_v1_operation_identity.invitations.revoke',
+        'api_v1_sign_in_providers', 'api_v1_operation_identity.sign_in_providers.disable', 'api_v1_operation_identity.sign_in_providers.enable',
         'api_v1_cash_flow_forecast', 'api_v1_cash_flow_planned_items', 'api_v1_cash_flow_planned_item', 'api_v1_cash_flow_pairings',
         'api_v1_operation_cashflow.pairings.pair', 'api_v1_operation_cashflow.pairings.unpair',
         'api_v1_operation_cashflow.checkpoints.record', 'api_v1_operation_cashflow.expected_dates.clear', 'api_v1_operation_cashflow.expected_dates.set',
@@ -69,6 +80,8 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_operation_meetings.series.create', 'api_v1_operation_meetings.series.update', 'api_v1_operation_meetings.series.archive',
         'api_v1_operation_meetings.meetings.create', 'api_v1_operation_meetings.meetings.update', 'api_v1_operation_meetings.meetings.set_minutes',
         'api_v1_operation_meetings.meetings.trash', 'api_v1_operation_meetings.meetings.restore', 'api_v1_operation_meetings.action_items.create',
+        'api_v1_privacy_requests', 'api_v1_privacy_request', 'api_v1_privacy_request_export', 'api_v1_privacy_request_erasure', 'api_v1_operation_privacy.requests.record', 'api_v1_operation_privacy.requests.close', 'api_v1_operation_privacy.requests.extend', 'api_v1_operation_privacy.requests.share_export', 'api_v1_operation_privacy.requests.export', 'api_v1_operation_privacy.requests.erase',
+        'api_v1_tags', 'api_v1_tag', 'api_v1_operation_tags.create', 'api_v1_operation_tags.update', 'api_v1_operation_tags.merge', 'api_v1_operation_tags.trash', 'api_v1_operation_tags.restore',
         'api_v1_deals', 'api_v1_deal', 'api_v1_deal_stages', 'api_v1_lost_reasons', 'api_v1_operation_deals.lines.add', 'api_v1_operation_deals.links.add', 'api_v1_operation_deals.stages.archive', 'api_v1_operation_deals.lost_reasons.archive', 'api_v1_operation_deals.change_stage', 'api_v1_operation_deals.create', 'api_v1_operation_deals.stages.create', 'api_v1_operation_deals.create_follow_up', 'api_v1_operation_deals.lost_reasons.create', 'api_v1_operation_deals.lose', 'api_v1_operation_deals.lines.remove', 'api_v1_operation_deals.links.remove', 'api_v1_operation_deals.reopen', 'api_v1_operation_deals.lines.reorder', 'api_v1_operation_deals.stages.reorder', 'api_v1_operation_deals.restore', 'api_v1_operation_deals.trash', 'api_v1_operation_deals.update', 'api_v1_operation_deals.lines.update', 'api_v1_operation_deals.stages.update', 'api_v1_operation_deals.lost_reasons.update', 'api_v1_operation_deals.win', 'api_v1_operation_deals.billing_entries.create', 'api_v1_operation_deals.billing_entries.update', 'api_v1_operation_deals.billing_entries.delete', 'api_v1_operation_deals.billing_entries.link', 'api_v1_operation_deals.billing_entries.unlink',
         'api_v1_received_documents', 'api_v1_received_document', 'api_v1_received_document_payments',
         'api_v1_operation_received_documents.record', 'api_v1_operation_received_documents.trash',
@@ -102,7 +115,7 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_recurring_invoices', 'api_v1_recurring_invoice', 'api_v1_recurring_invoice_preview',
         'api_v1_operation_recurring-invoices.create', 'api_v1_operation_recurring-invoices.update', 'api_v1_operation_recurring-invoices.pause', 'api_v1_operation_recurring-invoices.resume', 'api_v1_operation_recurring-invoices.end',
         'api_v1_lists', 'api_v1_fields', 'api_v1_views', 'api_v1_view', 'api_v1_view_count',
-        'api_v1_projects', 'api_v1_project', 'api_v1_project_people', 'api_v1_project_budget', 'api_v1_tasks', 'api_v1_task', 'api_v1_task_comments', 'api_v1_labels', 'api_v1_time_entries',
+        'api_v1_projects', 'api_v1_project', 'api_v1_project_people', 'api_v1_project_budget', 'api_v1_tasks', 'api_v1_task', 'api_v1_task_comments', 'api_v1_time_entries',
         'api_v1_operation_tasks.create', 'api_v1_operation_tasks.update', 'api_v1_operation_tasks.trash', 'api_v1_operation_tasks.restore', 'api_v1_operation_tasks.comment',
         // Their own My priorities: a star is the person's own, on a task they see (plan 37.2).
         'api_v1_operation_tasks.star', 'api_v1_operation_tasks.unstar', 'api_v1_operation_tasks.starred.reorder',
@@ -116,14 +129,14 @@ final class GuestAccessTest extends WebTestCase
         'api_v1_project_hourly_rate', 'api_v1_operation_time_entries.project_hourly_rate.set',
         'api_v1_operation_time_entries.log', 'api_v1_operation_time_entries.start_timer', 'api_v1_operation_time_entries.stop_timer',
         'api_v1_operation_time_entries.update', 'api_v1_operation_time_entries.trash', 'api_v1_operation_time_entries.restore',
-        'api_v1_time_invoice_preview', 'api_v1_operation_time_entries.invoice',
+        'api_v1_time_invoice_preview', 'api_v1_operation_time_entries.invoice', 'api_v1_time_entries_unbilled',
         'api_v1_operation_views.create', 'api_v1_operation_views.update', 'api_v1_operation_views.delete', 'api_v1_operation_views.restore_defaults',
         // The OpenAPI document, which describes the API and holds no data.
         'api_v1_openapi',
         // The public links to sent documents.
         'app_document_link', 'app_document_link_pdf', 'app_document_link_open', 'app_document_link_download', 'app_document_link_other',
         // The link of an invitation, which may well be for a guest.
-        'app_invitation',
+        'app_invitation', 'app_invitation_provider',
         // The start page, which sends them on to what is shared with them.
         'app_dashboard', 'app_shared_with_me',
         // The work shared with them: the projects index sends them to it, the project, its board and
@@ -131,10 +144,12 @@ final class GuestAccessTest extends WebTestCase
         // 404 for what is not shared with them (tests/Work/Infrastructure/Controller/GuestWorkTest.php).
         'app_projects', 'app_project', 'app_project_board', 'app_project_history', 'app_project_people', 'app_project_task_new', 'app_task_move', 'app_my_tasks',
         // The list of all tasks holds only the tasks they see, a new task goes only where they may add one.
-        'app_tasks', 'app_task_list_projects', 'app_task_list_labels', 'app_task_new',
+        'app_tasks', 'app_task_list_projects', 'app_task_list_tags', 'app_task_new',
         'app_task', 'app_task_comment_add', 'app_task_comment_edit', 'app_task_comment_delete', 'app_task_comment_restore', 'app_task_mention_candidates',
         'app_task_title', 'app_task_description', 'app_task_status', 'app_task_responsible', 'app_task_due', 'app_task_priority', 'app_task_custom_field',
-        'app_task_labels', 'app_task_section', 'app_task_watch', 'app_task_unwatch', 'app_task_star', 'app_task_unstar', 'app_task_star_move', 'app_task_watchers', 'app_task_subtask_new',
+        'app_task_tags', 'app_task_section', 'app_task_watch', 'app_task_unwatch', 'app_task_star', 'app_task_unstar', 'app_task_star_move', 'app_task_watchers', 'app_task_subtask_new',
+        // The tags of a record: its module answers 404 unless the person may tag it (TagTarget::canTag).
+        'tags_record',
         'app_markdown_preview', 'app_attachment', 'app_attachment_upload', 'app_attachment_delete', 'app_attachment_restore',
         // Their own inbox, which holds only the tasks they see.
         'app_notifications', 'app_notifications_read_all', 'app_notification_done', 'app_notification_undone',

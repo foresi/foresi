@@ -25,12 +25,14 @@ COMPOSER=${COMPOSER:-composer}
 KEEP_RELEASES=${KEEP_RELEASES:-5}
 # Files and directories that live in shared/ and are symlinked into each release.
 SHARED_FILES=${SHARED_FILES:-.env.local}
-SHARED_DIRS=${SHARED_DIRS:-var/share var/imports}
+SHARED_DIRS=${SHARED_DIRS:-var/share var/imports var/backups}
 # Run after the switch so the PHP-FPM workers drop their opcache and realpath cache.
 RELOAD_FPM_COMMAND=${RELOAD_FPM_COMMAND:-sudo systemctl reload php8.4-fpm}
-# 1: dump the database before pending migrations run (needs ops/backup.sh set up).
+# 1: app:upgrade dumps the database into var/backups before pending migrations run;
+# 0 leaves it out (--no-backup), such as where the disk is snapshotted.
 PRE_MIGRATE_BACKUP=${PRE_MIGRATE_BACKUP:-1}
-# The command of that dump; the new release's backup script by default.
+# A command run before pending migrations as well, such as "ops/backup.sh --tag pre-migrate"
+# for a restic snapshot off the server; none by default.
 BACKUP_COMMAND=${BACKUP_COMMAND:-}
 # 1: ask the workers to exit after their current message, so the supervisor
 # starts them again on the new release.
@@ -93,6 +95,8 @@ log "building $DEPLOY_REF ($REVISION) in $RELEASE"
 mkdir -p "$RELEASE"
 git --git-dir="$MIRROR" archive --format=tar "$REVISION" | tar -x -C "$RELEASE"
 printf '%s\n' "$REVISION" > "$RELEASE/REVISION"
+# The version /health reports: the release's own tag, or the newest one with the commits since.
+git --git-dir="$MIRROR" describe --tags --always "$REVISION" | sed 's/^v//' > "$RELEASE/VERSION"
 
 log "linking shared files"
 for file in $SHARED_FILES; do
@@ -130,48 +134,30 @@ log "warming the cache"
 console cache:clear
 console cache:warmup
 
-# A module that changed its name (purchasing became received-documents, sales became deals,
-# documents became document-templates) keeps its executed migrations: their version rows get the
-# new namespace, with no DDL, before anything compares the history with the release's migrations.
-renamed=0
-console app:migrations:rename --check >/dev/null 2>&1 || renamed=$?
-if [[ "$renamed" == 2 ]]; then
-    log "renaming the executed migrations of the modules that changed their name"
-    console app:migrations:rename
-elif [[ "$renamed" != 0 ]]; then
-    fail "the migration history of the database has an old and a new row of one version (app:migrations:rename --check)"
+# Every step that brings the database to this release, in one command (ADR 0056): the
+# upgrade lock, the rename of the migrations of modules that changed their name, the
+# check of the migration history, the refusal of a database a newer Foresi migrated, a
+# dump into var/backups when migrations are pending, the migrations in one transaction
+# and the default views. A database still on the global migration history, before the
+# module baselines (ADR 0034), is left alone (exit 2): the operator backs it up and runs
+# app:migrations:rebase, then app:upgrade, from current (see docs/upgrading.md).
+if [[ -n "$BACKUP_COMMAND" ]] && ! console doctrine:migrations:up-to-date >/dev/null 2>&1; then
+    log "pending migrations: running the backup command first"
+    bash -c "$BACKUP_COMMAND"
 fi
-
-# A database still on the global migration history, before the module baselines
-# (ADR 0034), already has the schema this release expects. It is left alone here; the
-# operator backs it up and runs app:migrations:rebase (see the CHANGELOG).
-history=0
-console app:migrations:rebase --check >/dev/null 2>&1 || history=$?
-if [[ "$history" == 2 ]]; then
-    log "the database is on the global migration history: no migrations run."
-    log "back it up (ops/backup.sh --tag pre-rebase), then run app:migrations:rebase from current"
-elif [[ "$history" != 0 ]]; then
-    fail "the migration history of the database is neither the global one nor the module baselines (app:migrations:rebase --check)"
-elif ! console doctrine:migrations:up-to-date >/dev/null 2>&1; then
-    if [[ "$PRE_MIGRATE_BACKUP" == 1 ]]; then
-        log "pending migrations: dumping the database first"
-        if [[ -n "$BACKUP_COMMAND" ]]; then
-            bash -c "$BACKUP_COMMAND"
-        else
-            "$RELEASE/ops/backup.sh" --tag pre-migrate
-        fi
-    else
-        log "pending migrations: no dump first (PRE_MIGRATE_BACKUP=$PRE_MIGRATE_BACKUP)"
-    fi
-    log "migrating"
-    console doctrine:migrations:migrate --allow-no-migration
-else
-    log "no pending migrations"
+no_backup=""
+if [[ "$PRE_MIGRATE_BACKUP" != 1 ]]; then
+    no_backup="--no-backup"
 fi
-
-# The default views of the lists: adds missing ones, leaves edited and hidden ones alone.
-log "syncing default views"
-console app:views:sync
+log "upgrading the database"
+upgrade=0
+console app:upgrade $no_backup || upgrade=$?
+if [[ "$upgrade" == 2 ]]; then
+    log "the database is on the global migration history: no migrations ran."
+    log "back it up (ops/backup.sh --tag pre-rebase), then run app:migrations:rebase and app:upgrade from current"
+elif [[ "$upgrade" != 0 ]]; then
+    fail "the upgrade of the database failed (app:upgrade); the live release is unchanged"
+fi
 
 log "switching current to $RELEASE"
 ln -sfn "$RELEASE" "$DEPLOY_ROOT/.current.tmp"

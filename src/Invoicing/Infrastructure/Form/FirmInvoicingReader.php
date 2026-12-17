@@ -9,9 +9,9 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure\Form;
 
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\SeriesFormat;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Domain\Series;
-use Foresi\Invoicing\Domain\SeriesFormat;
 use Symfony\Component\HttpFoundation\Request;
 
 /**

@@ -63,7 +63,7 @@ final readonly class NoPaymentPairing implements PaymentPairing
         return [];
     }
 
-    public function documentUrl(string $documentId): string
+    public function documentUrl(string $documentId): ?string
     {
         throw new \LogicException('Without a pairing no payment names a document.');
     }

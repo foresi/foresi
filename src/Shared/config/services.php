@@ -11,6 +11,7 @@ use Foresi\Shared\Application\Http\ContentSecurityPolicySource;
 use Foresi\Shared\Application\Sealer;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Application\View\ListDefinitionSource;
+use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Domain\Module\ModuleGraph;
 use Foresi\Shared\Infrastructure\Crypto\SodiumSealer;
 use Foresi\Shared\Infrastructure\Doctrine\DoctrineTransactionalWork;
@@ -58,6 +59,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->set('env(HSTS_MAX_AGE)', 'dev' === $container->env() ? '0' : '31536000')
         ->set('env(HSTS_INCLUDE_SUBDOMAINS)', '1')
         ->set('env(CSP_REPORT_URI)', '')
+        // New passwords are checked against known breaches (packages/validator.yaml); an
+        // installation whose environment predates the setting keeps the check on.
+        ->set('env(APP_PASSWORD_BREACH_CHECK)', 'true')
         ->set('foresi.hsts.max_age', '%env(int:HSTS_MAX_AGE)%')
         ->set('foresi.hsts.include_subdomains', '%env(bool:HSTS_INCLUDE_SUBDOMAINS)%');
 
@@ -81,6 +85,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     if ('test' === $container->env()) {
         // Public for the tests, which use the port directly.
         $services->alias(TransactionalWork::class, DoctrineTransactionalWork::class)->public();
+        // Only the screens use it, so without Ui the container drops it; the tests use it directly.
+        $services->set(ListViews::class)->public();
         // A record kind only the tests have, with custom fields of every kind of a module only
         // the tests have (tests/Shared/Fixtures/Field), so they change no list of the application.
         $services->set(Foresi\Tests\Shared\Fixtures\Field\FixtureNoteRecord::class);

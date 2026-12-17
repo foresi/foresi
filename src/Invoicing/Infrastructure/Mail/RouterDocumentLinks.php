@@ -11,6 +11,7 @@ namespace Foresi\Invoicing\Infrastructure\Mail;
 use Foresi\Invoicing\Application\DocumentLinks;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RequestContext;
 
@@ -38,10 +39,22 @@ final readonly class RouterDocumentLinks implements DocumentLinks
 
     public function url(string $token): string
     {
-        return $this->page(self::ROUTE, ['token' => $token]);
+        return $this->absolute(self::ROUTE, ['token' => $token]);
     }
 
-    public function page(string $route, array $parameters = []): string
+    public function page(string $route, array $parameters = []): ?string
+    {
+        try {
+            return $this->absolute($route, $parameters);
+        } catch (RouteNotFoundException) {
+            return null;
+        }
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function absolute(string $route, array $parameters): string
     {
         // The configured base, not the request's host nor the router's own default.
         $context = $this->urls->getContext();
@@ -51,6 +64,17 @@ final readonly class RouterDocumentLinks implements DocumentLinks
         } finally {
             $this->urls->setContext($context);
         }
+    }
+
+    public function served(): bool
+    {
+        try {
+            $this->urls->generate(self::ROUTE, ['token' => 'served']);
+        } catch (RouteNotFoundException) {
+            return false;
+        }
+
+        return true;
     }
 
     public function allowed(): bool

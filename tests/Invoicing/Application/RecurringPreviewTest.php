@@ -8,19 +8,19 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Invoicing\Application;
 
-use Foresi\Invoicing\Application\LineInput;
-use Foresi\Invoicing\Application\PreviewRow;
-use Foresi\Invoicing\Application\RecurringInput;
 use Foresi\Invoicing\Application\RecurringPreview;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
+use Foresi\Invoicing\Contract\PreviewRow;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
+use Foresi\Invoicing\Contract\RecurringDelivery;
+use Foresi\Invoicing\Contract\RecurringInput;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
-use Foresi\Invoicing\Domain\RecurringDelivery;
-use Foresi\Invoicing\Domain\TaxPointRule;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\Schedule\Recurrence;

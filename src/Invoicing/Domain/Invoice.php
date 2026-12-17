@@ -12,13 +12,18 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Invoicing\Contract\BilledWorkDraft;
+use Foresi\Invoicing\Contract\CorrectionType;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Invoicing\Contract\TaxOnReceiptChoice;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRegime;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -94,9 +99,9 @@ class Invoice implements Audited
     #[ORM\Column(name: 'number_key', type: 'string', length: self::MAX_NUMBER_LENGTH)]
     private string $numberKey;
 
-    #[ORM\ManyToOne(targetEntity: Party::class)]
+    #[ORM\ManyToOne(targetEntity: PartyRef::class)]
     #[ORM\JoinColumn(name: 'customer_id', nullable: false, onDelete: 'RESTRICT')]
-    private Party $customerParty;
+    private PartyRef $customerParty;
 
     #[ORM\Embedded(class: DocumentParty::class, columnPrefix: 'customer_')]
     private DocumentParty $customer;
@@ -118,6 +123,7 @@ class Invoice implements Audited
     private PaymentMethod $paymentMethod;
 
     #[ORM\Column(name: 'bank_account', type: 'string', length: 34, nullable: true)]
+    #[PersonalData]
     private ?string $bankAccount;
 
     #[ORM\Column(name: 'variable_symbol', type: 'string', length: 10)]
@@ -130,12 +136,15 @@ class Invoice implements Audited
     private string $orderNumber;
 
     #[ORM\Column(type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $description;
 
     #[ORM\Column(name: 'text_before', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $textBefore;
 
     #[ORM\Column(name: 'text_after', type: 'text')]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private string $textAfter;
 
     #[ORM\Column(type: 'string', length: 2, enumType: DocumentLanguage::class, options: ['fixed' => true])]
@@ -170,6 +179,7 @@ class Invoice implements Audited
     private ?string $deletedBy = null;
 
     #[ORM\Column(name: 'deleted_reason', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $deletedReason = null;
 
     // Only an advance invoice holds a choice; NULL follows the rules.
@@ -195,6 +205,7 @@ class Invoice implements Audited
     private ?string $correctedInvoiceId = null;
 
     #[ORM\Column(name: 'correction_reason', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $correctionReason = null;
 
     #[ORM\Column(name: 'correction_type', type: 'string', length: 8, nullable: true, enumType: CorrectionType::class)]
@@ -222,6 +233,7 @@ class Invoice implements Audited
     private ?\DateTimeImmutable $importedAt = null;
 
     #[ORM\Column(name: 'original_pdf_key', type: 'string', length: 255, nullable: true)]
+    #[PersonalData(PersonalDataKind::File)]
     private ?string $originalPdfKey = null;
 
     #[ORM\Column(name: 'original_pdf_sha256', type: 'string', length: 64, nullable: true, options: ['fixed' => true])]
@@ -433,6 +445,19 @@ class Invoice implements Audited
     {
         $this->originalPdfKey = $key;
         $this->originalPdfSha256 = $sha256;
+    }
+
+    /**
+     * Erases the customer once the law no longer keeps the invoice (ADR 0058):
+     * the copy of the customer becomes the erased one given, and the original
+     * PDF, which shows the customer too, is no longer named, as its file goes.
+     * In the trash too: an erasure is no edit of the content.
+     */
+    public function eraseCustomer(DocumentParty $erased): void
+    {
+        $this->customer = $erased;
+        $this->originalPdfKey = null;
+        $this->originalPdfSha256 = null;
     }
 
     public function importSource(): ?string
@@ -657,7 +682,7 @@ class Invoice implements Audited
         return $this->exchangeRate;
     }
 
-    public function customerParty(): Party
+    public function customerParty(): PartyRef
     {
         return $this->customerParty;
     }

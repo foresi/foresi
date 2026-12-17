@@ -14,7 +14,7 @@ use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\PlannedItemDirectory;
 use Foresi\CashFlow\Contract\PlannedItemSummary;
 use Foresi\CashFlow\Domain\PlannedItem;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 
 /**
  * Other modules look planned items up through Foresi\CashFlow\Contract\PlannedItemDirectory.
@@ -22,7 +22,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class PlannedItemsDirectory implements PlannedItemDirectory
 {
-    public function __construct(private CashFlowStore $store, private PlannedOccurrences $occurrences, private UrlGeneratorInterface $urls)
+    public function __construct(private CashFlowStore $store, private PlannedOccurrences $occurrences, private ScreenUrls $urls)
     {
     }
 
@@ -56,7 +56,7 @@ final readonly class PlannedItemsDirectory implements PlannedItemDirectory
             $item->direction(),
             $item->counterparty()?->id(),
             $item->isRecurring(),
-            $this->urls->generate(FlowDirection::In === $item->direction() ? 'app_cash_flow_planned_income_item' : 'app_cash_flow_planned_costs_item', ['id' => $item->id()]),
+            $this->urls->of(FlowDirection::In === $item->direction() ? 'app_cash_flow_planned_income_item' : 'app_cash_flow_planned_costs_item', ['id' => $item->id()]),
         );
     }
 }

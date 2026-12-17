@@ -12,6 +12,7 @@ use Foresi\Identity\Application\InvitationMailer;
 use Foresi\Identity\Domain\Invitation;
 use Foresi\Shared\Application\SystemMail;
 use Foresi\Shared\Application\SystemMailer;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -29,6 +30,7 @@ final readonly class SystemInvitationMailer implements InvitationMailer
         private SystemMailer $mailer,
         private TranslatorInterface $translator,
         private UrlGeneratorInterface $urls,
+        private ScreenUrls $screens,
         #[Autowire(param: 'app.product_name')]
         private string $product,
     ) {
@@ -37,6 +39,11 @@ final readonly class SystemInvitationMailer implements InvitationMailer
     public function isConfigured(): bool
     {
         return $this->mailer->isConfigured();
+    }
+
+    public function acceptable(): bool
+    {
+        return null !== $this->screens->of(self::ACCEPT_ROUTE, ['token' => str_repeat('a', 43)]);
     }
 
     public function send(Invitation $invitation, string $token, string $inviter, string $organisation): void

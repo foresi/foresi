@@ -88,5 +88,5 @@ interface PaymentPairing
     /**
      * Where a person opens a document documentsOf() named.
      */
-    public function documentUrl(string $documentId): string;
+    public function documentUrl(string $documentId): ?string;
 }

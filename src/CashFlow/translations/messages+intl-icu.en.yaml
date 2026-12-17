@@ -22,8 +22,7 @@ cash_flow:
     below_on: 'Below on {day}'
     never_below: Never below
     end: End of the forecast
-    undated: No date
-    undated_note: '{count, plural, one {# item} other {# items}}, outside the balance'
+    undated_note: '+{amount} with no date ({count, plural, one {# item} other {# items}}), outside the balance'
   alert:
     incomplete_title: The forecast is incomplete
     stale_title: The balance is out of date
@@ -92,6 +91,7 @@ cash_flow:
     reset: Clear the filter
   certainty:
     document: Open documents
+    work: Unbilled time
     schedule: Recurring invoices
     deal: Won deals
     plan: Planned items
@@ -109,6 +109,7 @@ cash_flow:
     invoicing_recurring_invoices: The recurring invoices
     received_documents_received_documents: The received documents
     banking_movements: The bank movements
+    timesheet_unbilled_time: The unbilled time
   empty:
     no_firm_title: Set up the firm first
     no_firm_text: The cash flow forecasts the money of the firm, its bank accounts and its documents.

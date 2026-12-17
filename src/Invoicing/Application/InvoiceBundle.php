@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\IssuedDocument;
 use Foresi\Party\Application\InstanceFirm;
 use Psr\Log\LoggerInterface;

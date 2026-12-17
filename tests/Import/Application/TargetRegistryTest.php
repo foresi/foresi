@@ -59,7 +59,7 @@ final class TargetRegistryTest extends TestCase
     {
         self::assertTrue(RecordSnapshot::none()->isNone());
         self::assertFalse(new RecordSnapshot(['name' => 'Example Company'])->isNone());
-        self::assertSame(['name' => 'Example Company'], (new RecordSnapshot(['name' => 'Example Company']))->data);
+        self::assertSame(['name' => 'Example Company'], new RecordSnapshot(['name' => 'Example Company'])->data);
     }
 
     private function target(string $key): ImportTarget

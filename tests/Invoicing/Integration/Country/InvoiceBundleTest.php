@@ -10,12 +10,12 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 
 use Foresi\Invoicing\Application\AccountantPackFormat;
 use Foresi\Invoicing\Application\DocumentExports;
-use Foresi\Invoicing\Application\DocumentFormat;
 use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\InvoiceBundle;
 use Foresi\Invoicing\Application\InvoicePdf;
-use Foresi\Invoicing\Application\InvoicingCountries;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
+use Foresi\Invoicing\Contract\DocumentFormat;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Domain\ExportState;

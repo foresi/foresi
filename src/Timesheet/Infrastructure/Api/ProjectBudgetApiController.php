@@ -10,7 +10,7 @@ namespace Foresi\Timesheet\Infrastructure\Api;
 
 use Foresi\Shared\Application\Api\ScopeGuard;
 use Foresi\Timesheet\Application\ProjectBudgetReads;
-use Foresi\Work\Infrastructure\Api\ProjectApiController;
+use Foresi\Work\Contract\WorkApi;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\AsController;
@@ -38,7 +38,7 @@ final readonly class ProjectBudgetApiController
     #[OA\Response(response: 429, description: 'The token made too many requests.', content: new OA\JsonContent(ref: '#/components/schemas/Problem'))]
     public function budget(string $projectId): JsonResponse
     {
-        $this->scope->require(ProjectApiController::READ_SCOPE);
+        $this->scope->require(WorkApi::READ_SCOPE);
 
         return new JsonResponse(['data' => TimesheetJson::budget($this->budgets->budget($projectId))]);
     }

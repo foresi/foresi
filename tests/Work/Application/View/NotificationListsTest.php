@@ -12,6 +12,7 @@ use Foresi\Shared\Application\View\DefaultView;
 use Foresi\Shared\Application\View\Field;
 use Foresi\Shared\Application\View\FieldType;
 use Foresi\Shared\Domain\View\Placement;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Work\Application\View\NotificationLists;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -42,6 +43,7 @@ final class NotificationListsTest extends KernelTestCase
 
     public function testItsFieldsNameTheirValues(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $fields = $this->lists()->list()->fields;
 
         self::assertSame(['reason', 'unread', 'done', 'task', 'project', 'at'], array_keys($fields));

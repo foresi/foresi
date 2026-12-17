@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Foresi\Invoicing\Application\ImportedInvoiceTotals;
-use Foresi\Invoicing\Application\StoredInvoiceTotal;
+use Foresi\Invoicing\Contract\ImportedInvoiceTotals;
+use Foresi\Invoicing\Contract\StoredInvoiceTotal;
 use Foresi\Invoicing\Domain\Invoice;
 
 /**

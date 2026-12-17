@@ -358,32 +358,18 @@ final class PeopleTest extends WebTestCase
         self::assertSame($contact, $changed->party()?->id());
     }
 
-    public function testTheOwnerSetsTheHourlyRateOfAPerson(): void
+    public function testWithoutTimeTrackingThereIsNoRateField(): void
     {
         $this->fixtures->join($this->fixtures->user(self::MEMBER), Role::Member);
         $membership = $this->membershipOf(self::MEMBER);
         $this->signIn(self::OWNER);
         $crawler = $this->client->request('GET', '/settings/people/'.$membership.'/edit');
-        self::assertSame('', $crawler->filter('#rate')->attr('value'));
+        if ($crawler->filter('#rate')->count() > 0) {
+            self::markTestSkipped('Time tracking is installed and keeps the rate; tests/Timesheet/Integration/Ui/Controller/PersonRateTest.php covers the field.');
+        }
 
-        $crawler = $this->client->submit($crawler->filter('form#person-form')->form(['rate' => '-5']));
-        self::assertResponseStatusCodeSame(422);
-        self::assertSame('Enter a rate, such as 1500 or 1500.50.', trim($crawler->filter('#rate-error')->text()));
-
-        $this->client->submit($crawler->filter('form#person-form')->form(['rate' => '900', 'rateCurrency' => 'USD']));
+        $this->client->submit($crawler->filter('form#person-form')->form());
         self::assertResponseRedirects('/settings/people');
-        $crawler = $this->client->request('GET', '/settings/people/'.$membership.'/edit');
-        self::assertSame('900.00', $crawler->filter('#rate')->attr('value'));
-        self::assertSame('USD', $crawler->filter('#rate-currency option[selected]')->attr('value'));
-        $rate = $this->em->find(Membership::class, $membership)?->hourlyRate();
-        self::assertSame([90000, 'USD'], [$rate?->minor(), $rate?->currency()->code()]);
-
-        // The people screen shows no rate, not even to the owner, and a member never reaches the form.
-        $this->client->request('GET', '/settings/people');
-        self::assertStringNotContainsString('900.00', (string) $this->client->getResponse()->getContent());
-        $this->signIn(self::MEMBER);
-        $this->client->request('GET', '/settings/people/'.$membership.'/edit');
-        self::assertResponseStatusCodeSame(403);
     }
 
     public function testTheLastOwnerIsNeitherDemotedNorDeactivated(): void

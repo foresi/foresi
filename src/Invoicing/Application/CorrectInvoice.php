@@ -9,7 +9,9 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\Quantity;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceLine;
 

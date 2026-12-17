@@ -11,6 +11,7 @@ namespace Foresi\Invoicing\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Shared\Domain\Id;
 
 /**

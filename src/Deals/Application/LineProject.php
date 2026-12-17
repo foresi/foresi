@@ -19,7 +19,7 @@ final readonly class LineProject
         public ?string $clientId,
         public bool $archived,
         /** The address of the project's page. */
-        public string $url,
+        public ?string $url,
     ) {
     }
 }

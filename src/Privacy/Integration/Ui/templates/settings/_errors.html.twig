@@ -1,0 +1,16 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{# The summary of what to correct in a form of Settings → Privacy. Variables: errors, by field ("form" for none). #}
+{% if errors is not empty %}
+    <twig:Ui:Alert tone="error" tabindex="-1" data-error-summary :autofocus="errors.form is defined">
+        <p class="m-0 mb-1 font-semibold">{{ 'privacy.errors_title'|trans }}</p>
+        <ul class="m-0 grid list-none gap-0.5 p-0">
+            {% for field, message in errors %}
+                <li>
+                    {%- if field == 'form' %}{{ message }}
+                    {%- else %}<a href="#{{ field }}" class="text-current underline underline-offset-2 {{ constant('Foresi\\Ui\\Component\\Style::FOCUS') }}">{{ ('privacy.field.' ~ field)|trans }}</a>: {{ message }}
+                    {%- endif -%}
+                </li>
+            {% endfor %}
+        </ul>
+    </twig:Ui:Alert>
+{% endif %}

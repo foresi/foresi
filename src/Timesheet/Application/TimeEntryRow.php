@@ -19,6 +19,7 @@ final readonly class TimeEntryRow
      * @param ?string $clientName    the client of the project, for a report
      * @param ?string $invoiceId     the invoice that billed it
      * @param ?string $invoiceNumber the number of that invoice, where a line names it
+     * @param ?string $clientId      the client of the project
      */
     public function __construct(
         public string $id,
@@ -40,6 +41,7 @@ final readonly class TimeEntryRow
         public ?string $clientName = null,
         public ?string $invoiceId = null,
         public ?string $invoiceNumber = null,
+        public ?string $clientId = null,
     ) {
     }
 }

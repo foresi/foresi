@@ -13,7 +13,10 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Party\Domain\Party;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
@@ -81,9 +84,9 @@ class ReceivedDocument implements Audited
     #[ORM\Column(name: 'evidence_number', type: 'string', length: self::MAX_EVIDENCE_NUMBER_LENGTH, nullable: true)]
     private ?string $evidenceNumber = null;
 
-    #[ORM\ManyToOne(targetEntity: Party::class)]
+    #[ORM\ManyToOne(targetEntity: PartyRef::class)]
     #[ORM\JoinColumn(name: 'supplier_id', nullable: true, onDelete: 'RESTRICT')]
-    private ?Party $supplierParty;
+    private ?PartyRef $supplierParty;
 
     #[ORM\Embedded(class: SupplierSnapshot::class, columnPrefix: 'supplier_')]
     private SupplierSnapshot $supplier;
@@ -171,11 +174,12 @@ class ReceivedDocument implements Audited
     private ?string $deletedBy = null;
 
     #[ORM\Column(name: 'deleted_reason', type: 'text', nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $deletedReason = null;
 
     /** @var Collection<int, ReceivedDocumentLine> */
     #[ORM\OneToMany(targetEntity: ReceivedDocumentLine::class, mappedBy: 'document', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $lines;
 
     /**
@@ -381,7 +385,7 @@ class ReceivedDocument implements Audited
         return $this->evidenceNumber;
     }
 
-    public function supplierParty(): ?Party
+    public function supplierParty(): ?PartyRef
     {
         return $this->supplierParty;
     }

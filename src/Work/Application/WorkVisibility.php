@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Application;
 
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Identity\Domain\Membership;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\Section;
@@ -72,7 +73,7 @@ interface WorkVisibility
      * Whether another person of the organisation may see the task: whom a
      * comment can mention and notify, and who can be responsible for it.
      */
-    public function canMembershipSeeTask(Membership $membership, Task $task): bool;
+    public function canMembershipSeeTask(MembershipRef $membership, Task $task): bool;
 
     public function scope(): WorkScope;
 
@@ -81,5 +82,5 @@ interface WorkVisibility
      * them rather than by them: their inbox, their mail. Nothing for a person
      * whose membership is deactivated.
      */
-    public function scopeOf(Membership $membership): WorkScope;
+    public function scopeOf(MembershipRef $membership): WorkScope;
 }

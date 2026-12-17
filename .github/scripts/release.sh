@@ -14,12 +14,13 @@
 #   release.sh plan DIR
 #       Works out the missing releases and writes, for each one, DIR/VERSION/
 #       with the notes, the source archive foresi-VERSION.tar.gz (git archive of
-#       the commit) and the SBOM foresi-VERSION.cdx.json (bin/release-sbom), and
+#       the commit, with the file VERSION that /health reports) and the SBOM foresi-VERSION.cdx.json (bin/release-sbom), and
 #       one line "VERSION SHA" in DIR/plan. The title is in DIR/VERSION/title.
 #   release.sh publish DIR
 #       Creates the planned releases with every file of DIR/VERSION/ named
 #       foresi-* as an asset. gh uploads them before it publishes the release,
-#       which immutable releases need.
+#       which immutable releases need. The newest release it published is the
+#       output "version" with its commit "sha", for the image of the release.
 #
 # Needs a full clone with tags. Env: GH_TOKEN, GITHUB_REPOSITORY.
 set -euo pipefail
@@ -28,10 +29,10 @@ set -euo pipefail
 
 mode=${1:-}
 dir=${2:-}
-[ -n "$dir" ] && { [ "$mode" = plan ] || [ "$mode" = publish ]; } || {
+if [ -z "$dir" ] || { [ "$mode" != plan ] && [ "$mode" != publish ]; }; then
 	echo "Usage: release.sh plan|publish DIR" >&2
 	exit 2
-}
+fi
 
 # The version a commit cuts in CHANGELOG.md, if any.
 changelog_cut() {
@@ -41,7 +42,9 @@ changelog_cut() {
 # The source archive and the SBOM of a release.
 build_files() {
 	local version=$1 sha=$2 out=$3 source
-	git archive --format=tar.gz --prefix="foresi-$version/" -o "$out/foresi-$version.tar.gz" "$sha"
+	# The version is cut after the commit, so the archive gets it as a file of its own.
+	git archive --format=tar.gz --prefix="foresi-$version/" --add-virtual-file="foresi-$version/VERSION:$version" \
+		-o "$out/foresi-$version.tar.gz" "$sha"
 	source=$(mktemp -d)
 	tar -xzf "$out/foresi-$version.tar.gz" -C "$source"
 	bin/release-sbom "$source/foresi-$version" "$version" "$out/foresi-$version.cdx.json"
@@ -115,7 +118,7 @@ plan() {
 }
 
 publish() {
-	local published=0 version sha out
+	local published=0 version sha out newest=""
 	while read -r version sha; do
 		out="$dir/$version"
 		if git rev-parse -q --verify "refs/tags/v$version" >/dev/null ||
@@ -127,11 +130,18 @@ publish() {
 			--title "$(cat "$out/title")" --notes-file "$out/notes.md" "$out"/foresi-*
 		git tag "v$version" "$sha"
 		published=$((published + 1))
+		newest="$version $sha"
 		echo "Published v$version from $sha."
 	done <"$dir/plan"
 
 	echo "Published $published release(s)."
-	[ -n "${GITHUB_OUTPUT:-}" ] && echo "published=$published" >>"$GITHUB_OUTPUT"
+	if [ -n "${GITHUB_OUTPUT:-}" ]; then
+		echo "published=$published" >>"$GITHUB_OUTPUT"
+		if [ -n "$newest" ]; then
+			echo "version=${newest% *}" >>"$GITHUB_OUTPUT"
+			echo "sha=${newest#* }" >>"$GITHUB_OUTPUT"
+		fi
+	fi
 	return 0
 }
 

@@ -1,0 +1,33 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The password just used to sign in is known from a breach: a new one before going on, on the sign-in
+    layout like the two-factor enrolment. Only the new password, once, with Show password; the current
+    one was given a moment ago. Signing out stays possible.
+    Variables: email, min, error (message or null).
+#}
+{% extends '@Ui/layout/auth.html.twig' %}
+
+{% set form_invalid = error is not null %}
+
+{% block title %}{{ 'password.breached.title'|trans }}{% endblock %}
+
+{% block content %}
+    <twig:Ui:Alert tone="warning" class="mb-4" data-password-breached>{{ 'password.breached.intro'|trans }}</twig:Ui:Alert>
+
+    <form method="post" id="password-breached-form" action="{{ path('app_account_password_breached') }}" class="grid gap-3" novalidate data-controller="password-reveal">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\PasswordController::BREACHED_TOKEN')) }}">
+        {# For password managers: the account the new password belongs to. #}
+        <input type="hidden" name="username" autocomplete="username" value="{{ email }}">
+        <twig:Ui:TextInput type="password" name="newPassword" id="new-password" :label="'password.field.new'|trans" :help="'password.field.new_help'|trans({min: min})" :error="error" required minlength="{{ min }}" autocomplete="new-password" autofocus data-password-reveal-target="input" />
+        {# Only with JavaScript, which it needs. #}
+        <div data-password-reveal-target="toggle" hidden>
+            <twig:Ui:Checkbox name="showPasswords" id="show-passwords" :label="'password.field.show_one'|trans" data-action="password-reveal#toggle" />
+        </div>
+        <twig:Ui:Button type="submit" variant="primary" class="w-full">{{ 'password.save'|trans }}</twig:Ui:Button>
+    </form>
+
+    <form method="post" action="{{ path('app_logout') }}" data-turbo="false" class="mt-4 text-center">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+        <twig:Ui:Button type="submit" variant="ghost" size="sm">{{ 'auth.logout'|trans }}</twig:Ui:Button>
+    </form>
+{% endblock %}

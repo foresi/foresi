@@ -16,6 +16,8 @@ use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\Output\PaymentCode;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
 
 /**
@@ -72,6 +74,7 @@ class InvoiceSend implements Audited, AuditRooted
     private ?\DateTimeImmutable $lastAttemptAt = null;
 
     #[ORM\Column(name: 'last_error', type: 'string', length: self::MAX_ERROR, nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $lastError = null;
 
     /** A stable name of the last failure, which the screen translates; null on rows from before codes. */
@@ -98,6 +101,7 @@ class InvoiceSend implements Audited, AuditRooted
     private ?\DateTimeImmutable $copySentAt = null;
 
     #[ORM\Column(name: 'copy_error', type: 'string', length: self::MAX_ERROR, nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $copyError = null;
 
     #[ORM\Column(name: 'copy_error_code', type: 'string', length: self::MAX_CODE, nullable: true)]
@@ -134,17 +138,22 @@ class InvoiceSend implements Audited, AuditRooted
         #[ORM\JoinColumn(name: 'invoice_id', nullable: false, onDelete: 'RESTRICT')]
         private readonly Invoice $invoice,
         #[ORM\Column(name: 'recipients_to', type: 'json')]
+        #[PersonalData]
         private readonly array $recipientsTo,
         #[ORM\Column(name: 'recipients_cc', type: 'json')]
+        #[PersonalData]
         private readonly array $recipientsCc,
         #[AuditExcluded]
         #[ORM\Column(name: 'copy_to', type: 'string', length: 254, nullable: true)]
+        #[PersonalData]
         private readonly ?string $copyTo,
         #[AuditExcluded]
         #[ORM\Column(type: 'string', length: self::MAX_SUBJECT)]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private readonly string $subject,
         #[AuditExcluded]
         #[ORM\Column(type: 'text')]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private readonly string $body,
         #[ORM\Column(type: 'string', length: 2, enumType: DocumentLanguage::class, options: ['fixed' => true])]
         private readonly DocumentLanguage $language,
@@ -159,14 +168,17 @@ class InvoiceSend implements Audited, AuditRooted
         #[ORM\Column(name: 'copy_token_hash', type: 'string', length: 64, nullable: true, options: ['fixed' => true])]
         private readonly ?string $copyTokenHash,
         #[ORM\Column(name: 'pdf_key', type: 'string', length: 255)]
+        #[PersonalData(PersonalDataKind::File)]
         private readonly string $pdfKey,
         #[ORM\Column(name: 'pdf_sha256', type: 'string', length: 64, options: ['fixed' => true])]
         private readonly string $pdfSha256,
         #[ORM\Column(name: 'document_number', type: 'string', length: Invoice::MAX_NUMBER_LENGTH)]
         private readonly string $documentNumber,
         #[ORM\Column(name: 'issuer_name', type: 'string', length: DocumentParty::MAX_NAME)]
+        #[PersonalData]
         private readonly string $issuerName,
         #[ORM\Column(name: 'customer_name', type: 'string', length: DocumentParty::MAX_NAME)]
+        #[PersonalData]
         private readonly string $customerName,
         #[ORM\Column(name: 'amount_minor', type: 'bigint')]
         private readonly int $amountMinor,
@@ -177,13 +189,16 @@ class InvoiceSend implements Audited, AuditRooted
         #[ORM\Column(name: 'payment_method', type: 'string', length: 32, enumType: PaymentMethod::class, options: ['default' => 'bank_transfer'])]
         private readonly PaymentMethod $paymentMethod,
         #[ORM\Column(name: 'bank_account', type: 'string', length: 34, nullable: true)]
+        #[PersonalData]
         private readonly ?string $bankAccount,
         #[ORM\Column(name: 'domestic_account', type: 'string', length: 64, nullable: true)]
+        #[PersonalData]
         private readonly ?string $domesticAccount,
         #[ORM\Column(name: 'variable_symbol', type: 'string', length: 10, options: ['default' => ''])]
         private readonly string $variableSymbol,
         /** @var list<array{format: string, payload: string, caption: string}> */
         #[ORM\Column(name: 'payment_codes', type: 'json')]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private readonly array $paymentCodes,
     ) {
     }

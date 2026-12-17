@@ -38,6 +38,10 @@ final class ContrastTest extends TestCase
         yield 'badge green' => ['badge-green-text', 'badge-green'];
         yield 'badge amber' => ['badge-amber-text', 'badge-amber'];
         yield 'badge red' => ['badge-red-text', 'badge-red'];
+        yield 'badge blue' => ['badge-blue-text', 'badge-blue'];
+        yield 'badge purple' => ['badge-purple-text', 'badge-purple'];
+        yield 'badge teal' => ['badge-teal-text', 'badge-teal'];
+        yield 'badge pink' => ['badge-pink-text', 'badge-pink'];
         yield 'badge red text on white' => ['badge-red-text', 'white'];
         yield 'badge red text on head' => ['badge-red-text', 'head'];
         yield 'code key on head' => ['green', 'head'];

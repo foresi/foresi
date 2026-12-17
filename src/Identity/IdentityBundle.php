@@ -8,12 +8,16 @@ declare(strict_types=1);
 
 namespace Foresi\Identity;
 
+use Foresi\Identity\Contract\MembershipRef;
+use Foresi\Identity\Domain\Membership;
 use Foresi\Identity\Infrastructure\Security\ApiFirewalls;
 use Foresi\Identity\Infrastructure\Security\ApiTokenFailure;
 use Foresi\Identity\Infrastructure\Security\ApiTokenHandler;
 use Foresi\Identity\Infrastructure\Security\RecoveryCodeManager;
 use Foresi\Identity\Infrastructure\Security\UserProvider;
 use Foresi\Shared\Infrastructure\Module\ModuleBundle;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -32,6 +36,27 @@ use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 final class IdentityBundle extends ModuleBundle
 {
     public const string SESSION_FIREWALL = 'main';
+
+    protected function resolvedEntities(): array
+    {
+        return [MembershipRef::class => Membership::class];
+    }
+
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+
+        // Doctrine's schema listener for remember-me tokens kept in a table builds every
+        // remember-me handler to look for one. Ours signs its cookie and keeps no table, and
+        // building its handler needs APP_SECRET, which schema commands (doctrine:schema:validate,
+        // migrations) must not need: CI and a fresh checkout run them without one.
+        $container->addCompilerPass(new class implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                $container->removeDefinition('doctrine.orm.listeners.doctrine_token_provider_schema_listener');
+            }
+        }, PassConfig::TYPE_BEFORE_OPTIMIZATION, 100);
+    }
 
     protected function prepend(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
@@ -61,7 +86,25 @@ final class IdentityBundle extends ModuleBundle
                     'enable_csrf' => true,
                     'default_target_path' => 'app_dashboard',
                 ],
+                // A passkey signs in on its own (ADR 0059), a sign-in provider when it sends the person
+                // back (ADR 0060); a visitor is still sent to the sign-in form. By their service ids
+                // (Integration/Ui/Security/PasskeyAuthenticator, ProviderAuthenticator): the classes are part of Ui.
+                'custom_authenticators' => ['foresi.passkey_authenticator', 'foresi.provider_authenticator'],
+                'entry_point' => 'form_login',
                 'logout' => ['path' => 'app_logout', 'target' => 'app_login', 'enable_csrf' => true],
+                // "Keep me signed in": a signed cookie (APP_SECRET), 30 days, when the person ticks it
+                // on the sign-in page, so a closed browser or a long pause no longer signs them out.
+                // The signature holds the password hash and both versions, so a new password, every
+                // session ended (a new sign-in address) or the trusted browsers forgotten (a reset of
+                // the second factor) end the cookie too. With a second factor the cookie is set only
+                // after the code (SchebTwoFactorBundle's SuppressRememberMeListener).
+                'remember_me' => [
+                    'lifetime' => 2592000,
+                    'name' => 'remember_me',
+                    'secure' => 'auto',
+                    'samesite' => 'lax',
+                    'signature_properties' => ['password', 'sessionVersion', 'trustedTokenVersion'],
+                ],
                 'login_throttling' => [
                     'max_attempts' => 5,
                     'interval' => '1 minute',

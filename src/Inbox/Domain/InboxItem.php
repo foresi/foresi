@@ -10,6 +10,7 @@ namespace Foresi\Inbox\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -89,6 +90,7 @@ class InboxItem implements Audited
         #[ORM\Column(type: 'boolean')]
         private bool $forwarded,
         #[ORM\Column(name: 'original_from', type: 'string', length: self::MAX_ORIGINAL_FROM, nullable: true)]
+        #[PersonalData]
         private ?string $originalFrom,
         ThreadKey $threadKey,
         #[ORM\Column(name: 'duplicate_of_purpose', type: 'string', length: self::MAX_PURPOSE, nullable: true)]

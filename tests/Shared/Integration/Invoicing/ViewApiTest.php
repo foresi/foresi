@@ -11,6 +11,7 @@ namespace Foresi\Tests\Shared\Integration\Invoicing;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Tests\Invoicing\Support\IssuesInvoices;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
@@ -45,6 +46,7 @@ final class ViewApiTest extends ApiTestCase
 
     public function testThroughMcpClaudeListsViewsCreatesASharedOneAndListsTheInvoicesItHolds(): void
     {
+        ScreenAddress::listFieldsNeeded();
         [$soon] = $this->flushed(fn (): array => [
             $this->invoice('2026-11-03', '2026-11-20'),
             $this->invoice('2026-11-04', '2026-12-15'),
@@ -79,6 +81,7 @@ final class ViewApiTest extends ApiTestCase
 
     public function testTheListsDescribeTheirFieldsColumnsAndDateValues(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $this->get('/api/v1/lists');
 
         self::assertResponseIsSuccessful();
@@ -126,6 +129,7 @@ final class ViewApiTest extends ApiTestCase
 
     public function testAFilterIsJoinedWithTheOtherParametersByAnd(): void
     {
+        ScreenAddress::listFieldsNeeded();
         [$past, $soon] = $this->flushed(fn (): array => [$this->invoice('2026-10-01', '2026-11-10'), $this->invoice('2026-11-03', '2026-11-20'), $this->invoice('2026-11-04', '2026-12-15')]);
         $before = json_encode(['conditions' => [['field' => 'due_date', 'op' => 'before', 'value' => '2026-12-01']]], \JSON_THROW_ON_ERROR);
 
@@ -160,6 +164,10 @@ final class ViewApiTest extends ApiTestCase
     #[DataProvider('badFilters')]
     public function testABadFilterIsRefusedWithItsPath(array $query, string $parameter): void
     {
+        if (\in_array($this->dataName(), ['an operator the type lacks', 'an unknown relative date'], true)) {
+            // Its filter names the due date, a field of the data sources of the screens.
+            ScreenAddress::listFieldsNeeded();
+        }
         $this->get('/api/v1/invoices', $query);
 
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => $parameter]);
@@ -167,6 +175,7 @@ final class ViewApiTest extends ApiTestCase
 
     public function testABadConditionOfAWriteIsRefusedWithItsPathOverRestAndMcp(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $this->send('POST', '/api/v1/views', ['list_key' => 'invoicing.invoices', 'name' => 'Broken', 'conditions' => [['field' => 'due_date', 'op' => 'contains', 'value' => 'x']]]);
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'conditions[0].op', 'reason' => 'filter_invalid']);
         $this->send('POST', '/api/v1/views', ['list_key' => 'invoicing.invoices', 'name' => 'Broken', 'conditions' => ['due_date']]);
@@ -187,6 +196,7 @@ final class ViewApiTest extends ApiTestCase
 
     public function testViewsUpdateAndDeleteUnderViewsWrite(): void
     {
+        ScreenAddress::listFieldsNeeded();
         $this->send('POST', '/api/v1/views', ['list_key' => 'invoicing.invoices', 'name' => 'Mine', 'conditions' => [self::DUE_THIS_WEEK], 'columns' => ['number', ['key' => 'customer', 'width' => 200]]]);
         self::assertResponseStatusCodeSame(201);
         $id = $this->at('data', 'id');

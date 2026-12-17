@@ -13,7 +13,6 @@ use Foresi\Shared\Application\View\FilterRows;
 use Foresi\Shared\Application\View\ListDefinition;
 use Foresi\Shared\Application\View\ListSlot;
 use Foresi\Shared\Application\View\ListTablePage;
-use Foresi\Shared\Application\View\ListTables;
 use Foresi\Shared\Application\View\ListView;
 use Foresi\Shared\Application\View\ListViews;
 use Foresi\Shared\Application\View\RowConditions;
@@ -21,6 +20,7 @@ use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Application\View\ViewState;
 use Foresi\Shared\Application\View\WorkingFilter;
 use Foresi\Ui\Column\RememberedDisplay;
+use Foresi\Ui\Contract\ListTables;
 use Foresi\Ui\Contract\WorkingDisplay;
 use Foresi\Ui\Contract\WorkingState;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -35,8 +35,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The filter sheet is the caller's to add (ListTablePage::with()), as it lives in the shared
  * infrastructure. A list too long to hold, such as the documents, gives what reads the records
  * of a filter instead; its views show no count.
- *
- * @implements ListTables<WorkingState>
  */
 final readonly class ListTable implements ListTables
 {

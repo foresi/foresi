@@ -10,13 +10,13 @@ namespace Foresi\Tests\Timesheet\Integration\Country;
 
 use Foresi\Invoicing\Application\BilledWork;
 use Foresi\Invoicing\Application\EditInvoice;
-use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\InvoiceStore;
 use Foresi\Invoicing\Application\IssueInvoice;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Contract\BilledLine;
 use Foresi\Invoicing\Contract\BilledWorkDraft;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;

@@ -1,0 +1,7 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{# The messages of Settings → Privacy. #}
+{% for tone in ['success', 'error'] %}
+    {% for message in app.flashes(tone) %}
+        <twig:Ui:Alert :tone="tone" class="mb-4" :role="tone == 'error' ? 'alert' : 'status'">{{ message }}</twig:Ui:Alert>
+    {% endfor %}
+{% endfor %}

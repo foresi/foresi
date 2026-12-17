@@ -19,7 +19,11 @@ final readonly class RequiresReauthentication
     public const string TWO_FACTOR = 'two_factor';
     public const string API_TOKEN = 'api_token';
     public const string EMAIL = 'email';
-    public const array REASONS = [self::TWO_FACTOR, self::API_TOKEN, self::EMAIL];
+    public const string PASSKEY = 'passkey';
+    public const string LINKED_ACCOUNT = 'linked_account';
+    /** A person without a password sets their first one. */
+    public const string PASSWORD = 'password';
+    public const array REASONS = [self::TWO_FACTOR, self::API_TOKEN, self::EMAIL, self::PASSKEY, self::LINKED_ACCOUNT, self::PASSWORD];
 
     public function __construct(public string $reason)
     {

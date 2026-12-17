@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\CashFlow\Domain;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 
 /**
  * How a bank movement is recognised as an occurrence of a planned item: by the
@@ -21,6 +22,7 @@ final class MatchRule
 {
     private function __construct(
         #[ORM\Column(name: 'account', type: 'string', length: PlannedItem::MAX_MATCH_ACCOUNT, nullable: true)]
+        #[PersonalData]
         private ?string $counterpartyAccount,
         #[ORM\Column(name: 'variable_symbol', type: 'string', length: PlannedItem::MAX_VARIABLE_SYMBOL, nullable: true)]
         private ?string $variableSymbol,

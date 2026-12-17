@@ -14,7 +14,7 @@
         "doctrine/migrations": "^3.9",
         "doctrine/orm": "^3.7.5",
         "foresi/contacts": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/party": "self.version",
         "foresi/shared": "self.version",
         "psr/clock": "^1.0",
@@ -37,6 +37,7 @@
                 "exchange-rate",
                 "invoicing",
                 "mail",
+                "privacy",
                 "received-documents",
                 "taxes-and-contributions",
                 "vat"

@@ -12,8 +12,8 @@ use Foresi\Invoicing\Application\MailGateway;
 use Foresi\Invoicing\Application\MailHostPolicy;
 use Foresi\Invoicing\Application\MailMessage;
 use Foresi\Invoicing\Application\MailRefused;
-use Foresi\Invoicing\Application\MailSecrets;
-use Foresi\Invoicing\Application\MailSecretsUnavailable;
+use Foresi\Invoicing\Contract\MailSecrets;
+use Foresi\Invoicing\Contract\MailSecretsUnavailable;
 use Foresi\Invoicing\Domain\FirmMailServer;
 use Foresi\Invoicing\Domain\MailEncryption;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -105,6 +105,9 @@ final readonly class SymfonyMailGateway implements MailGateway
         }
         if (null !== $message->replyTo) {
             $email->replyTo($message->replyTo);
+        }
+        foreach ($message->attachments as $attachment) {
+            $email->attach($attachment->bytes, $attachment->name, $attachment->contentType);
         }
         $email->getHeaders()->addIdHeader('Message-ID', substr($message->messageId, 1, -1));
 

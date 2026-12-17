@@ -14,6 +14,10 @@ declare(strict_types=1);
  * than the changes worth catching (docs/performance.md).
  *
  *     php tests/Perf/report.php --size=large [--previous=var/perf/previous/results.json]
+ *
+ * When bin/perf --worker-report timed the pages again in FrankenPHP's worker mode
+ * (var/perf/worker/), they are set beside the classic numbers, as a report only: no budget
+ * applies to them until worker mode is audited and switched on.
  */
 
 const DRIFT = 0.20;
@@ -95,19 +99,28 @@ $root = dirname(__DIR__, 2);
 $dir = $root.'/var/perf';
 $size = $options['size'] ?? 'small';
 $sha = getenv('GITHUB_SHA');
+$server = getenv('PERF_SERVER');
 
 $results = [
     'size' => is_string($size) ? $size : 'small',
     'measuredAt' => gmdate('Y-m-d\TH:i:s\Z'),
     'commit' => is_string($sha) && '' !== $sha ? $sha : trim((string) shell_exec('git rev-parse --short HEAD 2>/dev/null')),
     'machine' => php_uname('s').' '.php_uname('m').', PHP '.PHP_VERSION,
+    // fpm: nginx and PHP-FPM on the machine; image: the official image (FrankenPHP).
+    'server' => is_string($server) && '' !== $server ? $server : 'fpm',
     'seed' => json_file($dir.'/seed.json'),
     'pages' => json_file($dir.'/pages-one.json'),
     'tenPeople' => json_file($dir.'/pages-ten.json'),
     'pdf' => json_file($dir.'/pdf.json'),
     'queries' => json_file($dir.'/queries.json'),
     'import' => null,
+    'workerMode' => null,
 ];
+$workerPages = json_file($dir.'/worker/pages-one.json');
+$workerTen = json_file($dir.'/worker/pages-ten.json');
+if (null !== $workerPages || null !== $workerTen) {
+    $results['workerMode'] = ['pages' => $workerPages, 'tenPeople' => $workerTen];
+}
 
 // The import test appends one line a run: "<platform> rows N, create: read 1.8 s, check 6.0 s (1679 rows/s), run 355.2 s (28 rows/s), …".
 $importLog = $root.'/var/import-throughput.txt';
@@ -138,7 +151,12 @@ $previousPage = static function (string $page) use ($previous): mixed {
     return null;
 };
 
-$md = [sprintf('## Performance baseline (%s data set)', $results['size']), '', sprintf('Commit %s, %s, %s.', $results['commit'], $results['machine'], $results['measuredAt']), ''];
+$md = [
+    sprintf('## Performance baseline (%s data set)', $results['size']),
+    '',
+    sprintf('Commit %s, %s, %s. Served by %s.', $results['commit'], $results['machine'], $results['measuredAt'], 'image' === $results['server'] ? 'the official image (FrankenPHP, classic mode)' : 'nginx and PHP-FPM'),
+    '',
+];
 
 $seed = $results['seed'];
 if (null !== $seed) {
@@ -174,6 +192,41 @@ if (null !== $ten) {
     $md[] = '';
     $md[] = sprintf('Median %s, p95 %s%s, max %s, %.1f requests a second%s.', ms(number($ten, 'med')), ms($p95), drift($p95, number($previous, 'tenPeople', 'p(95)')), ms(number($ten, 'max')), number($ten, 'requestsPerSecond') ?? 0.0, ($p95 ?? 0.0) > $budget ? ' — **over budget**' : '');
     $md[] = '';
+}
+
+if (null !== $results['workerMode']) {
+    $md[] = '### Worker mode (reported only, no budget)';
+    $md[] = '';
+    $md[] = 'The same pages served by the image in FrankenPHP\'s worker mode, which stays off until its state-leak audit.';
+    $md[] = '';
+    $classicPage = static function (string $page) use ($pages): ?float {
+        foreach (items($pages, 'pages') as $row) {
+            if (text($row, 'page') === $page) {
+                return number($row, 'p(95)');
+            }
+        }
+
+        return null;
+    };
+    if (null !== $workerPages) {
+        $md[] = '| Page | p95 classic | p95 worker | change |';
+        $md[] = '|---|---:|---:|---:|';
+        foreach (items($workerPages, 'pages') as $row) {
+            $classic = $classicPage(text($row, 'page'));
+            $worker = number($row, 'p(95)');
+            $md[] = sprintf('| %s | %s | %s | %s |', text($row, 'page'), ms($classic), ms($worker), null === $classic || null === $worker || $classic <= 0.0 ? '' : sprintf('%+.0f %%', ($worker - $classic) / $classic * 100));
+        }
+        $md[] = '';
+    }
+    if (null !== $workerTen) {
+        $md[] = sprintf('Ten people at once: p95 %s in worker mode, %s classic; %.1f requests a second, %.1f classic.', ms(number($workerTen, 'p(95)')), ms(number($ten, 'p(95)')), number($workerTen, 'requestsPerSecond') ?? 0.0, number($ten, 'requestsPerSecond') ?? 0.0);
+        $md[] = '';
+    }
+    $checks = array_filter([number($workerPages, 'checksPassed'), number($workerTen, 'checksPassed')], static fn (?float $rate): bool => null !== $rate && $rate < 1.0);
+    if ([] !== $checks || null === $workerPages || null === $workerTen) {
+        $md[] = '**Some answers in worker mode were not 200, or a run did not finish**: see `worker/server.log` in the results.';
+        $md[] = '';
+    }
 }
 
 $pdf = $results['pdf'];

@@ -18,7 +18,7 @@ use Foresi\Shared\Contract\Refused;
  */
 final class InvitationRefused extends \DomainException implements Refused
 {
-    public const array REASONS = ['email', 'name', 'role', 'contact', 'member', 'unknown', 'not_pending', 'user_exists', 'other_user', 'owner_only'];
+    public const array REASONS = ['email', 'name', 'role', 'contact', 'member', 'unknown', 'not_pending', 'user_exists', 'other_user', 'owner_only', 'no_accept_page'];
 
     /** The input field of InvitePersonInput each reason is about. */
     private const array FIELDS = ['email' => 'email', 'name' => 'name', 'role' => 'role', 'contact' => 'contactId', 'member' => 'email'];
@@ -35,6 +35,7 @@ final class InvitationRefused extends \DomainException implements Refused
         'user_exists' => 'This e-mail address already has an account.',
         'other_user' => 'This invitation is for another account.',
         'owner_only' => 'Only the owner of the organisation invites people and keeps the invitations.',
+        'no_accept_page' => 'This installation runs without its screens, so nobody can accept an invitation on it. Its operator adds the person on the command line (bin/console app:user:create) and gives them an API token (app:api-token:issue).',
     ];
 
     public function __construct(public readonly string $reason)
@@ -59,7 +60,7 @@ final class InvitationRefused extends \DomainException implements Refused
         return match ($this->reason) {
             'unknown' => RefusalKind::NotFound,
             'owner_only', 'other_user' => RefusalKind::Forbidden,
-            'member', 'not_pending', 'user_exists' => RefusalKind::Conflict,
+            'member', 'not_pending', 'user_exists', 'no_accept_page' => RefusalKind::Conflict,
             default => RefusalKind::Invalid,
         };
     }

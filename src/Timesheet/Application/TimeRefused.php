@@ -10,7 +10,6 @@ namespace Foresi\Timesheet\Application;
 
 use Foresi\Shared\Contract\RefusalKind;
 use Foresi\Shared\Contract\Refused;
-use Foresi\Work\Application\WorkRefused;
 
 /**
  * Why time, or a change of a project's time budget or hourly rate, is refused, with the
@@ -69,11 +68,11 @@ final class TimeRefused extends \DomainException implements Refused
     }
 
     /**
-     * The translation key of a refusal as the time screens show it: this one's own, or Work's for what Work refused.
+     * The translation key of a refusal as the time screens show it: this one's own, or Work's for what Work refused on the way.
      */
-    public static function translationKey(self|WorkRefused $refused): string
+    public static function translationKey(Refused $refused): string
     {
-        return ($refused instanceof self ? 'timesheet.refused.' : 'work.refused.').$refused->reason;
+        return ($refused instanceof self ? 'timesheet.refused.' : 'work.refused.').$refused->reason();
     }
 
     /**

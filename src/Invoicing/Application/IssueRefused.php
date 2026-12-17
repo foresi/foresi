@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application;
 
+use Foresi\Invoicing\Contract\IssueProblem;
+
 /**
  * A save the rules do not allow. Nothing was stored and no number was consumed.
  */

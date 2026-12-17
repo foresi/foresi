@@ -31,26 +31,57 @@ final readonly class DealReads
         private SalesStore $store,
         private PartyDirectory $parties,
         private BillingPlans $billingPlans,
+        private ?DealTags $tags = null,
     ) {
     }
 
     /**
      * The deals not in the trash, the newest first, narrowed by each filter given.
      *
-     * @param string|null $status open, won or lost
-     * @param string|null $text   held by the title, without regard to case; empty for any
+     * @param string|null       $status open, won or lost
+     * @param string|null       $text   held by the title, without regard to case; empty for any
+     * @param list<string>|null $tags   names or ids of tags, whatever the case of a name: a deal
+     *                                  that carries any of them (spec 36.18); null for any deal
      *
      * @return list<Deal>
      *
      * @throws SalesRefused forbidden, invalid status_unknown
      */
-    public function deals(?string $status = null, ?string $stageId = null, ?string $ownerUserId = null, ?string $clientPartyId = null, ?string $text = null): array
+    public function deals(?string $status = null, ?string $stageId = null, ?string $ownerUserId = null, ?string $clientPartyId = null, ?string $text = null, ?array $tags = null): array
     {
         $this->access->denyUnlessStaff();
         $text = mb_substr(trim($text ?? ''), 0, self::MAX_TEXT);
         $parsed = null === $status ? null : (DealStatus::tryFrom($status) ?? throw SalesRefused::invalid('status_unknown', 'status', 'The status is open, won or lost.'));
+        $tagged = null;
+        if (null !== $tags) {
+            // A filter that names no tag there is finds nothing, as no deal carries it.
+            if (!$this->tags instanceof DealTags) {
+                return [];
+            }
+            $ids = $this->tags->matching($tags);
+            if ([] === $ids) {
+                return [];
+            }
+            [$within, $tag] = $this->tags->filter('d');
+            $tagged = [$within, $tag, $ids];
+        }
 
-        return $this->store->deals(new DealFilter($parsed, $stageId, $ownerUserId, $clientPartyId, '' === $text ? null : $text));
+        return $this->store->deals(new DealFilter($parsed, $stageId, $ownerUserId, $clientPartyId, '' === $text ? null : $text, $tagged));
+    }
+
+    /**
+     * The values of a filter by tags, as the REST API and MCP send it: comma separated, each
+     * trimmed; null for none.
+     *
+     * @return list<string>|null
+     */
+    public static function tagValues(?string $filter): ?array
+    {
+        if (null === $filter || '' === trim($filter)) {
+            return null;
+        }
+
+        return array_values(array_filter(array_map(trim(...), explode(',', $filter)), static fn (string $value): bool => '' !== $value));
     }
 
     /**

@@ -22,13 +22,15 @@ use Foresi\CashFlow\Contract\FlowFlag;
 use Foresi\CashFlow\Contract\ForecastQuery;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\CashFlow\Contract\ReadFlow;
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\Identity\Application\ApiTokenContext;
 use Foresi\Identity\Application\ApiTokenGrant;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Contract\VatPeriodLength;
 use Foresi\Party\Domain\VatStatus;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Tests\Vat\Support\VatTestCase;
 use Foresi\Vat\Application\PeriodWrites;
 use Foresi\Vat\Application\ReopenPeriodInput;
@@ -185,7 +187,7 @@ final class VatFlowsTest extends VatTestCase
 
         $items = self::getContainer()->get(DuplicateVatItems::class)->activeVatItems();
 
-        self::assertSame([[$vat->id(), 'VAT', '/cash-flow/planned-costs/'.$vat->id()], [$back->id(), 'VAT back', '/cash-flow/planned-income/'.$back->id()]], array_map(static fn (PossibleDuplicate $item): array => [$item->id, $item->name, $item->url], $items));
+        self::assertSame([[$vat->id(), 'VAT', ScreenAddress::of('/cash-flow/planned-costs/'.$vat->id())], [$back->id(), 'VAT back', ScreenAddress::of('/cash-flow/planned-income/'.$back->id())]], array_map(static fn (PossibleDuplicate $item): array => [$item->id, $item->name, $item->url], $items));
         self::assertCount(2, self::getContainer()->get(VatPeriods::class)->list('2026-11', '2026-11')->duplicates);
         $this->em->clear();
         self::assertTrue(self::getContainer()->get(CashFlowStore::class)->plannedItem($vat->id())?->isIncluded(), 'Nothing is ended or left out.');
@@ -206,7 +208,7 @@ final class VatFlowsTest extends VatTestCase
         };
         $container = self::getContainer();
 
-        new DuplicateVatItems($reader, $container->get(InstanceClock::class), $container->get(UrlGeneratorInterface::class))->activeVatItems();
+        new DuplicateVatItems($reader, $container->get(InstanceClock::class), new ScreenUrls($container->get(UrlGeneratorInterface::class)))->activeVatItems();
 
         $query = $reader->queries[0];
         self::assertSame([[VatFlows::KEY], [FlowCertainty::Plan], '2027-01-05', '2028-01-05'], [$query->excludeSources, $query->certainties, $query->from->format('Y-m-d'), $query->to->format('Y-m-d')]);

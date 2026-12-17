@@ -22,6 +22,11 @@ interface UserRepository
     public function findByPendingEmailToken(string $tokenHash): ?User;
 
     /**
+     * The person whose password reset waits for the link with this SHA-256.
+     */
+    public function findByPasswordResetToken(string $tokenHash): ?User;
+
+    /**
      * @param list<string> $ids
      *
      * @return array<string, string> display name by id; an id without a user is left out

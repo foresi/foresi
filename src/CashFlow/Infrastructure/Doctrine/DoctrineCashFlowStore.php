@@ -108,7 +108,7 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
             ->select('c')->from(Checkpoint::class, 'c')
             ->where('c.account = :account')->andWhere('c.on <= :on')
             ->setParameter('account', $account)->setParameter('on', $on, Types::DATE_IMMUTABLE)
-            ->orderBy('c.on', 'DESC')->setMaxResults(1)
+            ->orderBy('c.on', \SortDirection::Descending)->setMaxResults(1)
             ->getQuery()->getOneOrNullResult();
 
         return $checkpoint instanceof Checkpoint ? $checkpoint : null;

@@ -12,7 +12,7 @@ use Foresi\Invoicing\Application\MailGateway;
 use Foresi\Invoicing\Application\MailHostPolicy;
 use Foresi\Invoicing\Application\MailMessage;
 use Foresi\Invoicing\Application\MailRefused;
-use Foresi\Invoicing\Application\MailSecrets;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Invoicing\Domain\FirmMailServer;
 use Foresi\Invoicing\Domain\MailEncryption;
 use Foresi\Invoicing\Infrastructure\Mail\DnsMailHostPolicy;

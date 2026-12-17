@@ -8,10 +8,10 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Infrastructure\Form;
 
-use Foresi\Invoicing\Application\RecurringInput;
-use Foresi\Invoicing\Domain\RecurringDelivery;
+use Foresi\Invoicing\Contract\RecurringDelivery;
+use Foresi\Invoicing\Contract\RecurringInput;
+use Foresi\Invoicing\Contract\TaxPointRule;
 use Foresi\Invoicing\Domain\RecurringInvoice;
-use Foresi\Invoicing\Domain\TaxPointRule;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Schedule\Recurrence;
 use Foresi\Shared\Domain\Schedule\RecurrenceEnd;

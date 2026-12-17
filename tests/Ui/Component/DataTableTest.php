@@ -8,8 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\Ui\Component;
 
+use Foresi\Shared\Application\Format\Avatar;
 use Foresi\Tests\Ui\Support\TestPersonPhotos;
-use Foresi\Ui\Avatar;
 use Foresi\Ui\Component\DataTable;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -345,6 +345,23 @@ final class DataTableTest extends KernelTestCase
         $empty = $this->mountTwigComponent('Ui:DataTable', ['columns' => $columns, 'rows' => []]);
         self::assertInstanceOf(DataTable::class, $empty);
         self::assertSame([], $empty->toggleColumns());
+    }
+
+    public function testAResizedTableWithAColumnOfTogglesLaysOutAtItsWidths(): void
+    {
+        // The star has no grip, so dragging a column never gives it a width: the table is fixed all the same.
+        $star = ['toggle' => ['action' => '/tasks/a1/star', 'token' => 'tok', 'label' => 'Star']];
+        $columns = [['key' => 'name', 'label' => 'Name', 'width' => 300], ['key' => 'star', 'label' => 'Star'], ['key' => 'due', 'label' => 'Due', 'width' => 120]];
+        $table = $this->mountTwigComponent('Ui:DataTable', ['columns' => $columns, 'rows' => [['id' => 'a1', 'cells' => ['name' => 'Write the brief', 'star' => $star, 'due' => '1 Dec']]], 'resizable' => true]);
+        self::assertInstanceOf(DataTable::class, $table);
+        self::assertTrue($table->fixed());
+        self::assertSame(300 + DataTable::TOGGLE_WIDTH + 120, $table->fixedWidth());
+
+        // A column of text with no width still sizes the table to its content.
+        $columns[2] = ['key' => 'due', 'label' => 'Due'];
+        $loose = $this->mountTwigComponent('Ui:DataTable', ['columns' => $columns, 'rows' => [['id' => 'a1', 'cells' => ['name' => 'Write the brief', 'star' => $star, 'due' => '1 Dec']]], 'resizable' => true]);
+        self::assertInstanceOf(DataTable::class, $loose);
+        self::assertFalse($loose->fixed());
     }
 
     public function testAToggleIsNotPressedUnlessItSaysSoAndSendsItsTextFields(): void
@@ -895,20 +912,20 @@ final class DataTableTest extends KernelTestCase
         yield 'row without cells' => [['rows' => [['id' => 'a']]]];
         yield 'row with unsafe href' => [['rows' => [['id' => 'a', 'href' => 'javascript:alert(1)', 'cells' => []]]]];
         yield 'selectable row without id' => [['selectable' => true, 'rows' => [['cells' => ['name' => 'x']]]]];
-        yield 'cell with unknown tone' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'tone' => 'pink']]]]]];
+        yield 'cell with unknown tone' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'tone' => 'violet']]]]]];
         yield 'cell with object value' => [['rows' => [['cells' => ['name' => new \stdClass()]]]]];
         yield 'array cell without text' => [['rows' => [['cells' => ['name' => ['tone' => 'red']]]]]];
         yield 'icon cell without text' => [['rows' => [['cells' => ['name' => ['icon' => 'send']]]]]];
         yield 'icon cell with an icon that is not a name' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'icon' => ['send']]]]]]];
         yield 'icon cell with an unknown icon' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'icon' => 'rocket']]]]]];
-        yield 'icon cell with an unknown tone' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'icon' => 'send', 'tone' => 'pink']]]]]];
+        yield 'icon cell with an unknown tone' => [['rows' => [['cells' => ['name' => ['text' => 'x', 'icon' => 'send', 'tone' => 'violet']]]]]];
         yield 'report with a selection' => [['rowHeader' => true, 'selectable' => true]];
         yield 'report whose rows are reordered' => [['rowHeader' => true, 'reorder' => ['url' => '/reorder', 'token' => 'tok', 'label' => 'Move']]];
         yield 'row of an unknown kind' => [['rows' => [['kind' => 'sum', 'cells' => []]]]];
         yield 'row of a kind that is not a string' => [['rows' => [['kind' => 5, 'cells' => []]]]];
         yield 'row group that is not an array' => [['rows' => [['group' => 'a', 'cells' => []]]]];
         yield 'row group without a label' => [['rows' => [['group' => ['key' => 'a'], 'cells' => []]]]];
-        yield 'row group with a bad badge' => [['rows' => [['group' => ['key' => 'a', 'label' => 'A', 'badge' => ['label' => 'x', 'tone' => 'pink']], 'cells' => []]]]];
+        yield 'row group with a bad badge' => [['rows' => [['group' => ['key' => 'a', 'label' => 'A', 'badge' => ['label' => 'x', 'tone' => 'violet']], 'cells' => []]]]];
         yield 'figure that is not a text' => [['rows' => [['cells' => ['name' => ['figure' => 5]]]]]];
         yield 'figure with an unsafe href' => [['rows' => [['cells' => ['name' => ['figure' => '5', 'href' => 'javascript:alert(1)']]]]]];
         yield 'figure that opens nowhere known' => [['rows' => [['cells' => ['name' => ['figure' => '5', 'href' => '/x', 'opens' => 'window']]]]]];
@@ -1053,7 +1070,7 @@ final class DataTableTest extends KernelTestCase
         self::assertSame('Rebills Cloud Host', $cell->filter('[data-cell-flag]')->first()->attr('title'));
         self::assertStringContainsString('bg-badge-amber', (string) $cell->filter('[data-cell-flag]')->last()->attr('class'));
 
-        foreach ([['flags' => [['label' => 'x', 'tone' => 'gray']]], ['text' => 'T', 'flags' => []], ['text' => 'T', 'flags' => [['label' => 'x', 'tone' => 'pink']]]] as $wrong) {
+        foreach ([['flags' => [['label' => 'x', 'tone' => 'gray']]], ['text' => 'T', 'flags' => []], ['text' => 'T', 'flags' => [['label' => 'x', 'tone' => 'violet']]]] as $wrong) {
             try {
                 $this->mountTwigComponent('Ui:DataTable', ['columns' => self::COLUMNS, 'rows' => [['id' => 'a1', 'cells' => ['name' => $wrong]]]]);
                 self::fail('A cell with badges after it needs a text and known badges.');
@@ -1065,7 +1082,7 @@ final class DataTableTest extends KernelTestCase
     #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testAFlaggedCellNeedsATextAndAKnownBadge(): void
     {
-        foreach ([['flag' => ['label' => 'x']], ['text' => '', 'flag' => ['label' => 'x']], ['text' => 'T', 'flag' => ['tone' => 'gray']], ['text' => 'T', 'flag' => ['label' => 'x', 'tone' => 'pink']], ['text' => 'T', 'flag' => ['label' => 'x', 'icon' => 'no-such-icon']]] as $cell) {
+        foreach ([['flag' => ['label' => 'x']], ['text' => '', 'flag' => ['label' => 'x']], ['text' => 'T', 'flag' => ['tone' => 'gray']], ['text' => 'T', 'flag' => ['label' => 'x', 'tone' => 'violet']], ['text' => 'T', 'flag' => ['label' => 'x', 'icon' => 'no-such-icon']]] as $cell) {
             try {
                 $this->mountTwigComponent('Ui:DataTable', ['columns' => self::COLUMNS, 'rows' => [['id' => 'a1', 'cells' => ['name' => $cell]]]]);
                 self::fail('A flagged cell without a text or with an unknown badge was accepted.');
@@ -1077,7 +1094,7 @@ final class DataTableTest extends KernelTestCase
     #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testABadgesCellNeedsBadgesWithLabelsAndKnownTones(): void
     {
-        foreach ([['badges' => []], ['badges' => [['tone' => 'red']]], ['badges' => [['label' => 'Bug', 'tone' => 'blue']]], ['badges' => 'Bug']] as $cell) {
+        foreach ([['badges' => []], ['badges' => [['tone' => 'red']]], ['badges' => [['label' => 'Bug', 'tone' => 'violet']]], ['badges' => 'Bug']] as $cell) {
             try {
                 $this->mountTwigComponent('Ui:DataTable', ['columns' => self::COLUMNS, 'rows' => [['id' => 'a1', 'cells' => ['name' => $cell]]]]);
                 self::fail('A badges cell without valid badges was accepted.');

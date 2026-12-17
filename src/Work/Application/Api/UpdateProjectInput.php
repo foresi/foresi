@@ -26,13 +26,17 @@ use Foresi\Work\Domain\Project;
     tool: 'foresi_update_project',
     scope: 'projects:write',
     title: 'Update a project',
-    description: 'Changes the name, client or description of a project and keeps the rest; client_id sent as null leaves the project without a client. Only the owners and team members may (forbidden).',
+    description: 'Changes the name, client or description of a project and keeps the rest; client_id sent as null leaves the project without a client. tag_ids (by id) or tags (by name, a name of no tag creating it) replaces its tags; add_tags and remove_tags, each names or ids, change only those, and go with neither of the two. Only the owners and team members may (forbidden).',
     response: 'ProjectDetail',
 )]
 final readonly class UpdateProjectInput
 {
     /**
      * @param array<string, mixed>|Omitted $customFields
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
+     * @param list<string>|Omitted         $addTags
+     * @param list<string>|Omitted         $removeTags
      */
     public function __construct(
         #[Field('The id of the project.', format: 'uuid')]
@@ -46,6 +50,14 @@ final readonly class UpdateProjectInput
         #[Field('The custom fields to change, by key, as foresi_list_fields lists them for projects; null clears one, a field left out keeps its value.', items: Field::ONE_OBJECT)]
         #[CustomFieldsOf(ProjectExtension::RECORD)]
         public array|Omitted $customFields = new Omitted(),
+        #[Field('The tags of the project, by id as foresi_list_tags gives them; replaces those it has.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of the project, by name whatever its case; replaces those it has, a name of no tag creating it.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
+        #[Field('Tags to add, each a name or an id; a name of no tag creates it. Keeps the others.', items: 'string')]
+        public array|Omitted $addTags = new Omitted(),
+        #[Field('Tags to take away, each a name or an id; one the project does not carry changes nothing.', items: 'string')]
+        public array|Omitted $removeTags = new Omitted(),
     ) {
     }
 }

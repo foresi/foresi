@@ -8,10 +8,10 @@ declare(strict_types=1);
 
 namespace Acme\Fleet\Tests;
 
+use Foresi\Contacts\Application\CreateParty;
 use Foresi\Events\Infrastructure\Dbal\EventLogTable;
 use Foresi\Identity\Domain\Role;
 use Foresi\Identity\Domain\User;
-use Foresi\Contacts\Application\CreateParty;
 use Foresi\Party\Contract\Field\ContactExtension;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;

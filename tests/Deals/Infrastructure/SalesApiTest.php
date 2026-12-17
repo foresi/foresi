@@ -22,6 +22,7 @@ use Foresi\Party\Domain\PartyKind;
 use Foresi\Shared\Contract\Mcp\StaffOnlyTool;
 use Foresi\Shared\Contract\Operation\Operation;
 use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
+use Foresi\Tests\Shared\Support\NeedsTags;
 
 /**
  * Sales over REST and MCP: every write declared once with #[Operation], the
@@ -30,6 +31,8 @@ use Foresi\Tests\Shared\Infrastructure\Api\ApiTestCase;
  */
 final class SalesApiTest extends ApiTestCase
 {
+    use NeedsTags;
+
     private string $writer;
     private ?string $session = null;
     private string $petra;
@@ -219,6 +222,46 @@ final class SalesApiTest extends ApiTestCase
 
         $refused = $this->tool('foresi_get_deal', ['id' => '0192f000-0000-7000-8000-000000000000']);
         self::assertTrue($refused['isError'] ?? false);
+    }
+
+    public function testADealCarriesTheFirmsTagsOverRest(): void
+    {
+        self::needsTags();
+        $this->created('/api/v1/deal-stages', ['name' => 'Inquiry']);
+        $roof = $this->created('/api/v1/deals', ['title' => 'Roof audit', 'client_party_id' => $this->customerId, 'tags' => ['VIP', 'Retainer']]);
+        self::assertSame(['Retainer', 'VIP'], array_column($this->listAt('data', 'tags'), 'name'), 'a name of no tag creates it');
+        $tags = array_map(static fn (mixed $id): string => \is_string($id) ? $id : '', array_column($this->listAt('data', 'tags'), 'id', 'name'));
+        self::assertSame(['id', 'name', 'colour'], array_keys($this->listAt('data', 'tags')[0]));
+
+        $facade = $this->created('/api/v1/deals', ['title' => 'Facade', 'client_party_id' => $this->customerId, 'tag_ids' => [$tags['VIP']]]);
+        self::assertSame(['VIP'], array_column($this->listAt('data', 'tags'), 'name'));
+        $this->send('PATCH', '/api/v1/deals/'.$facade, ['add_tags' => ['Soon'], 'remove_tags' => ['vip', 'Nothing']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Soon'], array_column($this->listAt('data', 'tags'), 'name'));
+        $this->send('PATCH', '/api/v1/deals/'.$facade, ['tag_ids' => [$tags['VIP']], 'add_tags' => ['Soon']]);
+        $this->assertProblem(400, 'invalid_parameter');
+        self::assertSame(['tags', 'tags_conflict'], [$this->at('parameter'), $this->at('reason')]);
+        $this->created('/api/v1/deals', ['title' => 'Chimney', 'client_party_id' => $this->customerId]);
+        self::assertSame([], $this->at('data', 'tags'));
+
+        // The list answers the tags too, and filters by any of them, by id or by name whatever its case.
+        $this->get('/api/v1/deals', [], $this->writer);
+        self::assertSame([[], ['Soon'], ['Retainer', 'VIP']], array_map(static fn (array $deal): array => array_column(\is_array($deal['tags']) ? $deal['tags'] : [], 'name'), $this->listAt('data')));
+        $this->get('/api/v1/deals', ['tag' => $tags['VIP']], $this->writer);
+        self::assertSame([$roof], $this->ids());
+        $this->get('/api/v1/deals', ['tag' => 'SOON, retainer'], $this->writer);
+        self::assertSame([$facade, $roof], $this->ids());
+        $this->get('/api/v1/deals', ['tag' => 'Nothing'], $this->writer);
+        self::assertSame([], $this->ids());
+
+        // MCP reads and filters as REST does.
+        $found = $this->tool('foresi_search_deals', ['tag' => ['vip']]);
+        self::assertSame([$roof], array_column($this->arrayIn($found, 'structuredContent', 'data', 'items'), 'id'));
+        self::assertSame([], $this->arrayIn($this->tool('foresi_search_deals', ['tag' => ['Nothing']]), 'structuredContent', 'data', 'items'));
+        $one = $this->tool('foresi_get_deal', ['id' => $roof]);
+        $this->get('/api/v1/deals/'.$roof, [], $this->writer);
+        self::assertSame($this->json()['data'], $this->in($one, 'structuredContent', 'data'));
+        self::assertSame(['Retainer', 'VIP'], array_column($this->arrayIn($one, 'structuredContent', 'data', 'tags'), 'name'));
     }
 
     public function testScopesDecideWhatATokenDoes(): void

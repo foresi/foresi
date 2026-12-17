@@ -1,0 +1,48 @@
+api_tokens:
+  resource:
+    privacy: Privacy requests
+privacy:
+  kind:
+    access: access to their data
+    portability: a portable copy of their data
+    erasure: erasure of their data
+  filed_mail:
+    subject: 'A person asked for {kind}'
+    intro: 'A person asked the firm for {kind} from their profile in Foresi. The request is in Settings → Privacy.'
+    due: 'Answer it by {due}: the firm has one month from the day it came in.'
+    action: Open the request
+  readme:
+    title: Your personal data
+    intro: 'This export answers your request for {kind}, received on {received}. It was generated on {generated} and holds every record the firm keeps about you in Foresi, its business system.'
+    contents:
+      title: What the export holds
+      data: 'every record about you, module by module, with its values and its history (who changed what and when), in JSON, a structured, commonly used and machine-readable format.'
+      readme: this page.
+      files: '{count, plural, =0 {no files are kept about you.} one {the # file kept about you, such as an attachment or a sent document.} other {the # files kept about you, such as attachments and sent documents.}}'
+    counts:
+      title: Records by module
+      none: The firm keeps no records about you in Foresi.
+      module: Module
+      record: Kind of record
+      count: Records
+    purposes:
+      title: Why the firm processes your data
+      text: 'To run its business with you: to keep in touch, to agree, deliver and invoice its work, to pay and be paid, to keep its accounts and tax records as the law requires, and to protect its rights. For a person who works for the firm or with it as a guest, also to give them access to its system and to share work with them.'
+    categories:
+      title: What data it is
+      text: 'Identifying and contact data (names, e-mail addresses, phone numbers, addresses, bank accounts, identification numbers), the records of the firm''s business with you (contacts, deals, tasks, meetings, time, invoices, payments, documents and mail), text people wrote that mentions you, the files of these records, and their history.'
+    recipients:
+      title: Who receives it
+      staff: 'The firm''s owners and staff, and the guests it shares a record with.'
+      mail: The provider that delivers the firm's e-mail, for the messages it sends you.
+      ai_reader: 'The provider of the artificial intelligence the firm uses to read documents it receives, for the documents it has read.'
+      webhooks: The systems the firm connected to Foresi with webhooks, which are told about changes of its records.
+    retention:
+      title: How long it is kept
+      text: 'Records the law makes the firm keep, such as the tax documents it issued and received and its bank records, are kept for up to 10 years from the end of the tax period they belong to. The rest is kept until it is erased, at your request or when the firm no longer needs it. Backups expire on their schedule and are not rewritten; an erasure is applied again to any backup that is restored.'
+    source:
+      title: Where it comes from
+      text: 'From you, from the firm''s staff who recorded it, from your organisation where you act for it, and from public registers the firm checks, such as the business register and the register of VAT payers.'
+    rights:
+      title: Your rights
+      text: 'You may ask the firm for access to your data, for its rectification or erasure, for the restriction of its processing, for a copy in a portable form, and object to its processing. You may also lodge a complaint with a supervisory authority for data protection, in particular in the country where you live or work, or where the firm is.'

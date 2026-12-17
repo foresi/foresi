@@ -19,7 +19,12 @@ use Foresi\Instance\Application\InstanceClock;
 use Foresi\Instance\Application\ZoneFallback;
 use Foresi\Party\Domain\Party;
 use Foresi\Party\Domain\PartyKind;
-use Foresi\Work\Application\ManageLabels;
+use Foresi\Tags\Application\Api\CreateTagInput;
+use Foresi\Tags\Application\Api\TrashTagInput;
+use Foresi\Tags\Application\TagWrites;
+use Foresi\Tags\Contract\Tags;
+use Foresi\Tags\Contract\TagView;
+use Foresi\Tests\Shared\Support\NeedsTags;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageSections;
 use Foresi\Work\Application\ManageTasks;
@@ -41,6 +46,8 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
  */
 abstract class WorkTestCase extends KernelTestCase
 {
+    use NeedsTags;
+
     protected EntityManagerInterface $em;
     protected MockClock $clock;
     protected Membership $owner;
@@ -50,7 +57,6 @@ abstract class WorkTestCase extends KernelTestCase
     protected ManageSections $sections;
     protected ManageWorkflow $workflow;
     protected ManageTasks $tasks;
-    protected ManageLabels $labels;
     protected WorkQueries $queries;
 
     protected function setUp(): void
@@ -83,7 +89,6 @@ abstract class WorkTestCase extends KernelTestCase
         $this->sections = $container->get(ManageSections::class);
         $this->workflow = $container->get(ManageWorkflow::class);
         $this->tasks = $container->get(ManageTasks::class);
-        $this->labels = $container->get(ManageLabels::class);
         $this->queries = $container->get(WorkQueries::class);
     }
 
@@ -91,6 +96,34 @@ abstract class WorkTestCase extends KernelTestCase
     {
         Clock::set(new NativeClock());
         parent::tearDown();
+    }
+
+    /**
+     * A tag of the firm, made by whoever is signed in.
+     *
+     * @return string its id
+     */
+    protected function tag(string $name, ?string $colour = null): string
+    {
+        self::needsTags();
+
+        return self::getContainer()->get(TagWrites::class)->create(new CreateTagInput($name, $colour))->id();
+    }
+
+    protected function trashTag(string $tagId): void
+    {
+        self::needsTags();
+        self::getContainer()->get(TagWrites::class)->trash(new TrashTagInput($tagId));
+    }
+
+    /**
+     * @return list<string> the names of the task's tags, by name
+     */
+    protected function tagsOf(string $taskId): array
+    {
+        self::needsTags();
+
+        return array_map(static fn (TagView $tag): string => $tag->name, self::getContainer()->get(Tags::class)->of('task', [$taskId])[$taskId] ?? []);
     }
 
     protected function signIn(Membership $membership): void

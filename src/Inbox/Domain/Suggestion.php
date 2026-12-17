@@ -12,6 +12,8 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
 
 /**
@@ -64,11 +66,12 @@ class Suggestion implements Audited
     private ?\DateTimeImmutable $decidedAt = null;
 
     #[ORM\Column(name: 'reject_reason', type: 'string', length: self::MAX_REJECT_REASON, nullable: true)]
+    #[PersonalData(PersonalDataKind::FreeText)]
     private ?string $rejectReason = null;
 
     /** @var Collection<int, SuggestionStep> */
     #[ORM\OneToMany(targetEntity: SuggestionStep::class, mappedBy: 'suggestion', cascade: ['persist', 'remove', 'refresh'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $steps;
 
     /**
@@ -82,8 +85,10 @@ class Suggestion implements Audited
         private InboxItem $item,
         array $steps,
         #[ORM\Column(type: 'text')]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private string $rationale,
         #[ORM\Column(type: 'text')]
+        #[PersonalData(PersonalDataKind::FreeText)]
         private string $quote,
         #[ORM\Column(name: 'quote_offset', type: 'integer')]
         private int $quoteOffset,

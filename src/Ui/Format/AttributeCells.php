@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Format;
 
+use Foresi\Shared\Application\Format\MoneyText;
 use Foresi\Shared\Domain\Countries;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\View\AttributeType;

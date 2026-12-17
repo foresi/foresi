@@ -30,9 +30,9 @@ use Foresi\CashFlow\Infrastructure\Column\ForecastRow;
 use Foresi\CashFlow\Infrastructure\ScenarioNames;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Shared\Application\Format\MoneyText;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
-use Foresi\Ui\Format\MoneyText;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -84,9 +84,11 @@ final readonly class ForecastScreen
         'tax_payment' => 'app_taxes',
     ];
 
-    /** Where an item is read on the page of the record it belongs to, by its own id, which closes the sheet: a planned invoice on its deal. */
+    /** Where an item is read on the page of the record it belongs to, by its own id, which closes the sheet: a planned invoice on its deal, a project's unbilled time in the time report. */
     private const array OWNER_PAGES = [
         'deal_billing_entry' => 'app_deal_billing_entry',
+        // The unbilled time of a project, in the time report, where it is invoiced.
+        'project_unbilled_time' => 'app_time_unbilled',
     ];
 
     public function __construct(
@@ -255,28 +257,27 @@ final readonly class ForecastScreen
                 : ['label' => $this->trans('cash_flow.kpi.never_below'), 'tone' => 'green']]
             : ['label' => $this->trans('cash_flow.kpi.minimum'), 'value' => $this->trans('cash_flow.kpi.minimum_unset'), 'note' => $this->trans('cash_flow.kpi.minimum_unset_note')];
 
-        $kpis = [
-            ['label' => $this->trans('cash_flow.kpi.today'), 'value' => $this->whole($forecast->opening), 'note' => $this->origin($forecast)],
-            ['label' => $this->trans('cash_flow.kpi.lowest'), 'value' => $this->whole($forecast->lowest), 'note' => $this->trans('cash_flow.kpi.on_day', ['day' => $this->day($forecast->lowestOn)])],
-            $minimum,
-            ['label' => $this->trans('cash_flow.kpi.end'), 'value' => $this->whole($last instanceof PeriodForecast ? $last->closing : $forecast->opening), 'note' => $last instanceof PeriodForecast ? $this->trans('cash_flow.kpi.on_day', ['day' => $this->day($last->period->end)]) : null],
-        ];
-        // Money in without a day, such as won deals nobody has dated: shown, never in a balance.
+        // Money in without a day, such as won deals nobody has dated or unbilled time: shown, never in a
+        // balance. A KPI strip holds four tiles (Ui:KpiStrip), so it rides on the last one, as its note and link.
         $undated = $forecast->undated;
         $in = $this->total($undated->inflows, $forecast->opening);
+        $endDay = $last instanceof PeriodForecast ? $this->day($last->period->end) : null;
+        $end = ['label' => $this->trans('cash_flow.kpi.end'), 'value' => $this->whole($last instanceof PeriodForecast ? $last->closing : $forecast->opening), 'note' => null !== $endDay ? $this->trans('cash_flow.kpi.on_day', ['day' => $endDay]) : null];
         if (!$in->isZero()) {
             $count = \count(array_filter($undated->lines, static fn (UndatedLine $line): bool => FlowDirection::In === $line->flow->direction))
                 + array_sum(array_map(static fn (HiddenTotal $hidden): int => FlowDirection::In === $hidden->direction ? $hidden->count : 0, $undated->hidden));
             $readable = array_any($undated->lines, static fn (UndatedLine $line): bool => FlowDirection::In === $line->flow->direction);
-            $kpis[] = [
-                'label' => $this->trans('cash_flow.kpi.undated'),
-                'value' => $this->whole($in),
-                'note' => $this->trans('cash_flow.kpi.undated_note', ['count' => $count]),
-                'href' => $readable ? $this->urls->generate('app_cash_flow_items', ['period' => self::UNDATED, 'direction' => FlowDirection::In->value]) : null,
-            ];
+            $note = $this->trans('cash_flow.kpi.undated_note', ['amount' => $this->whole($in), 'count' => $count]);
+            $end['note'] = null !== $end['note'] ? $end['note'].' · '.$note : $note;
+            $end['href'] = $readable ? $this->urls->generate('app_cash_flow_items', ['period' => self::UNDATED, 'direction' => FlowDirection::In->value]) : null;
         }
 
-        return $kpis;
+        return [
+            ['label' => $this->trans('cash_flow.kpi.today'), 'value' => $this->whole($forecast->opening), 'note' => $this->origin($forecast)],
+            ['label' => $this->trans('cash_flow.kpi.lowest'), 'value' => $this->whole($forecast->lowest), 'note' => $this->trans('cash_flow.kpi.on_day', ['day' => $this->day($forecast->lowestOn)])],
+            $minimum,
+            $end,
+        ];
     }
 
     /**

@@ -17,6 +17,7 @@ use Foresi\Shared\Application\View\ListDefinitionSource;
 use Foresi\Shared\Application\View\ListFields;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Work\Application\DueBucket;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Contract\ProjectClients;
 use Foresi\Work\Domain\Priority;
 use Foresi\Work\Domain\StatusType;
@@ -28,7 +29,7 @@ use Foresi\Work\Domain\StatusType;
  *
  * Its fields are those the small-firm tools filter by: the project and its client, who is
  * responsible (me, nobody, a person), how the task is mine, the type of its status (the
- * statuses are per project, their types the same everywhere), the priority, the labels, when
+ * statuses are per project, their types the same everywhere), the priority, the tags, when
  * it is due (a bucket or a date), who created it and when, and when it last changed.
  *
  * A finished task is left out unless a condition asks about the status type, as in a
@@ -42,7 +43,8 @@ use Foresi\Work\Domain\StatusType;
  * neither shows its own (groupOf, sortOf): Mine by when it is due, the rest ungrouped.
  *
  * The client is a field and a grouping only where the address book is installed
- * (ProjectClients); without it a project has no client.
+ * (ProjectClients); without it a project has no client. The tags are a field only where
+ * the Tags module is installed (TaskTags); "labels", their name before, still names it.
  */
 final class TaskLists implements ListDefinitionSource
 {
@@ -55,7 +57,7 @@ final class TaskLists implements ListDefinitionSource
     public const string INVOLVEMENT = 'involvement';
     public const string STATUS_TYPE = 'status_type';
     public const string PRIORITY = 'priority';
-    public const string LABELS = 'labels';
+    public const string TAGS = 'tags';
     public const string DUE = 'due';
     public const string DUE_ON = 'due_on';
     public const string CREATED_BY = 'created_by';
@@ -71,7 +73,7 @@ final class TaskLists implements ListDefinitionSource
     public const string SOURCE_PROJECT = 'project';
     public const string SOURCE_CONTACT = 'contact';
     public const string SOURCE_PERSON = 'person';
-    public const string SOURCE_LABEL = 'label';
+    public const string SOURCE_TAG = 'tag';
 
     /** The shipped views, by their slug. */
     public const string MINE = 'mine';
@@ -107,7 +109,7 @@ final class TaskLists implements ListDefinitionSource
     /** @var array<string, ListDefinition> by the audience of the fields (ListFields::audience()) */
     private array $list = [];
 
-    public function __construct(private readonly ListFields $fields, private readonly ?ProjectClients $clients = null)
+    public function __construct(private readonly ListFields $fields, private readonly ?ProjectClients $clients = null, private readonly ?TaskTags $tags = null)
     {
     }
 
@@ -118,18 +120,27 @@ final class TaskLists implements ListDefinitionSource
 
     public function list(): ListDefinition
     {
-        return $this->list[$this->fields->audience()] ??= new ListDefinition(self::KEY, $this->fields->of(self::KEY, self::ownFields($this->hasClients())), self::defaults(), [self::PROJECT, self::RESPONSIBLE, self::PRIORITY, self::DUE]);
+        return $this->list[$this->fields->audience()] ??= new ListDefinition(self::KEY, $this->fields->of(self::KEY, self::ownFields($this->hasClients(), $this->tags?->filter('t'))), self::defaults(), [self::PROJECT, self::RESPONSIBLE, self::PRIORITY, self::DUE]);
     }
 
     /**
      * The list's definition without the fields other modules add: what code that knows no
      * ListFields reads, such as a test.
      *
-     * @param bool $clients whether the address book is installed, so a project has a client
+     * @param bool                       $clients whether the address book is installed, so a project has a client
+     * @param array{string, string}|null $tags    the tags of a task as TaskTags::filter() reads them, null without the Tags module
      */
-    public static function plain(bool $clients = true): ListDefinition
+    public static function plain(bool $clients = true, ?array $tags = null): ListDefinition
     {
-        return new ListDefinition(self::KEY, self::ownFields($clients), self::defaults(), [self::PROJECT, self::RESPONSIBLE, self::PRIORITY, self::DUE]);
+        return new ListDefinition(self::KEY, self::ownFields($clients, $tags), self::defaults(), [self::PROJECT, self::RESPONSIBLE, self::PRIORITY, self::DUE]);
+    }
+
+    /**
+     * Whether a task carries tags: where the Tags module is installed.
+     */
+    public function hasTags(): bool
+    {
+        return $this->tags instanceof TaskTags;
     }
 
     /**
@@ -177,9 +188,11 @@ final class TaskLists implements ListDefinitionSource
     }
 
     /**
+     * @param array{string, string}|null $tags
+     *
      * @return list<Field>
      */
-    private static function ownFields(bool $clients): array
+    private static function ownFields(bool $clients, ?array $tags): array
     {
         $person = static fn (string $key, string $label): Field => new Field($key, FieldType::Reference, $label, source: self::SOURCE_PERSON);
         $priorities = array_column(Priority::cases(), 'value');
@@ -197,7 +210,8 @@ final class TaskLists implements ListDefinitionSource
             ]),
             new Field(self::STATUS_TYPE, FieldType::Enum, 'work.tasks.field.status_type', options: $types, optionLabels: self::labels('work.settings.type.', $types)),
             new Field(self::PRIORITY, FieldType::Enum, 'work.task.field.priority', options: $priorities, optionLabels: self::labels('work.priority.', $priorities)),
-            new Field(self::LABELS, FieldType::Reference, 'work.task.field.labels', source: self::SOURCE_LABEL),
+            // A task's tags, read in its links to tags out of the trash: "is not" and "is empty" hold when none matches.
+            ...null === $tags ? [] : [new Field(self::TAGS, FieldType::Reference, 'work.task.field.tags', source: self::SOURCE_TAG, aliases: ['labels'], expression: $tags[1], within: $tags[0])],
             new Field(self::DUE, FieldType::Enum, 'work.filter.due', options: $dues, optionLabels: self::labels('work.filter.due_', $dues)),
             new Field(self::DUE_ON, FieldType::Date, 'work.tasks.field.due_on'),
             $person(self::CREATED_BY, 'work.tasks.field.created_by'),

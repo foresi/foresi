@@ -1,0 +1,93 @@
+nav:
+  item:
+    tags: Tags
+api_tokens:
+  resource:
+    tags: Tags
+tags:
+  title: Tags
+  new: New tag
+  edit: Edit
+  edit_title: 'Edit the tag {name}'
+  saved: 'The tag {name} is saved.'
+  views: Views of the tags
+  search: Search by name
+  cancel: Cancel
+  save: Save
+  errors_title: Correct these fields
+  tab:
+    all: All
+    trash: Trash
+  column:
+    name: Name
+    preview: Preview
+    records: Records
+    created_at: Created
+    deleted_by: Trashed by
+    deleted_at: Trashed
+  field:
+    name: Name
+    colour: Colour
+    trashed: In the trash
+  colour:
+    next: The next free colour
+    blue: Blue
+    green: Green
+    purple: Purple
+    amber: Amber
+    teal: Teal
+    pink: Pink
+    red: Red
+    gray: Gray
+  empty:
+    title: No tags yet
+    text: One list of tags sorts the records of the whole firm.
+    filtered_title: Nothing matches the filter
+    reset: Clear the filter
+  trash:
+    action: Move to trash
+    done: 'The tag {name} is in the trash.'
+    undo: Undo
+    restore: Restore
+    restored: 'The tag {name} is restored on its records.'
+    purge: '{days, plural, one {Tags in the trash are deleted for good after # day.} other {Tags in the trash are deleted for good after # days.}}'
+    empty_title: The trash is empty
+    empty: Trashed tags wait here before they are gone for good. A restored tag goes back on its records.
+  merge:
+    action: Merge into…
+    title: 'Merge the tag {name}'
+    target: The tag that stays
+    choose: Choose a tag
+    consequence: '{records, plural, =0 {No record carries {name}.} one {# record carries {name}; it gets the chosen tag instead.} other {# records carry {name}; each gets the chosen tag instead.}} {name} is then deleted for good. This cannot be undone.'
+    submit: Merge for good
+    none: There is no other tag to merge this one into.
+    done: '{name} is merged into {target}; {records, plural, one {# record changed.} other {# records changed.}}'
+    error:
+      target: Choose the tag that stays.
+  error:
+    name_required: Enter the name of the tag.
+    colour: Choose a colour.
+  refused:
+    tags_conflict: Replace the tags or add and take some away, not both at once.
+    forbidden: Only the owners and members of the firm manage its tags.
+    not_found: There is no such tag.
+    tag_not_found: One of the tags is gone or in the trash.
+    name_taken: Another tag has this name, whatever its case.
+    trashed: The tag is in the trash. Restore it first.
+    merge_into_itself: A tag cannot be merged into itself.
+    merged_tags_required: Choose a tag to merge.
+    name_required: Enter the name of the tag.
+    name_too_long: The name is at most 60 characters long.
+    colour_unknown: Choose a colour.
+  record:
+    title: 'Tags of {name}'
+    none: No tags.
+    edit: Choose tags
+    search: Search tags
+    no_match: No tag matches.
+    create: 'Create tag “{name}”'
+    new: New tag
+    new_help: Creates the tag in the next free colour and adds it here.
+  relation:
+    tags: Tags
+    name: Tag

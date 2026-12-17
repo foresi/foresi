@@ -13,11 +13,10 @@ use Foresi\Shared\Contract\Mcp\StaffOnlyTool;
 use Foresi\Shared\Contract\Mcp\ToolOutput;
 use Foresi\Shared\Contract\Mcp\ToolRefusal;
 use Foresi\Shared\Contract\Mcp\ToolSchema;
+use Foresi\Shared\Contract\Refused;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
-use Foresi\Timesheet\Application\TimeRefused;
 use Foresi\Timesheet\Infrastructure\Api\ProjectHourlyRateApiController;
 use Foresi\Timesheet\Infrastructure\Api\TimesheetJson;
-use Foresi\Work\Application\WorkRefused;
 
 /**
  * The project's own hourly rate, as GET /api/v1/projects/{id}/hourly-rate writes it.
@@ -64,7 +63,7 @@ final readonly class GetProjectHourlyRateTool implements ReadTool, StaffOnlyTool
         $projectId = ToolSchema::text($arguments, 'project_id') ?? '';
         try {
             $rate = $this->settings->ownHourlyRate($projectId);
-        } catch (TimeRefused|WorkRefused $refused) {
+        } catch (Refused $refused) {
             throw ToolRefusal::of($refused);
         }
 

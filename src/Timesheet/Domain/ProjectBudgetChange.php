@@ -11,8 +11,10 @@ namespace Foresi\Timesheet\Domain;
 use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditRooted;
+use Foresi\Shared\Contract\Privacy\PersonalData;
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Id;
-use Foresi\Work\Domain\Project;
+use Foresi\Work\Contract\ProjectRef;
 
 /**
  * One dated change of a project's time budget, plus or minus, such as "+8 h
@@ -40,15 +42,17 @@ class ProjectBudgetChange implements Audited, AuditRooted
      * @throws \DomainException when the minutes are zero or out of range, or the note is too long
      */
     public function __construct(
-        #[ORM\ManyToOne(targetEntity: Project::class)]
+        #[ORM\ManyToOne(targetEntity: ProjectRef::class)]
         #[ORM\JoinColumn(name: 'project_id', nullable: false, onDelete: 'CASCADE')]
-        private readonly Project $project,
+        private readonly ProjectRef $project,
         #[ORM\Column(name: 'effective_on', type: 'date_immutable')]
         private readonly \DateTimeImmutable $effectiveOn,
         #[ORM\Column(type: 'integer')]
         private readonly int $minutes,
         #[ORM\Column(type: 'string', length: self::MAX_NOTE_LENGTH)]
-        private readonly string $note,
+        /** Not readonly: the erasure of a person replaces the mentions of them in it. */
+        #[PersonalData(PersonalDataKind::FreeText)]
+        private string $note,
         /** The activity the change comes from, such as an e-mail, linked to the project. */
         #[ORM\Column(name: 'source_activity_id', type: 'guid', nullable: true)]
         private readonly ?string $sourceActivityId,
@@ -76,7 +80,7 @@ class ProjectBudgetChange implements Audited, AuditRooted
         return $this->id;
     }
 
-    public function project(): Project
+    public function project(): ProjectRef
     {
         return $this->project;
     }

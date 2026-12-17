@@ -1,0 +1,47 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    A first password, for someone who signs in with a provider or a passkey only, in a dialog over the
+    password page; the same URL is a page of its own. No current password to ask: the person confirmed
+    it is them before this page opened. The new password once, with Show password.
+    Variables: email, min, error.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = 'password.set_title'|trans %}
+{% set crumbs = [{label: 'password.title'|trans, href: path('app_account_password')}, {label: title}] %}
+{% set form_invalid = error is not null %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="password-set-form" action="{{ path('app_account_password_set') }}" class="grid gap-4" novalidate data-controller="password-reveal">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\PasswordController::TOKEN')) }}">
+        {# For password managers: the account the new password belongs to. #}
+        <input type="hidden" name="username" autocomplete="username" value="{{ email }}">
+        <p class="m-0 text-small text-muted">{{ 'password.set_intro'|trans }}</p>
+        <twig:Ui:TextInput type="password" name="newPassword" id="new-password" :label="'password.field.new'|trans" :help="'password.field.new_help'|trans({min: min})" :error="error" required minlength="{{ min }}" autocomplete="new-password" data-password-reveal-target="input" />
+        {# Only with JavaScript, which it needs. #}
+        <div data-password-reveal-target="toggle" hidden>
+            <twig:Ui:Checkbox name="showPasswords" id="show-passwords" :label="'password.field.show_one'|trans" data-action="password-reveal#toggle" />
+        </div>
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'password.cancel'|trans }}</twig:Ui:Button>
+    <twig:Ui:Button type="submit" form="password-set-form" variant="primary">{{ 'password.set_save'|trans }}</twig:Ui:Button>
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="key-round" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_account_password')">{{ 'password.cancel'|trans }}</twig:Ui:Button>
+            <twig:Ui:Button type="submit" form="password-set-form" variant="primary">{{ 'password.set_save'|trans }}</twig:Ui:Button>
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

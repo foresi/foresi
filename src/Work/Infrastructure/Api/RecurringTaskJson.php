@@ -8,9 +8,12 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Infrastructure\Api;
 
+use Foresi\Identity\Application\UserNames;
 use Foresi\Shared\Domain\Schedule\PeriodText;
 use Foresi\Shared\Infrastructure\Api\JsonValues;
 use Foresi\Work\Application\ManageRecurringTasks;
+use Foresi\Work\Application\TaskTag;
+use Foresi\Work\Application\TaskTags;
 use Foresi\Work\Domain\RecurringTask;
 use Foresi\Work\Domain\RecurringTaskState;
 use Foresi\Work\Domain\Task;
@@ -21,7 +24,7 @@ use Foresi\Work\Domain\Task;
  */
 final readonly class RecurringTaskJson
 {
-    public function __construct(private ManageRecurringTasks $recurring)
+    public function __construct(private ManageRecurringTasks $recurring, private UserNames $names, private ?TaskTags $tags = null)
     {
     }
 
@@ -53,11 +56,11 @@ final readonly class RecurringTaskJson
         return self::item($recurring) + [
             'description' => $recurring->description(),
             'section' => $section instanceof \Foresi\Work\Domain\Section ? ['id' => $section->id(), 'name' => $section->name()] : null,
-            'responsible' => $responsible instanceof \Foresi\Identity\Domain\Membership ? ['id' => $responsible->id(), 'name' => $responsible->user()->displayName()] : null,
+            'responsible' => $responsible instanceof \Foresi\Identity\Domain\Membership ? ['id' => $responsible->id(), 'name' => $this->names->of($responsible)] : null,
             'priority' => $recurring->priority()->value,
             'private' => $recurring->isPrivate(),
             'estimate_minutes' => $recurring->estimateMinutes(),
-            'label_ids' => $recurring->labelIds(),
+            'tags' => $this->tags($recurring),
             'watcher_ids' => $recurring->watcherIds(),
             'subtasks' => $recurring->subtasks(),
             'custom_fields' => [] === $recurring->customFields() ? new \stdClass() : $recurring->customFields(),
@@ -100,5 +103,22 @@ final readonly class RecurringTaskJson
             'due_on' => $recurring->dueOn($on)->format('Y-m-d'),
             'title' => PeriodText::resolve($recurring->title(), $on),
         ], $recurring->upcoming($count));
+    }
+
+    /**
+     * The tags each task gets, those out of the trash, by name.
+     *
+     * @return list<array{id: string, name: string, colour: string}>
+     */
+    private function tags(RecurringTask $recurring): array
+    {
+        if (!$this->tags instanceof TaskTags || [] === $recurring->tagIds()) {
+            return [];
+        }
+
+        return array_values(array_map(
+            static fn (TaskTag $tag): array => $tag->toArray(),
+            array_filter($this->tags->all(), static fn (TaskTag $tag): bool => \in_array($tag->id, $recurring->tagIds(), true)),
+        ));
     }
 }

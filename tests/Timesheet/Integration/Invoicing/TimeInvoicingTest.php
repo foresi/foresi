@@ -24,10 +24,11 @@ use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Work\Application\WorkTestCase;
 use Foresi\Timesheet\Application\ManageTime;
 use Foresi\Timesheet\Application\ProjectTimeSettings;
+use Foresi\Timesheet\Domain\PersonRate;
 use Foresi\Timesheet\Integration\Invoicing\TimeCandidate;
 use Foresi\Timesheet\Integration\Invoicing\TimeInvoicing;
 use Foresi\Timesheet\Integration\Invoicing\TimeScope;
-use Foresi\Work\Application\ProjectRow;
+use Foresi\Work\Contract\ProjectSummary;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\WorkflowTemplate;
 use Symfony\Component\HttpFoundation\Request;
@@ -77,7 +78,7 @@ final class TimeInvoicingTest extends WorkTestCase
         $this->projects->create('Zoo', $this->customer->id(), WorkflowTemplate::Simple);
         $this->projects->archive($apps->id());
 
-        self::assertSame(['Apps', 'Website', 'Zoo'], array_map(static fn (ProjectRow $row): string => $row->name, $this->invoicing->projects()));
+        self::assertSame(['Apps', 'Website', 'Zoo'], array_map(static fn (ProjectSummary $row): string => $row->name, $this->invoicing->projects()));
     }
 
     public function testOnlyFinishedTimeOfTheProjectsChosenIsOffered(): void
@@ -94,8 +95,8 @@ final class TimeInvoicingTest extends WorkTestCase
     public function testEachPersonsTimeHasTheirOwnRate(): void
     {
         self::getContainer()->get(ProjectTimeSettings::class)->setHourlyRate($this->website->id(), null);
-        $this->owner->changeHourlyRate(Money::of('1500', Currency::of('CZK')));
-        $this->member->changeHourlyRate(Money::of('800', Currency::of('CZK')));
+        $this->em->persist(new PersonRate($this->owner, Money::of('1500', Currency::of('CZK'))));
+        $this->em->persist(new PersonRate($this->member, Money::of('800', Currency::of('CZK'))));
         $this->em->flush();
         $this->logged($this->website, '2026-10-05');
         $this->signIn($this->member);

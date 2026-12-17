@@ -8,11 +8,9 @@ declare(strict_types=1);
 
 namespace Foresi\Work\Infrastructure\Mail;
 
-use Foresi\Identity\Domain\Membership;
-use Foresi\Work\Infrastructure\Controller\NotificationController;
-use Foresi\Work\Infrastructure\Controller\NotificationSettingsController;
-use Foresi\Work\Infrastructure\Controller\TaskController;
-use Foresi\Work\Infrastructure\Controller\UnsubscribeController;
+use Foresi\Identity\Contract\MembershipRef;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
+use Foresi\Work\Contract\WorkScreens;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -21,38 +19,40 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * e-mail names the person and the kind, and is signed with the secret of the
  * installation, so it works without signing in and cannot be changed to stop
  * someone else's. It does not expire, as an old e-mail should still stop the
- * next ones.
+ * next ones. An instance without screens has none of the links (ADR 0061).
  */
 final readonly class NotificationLinks
 {
-    public function __construct(private UrlGeneratorInterface $urls, private UriSigner $signer)
+    public function __construct(private ScreenUrls $urls, private UriSigner $signer)
     {
     }
 
-    public function task(string $taskId): string
+    public function task(string $taskId): ?string
     {
-        return $this->urls->generate(TaskController::ROUTE, ['id' => $taskId], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->urls->of(WorkScreens::TASK, ['id' => $taskId], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
-    public function inbox(): string
+    public function inbox(): ?string
     {
-        return $this->urls->generate(NotificationController::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->urls->of(WorkScreens::NOTIFICATIONS, [], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
-    public function settings(): string
+    public function settings(): ?string
     {
-        return $this->urls->generate(NotificationSettingsController::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->urls->of(WorkScreens::NOTIFICATION_SETTINGS, [], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     /**
      * @param string $what the value of a kind, or the digest
      */
-    public function unsubscribe(Membership $membership, string $what): string
+    public function unsubscribe(MembershipRef $membership, string $what): ?string
     {
-        return $this->signer->sign($this->urls->generate(UnsubscribeController::ROUTE, [
+        $url = $this->urls->of(WorkScreens::UNSUBSCRIBE, [
             'membership' => $membership->id(),
             'what' => $what,
-            'lang' => $membership->user()->locale(),
-        ], UrlGeneratorInterface::ABSOLUTE_URL));
+            'lang' => $membership->locale(),
+        ], UrlGeneratorInterface::ABSOLUTE_URL);
+
+        return null === $url ? null : $this->signer->sign($url);
     }
 }

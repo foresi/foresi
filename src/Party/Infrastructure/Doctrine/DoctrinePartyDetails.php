@@ -13,6 +13,7 @@ use Foresi\Audit\Domain\AuditAction;
 use Foresi\Audit\Domain\AuditEntry;
 use Foresi\Party\Application\PartyDetails;
 use Foresi\Party\Application\PartyHistoryEntry;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Party\Domain\AddressType;
 use Foresi\Party\Domain\ContactLink;
 use Foresi\Party\Domain\EmailPurpose;
@@ -40,7 +41,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
     {
     }
 
-    public function addresses(Party $party): array
+    public function addresses(PartyRef $party): array
     {
         /** @var list<PartyAddress> $addresses */
         $addresses = $this->em->createQuery('SELECT a FROM '.PartyAddress::class.' a WHERE a.party = :party ORDER BY a.id')->setParameter('party', $party)->getResult();
@@ -49,7 +50,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $addresses;
     }
 
-    public function billingAddress(Party $party): ?PartyAddress
+    public function billingAddress(PartyRef $party): ?PartyAddress
     {
         foreach ($this->addresses($party) as $address) {
             if (AddressType::Billing === $address->type()) {
@@ -60,7 +61,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return null;
     }
 
-    public function emails(Party $party): array
+    public function emails(PartyRef $party): array
     {
         /** @var list<PartyEmail> $emails */
         $emails = $this->em->createQuery('SELECT e FROM '.PartyEmail::class.' e WHERE e.party = :party ORDER BY e.id')->setParameter('party', $party)->getResult();
@@ -68,7 +69,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $emails;
     }
 
-    public function generalEmail(Party $party): ?PartyEmail
+    public function generalEmail(PartyRef $party): ?PartyEmail
     {
         foreach ($this->emails($party) as $email) {
             if (EmailPurpose::General === $email->purpose()) {
@@ -79,12 +80,12 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return null;
     }
 
-    public function invoicingEmails(Party $party): array
+    public function invoicingEmails(PartyRef $party): array
     {
         return array_values(array_filter($this->emails($party), static fn (PartyEmail $email): bool => EmailPurpose::General !== $email->purpose()));
     }
 
-    public function bankAccounts(Party $party): array
+    public function bankAccounts(PartyRef $party): array
     {
         /** @var list<PartyBankAccount> $accounts */
         $accounts = $this->em->createQuery('SELECT b FROM '.PartyBankAccount::class.' b WHERE b.party = :party ORDER BY b.id')->setParameter('party', $party)->getResult();
@@ -93,7 +94,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $accounts;
     }
 
-    public function contactLinks(Party $party): array
+    public function contactLinks(PartyRef $party): array
     {
         /** @var list<ContactLink> $links */
         $links = $this->em->createQuery('SELECT l FROM '.ContactLink::class.' l WHERE l.company = :party OR l.person = :party ORDER BY l.id')->setParameter('party', $party)->getResult();
@@ -101,7 +102,7 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         return $links;
     }
 
-    public function history(Party $party): array
+    public function history(PartyRef $party, ?\Closure $linked = null): array
     {
         $entries = $this->auditEntries('a.rootClass = :class AND a.rootId IN (:ids)', Party::class, [$party->id()]);
         // The person's side of a contact link is read by the links the person has now.
@@ -110,14 +111,19 @@ final readonly class DoctrinePartyDetails implements PartyDetails
         if ([] !== $links) {
             $entries = $this->merged($entries, $this->auditEntries('a.entityClass = :class AND a.entityId IN (:ids)', ContactLink::class, $links));
         }
-        // The row another module keeps for every contact is made with it and shows only its changes;
-        // the custom fields a contact is made with (ADR 0045) show as an entry of their own.
-        $entries = array_values(array_filter($entries, static fn (AuditEntry $entry): bool => AuditAction::Created !== $entry->action() || isset(self::SUBJECTS[$entry->entityClass()]) || is_a($entry->entityClass(), RecordExtension::class, true)));
+        $history = [];
+        foreach ($entries as $entry) {
+            // What the caller names of another module's links, such as a tag added or taken away.
+            $link = $linked instanceof \Closure && !isset(self::SUBJECTS[$entry->entityClass()]) ? $linked($entry->entityClass(), $entry->changes()) : null;
+            // The row another module keeps for every contact is made with it and shows only its changes;
+            // the custom fields a contact is made with (ADR 0045) show as an entry of their own.
+            if (null === $link && AuditAction::Created === $entry->action() && !isset(self::SUBJECTS[$entry->entityClass()]) && !is_a($entry->entityClass(), RecordExtension::class, true)) {
+                continue;
+            }
+            $history[] = new PartyHistoryEntry($entry->occurredAt(), self::SUBJECTS[$entry->entityClass()] ?? 'party', $entry->action()->value, array_keys($entry->changes()), $entry->entityClass(), $link);
+        }
 
-        return array_map(
-            static fn (AuditEntry $entry): PartyHistoryEntry => new PartyHistoryEntry($entry->occurredAt(), self::SUBJECTS[$entry->entityClass()] ?? 'party', $entry->action()->value, array_keys($entry->changes()), $entry->entityClass()),
-            $entries,
-        );
+        return $history;
     }
 
     /**

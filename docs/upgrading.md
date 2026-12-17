@@ -23,11 +23,11 @@ collected [below](#upgrade-notes-by-version).
    running, and `bin/console messenger:failed:show` holds nothing new.
 3. Take a backup (`ops/backup.sh --tag pre-upgrade`) and confirm
    `/var/lib/foresi/backup.status` says `result=ok`.
-4. Deploy the new tag ([deploy](operations.md#deploy)). The deploy dumps again
-   before the migrations, migrates with `doctrine:migrations:migrate`, stores
-   the default views of the lists with `app:views:sync`, and ends with
-   `messenger:stop-workers`, so the supervisor starts the workers on the new
-   code.
+4. Deploy the new tag ([deploy](operations.md#deploy)). The deploy runs
+   [`app:upgrade`](#the-upgrade-command), which dumps the database again when
+   migrations are pending, migrates and stores the default views of the lists,
+   and ends with `messenger:stop-workers`, so the supervisor starts the workers
+   on the new code.
    When a release adds a module next to existing data, the release notes name
    the one-time command that fills it from what is already stored, for example
    `bin/console margin:recalculate` after installing Margin or
@@ -38,7 +38,52 @@ collected [below](#upgrade-notes-by-version).
 
 If something goes wrong, [roll back](operations.md#rollback). A rollback does
 not revert migrations; after a migration that is not backward compatible, restore
-the `pre-migrate` snapshot with the code.
+the dump `app:upgrade` took before it ([restore a pre-migrate dump](operations.md#restore-a-pre-migrate-dump))
+with the code.
+
+## The upgrade command
+
+`bin/console app:upgrade` runs every step that brings a database to the code of
+the release it belongs to ([ADR 0056](adr/0056-self-host-packaging.md)).
+`ops/deploy.sh` and the Ploi script run it before they switch to the new
+release; run it by hand after `composer update` in an application of your own.
+In order, and stopping at the first step that fails:
+
+1. In the prod environment, it checks that the variables an installation must
+   set are set (marked required in [the environment](reference/environment.md)).
+2. It takes the upgrade lock: a PostgreSQL advisory lock, or a file lock in the
+   share directory with SQLite. A second upgrade of the same database waits for
+   the first, up to `--lock-timeout` seconds (600), then gives up and changes
+   nothing.
+3. It gives the executed migrations of modules that changed their name the new
+   name ([below](#modules-that-change-their-name)).
+4. A database still on the global migration history, from before 0.9.0, is
+   left alone with exit code 2: rebase it as
+   [the module baselines](#the-module-baselines) describe, then run the command
+   again.
+5. It refuses a database that a newer Foresi migrated: one that executed a
+   migration of an installed module which this release does not have. Run that
+   newer release, or restore the backup taken before it. The executed
+   migrations of a module that is no longer installed do not count; its tables
+   stay.
+6. When migrations are pending, it dumps the database into `var/backups`
+   (`APP_BACKUP_DIR`): `pre-migrate-<from>-<to>.dump` from `pg_dump` (`PG_DUMP`
+   names another one, of the server's major version) or `.sqlite`, a copy of an
+   SQLite database. It keeps the newest three. `--no-backup` leaves the dump
+   out, such as where the volume is snapshotted; a new database has nothing to
+   dump.
+7. It runs the pending migrations in one transaction: all of them or none.
+8. It stores the default views of the lists (`app:views:sync`).
+9. It runs the upgrade steps of the installed modules (`UpgradeStep`), such as
+   the Privacy module applying again the erasures of personal data that a
+   restored database lacks ([ADR 0064](adr/0064-erasures-outlive-a-restore.md)).
+   A step that fails fails the upgrade; the migrations stay, so run it again
+   once it is fixed.
+
+Running it again changes nothing. The exit code is 0 when the database is up to
+date, 2 when it is on the global migration history and was left alone, and 1
+otherwise. The dump is the way back from a migration that went wrong, not a
+backup: keep [backups](operations.md#backups) as well.
 
 Some modules say more about their own upgrades: [import](import.md#upgrading),
 [mail](mail.md#upgrading) and [bank pairing](bank-pairing.md#upgrading).
@@ -72,14 +117,14 @@ migrated before moves onto the baselines once, by its version rows alone:
 2. Take a backup: `ops/backup.sh --tag pre-rebase`.
 3. Deploy 0.9.0 or newer. The deploy sees the global history, runs no
    migration and switches to the new release; the schema is already the one it
-   expects.
+   expects. (`app:upgrade` leaves such a database alone with exit code 2.)
 4. From the live release, run `bin/console app:migrations:rebase`. It checks
    that every global migration has been executed and that the schema matches
    the mapping, then replaces the 108 version rows with the baselines of the
    installed modules in one transaction. No table changes. On any other state
    it refuses and changes nothing.
-5. `bin/console doctrine:migrations:up-to-date` must report no pending
-   migration. The next deploys migrate as before.
+5. Run `bin/console app:upgrade`, which runs the migrations that came after
+   the baselines. The next deploys migrate as before.
 
 `app:migrations:rebase --check` changes nothing and tells the state by its
 exit code: 0 for a new database or one on the baselines, 2 for one on the
@@ -93,10 +138,10 @@ executed versions of such a module the new namespace, by their rows alone: in
 one transaction, with no DDL, and with no effect when nothing is left to
 rename. The map is `MigrationHistoryRename::RENAMES`: `Purchasing` became
 `ReceivedDocuments`, `Sales` became `Deals` and `Documents` became
-`DocumentTemplates`. `ops/deploy.sh` runs it before it looks at the
+`DocumentTemplates`. `app:upgrade` does the same before it looks at the
 migrations. `--check` changes nothing and tells the state by its exit code: 0
 when nothing is left to rename, 2 when a rename is due, 1 when the old and the
-new row of one version both exist (the deploy stops).
+new row of one version both exist (the upgrade stops).
 
 ### The address book as its own module
 
@@ -123,7 +168,49 @@ A pull request whose Release notes have `### Upgrading` adds its section here,
 at the top of its minor version, with the same text (see
 [CONTRIBUTING](../CONTRIBUTING.md#releases)).
 
+### 0.15
+
+#### [0.15.0](https://github.com/foresi/foresi/releases/tag/v0.15.0): every module runs without screens, and business modules meet through their contracts (#486)
+
+- Run `bin/console app:upgrade`. The hourly rate of a person moves from Identity to Timesheet: the migration copies every rate into the new table `person_hourly_rate`, and the rates stay where they were in the people settings. The old columns `hourly_rate_minor` and `hourly_rate_currency` of `membership` stay unused until a later release removes them, so a rollback still finds them; a rate changed after the upgrade is not in them. An instance without Timesheet (`foresi/timesheet`) shows no rate field on a person.
+- Modules: the module API is 4.0.0 ([ADR 0061](adr/0061-headless-modules-and-contracts-between-business-modules.md)). A module of your own that requires `^3.x` stops the boot until it is updated; `bin/console app:modules:check --api=4.0` names those modules before the upgrade. To update one:
+  - keep its screens in `Integration/Ui/` and list `ui` in `extra.foresi.optional`, or require `foresi/ui`; it no longer gets Ui through another module;
+  - use another business module only through its `Contract\` namespace, and name another module's entity in an association by the owner's interface, such as `Foresi\Party\Contract\PartyRef` or `Foresi\Identity\Contract\MembershipRef`;
+  - take the classes that moved from their new names, such as Invoicing's `InvoiceInput`, `LineInput` and `SeriesFormat` in `Foresi\Invoicing\Contract` and `Duration` in `Foresi\Shared\Domain`, and replace `Tags::relation()` with `Tags::filter()`;
+  - handle null where a contract gives a screen's address, as an instance without screens has none: the `url` of `TaskSummary`, `ProjectSummary` and `PairingOption`, of Margin's `CostDocument`, `RevenueDocument` and `TemplateLine` and of Cash flow's `PlannedItemSummary`, and what `Banking\Application\PaymentPairing::documentUrl()`, `Import\Contract\ImportedRecords::summaryUrl()` and `Party\Application\ContactImports::summaryUrl()` return; an implementation of those ports returns `?string`, from `ScreenUrls::of()`;
+  - require `"foresi/module-api": "^4.0"`.
+  The [module API history](modules.md#the-module-api-version) lists every change.
+
+### 0.14
+
+#### [0.14.11](https://github.com/foresi/foresi/releases/tag/v0.14.11): contacts' tags in the import, export and document templates; the label tables go (#480)
+
+- Run `bin/console app:upgrade`. The old `label` and `task_label` tables of Work are dropped; their rows have been tags with the same ids since 0.14.0. An instance that never installed the Tags module (`foresi/tags`) and still has labels stops at this migration with a message: install the module and upgrade again, and its labels become tags first.
+
+#### [0.14.0](https://github.com/foresi/foresi/releases/tag/v0.14.0): the tasks carry the firm's tags instead of labels (#458)
+
+- Run `bin/console app:upgrade`. The labels of Work become tags of the Tags module with the same ids, names, colours and trash, and the labels on tasks become their tags; a label whose name a tag already has, whatever its case, joins that tag. The old `label` and `task_label` tables stay unused until a later release removes them. An instance without the Tags module (`foresi/tags`) shows no tags on its tasks, and its labels wait in the old tables until it installs the module and upgrades again.
+- REST API and MCP: the labels of a task are its tags, with no aliases for the old names. Reconnect MCP clients so they reload their tool lists.
+  - The answer `labels` of a task → `tags`, each `{id, name, colour}`.
+  - The write `label_ids` of a task → `tag_ids` (ids) or `tags` (names, a name of no tag creating it; a guest names only tags that exist); on `PATCH` also `add_tags` and `remove_tags`, which change only those tags and go with neither `tag_ids` nor `tags`.
+  - The filter `label_id` of `GET /api/v1/tasks` and `foresi_search_tasks` → `tag`, ids or names separated by commas, whatever their case.
+  - `GET /api/v1/labels` → `GET /api/v1/tags` (scope `tags:read`).
+  - `foresi_list_labels` → `foresi_list_tags`.
+  - The field `labels` in `changed_fields` of the event `work.task.updated` → `tags`.
+  - The `label_ids` of a recurring task → `tag_ids` or `tags`, and on `PATCH` `add_tags` and `remove_tags`; it answers `tags`.
+- Saved views and their columns that used the labels keep working, now on the tags. Bookmarks of `/settings/labels` lead to `/settings/tags`.
+
 ### 0.13
+
+#### [0.13.62](https://github.com/foresi/foresi/releases/tag/v0.13.62): app:upgrade runs every step of an upgrade (#457)
+
+- `ops/deploy.sh` and `ops/ploi-deploy.sh.example` run the new `bin/console app:upgrade` instead of their own migration steps ([the upgrade command](upgrading.md#the-upgrade-command)). On Ploi, copy its step and the link of `var/backups` from the example into the site's deploy script; the script stored in Ploi does not change by itself.
+- The dump before the migrations is now `pg_dump` into `var/backups`, the newest three kept, instead of a restic snapshot by `ops/backup.sh --tag pre-migrate`. The `pg_dump` must be of the server's major version; `PG_DUMP` names another one. To keep the restic snapshot as well, set `BACKUP_COMMAND="ops/backup.sh --tag pre-migrate"` in `deploy.env`. `ops/deploy.sh` links `shared/var/backups` into each release; if `deploy.env` sets `SHARED_DIRS`, add `var/backups` to it.
+- A deploy of an older release onto a database that a newer one migrated now stops before it switches: go back with `ops/rollback.sh`, which runs no migration.
+
+#### [0.13.58](https://github.com/foresi/foresi/releases/tag/v0.13.58): imports are cleaned and checked by the schedule, without cron (#449)
+
+- Remove the cron lines (or timers) that run `app:import:purge` and `app:import:health`: the worker that consumes `scheduler_foresi` runs both now. Left in place they do no harm.
 
 #### [0.13.28](https://github.com/foresi/foresi/releases/tag/v0.13.28): the languages come from the modules, and the default is English (#403)
 

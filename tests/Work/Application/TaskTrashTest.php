@@ -22,7 +22,6 @@ use Foresi\Work\Application\PurgeTaskTrashDaily;
 use Foresi\Work\Application\TaskRow;
 use Foresi\Work\Application\TrashedTask;
 use Foresi\Work\Application\WorkRefused;
-use Foresi\Work\Domain\LabelColour;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\Task;
 use Foresi\Work\Domain\TaskComment;
@@ -67,10 +66,10 @@ final class TaskTrashTest extends WorkTestCase
 
     public function testATaskInTheTrashShowsNowhere(): void
     {
-        $label = $this->labels->create('Design', LabelColour::Green);
+        $design = $this->tag('Design');
         $kept = $this->tasks->create($this->project->id(), 'Kept', responsibleId: $this->owner->id(), dueOn: new \DateTimeImmutable('2026-11-20'));
         $gone = $this->tasks->create($this->project->id(), 'Gone', responsibleId: $this->owner->id(), dueOn: new \DateTimeImmutable('2026-11-09'));
-        $this->tasks->setLabels($gone->id(), [$label->id()]);
+        $this->tasks->changeTags($gone->id(), [$design]);
         $subtask = $this->tasks->create($this->project->id(), 'Gone too', parentId: $kept->id(), responsibleId: $this->owner->id(), dueOn: new \DateTimeImmutable('2026-11-01'));
         $this->tasks->create($this->project->id(), 'Stays', parentId: $kept->id());
         self::assertSame(2, $this->queries->myDueCount());
@@ -93,7 +92,6 @@ final class TaskTrashTest extends WorkTestCase
         $detail = $this->queries->task($kept->id());
         self::assertNotNull($detail);
         self::assertSame([1, ['Stays']], [$detail->task->subtaskCount, array_map(static fn (TaskRow $row): string => $row->title, $detail->task->subtasks)]);
-        self::assertSame([], $this->queries->labelUsage());
         foreach ([$gone, $subtask] as $task) {
             self::assertNull($this->queries->task($task->id()));
             self::assertNull($this->queries->discussion($task->id()));
@@ -229,10 +227,10 @@ final class TaskTrashTest extends WorkTestCase
 
     public function testThePurgeRemovesForGoodWhatIsInTheTrashForMoreThanThirtyDays(): void
     {
-        $label = $this->labels->create('Design', LabelColour::Green);
+        $design = $this->tag('Design');
         $old = $this->tasks->create($this->project->id(), 'Old', responsibleId: $this->member->id());
         $oldSubtask = $this->tasks->create($this->project->id(), 'Old subtask', parentId: $old->id());
-        $this->tasks->setLabels($old->id(), [$label->id()]);
+        $this->tasks->changeTags($old->id(), [$design]);
         $comments = self::getContainer()->get(ManageComments::class);
         $comment = $comments->add($oldSubtask->id(), sprintf('Look, @[Marek Member](membership:%s)', $this->member->id()));
         $comments->delete($comments->add($old->id(), 'Never mind')->id());
@@ -254,7 +252,7 @@ final class TaskTrashTest extends WorkTestCase
 
         $connection = $this->em->getConnection();
         self::assertSame(['Active', 'Young'], $connection->fetchFirstColumn('SELECT title FROM task ORDER BY title'));
-        foreach (['task_comment', 'comment_mention', 'task_label'] as $table) {
+        foreach (['task_comment', 'comment_mention', 'tags_link'] as $table) {
             self::assertSame(0, $this->number('SELECT COUNT(*) FROM '.$table), $table);
         }
         self::assertSame(['Olga Owner', 'Olga Owner'], $connection->fetchFirstColumn('SELECT u.display_name FROM task_watcher w JOIN membership m ON m.id = w.membership_id JOIN app_user u ON u.id = m.user_id'));

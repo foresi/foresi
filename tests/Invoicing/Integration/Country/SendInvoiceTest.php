@@ -17,9 +17,7 @@ use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Instance\Infrastructure\Schedule\ScheduleTick;
 use Foresi\Invoicing\Application\AllocationRequest;
 use Foresi\Invoicing\Application\DeliverInvoiceSend;
-use Foresi\Invoicing\Application\DocumentLinks;
 use Foresi\Invoicing\Application\InvoicePdf;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\PaymentRequest;
 use Foresi\Invoicing\Application\RecordPayment;
 use Foresi\Invoicing\Application\RenderedPdf;
@@ -27,6 +25,7 @@ use Foresi\Invoicing\Application\SendRefused;
 use Foresi\Invoicing\Application\SentFiles;
 use Foresi\Invoicing\Application\SentFileUnreadable;
 use Foresi\Invoicing\Contract\IssuedDocument;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
@@ -39,10 +38,12 @@ use Foresi\Invoicing\Domain\PaymentSource;
 use Foresi\Invoicing\Domain\SendPurpose;
 use Foresi\Invoicing\Infrastructure\Mail\RateLimitedSends;
 use Foresi\Invoicing\Infrastructure\Mail\RouterDocumentLinks;
+use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Party\Domain\EmailPurpose;
 use Foresi\Party\Domain\PartyEmail;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
+use Foresi\Tests\Invoicing\Application\DocumentLinkRoutes;
 use Foresi\Tests\Invoicing\Application\SendingTestCase;
 use Foresi\Tests\Invoicing\Support\SentPaymentCodes;
 use Foresi\Tests\Support\Mail\RecordingMailGateway;
@@ -123,6 +124,24 @@ final class SendInvoiceTest extends SendingTestCase
 
         self::assertSame(SendRefused::TRASHED, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice)));
         $this->assertNothingStoredOrQueued();
+    }
+
+    public function testASendToARestrictedCustomerIsRefusedWhileTheRestrictionLasts(): void
+    {
+        $invoice = $this->issue->issue($this->input());
+        $contacts = self::getContainer()->get(RestrictedContacts::class);
+        // Today is 3 November 2026: the restriction lasts through its last day.
+        $contacts->restrict([$this->customer->id()], new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-03'));
+        $this->em->flush();
+
+        self::assertSame(SendRefused::CONTACT_RESTRICTED, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice)));
+        self::assertSame(SendRefused::CONTACT_RESTRICTED, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice, ['to' => []])), 'before anything else is asked');
+        $this->assertNothingStoredOrQueued();
+
+        $contacts->restrict([$this->customer->id()], new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-02'));
+        $this->em->flush();
+
+        self::assertSame('queued', $this->row($this->sent($invoice)->id())['status'], 'Once the restriction ended the firm sends again.');
     }
 
     public function testNoServerIsRefused(): void
@@ -219,24 +238,24 @@ final class SendInvoiceTest extends SendingTestCase
         $invoice = $this->issue->issue($this->input());
         $container = self::getContainer();
         // As outside the tests, where a loopback base is not allowed.
-        $container->set(DocumentLinks::class, new RouterDocumentLinks($container->get(UrlGeneratorInterface::class), 'http://localhost', false));
+        $this->useLinks(new RouterDocumentLinks(DocumentLinkRoutes::generator($container->get(UrlGeneratorInterface::class)), 'http://localhost', false));
 
         self::assertSame(SendRefused::LOCAL_LINK_BASE, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice)));
         $this->assertNothingStoredOrQueued();
 
         foreach (['http://127.0.0.1:8000', 'http://[::1]', 'https://foresi.localhost', 'http://'] as $base) {
-            self::assertFalse(new RouterDocumentLinks($container->get(UrlGeneratorInterface::class), $base, false)->allowed(), $base);
+            self::assertFalse(new RouterDocumentLinks(DocumentLinkRoutes::generator($container->get(UrlGeneratorInterface::class)), $base, false)->allowed(), $base);
         }
-        self::assertTrue(new RouterDocumentLinks($container->get(UrlGeneratorInterface::class), 'https://invoices.example.com', false)->allowed());
-        self::assertTrue(new RouterDocumentLinks($container->get(UrlGeneratorInterface::class), 'http://localhost', true)->allowed());
+        self::assertTrue(new RouterDocumentLinks(DocumentLinkRoutes::generator($container->get(UrlGeneratorInterface::class)), 'https://invoices.example.com', false)->allowed());
+        self::assertTrue(new RouterDocumentLinks(DocumentLinkRoutes::generator($container->get(UrlGeneratorInterface::class)), 'http://localhost', true)->allowed());
     }
 
     public function testAPlainHttpBaseIsRefusedInProduction(): void
     {
         $invoice = $this->issue->issue($this->input());
         $container = self::getContainer();
-        $urls = $container->get(UrlGeneratorInterface::class);
-        $container->set(DocumentLinks::class, new RouterDocumentLinks($urls, 'http://invoices.example.com', false, 'prod'));
+        $urls = DocumentLinkRoutes::generator($container->get(UrlGeneratorInterface::class));
+        $this->useLinks(new RouterDocumentLinks($urls, 'http://invoices.example.com', false, 'prod'));
 
         self::assertSame(SendRefused::INSECURE_LINK_BASE, $this->refusalOfSend(fn (): InvoiceSend => $this->sent($invoice)));
         $this->assertNothingStoredOrQueued();

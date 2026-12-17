@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Ui\Component;
 
-use Foresi\Ui\Avatar as Initials;
+use Foresi\Shared\Application\Format\Avatar as Initials;
 use Foresi\Ui\Contract\PersonPhotos;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
@@ -16,7 +16,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
  * A person as a circle with the initials of their name on a colour of the brand that "seed",
- * such as the user id, always picks the same (Foresi\Ui\Avatar). A circle is a person and a
+ * such as the user id, always picks the same (Foresi\Shared\Application\Format\Avatar). A circle is a person and a
  * square is a project or a firm (Atlassian Avatar); the initials stand in for a photo
  * (Polaris Avatar). With "photo" the person's own picture fills the circle instead, cut to it
  * (object-cover), with an empty alt as the name is beside it or on the circle. With "user", the

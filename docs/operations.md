@@ -3,7 +3,8 @@
 How to run Foresi on a server of your own: requirements, configuration, the
 layout of releases, the worker and scheduled jobs, deploys and rollbacks,
 monitoring, backups and restores, and a checklist for going live. Upgrades
-are in [docs/upgrading.md](upgrading.md). The scripts
+are in [docs/upgrading.md](upgrading.md). To run the container image instead of
+building releases on the server, read [docs/docker.md](docker.md). The scripts
 named here are in [`ops/`](../ops). Logging is described in
 [docs/logging.md](logging.md).
 
@@ -107,7 +108,7 @@ start fresh after a deploy.
 3. Create the layout and the configuration:
 
    ```bash
-   sudo mkdir -p /srv/foresi/shared/var/share /srv/foresi/shared/var/imports /srv/foresi/releases
+   sudo mkdir -p /srv/foresi/shared/var/share /srv/foresi/shared/var/imports /srv/foresi/shared/var/backups /srv/foresi/releases
    sudo install -m 600 -o www-data -g www-data /dev/null /srv/foresi/shared/.env.local
    sudo chown -R www-data:www-data /srv/foresi
    ```
@@ -118,11 +119,11 @@ start fresh after a deploy.
 4. Deploy as the application user. The first deploy runs every migration:
 
    ```bash
-   sudo -u www-data env PRE_MIGRATE_BACKUP=0 /path/to/foresi/ops/deploy.sh v0.5.0
+   sudo -u www-data /path/to/foresi/ops/deploy.sh v0.5.0
    ```
 
-   On the first deploy the database is empty, so the dump before migrating is
-   skipped here; set up [backups](#backups) before going live.
+   On the first deploy the database is empty, so nothing is dumped before
+   migrating; set up [backups](#backups) before going live.
 5. Create the first user, an owner:
 
    ```bash
@@ -212,12 +213,32 @@ inbox is the only channel and the notification settings say so; nothing fails.
   in e-mails already sent. Links are built on `DEFAULT_URI`, which must be the
   public address of the installation.
 
+Passkeys ([ADR 0059](adr/0059-sign-in-with-a-passkey.md)) belong to the host of
+`DEFAULT_URI`, and a passkey is accepted only from that address, never from the
+`Host` header of a request. Set it to the https address people open; when it
+changes, the passkeys made for the old address stop working and people add new
+ones under **Profile > Passkeys**.
+
+Sign-in providers ([ADR 0060](adr/0060-sign-in-with-an-identity-provider.md))
+send people back to `DEFAULT_URI` followed by `/login/provider/callback`, the
+redirect URI the owner registers at each provider; when `DEFAULT_URI` changes,
+register the new one. Their client secrets are sealed with `MAIL_SECRET_KEYS`,
+like the bank tokens. Foresi reaches providers only on public addresses, without
+following redirects; for a provider on the installation's own network, such as a
+Keycloak beside it, set the container parameter
+`app.sign_in_providers.allow_private_hosts` to `true`.
+
 ## Scheduled jobs
+
+The worker that consumes `scheduler_foresi` runs the timed work of the
+application itself, so it needs no cron: once a day it deletes the files of
+imports that ended over 30 days ago (`import-purge`), and every 15 minutes it
+fails stalled imports and starts queued ones (`import-health`). The commands
+`app:import:purge` and `app:import:health` run the same work by hand. What is
+left for cron or timers is the local check and the backups:
 
 | When | Command | Why |
 | --- | --- | --- |
-| daily 03:15 | `bin/console app:import:purge` | deletes the files of imports ended over 30 days ago |
-| every 15 minutes | `bin/console app:import:health` | fails stalled imports and starts queued ones |
 | every 5 minutes | `bin/console app:health` | optional local check; non-zero exit when down |
 | nightly 02:30 | `ops/backup.sh` | database dump and data directories into restic |
 | weekly | `ops/restore-check.sh` | proves the latest backup restores |
@@ -227,8 +248,6 @@ With cron (`crontab -u www-data -e`); cron mails the output of a failing job to
 
 ```cron
 MAILTO=ops@example.com
-15 3 * * *   cd /srv/foresi/current && php bin/console app:import:purge --env=prod --quiet
-*/15 * * * * cd /srv/foresi/current && php bin/console app:import:health --env=prod --quiet
 30 2 * * *   /srv/foresi/current/ops/backup.sh > /dev/null
 0 5 * * 0    /srv/foresi/current/ops/restore-check.sh > /dev/null
 ```
@@ -364,7 +383,7 @@ stricter of the two would win.
 | `X-Frame-Options` | `SAMEORIGIN`, for browsers that do not read `frame-ancestors` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `same-origin`: no referrer to other sites, while the application's own requests keep the `Origin` its CSRF check reads |
-| `Permissions-Policy` | camera, microphone, location, payment, USB and the other device APIs off |
+| `Permissions-Policy` | camera, microphone, location, payment, USB and the other device APIs off; passkeys (Web Authentication) on for the application's own pages only |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains`, over HTTPS only (`HSTS_MAX_AGE`, `HSTS_INCLUDE_SUBDOMAINS`) |
 
@@ -413,9 +432,10 @@ It fetches the ref into a mirror, exports it into `releases/<timestamp>`, links
 the shared files, runs `composer install --no-dev --optimize-autoloader`,
 checks that every installed module is written for this release's module API
 (`app:modules:check`, which names each one that is not), `importmap:install`, `tailwind:build --minify`, `asset-map:compile`, clears and
-warms the prod cache, dumps the database with `ops/backup.sh --tag pre-migrate`
-when migrations are pending, migrates (unless the database is still on the
-global migration history, see [the module baselines](upgrading.md#the-module-baselines)),
+warms the prod cache, runs [`app:upgrade`](upgrading.md#the-upgrade-command)
+(the upgrade lock, a dump into `var/backups` when migrations are pending, the
+migrations in one transaction and the default views; a database still on the
+global migration history is left alone, see [the module baselines](upgrading.md#the-module-baselines)),
 switches `current` atomically, reloads
 PHP-FPM, tells the workers to restart and keeps the last five releases. A
 failed build is removed and the live release keeps running. Deploying the
@@ -430,10 +450,10 @@ Settings, from the environment or `/srv/foresi/deploy.env`:
 | `REPO_URL` | `https://github.com/foresi/foresi.git` |
 | `PHP`, `COMPOSER` | `php`, `composer` |
 | `KEEP_RELEASES` | `5` |
-| `SHARED_FILES`, `SHARED_DIRS` | `.env.local`; `var/share var/imports` |
+| `SHARED_FILES`, `SHARED_DIRS` | `.env.local`; `var/share var/imports var/backups` |
 | `RELOAD_FPM_COMMAND` | `sudo systemctl reload php8.4-fpm` (allow it in sudoers for the deploy user) |
-| `PRE_MIGRATE_BACKUP` | `1`; `0` skips the dump (SQLite, first install) |
-| `BACKUP_COMMAND` | empty: the new release's `ops/backup.sh --tag pre-migrate` |
+| `PRE_MIGRATE_BACKUP` | `1`: `app:upgrade` dumps the database before pending migrations; `0` runs it with `--no-backup` |
+| `BACKUP_COMMAND` | empty; a command run before pending migrations as well, such as `ops/backup.sh --tag pre-migrate` |
 | `STOP_WORKERS` | `1` |
 
 Migrations run before the switch, while the previous release still serves
@@ -447,8 +467,8 @@ they started from.
 [`ops/ploi-deploy.sh.example`](../ops/ploi-deploy.sh.example) is the same
 sequence as a Ploi deploy script for a site with zero-downtime deployment. Ploi
 clones each release itself and switches the symlink only after the script, so
-the script links `shared/` from the site's `-deploy` folder, builds, migrates,
-and leaves a background step that reloads PHP-FPM and restarts the daemon's
+the script links `shared/` from the site's `-deploy` folder, builds, runs
+`app:upgrade`, and leaves a background step that reloads PHP-FPM and restarts the daemon's
 workers once the switch happened. Ploi keeps three releases.
 
 ## Rollback
@@ -462,9 +482,25 @@ It switches `current`, reloads PHP-FPM and restarts the workers. **It does not
 revert database migrations.** The older code then runs against the newer schema,
 which is fine when the migrations only added tables or nullable columns. When a
 release notes a migration that is not backward compatible (its release notes say
-so under "Upgrading"), roll back by restoring the `pre-migrate` snapshot taken
-just before it ([restore](#restore)) together with the code, and accept that
-whatever was written since is lost.
+so under "Upgrading"), roll back by restoring the dump taken just before it
+([restore a pre-migrate dump](#restore-a-pre-migrate-dump)) together with the
+code, and accept that whatever was written since is lost.
+
+### Restore a pre-migrate dump
+
+`app:upgrade` dumps the database into `shared/var/backups` before it migrates,
+named after the newest migration before and after:
+`pre-migrate-<from>-<to>.dump`. Stop the workers, switch to the release of
+`<from>` with `ops/rollback.sh`, then load the dump into an empty database:
+
+```bash
+sudo -u postgres dropdb foresi && sudo -u postgres createdb -O foresi foresi
+sudo -u postgres pg_restore --no-owner --role=foresi -d foresi /srv/foresi/shared/var/backups/pre-migrate-<from>-<to>.dump
+```
+
+With SQLite the dump is `pre-migrate-<from>-<to>.sqlite`, a copy of the
+database: put it in the place of the database file. Start the workers and
+check `/health`.
 
 ## Upgrades
 
@@ -492,7 +528,11 @@ Moved to [upgrading](upgrading.md#the-address-book-as-its-own-module).
   `failed_messages`, `disk_free_percent` of the data disk and `system_mail`
   (degraded while `SYSTEM_MAILER_DSN` or `SYSTEM_MAIL_FROM` is unset). The HTTP status is
   `200` while ok or degraded and `503` when down. It is rate limited per client
-  address (60 a minute) and holds no business data.
+  address (60 a minute) and holds no business data. The version is the release's, from the
+  file `VERSION` that the release archive, the Docker image, the binary and `ops/deploy.sh`
+  write (a deploy of a commit after a release reports `git describe`, such as
+  `0.14.2-3-g26e3f59`); a checkout without it reports its branch and commit, such as
+  `dev-main@26e3f59fe1a2`.
 - Point an **uptime check** at `https://foresi.example.com/health` every five
   minutes, alerting on anything but `200`, and on `"status":"degraded"` if the
   monitor can match the body.
@@ -518,6 +558,17 @@ Two layers, both to an object store in another location than the server:
 The database and the files belong together: a sent document, a raw bank e-mail,
 a logo or an attachment of a record (`attachments/<id>`) is referred to
 by a row and checked against its SHA-256. Back both up and restore them as a pair.
+
+**Erased personal data.** Backups are never rewritten: an erasure of a person's
+data stays in the snapshots taken before it until they expire. Each erasure is
+also written, by ids only, to the erasure ledger
+`shared/var/share/<env>/privacy/erasures.jsonl`, which the snapshot carries with
+the share directory. After a restore, `app:upgrade` applies again every erasure
+of the ledger that the restored database lacks
+([ADR 0064](adr/0064-erasures-outlive-a-restore.md)): run it before the
+application takes requests, as `ops/restore.sh` does. Keep the live ledger: it
+holds the erasures since the snapshot. A line that cannot be written is logged
+as critical; append it by hand from the log or confirm that erasure again.
 
 ### Setting up restic
 
@@ -606,8 +657,9 @@ database `foresi_restore_check_<time>`, checks that the snapshot is at most 26
 hours old (`MAX_AGE_HOURS`), compares the row counts of `invoice`, `payment`,
 `party` and `recurring_invoice` with the live database (they may differ by
 `TOLERANCE_ROWS`, 50, plus `TOLERANCE_PERCENT`, 5 %, the rows written since the
-backup), and checks the SHA-256 of a random sample of 20 sent documents
-(`SAMPLE_DOCUMENTS`) against `invoice_send.pdf_sha256`. It drops the scratch
+backup), checks the SHA-256 of a random sample of 20 sent documents
+(`SAMPLE_DOCUMENTS`) against `invoice_send.pdf_sha256`, and checks that every
+erasure in the restored database is in the restored erasure ledger. It drops the scratch
 database and the temporary directory, writes its status file and exits non-zero
 on any problem. It reads the same `/etc/foresi/backup.env`; run it weekly, and
 after any change to the backup.
@@ -626,8 +678,11 @@ sudo /srv/foresi/current/ops/restore.sh --before "2026-11-06 10:00" --yes
 
 It stops PHP-FPM and the workers (`STOP_COMMAND`), restores the dump into a new
 database and swaps it for the live one, moves the live data directories aside
-(`<dir>.before-<time>`), puts the restored ones in place, and starts everything
-again (`START_COMMAND`). Nothing is deleted: remove the old database
+(`<dir>.before-<time>`), puts the restored ones in place, adds the lines of the
+live erasure ledger to the restored one (`LEDGER`), runs `app:upgrade`
+(`UPGRADE_COMMAND`), which applies again the erasures the restored database
+lacks, and starts everything again (`START_COMMAND`). When `app:upgrade` fails,
+the application stays stopped: fix it, run it again, then start. Nothing is deleted: remove the old database
 (`foresi_before_<time>`) and directories once the restore is confirmed. The
 database role needs to create and rename databases: set `RESTORE_PGUSER=postgres`
 (with its password in `PGPASSFILE`); the backup's own role cannot.
@@ -645,6 +700,9 @@ sudo systemctl start postgresql
 sudo /srv/foresi/current/ops/restore.sh --before "2026-11-06 10:00" --files-only --yes
 ```
 
+The script runs `app:upgrade` with the files in place, which applies the
+erasures since that time again.
+
 Files written after that snapshot (documents sent, bank mail received) are then
 missing for rows that the database still has; the restore check and the pages
 of those documents report them. Restore the code of the release that ran at that
@@ -660,7 +718,7 @@ time too, if the schema has changed since ([rollback](#rollback)).
 - [ ] `SYMFONY_TRUSTED_PROXIES` set when a proxy is in front.
 - [ ] `MCP_ALLOWED_HOSTS` holds the public host (such as `app.example.com`) if assistants connect to `/mcp`.
 - [ ] The worker runs under a supervisor and restarts after a reboot; `/health` shows the worker and the schedule `ok`.
-- [ ] Cron or timers run `app:import:purge`, `app:import:health`, the backup and the restore check; failure mail reaches you.
+- [ ] Cron or timers run the backup and the restore check; failure mail reaches you.
 - [ ] One backup has run and the restore check passed; the restic password and the pgBackRest cipher pass are kept outside the server.
 - [ ] WAL archiving runs (`pgbackrest --stanza=foresi check`).
 - [ ] An uptime check calls `/health` every five minutes.

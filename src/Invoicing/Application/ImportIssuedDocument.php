@@ -11,6 +11,12 @@ namespace Foresi\Invoicing\Application;
 use Foresi\Audit\Application\AuditActor;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentParty;
+use Foresi\Invoicing\Contract\ImportedDocumentInput;
+use Foresi\Invoicing\Contract\ImportedDocumentResult;
+use Foresi\Invoicing\Contract\ImportedTotals;
+use Foresi\Invoicing\Contract\InvoicingCountries;
+use Foresi\Invoicing\Contract\IssueProblem;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Domain\DocumentTotals;
 use Foresi\Invoicing\Domain\Invoice;
@@ -19,8 +25,8 @@ use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Invoicing\Domain\Series;
 use Foresi\Party\Application\NoFirmYet;
 use Foresi\Party\Application\PartyQuery;
+use Foresi\Party\Contract\PartyRoles;
 use Foresi\Party\Domain\Party;
-use Foresi\Party\Domain\PartyRole;
 use Foresi\Shared\Application\ConflictRetry;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Domain\Currency;
@@ -65,6 +71,7 @@ final readonly class ImportIssuedDocument
         private AdvanceDeductions $deductions,
         private AdvanceDocuments $advances,
         private InvoicePayments $payments,
+        private PartyRoles $roles,
     ) {
     }
 
@@ -94,11 +101,11 @@ final readonly class ImportIssuedDocument
             $series = $this->catalog->get($input->seriesId);
             $customer = $this->copies->for($input, $party, null);
             \assert($customer instanceof DocumentParty);
-            $content = $input->change($party, $customer, $series->kind());
+            $content = InvoiceChange::of($input, $party, $customer, $series->kind());
             $country = $this->countries->for($import->issuer->address->countryCode);
             $lines = $this->pricing->priced($input->lines, $import->regime, $country, $content->rateDate());
             $totals = $this->pricing->totals($lines, $import->regime, $import->rounding, $country);
-            $computed = ImportedTotals::of($totals);
+            $computed = new ImportedTotals($totals->net->minor(), $totals->vat->minor(), $totals->gross->minor(), $totals->payable->minor());
             if (!$computed->equals($import->expected)) {
                 return ImportedDocumentResult::mismatch($import->expected, $computed);
             }
@@ -162,7 +169,7 @@ final readonly class ImportIssuedDocument
                 if (null !== $import->originalPdf) {
                     $invoice->keepOriginal($this->originals->store($invoice->id(), $import->originalPdf), hash('sha256', $import->originalPdf));
                 }
-                $content->customerParty->addRole(PartyRole::Customer);
+                $this->roles->markCustomer($content->customerParty);
 
                 return $invoice->id();
             });

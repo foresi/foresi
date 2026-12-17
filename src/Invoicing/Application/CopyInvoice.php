@@ -9,9 +9,11 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\InvoicingDefaults;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\TaxTreatment;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Invoicing\Domain\Invoice;
@@ -19,7 +21,7 @@ use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Invoicing\Domain\Series;
 use Foresi\Invoicing\Domain\VariableSymbol;
 use Foresi\Party\Application\FirmBankAccounts;
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 
 /**
  * What the form opens with for a copy. It writes nothing: only Save issues, as a new
@@ -84,7 +86,7 @@ final readonly class CopyInvoice
         return $draft->with(['seriesId' => $series->id(), 'number' => $number, 'variableSymbol' => VariableSymbol::fromNumber($number)]);
     }
 
-    private function dueDate(InvoiceDraftValues $draft, bool $customer, Party $party): \DateTimeImmutable
+    private function dueDate(InvoiceDraftValues $draft, bool $customer, PartyRef $party): \DateTimeImmutable
     {
         $days = $customer ? $this->partyDefaults->of($party->id())->dueDays : InvoicingDefaults::DEFAULT_DUE_DAYS;
 

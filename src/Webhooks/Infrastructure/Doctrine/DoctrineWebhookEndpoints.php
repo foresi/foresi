@@ -59,7 +59,7 @@ final readonly class DoctrineWebhookEndpoints implements WebhookEndpoints
         $query = $this->em->createQueryBuilder()
             ->select('e')
             ->from(WebhookEndpoint::class, 'e')
-            ->orderBy('e.id', 'DESC')
+            ->orderBy('e.id', \SortDirection::Descending)
             ->setMaxResults($limit);
         if (null !== $beforeId) {
             $query->where('e.id < :before')->setParameter('before', $beforeId);

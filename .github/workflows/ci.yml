@@ -554,7 +554,8 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17
+        # From Google's mirror of Docker Hub: Docker Hub pulls from Actions runners failed on 2026-12-16 and blocked every required check.
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
@@ -713,14 +714,54 @@ jobs:
   # migrations, mapping and the test suite run here. Infection is not run:
   # its parallel processes would share this one database.
   #
-  # The PostgreSQL and PHP 8.5 legs run after each merge to main, every night and when
-  # started by hand, not on a pull request. A failure on main is fixed by the next pull
-  # request. On a pull request they are skipped, and a skipped job counts as passed for
-  # the required check. Each leg runs in two shards (bin/test-shard): in one job the suite
-  # alone took about 30 minutes on PostgreSQL and ran into the 45-minute timeout (November 2026).
+  # The PostgreSQL leg runs after each merge to main, every night and when started by
+  # hand. On a pull request it runs only when the pull request changes Doctrine queries,
+  # entities or migrations (bin/postgres-scope, the job "postgres-scope" below); the PHP
+  # 8.5 leg never runs on one. The suite runs in shards (bin/test-shard): in one job it
+  # took about 30 minutes on PostgreSQL and ran into the 45-minute timeout (November 2026).
+  # With two shards a shard took 23 to 44 minutes and was cancelled at 45 now and then
+  # (December 2026), so the PostgreSQL leg runs in four, like the coverage leg.
+  # Keep TEST_SHARD_COUNT and the matrix in step.
+  postgres-scope:
+    name: PostgreSQL tests needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          persist-credentials: false
+          # The merge commit of the pull request and its first parent, the base branch.
+          fetch-depth: 2
+
+      - name: Changes that need them
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT}" != pull_request ]; then
+            echo "Not a pull request: the PostgreSQL tests always run."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          reasons=$(bin/postgres-scope HEAD^1 HEAD)
+          if [ -n "${reasons}" ]; then
+            printf '%s\n' "${reasons}"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Doctrine query, entity or migration changes: the PostgreSQL tests are skipped."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   postgres-shards:
     name: Tests (postgres, shard ${{ matrix.shard }})
-    if: ${{ github.event_name != 'pull_request' }}
+    needs: postgres-scope
+    if: ${{ needs.postgres-scope.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -728,10 +769,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
-        image: postgres:17
+        # From Google's mirror of Docker Hub: Docker Hub pulls from Actions runners failed on 2026-12-16 and blocked every required check.
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: app
@@ -745,7 +787,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://app:app@127.0.0.1:5432/app?serverVersion=17&charset=utf8
-      TEST_SHARD_COUNT: '2'
+      TEST_SHARD_COUNT: '4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -854,6 +896,20 @@ jobs:
       - name: Reset the database
         run: bin/console doctrine:schema:drop --full-database --force
 
+      # A test database need not survive a crash. Without fsync, synchronous commits and
+      # full page writes the server no longer flushes each commit and checkpoint to disk; a
+      # slow shard's log showed a checkpoint every minute (PostgreSQL docs, "Non-Durable Settings").
+      - name: A non-durable test server
+        env:
+          PGPASSWORD: app
+        run: |
+          psql -h 127.0.0.1 -U app -d app -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "SELECT pg_reload_conf()"
+          psql -h 127.0.0.1 -U app -d app -tAc "SHOW fsync"
+
       # ParaTest runs one process per CPU, and each one works in a database of its own,
       # app_1, app_2 and so on (tests/bootstrap.php).
       - name: A database for each test process
@@ -868,6 +924,9 @@ jobs:
           REQUIRE_UBL_SCHEMA: '1'
           REQUIRE_POPPLER: '1'
           SHARD: ${{ matrix.shard }}
+          # The pg_dump of app:upgrade (UpgradeCommandTest): the service container's, so its
+          # version is the server's; it takes the connection app:upgrade sets in the environment.
+          PG_DUMP: docker exec -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE ${{ job.services.postgres.id }} pg_dump
         run: |
           php bin/test-shard config "${SHARD}" "${TEST_SHARD_COUNT}"
           php -d max_execution_time=0 -d memory_limit=2G vendor/bin/paratest -c phpunit.shard.xml \
@@ -880,11 +939,16 @@ jobs:
         if: ${{ matrix.shard == 1 }}
         run: vendor/bin/phpunit --group claim-race
 
-  # "Tests (postgres)" is a required check of main, so one job of that name reports the
-  # result of the shards. On a pull request the shards are skipped and it passes.
+  # "Tests (postgres)" is a required check of main, so one job of that name always runs and
+  # reports the result of the shards. A required check that is skipped by a path filter
+  # stays pending and blocks the merge, while a job that runs and passes reports success
+  # (GitHub Docs, "Troubleshooting required status checks", "Handling skipped but required
+  # checks"). So this job runs every time: it passes when the shards passed, or when the
+  # scope found nothing for them on a pull request and they were skipped; it fails when the
+  # scope itself failed.
   postgres:
     name: Tests (postgres)
-    needs: postgres-shards
+    needs: [postgres-scope, postgres-shards]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -892,14 +956,22 @@ jobs:
     steps:
       - name: The shards passed
         env:
+          SCOPE: ${{ needs.postgres-scope.result }}
+          RUN: ${{ needs.postgres-scope.outputs.run }}
           SHARDS: ${{ needs.postgres-shards.result }}
         run: |
-          echo "PostgreSQL shards: ${SHARDS}"
-          [ "${SHARDS}" = success ] || [ "${SHARDS}" = skipped ]
+          echo "Scope: ${SCOPE}, needed: ${RUN}, PostgreSQL shards: ${SHARDS}"
+          [ "${SCOPE}" = success ] || { echo "The scope of the PostgreSQL tests could not be read."; exit 1; }
+          if [ "${RUN}" = true ]; then
+            [ "${SHARDS}" = success ]
+          else
+            [ "${SHARDS}" = skipped ]
+          fi
 
   # The next PHP release. composer.json allows it (>=8.4), so the test suite
   # runs on it too, on the in-memory SQLite database of the test environment.
-  # Skipped on a pull request and sharded like the PostgreSQL leg above.
+  # Runs after each merge to main, every night and when started by hand, never on a pull
+  # request, and runs in two shards (bin/test-shard).
   php85:
     name: Tests (php 8.5, sqlite, shard ${{ matrix.shard }})
     if: ${{ github.event_name != 'pull_request' }}

@@ -12,10 +12,12 @@ use Foresi\Instance\Application\Schedule\OperatorTask;
 use Foresi\Instance\Application\Schedule\ScheduledJobRuns;
 use Foresi\Instance\Application\ZoneFallback;
 use Foresi\Instance\Contract\ScheduledJob;
+use Foresi\Instance\Contract\UpgradeStep;
 use Foresi\Instance\Infrastructure\CollectedZoneFallback;
 use Foresi\Instance\Infrastructure\Schedule\DoctrineScheduledJobRuns;
 use Foresi\Tests\Instance\Support\CountingJob;
 use Foresi\Tests\Instance\Support\CountingOperatorTask;
+use Foresi\Tests\Instance\Support\TellingUpgradeStep;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -34,10 +36,18 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
     // The health check is degraded when less of the data directory's disk is free, in percent.
     $container->parameters()->set('env(HEALTH_DISK_MIN_FREE_PERCENT)', '5');
 
+    // Where app:upgrade dumps the database before it migrates, and the pg_dump it runs (ADR 0056).
+    $container->parameters()
+        ->set('env(APP_BACKUP_DIR)', '')
+        ->set('env(PG_DUMP)', 'pg_dump')
+        ->set('app.backup_dir', '%env(backup_dir:APP_BACKUP_DIR)%');
+
     // Timed work done once per period, and timed work of the installation; see Foresi\Instance\Application\Schedule.
     // Jobs are implemented in Application layers, which may not use the Symfony attribute.
     $builder->registerForAutoconfiguration(ScheduledJob::class)->addTag(ScheduledJob::TAG);
     $builder->registerForAutoconfiguration(OperatorTask::class)->addTag(OperatorTask::TAG);
+    // Work of the modules that app:upgrade does once the database is migrated.
+    $builder->registerForAutoconfiguration(UpgradeStep::class)->addTag(UpgradeStep::TAG);
     // Modules built on Instance may know its zone, such as Invoicing from a firm's country (ADR 0034, rule 3).
     $builder->registerForAutoconfiguration(ZoneFallback::class)->addTag('app.zone_fallback');
     $services->alias(ZoneFallback::class, CollectedZoneFallback::class);
@@ -46,9 +56,12 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->arg('$name', param('app.timezone'));
 
     if ('test' === $container->env()) {
+        // Inside the test cache, so a test never writes to the real backup directory.
+        $container->parameters()->set('app.backup_dir', '%kernel.cache_dir%/backups');
         // A scheduled job that counts its runs, and the run records it is claimed through.
         $services->set(CountingJob::class)->tag(ScheduledJob::TAG);
         $services->set(CountingOperatorTask::class)->tag(OperatorTask::TAG);
+        $services->set(TellingUpgradeStep::class)->tag(UpgradeStep::TAG);
         $services->alias(ScheduledJobRuns::class, DoctrineScheduledJobRuns::class)->public();
         $services->set(InstanceClock::class)->public();
     }

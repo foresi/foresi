@@ -54,6 +54,22 @@ interface SalesStore
     public function lineOfProject(string $projectId): ?DealLine;
 
     /**
+     * Every line linked to a project, whatever its deal's state, in one read.
+     *
+     * @return list<DealLine>
+     */
+    public function linesWithProjects(): array;
+
+    /**
+     * Several deals in one read, in the trash too.
+     *
+     * @param list<string> $ids
+     *
+     * @return array<string, Deal> by id; an unknown id is missing
+     */
+    public function dealsById(array $ids): array;
+
+    /**
      * @return list<DealContact> in their order
      */
     public function contactsOf(string $dealId): array;

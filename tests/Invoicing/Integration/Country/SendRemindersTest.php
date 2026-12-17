@@ -28,6 +28,7 @@ use Foresi\Invoicing\Domain\MailTemplateKind;
 use Foresi\Invoicing\Domain\PaymentSource;
 use Foresi\Invoicing\Domain\SendPurpose;
 use Foresi\Invoicing\Infrastructure\Doctrine\DoctrineReminderSettings;
+use Foresi\Party\Contract\RestrictedContacts;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
@@ -155,6 +156,29 @@ final class SendRemindersTest extends SendingTestCase
         $this->runOn('2027-01-17 09:00:00');
 
         self::assertSame([], $this->reminders($invoice));
+    }
+
+    public function testARestrictedContactIsSkippedWhileItsRestrictionLasts(): void
+    {
+        $restricted = $this->overdue();
+        $other = $this->customer();
+        $this->em->flush();
+        $open = $this->delivered->mark($this->issue->issue($this->input(overrides: ['customerId' => $other->id(), 'dueDate' => new \DateTimeImmutable(self::DUE)]))->id());
+        self::getContainer()->get(RestrictedContacts::class)->restrict([$this->customer->id()], new \DateTimeImmutable('2027-01-12'), new \DateTimeImmutable('2027-01-17'));
+        $this->em->flush();
+        $this->switchOn();
+        self::mockTime('2027-01-16 09:00:00');
+        $this->em->clear();
+
+        $rows = self::getContainer()->get(ReminderPreview::class)->tomorrow();
+        self::assertSame([$open->id()], array_map(static fn (InvoiceRow $row): string => $row->id, $rows), 'The plan leaves it out too.');
+
+        $this->runOn('2027-01-17 09:00:00');
+        self::assertSame([], $this->reminders($restricted), 'The restriction lasts through its last day.');
+        self::assertSame([1], $this->steps($open));
+
+        $this->runOn('2027-01-18 09:00:00');
+        self::assertSame([1], $this->steps($restricted));
     }
 
     public function testDueBeforeSwitchOnIsSkipped(): void

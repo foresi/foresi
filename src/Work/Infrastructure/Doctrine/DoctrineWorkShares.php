@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Work\Infrastructure\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Foresi\Identity\Domain\Membership;
+use Foresi\Identity\Contract\MembershipRef;
 use Foresi\Work\Application\WorkShares;
 use Foresi\Work\Domain\Project;
 use Foresi\Work\Domain\Section;
@@ -22,7 +22,7 @@ final readonly class DoctrineWorkShares implements WorkShares
     {
     }
 
-    public function of(Membership $membership): array
+    public function of(MembershipRef $membership): array
     {
         /** @var list<WorkShare> $shares */
         $shares = $this->entityManager
@@ -44,7 +44,7 @@ final readonly class DoctrineWorkShares implements WorkShares
         return $shares;
     }
 
-    public function find(Project|Section|Task $item, Membership $membership): ?WorkShare
+    public function find(Project|Section|Task $item, MembershipRef $membership): ?WorkShare
     {
         return $this->entityManager->getRepository(WorkShare::class)->findOneBy([$this->field($item) => $item, 'membership' => $membership]);
     }

@@ -44,8 +44,8 @@ final readonly class DoctrineSalesStore implements SalesStore
             ->select('d')
             ->from(Deal::class, 'd')
             ->where('d.trashedAt IS NULL')
-            ->orderBy('d.createdAt', 'DESC')
-            ->addOrderBy('d.id', 'DESC');
+            ->orderBy('d.createdAt', \SortDirection::Descending)
+            ->addOrderBy('d.id', \SortDirection::Descending);
         if ($filter->status instanceof DealStatus) {
             $query->andWhere('d.status = :status')->setParameter('status', $filter->status->value);
         }
@@ -57,6 +57,11 @@ final readonly class DoctrineSalesStore implements SalesStore
         if (null !== $filter->text) {
             $query->andWhere("LOWER(d.title) LIKE :text ESCAPE '!'")
                 ->setParameter('text', '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($filter->text)).'%');
+        }
+        if (null !== $filter->tagged) {
+            [$within, $tag, $ids] = $filter->tagged;
+            $query->andWhere('EXISTS (SELECT 1 FROM '.$within.' AND '.$tag.' IN (:tagIds))')
+                ->setParameter('tagIds', $ids);
         }
         /** @var list<Deal> $deals */
         $deals = $query->getQuery()->getResult();
@@ -108,6 +113,26 @@ final readonly class DoctrineSalesStore implements SalesStore
         return $this->em->getRepository(DealLine::class)->findOneBy(['projectId' => $projectId]);
     }
 
+    public function linesWithProjects(): array
+    {
+        /* @var list<DealLine> */
+        return $this->em->createQuery('SELECT l FROM '.DealLine::class.' l WHERE l.projectId IS NOT NULL')->getResult();
+    }
+
+    public function dealsById(array $ids): array
+    {
+        $deals = [];
+        foreach (array_chunk(array_values(array_unique($ids)), 1000) as $chunk) {
+            /** @var list<Deal> $found */
+            $found = $this->em->createQuery('SELECT d FROM '.Deal::class.' d WHERE d.id IN (:ids)')->setParameter('ids', $chunk)->getResult();
+            foreach ($found as $deal) {
+                $deals[$deal->id()] = $deal;
+            }
+        }
+
+        return $deals;
+    }
+
     public function contactsOf(string $dealId): array
     {
         /** @var list<DealContact> $contacts */
@@ -124,7 +149,7 @@ final readonly class DoctrineSalesStore implements SalesStore
             ->from(DealLink::class, 'l')
             ->where('l.fromDealId = :deal OR l.toDealId = :deal')
             ->setParameter('deal', $dealId)
-            ->orderBy('l.id', 'ASC')
+            ->orderBy('l.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -175,8 +200,8 @@ final readonly class DoctrineSalesStore implements SalesStore
             ->from(BillingPlanEntry::class, 'e')
             ->where('e.dealId = :deal')
             ->setParameter('deal', $dealId)
-            ->orderBy('e.createdAt', 'ASC')
-            ->addOrderBy('e.id', 'ASC')
+            ->orderBy('e.createdAt', \SortDirection::Ascending)
+            ->addOrderBy('e.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -203,7 +228,7 @@ final readonly class DoctrineSalesStore implements SalesStore
             ->andWhere('e.fulfilledId = :id')
             ->setParameter('type', $type->value)
             ->setParameter('id', $documentId)
-            ->orderBy('e.id', 'ASC')
+            ->orderBy('e.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -216,13 +241,13 @@ final readonly class DoctrineSalesStore implements SalesStore
         $entries = $this->em->createQueryBuilder()
             ->select('e')
             ->from(BillingPlanEntry::class, 'e')
-            ->join(Deal::class, 'd', Join::WITH, 'd.id = e.dealId')
+            ->join(Deal::class, 'd', Join::ON, 'd.id = e.dealId')
             ->where('e.fulfilledId IS NULL')
             ->andWhere('d.status = :won')
             ->andWhere('d.trashedAt IS NULL')
             ->setParameter('won', DealStatus::Won->value)
-            ->orderBy('e.createdAt', 'ASC')
-            ->addOrderBy('e.id', 'ASC')
+            ->orderBy('e.createdAt', \SortDirection::Ascending)
+            ->addOrderBy('e.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -252,9 +277,9 @@ final readonly class DoctrineSalesStore implements SalesStore
             ->select('r')
             ->addSelect('CASE WHEN r.archivedAt IS NULL THEN 0 ELSE 1 END AS HIDDEN archivedLast')
             ->from($class, 'r')
-            ->orderBy('archivedLast', 'ASC')
-            ->addOrderBy('r.position', 'ASC')
-            ->addOrderBy('r.id', 'ASC');
+            ->orderBy('archivedLast', \SortDirection::Ascending)
+            ->addOrderBy('r.position', \SortDirection::Ascending)
+            ->addOrderBy('r.id', \SortDirection::Ascending);
         if (!$includeArchived) {
             $query->where('r.archivedAt IS NULL');
         }

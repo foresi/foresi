@@ -15,7 +15,7 @@ use Foresi\Invoicing\Application\OriginalDocumentUnreadable;
 use Foresi\Invoicing\Application\RenderedPdf;
 use Foresi\Invoicing\Application\UndrawableDocument;
 use Foresi\Invoicing\Contract\IssuedDocument;
-use Foresi\Invoicing\Domain\NumberKey;
+use Foresi\Invoicing\Contract\NumberKey;
 
 /**
  * An imported document that kept the PDF its source drew is that PDF, wherever the

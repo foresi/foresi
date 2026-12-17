@@ -9,11 +9,11 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure\Form;
 
 use Foresi\Invoicing\Application\FirmInvoicingSettings;
-use Foresi\Invoicing\Application\InvoicingCountries;
-use Foresi\Invoicing\Application\UnsupportedCountry;
 use Foresi\Invoicing\Contract\DocumentKind;
+use Foresi\Invoicing\Contract\InvoicingCountries;
 use Foresi\Invoicing\Contract\InvoicingCountry;
 use Foresi\Invoicing\Contract\TotalRounding;
+use Foresi\Invoicing\Contract\UnsupportedCountry;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Party\Application\InstanceFirm;

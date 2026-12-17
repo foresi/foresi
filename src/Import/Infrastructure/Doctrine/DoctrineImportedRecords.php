@@ -13,8 +13,8 @@ use Foresi\Import\Contract\ImportedRecords;
 use Foresi\Import\Contract\RowOutcome;
 use Foresi\Import\Domain\ImportMissingRecord;
 use Foresi\Import\Domain\ImportRow;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The records an import wrote are named by its rows; the records a full
@@ -23,7 +23,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 #[AsAlias(ImportedRecords::class)]
 final readonly class DoctrineImportedRecords implements ImportedRecords
 {
-    public function __construct(private Imports $imports, private UrlGeneratorInterface $urls)
+    public function __construct(private Imports $imports, private ScreenUrls $urls)
     {
     }
 
@@ -32,9 +32,9 @@ final readonly class DoctrineImportedRecords implements ImportedRecords
         return $this->imports->find($importId)?->originalName();
     }
 
-    public function summaryUrl(string $importId): string
+    public function summaryUrl(string $importId): ?string
     {
-        return $this->urls->generate('app_import_show', ['id' => $importId]);
+        return $this->urls->of('app_import_show', ['id' => $importId]);
     }
 
     public function condition(string $importId, RowOutcome $outcome, string $recordId, string $prefix = 'import'): array

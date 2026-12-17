@@ -1,0 +1,47 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Remove a sign-in provider: its button leaves the sign-in page and every account linked through it is
+    unlinked. While it is the only way in of someone without a password it cannot be removed: the dialog
+    names them and says to turn it off instead. A dialog over the providers; the same URL is a page of
+    its own. Variables: provider, people.
+#}
+{% extends in_dialog() ? '@Ui/layout/dialog.html.twig' : '@Ui/layout/app.html.twig' %}
+
+{% set title = 'providers.remove_title'|trans({name: provider.name}) %}
+{% set crumbs = [{label: 'providers.title'|trans, href: path('app_sign_in_providers')}, {label: title}] %}
+{% set dialog_size = 'md' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block dialog_body %}
+    <form method="post" id="provider-remove-form" action="{{ path('app_sign_in_providers_remove', {id: provider.id}) }}" class="grid gap-4">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('Foresi\\Identity\\Integration\\Ui\\Controller\\SignInProviderController::TOKEN')) }}">
+        {% if people is empty %}
+            <p class="m-0 text-text">{{ 'providers.remove_text'|trans }}</p>
+        {% else %}
+            {{ include('@Identity/sign_in_providers/_only_through.html.twig', {people: people, message: 'providers.only_through.remove'}) }}
+        {% endif %}
+    </form>
+{% endblock %}
+
+{% block dialog_footer %}
+    <twig:Ui:Button data-action="dialog#dismiss">{{ 'providers.cancel'|trans }}</twig:Ui:Button>
+    {% if people is empty %}
+        <twig:Ui:Button type="submit" form="provider-remove-form" variant="danger" id="provider-remove">{{ 'providers.action.remove'|trans }}</twig:Ui:Button>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% set body %}{{ block('dialog_body') }}{% endset %}
+    <twig:Ui:Card :title="title" icon="log-in" class="max-w-2xl">
+        {{ body }}
+    </twig:Ui:Card>
+    <div class="max-w-2xl">
+        <twig:Ui:ActionBar>
+            <twig:Ui:Button :href="path('app_sign_in_providers')">{{ 'providers.cancel'|trans }}</twig:Ui:Button>
+            {% if people is empty %}
+                <twig:Ui:Button type="submit" form="provider-remove-form" variant="danger" id="provider-remove">{{ 'providers.action.remove'|trans }}</twig:Ui:Button>
+            {% endif %}
+        </twig:Ui:ActionBar>
+    </div>
+{% endblock %}

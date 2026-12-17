@@ -17,12 +17,13 @@ use Foresi\Moneta\Infrastructure\Mail\MonetaWarningMailer;
 use Foresi\Shared\Application\Sealer;
 use Foresi\Shared\Application\SystemMailer;
 use Foresi\Shared\Application\TransactionalWork;
+use Foresi\Shared\Infrastructure\Http\ScreenUrls;
 use Foresi\Tests\Moneta\Support\MonetaTestCase;
 use Foresi\Tests\Moneta\Support\RecordingLogger;
 use Foresi\Tests\Moneta\Support\RecordingWarningMails;
 use Foresi\Tests\Shared\Infrastructure\Mail\RecordingSystemMailer;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
@@ -209,7 +210,9 @@ final class ExpiryWarningsTest extends MonetaTestCase
             self::assertStringNotContainsString(self::TOKEN, $everything);
             self::assertStringNotContainsString($sealed, $everything);
             self::assertStringContainsString('Main account', $everything, 'The mail names the connection.');
-            self::assertMatchesRegularExpression('~https?://\S+/settings/connections/moneta~', $mail->text, 'The mail links to the MONETA page, absolute.');
+            if (ScreenAddress::installed()) {
+                self::assertMatchesRegularExpression('~https?://\S+/settings/connections/moneta~', $mail->text, 'The mail links to the MONETA page, absolute.');
+            }
         }
         [$english, $czech, , $brokenCzech] = $system->sent;
         self::assertSame('owner@example.com', $english->to);
@@ -272,7 +275,7 @@ final class ExpiryWarningsTest extends MonetaTestCase
             $owners,
             $container->get(TranslatorInterface::class),
             $container->get(Environment::class),
-            $container->get(UrlGeneratorInterface::class),
+            $container->get(ScreenUrls::class),
             $container->get(InstanceClock::class),
             $logger,
         );

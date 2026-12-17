@@ -10,6 +10,7 @@ namespace Foresi\Catalog\Infrastructure\Screen;
 
 use Foresi\Audit\Application\HistoryStep;
 use Foresi\Audit\Application\RecordHistory;
+use Foresi\Catalog\Application\ProductTags;
 use Foresi\Catalog\Domain\Product;
 use Foresi\Identity\Application\UserRepository;
 use Foresi\Instance\Application\InstanceClock;
@@ -39,6 +40,7 @@ final readonly class ProductHistory
         private UserRepository $users,
         private InstanceClock $clock,
         private TranslatorInterface $translator,
+        private ?ProductTags $tags = null,
     ) {
     }
 
@@ -51,7 +53,7 @@ final readonly class ProductHistory
             !\array_key_exists('archivedAt', $changes) => null,
             null === $changes['archivedAt'][1] => 'restored',
             default => 'archived',
-        });
+        }, fn (string $class, array $changes): ?array => $this->tags?->historyChange($class, $changes));
         $names = $this->users->namesOf(array_values(array_unique(array_filter(array_map(static fn (HistoryStep $step): ?string => $step->userId, $steps), \is_string(...)))));
 
         return array_map(fn (HistoryStep $step): array => $this->item($step, $names), $steps);
@@ -67,6 +69,11 @@ final readonly class ProductHistory
         $parts = null === $step->event ? [] : [$this->translator->trans('catalog.history.event.'.$step->event)];
         if ([] !== $step->fields) {
             $parts[] = $this->translator->trans('catalog.history.fields', ['fields' => implode(', ', array_map($this->translator->trans(...), $step->fields))]);
+        }
+        foreach (['tags_added' => $step->added, 'tags_removed' => $step->removed] as $key => $tags) {
+            if ([] !== $tags) {
+                $parts[] = $this->translator->trans('catalog.history.'.$key, ['count' => \count($tags), 'names' => implode(', ', $tags)]);
+            }
         }
         $at = $step->at->setTimezone($this->clock->timezone());
 

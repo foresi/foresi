@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Shared\Contract\Field;
 
+use Foresi\Shared\Contract\Privacy\PersonalDataKind;
+
 /**
  * The kind of a custom field (ADR 0045): what it holds and the Doctrine column type
  * its property maps to. A select keeps the key of one of its options, a multi-select
@@ -72,5 +74,20 @@ enum FieldKind: string
     public function searchable(): bool
     {
         return self::Text === $this || self::LongText === $this || self::Url === $this;
+    }
+
+    /**
+     * Whether a field of this kind is personal data unless its property says
+     * otherwise with NotPersonalData or PersonalData (since module API 3.21):
+     * a text, a long text and a URL may hold anything about a person, and a
+     * contact or a user reference points at one.
+     */
+    public function personalData(): ?PersonalDataKind
+    {
+        return match ($this) {
+            self::Text, self::LongText => PersonalDataKind::FreeText,
+            self::Url, self::Contact, self::User => PersonalDataKind::Identifying,
+            default => null,
+        };
     }
 }

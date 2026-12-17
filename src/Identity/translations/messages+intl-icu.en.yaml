@@ -4,6 +4,11 @@ login:
   email: E-mail
   password: Password
   submit: Sign in
+  provider: 'Continue with {name}'
+  or: or
+  passkey: Sign in with a passkey
+  remember: Keep me signed in on this device for 30 days
+  forgot: Forgot password?
 auth:
   logout: Sign out
 two_factor:
@@ -33,6 +38,7 @@ two_factor:
     continue: Continue
 people:
   title: People
+  former_user: Former user
   tab:
     people: People
     invitations: Invitations
@@ -313,6 +319,8 @@ invitation:
   new_account:
     intro: 'Choose a password for {email}. You sign in with this address.'
     submit: Create account and join
+  or: or
+  provider: 'Continue with {name}'
   sign_in:
     text: '{email} has an account already. Sign in, and you come back here to accept.'
     submit: Sign in
@@ -434,18 +442,123 @@ password:
     new: New password
     new_help: 'At least {min} characters, no rules for symbols or digits.'
     show: Show passwords
+    show_one: Show password
+    password_none: Not set
+    password_none_note: You sign in with a provider or a passkey. Set a password to sign in with your e-mail too.
+  breached:
+    title: Choose a new password
+    intro: The password you signed in with appears in a known data breach, so others may try it. Choose a new one to go on. Your other devices will be signed out and you get an e-mail.
   flash:
     changed: Your password is changed. Your other devices were signed out.
+    set: Your password is set. Your other devices were signed out.
   error:
     current_wrong: The current password is not right.
     too_short: 'A password has at least {min} characters.'
     too_long: A password has at most 4096 characters.
     compromised: This password appears in a known data breach, so others may try it. Choose another one.
+    no_password: You have no password yet. Set one instead.
+    has_password: You have a password already. Change it instead.
   mail:
     subject: 'Your {product} password was changed'
     changed: 'The password of your {product} account {email} was changed on {time}.'
     signed_out: Every other device where you were signed in has been signed out, and browsers you had marked as trusted will ask for a code again.
     not_you: If you did not change it, contact your firm's administrator right away.
+  forgot:
+    title: Reset your password
+    intro: Enter the e-mail you sign in with, and we send you a link to set a new password.
+    submit: Send the link
+    back: Back to sign-in
+    sent_title: Check your e-mail
+    sent: 'If an account signs in with {email}, a link to set a new password is on its way there. It works once, for {minutes} minutes.'
+    not_arrived: Nothing came? Look in the spam folder, or ask again in a few minutes.
+    invalid: Enter the e-mail address you sign in with.
+    throttled: '{minutes, plural, one {Too many requests from this network. Try again in # minute.} other {Too many requests from this network. Try again in # minutes.}}'
+    mail_unavailable: This installation cannot send e-mail. Ask your firm's administrator to help you sign in.
+  reset:
+    title: Set a new password
+    intro: 'Choose a new password for {email}. Every device where you are signed in will be signed out. Then you sign in with the new password, and with your code if you use one.'
+    submit: Set the password
+    unknown_title: This link no longer works
+    unknown: 'It was used already, a newer link replaced it, or it expired after {minutes} minutes.'
+    again: Ask for a new link
+    flash: Your password is set. Sign in with it.
+  reset_mail:
+    subject: 'Set a new {product} password'
+    intro: 'Hello {name}, someone asked to set a new password for your {product} account {email}.'
+    action: Set a new password
+    validity: 'The link works once, for {minutes} minutes.'
+    ignore: If you did not ask for this, ignore this e-mail. Your password stays as it is.
+  set: Set a password
+  set_title: Set a password
+  set_intro: You sign in with a provider or a passkey now. With a password too, you can also sign in with your e-mail. Your other devices are signed out and you get an e-mail.
+  set_save: Set password
+passkeys:
+  title: Passkeys
+  intro: A passkey signs you in with your fingerprint, face or device PIN instead of your password and code. It works only on this site, so a fake sign-in page cannot steal it. Your password stays as the other way in.
+  note: A passkey you remove here stays on your device until you delete it there, but it no longer signs you in.
+  views: Views of passkeys
+  search: Search passkeys
+  new: Add passkey
+  new_title: Add a passkey
+  new_intro: Name the passkey, then continue. Your browser asks you to create it with your fingerprint, face, device PIN or a security key.
+  new_submit: Continue
+  rename_title: Rename passkey
+  rename_submit: Save
+  remove_title: 'Remove the passkey {name}?'
+  remove_text: It will no longer sign you in. You get an e-mail about the change.
+  cancel: Cancel
+  close: Close
+  full: 'You have {max} passkeys, the most an account can have. Remove one to add another.'
+  never: Never
+  tab:
+    all: All
+  column:
+    name: Name
+    kind: Kind
+    added: Added
+    last_used: Last used
+  field:
+    name: Name
+    name_help: 'For example, the device: "Work laptop" or "Phone".'
+    synced: Synced
+  kind:
+    synced: Synced to your devices
+    device: On one device
+  state:
+    regressed: Check this passkey
+  action:
+    rename: Rename
+    remove: Remove
+  empty:
+    title: No passkeys yet
+    text: Add a passkey to sign in with your fingerprint, face or device PIN.
+    filtered_title: No passkey matches
+    reset: Show all passkeys
+  flash:
+    added: 'The passkey {name} is added. You can sign in with it now.'
+    renamed: The passkey is renamed.
+    removed: 'The passkey {name} is removed. It no longer signs you in.'
+  error:
+    name_blank: Give the passkey a name.
+    name_too_long: 'A name has at most {length} characters.'
+    too_many: 'An account has at most {max} passkeys.'
+    not_verified: The passkey could not be checked. Try again.
+    expired: The passkey was not created in time. Try again.
+    already_added: This passkey is added already.
+    unsupported: This browser cannot create passkeys.
+    cancelled: No passkey was created. Try again when you are ready.
+    sign_in_failed: The passkey did not sign you in. Use another one, or your e-mail and password.
+    sign_in_expired: The passkey was not used in time. Try again.
+    sign_in_cancelled: No passkey was used. Try again, or sign in with your e-mail and password.
+    last_way_in: This passkey is the only way you sign in. Set a password first, then remove it.
+  mail:
+    not_you: If you did not make this change, contact your firm's administrator right away.
+    added:
+      subject: 'A passkey was added to your {product} account'
+      body: 'The passkey "{name}" was added to your {product} account {email} on {time}. It can sign in to your account.'
+    removed:
+      subject: 'A passkey was removed from your {product} account'
+      body: 'The passkey "{name}" was removed from your {product} account {email} on {time}. It no longer signs in.'
 email:
   title: Sign-in e-mail
   intro: You sign in with this address, and Foresi sends to it what concerns your account. A new address works once you open the link we send to it.
@@ -506,7 +619,10 @@ reauth:
     two_factor: You are about to set up two-factor sign-in, which decides who can sign in to your account.
     api_token: You are about to create an API token, which can act as you.
     email: You are about to change the e-mail you sign in with.
+    passkey: You are about to change the passkeys that sign you in.
+    linked_account: You are about to change the accounts at other providers that sign you in.
     default: You are about to change something that protects your account.
+    password: You are about to set a password for your account.
   window: '{minutes, plural, one {You will not be asked again for # minute.} other {You will not be asked again for # minutes.}}'
   password: Password
   code: Code from your authenticator app
@@ -518,13 +634,162 @@ reauth:
     code_wrong: The code is not right. Check that the time on your phone is correct.
     code_reused: This code was just used. Wait for the next code.
     throttled: '{minutes, plural, one {Too many attempts. Try again in # minute.} other {Too many attempts. Try again in # minutes.}}'
+  provider:
+    text: You have no password or authenticator app, so sign in again with a provider your account is linked to. You come back here.
+    continue: 'Continue with {name}'
+    passkey: You have no password or authenticator app, so sign out and sign in again with your passkey, then come back to this page.
 nav:
   item:
+    sign_in_providers: Sign-in providers
+    linked_accounts: Linked accounts
     people: People
     profile: Profile
     password: Password
     email: Sign-in e-mail
+    passkeys: Passkeys
     two_factor: Two-factor sign-in
     api: API and MCP
     connected_apps: Connected apps
     dashboard: Dashboard
+providers:
+  title: Sign-in providers
+  intro: People can sign in with an account at Google, Microsoft or another OpenID Connect provider your firm uses. Each person links their account under Profile > Linked accounts, or accepts their invitation with it; an account is never matched by its e-mail.
+  note: People with an authenticator app still enter its code after the provider, unless you trust the provider's multi-factor sign-in. Removing a provider unlinks every account linked through it.
+  views: Views of sign-in providers
+  search: Search sign-in providers
+  new: Add provider
+  new_title: Add a sign-in provider
+  new_kind_title: 'Add {kind}'
+  edit_title: 'Edit {name}'
+  choose_intro: Which provider do people of your firm sign in with?
+  callback: Redirect URI to register at the provider
+  add: Add provider
+  save: Save
+  cancel: Cancel
+  remove_title: 'Remove the provider {name}?'
+  remove_text: Its button leaves the sign-in page, and every account linked through it is unlinked. People still sign in with their password or a passkey.
+  full: 'The instance has {max} sign-in providers, the most it can have. Remove one to add another.'
+  kind:
+    oidc: Other OpenID Connect provider
+    google: Google
+    microsoft: Microsoft
+  kind_help:
+    oidc: Okta, Keycloak, Auth0 or any provider named by its issuer address.
+    google: Google Workspace and Google accounts.
+    microsoft: Microsoft Entra ID, the work accounts of one directory.
+  form_intro:
+    oidc: Register Foresi as a web application at the provider, with the redirect URI below, then enter the provider's issuer and the client ID and secret it gives you.
+    google: In Google Cloud Console, create an OAuth client ID of the type Web application with the redirect URI below, then enter its client ID and secret.
+    microsoft: In Microsoft Entra ID, register an application for your directory only, with the redirect URI below as a Web platform, then enter the directory (tenant) ID and a client secret of the application.
+  tab:
+    all: All
+  column:
+    name: Name
+    kind: Provider
+    issuer: Issuer
+    enabled: On the sign-in page
+  state:
+    on: On
+    off: Off
+  field:
+    name: Name
+    name_help: 'The button reads "Continue with" and this name.'
+    issuer: Issuer
+    issuer_help: Its https address, such as https://example.okta.com.
+    issuer_fixed: Links are made under this issuer, so it stays.
+    directory: Directory (tenant) ID
+    directory_help: "Its ID or a domain, such as example.onmicrosoft.com."
+    client_id: Client ID
+    client_secret: Client secret
+    client_secret_help: Kept sealed and never shown again.
+    client_secret_keep: Leave empty to keep the saved secret.
+    enabled: Show on the sign-in page
+    enabled_help: When off, it signs no one in; links stay.
+    trusts_mfa: Trust the provider's multi-factor sign-in
+    trusts_mfa_help: Skip the code here when the provider used MFA.
+  action:
+    edit: Edit
+    remove: Remove
+    turn_on: Turn on
+    turn_off: Turn off
+  empty:
+    title: No sign-in providers yet
+    text: Add Google, Microsoft or another provider so people can sign in with the account they already use for work.
+    filtered_title: No provider matches
+    reset: Show all providers
+  flash:
+    added: '{name} is added. People can link their accounts now.'
+    changed: The provider is saved.
+    removed: '{name} is removed, and the accounts linked through it are unlinked.'
+    turned_on: '{name} is on.'
+    turned_off: '{name} is off.'
+  error:
+    name: Give the provider a name of at most 80 characters.
+    issuer: Enter an https address without a query, or for Microsoft the ID or a domain of your firm's directory.
+    client_id: Enter the client ID, at most 255 characters.
+    client_secret: Enter the client secret.
+    unreachable: 'The provider''s configuration could not be read. Check the address and try again. ({why})'
+    issuer_taken: A provider with this issuer is set up already.
+    too_many: 'The instance has at most {max} sign-in providers.'
+    sealing_unavailable: 'The server has no key to seal the client secret. Ask the operator to set MAIL_SECRET_KEYS.'
+    not_owner: Only an owner sets up sign-in providers.
+    not_found: This provider is not available. Sign in another way.
+    expired: The sign-in at the provider took too long or was used already. Try again.
+    cancelled: The sign-in at the provider was cancelled.
+    failed: The provider did not confirm who you are. Try again, or sign in another way.
+    not_linked: This account is not linked to anyone here. Sign in another way, then link it under Profile > Linked accounts.
+    linked_elsewhere: This account is linked to someone else already.
+    already_linked: An account at this provider is linked already. Unlink it first to link another.
+    last_way_in: This account is the only way the person signs in. They set a password first.
+    only_way_in: Some people sign in only through this provider. Turn it off instead.
+  turn_on_title: 'Turn on {name}?'
+  turn_off_title: 'Turn off {name}?'
+  turn_on_text: Its button comes back to the sign-in page, and the accounts linked through it sign people in again.
+  turn_off_text: Its button leaves the sign-in page and it signs no one in. Links stay, so turning it on again lets people back in.
+  only_through:
+    turn_off: '{count, plural, one {# person signs in only through this provider, without a password or a passkey. While it is off, they set a first password with "Forgot password" on the sign-in page:} other {# people sign in only through this provider, without a password or a passkey. While it is off, they set a first password with "Forgot password" on the sign-in page:}}'
+    remove: '{count, plural, one {# person signs in only through this provider, so it cannot be removed. Turn it off instead: they then set a first password with "Forgot password" on the sign-in page.} other {# people sign in only through this provider, so it cannot be removed. Turn it off instead: they then set a first password with "Forgot password" on the sign-in page.}}'
+linked_accounts:
+  title: Linked accounts
+  intro: Sign in with your account at a provider your firm set up, such as Google or Microsoft. Link it here first; your password and passkeys keep working.
+  note: People with an authenticator app still enter its code after the provider, unless your firm trusts the provider's multi-factor sign-in. You are told by e-mail whenever an account is linked or unlinked.
+  views: Views of linked accounts
+  search: Search linked accounts
+  new: Link an account
+  new_title: Link an account
+  new_intro: Choose the provider. You sign in there, and come back here with the account linked.
+  none_left: You have an account linked at every provider of the instance.
+  unlink_title: 'Unlink your {provider} account?'
+  unlink_text: 'The account {account} will no longer sign you in. You are told by e-mail.'
+  cancel: Cancel
+  never: Never
+  no_email: (no e-mail)
+  tab:
+    all: All
+  column:
+    provider: Provider
+    account: Account
+    linked: Linked
+    last_used: Last used
+  action:
+    unlink: Unlink
+  empty:
+    title: No linked accounts
+    text: Link an account to sign in with it.
+    no_providers: Your firm has not set up a sign-in provider.
+    filtered_title: No linked account matches
+    reset: Show all linked accounts
+  flash:
+    linked: The account is linked. You can sign in with it now.
+    unlinked: 'Your {provider} account is unlinked. It no longer signs you in.'
+  mail:
+    not_you: If you did not make this change, contact your firm's administrator at once.
+    linked:
+      subject: 'An account was linked to yours in {product}'
+      body: 'Your {provider} account {account} was linked to your account {email} in {product} at {time}. It can sign you in.'
+    unlinked:
+      subject: 'An account was unlinked from yours in {product}'
+      body: 'Your {provider} account {account} was unlinked from your account {email} in {product} at {time}. It no longer signs you in.'
+
+  error:
+    last_way_in: This account is the only way you sign in. Set a password first, then unlink it.

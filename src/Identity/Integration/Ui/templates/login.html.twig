@@ -1,4 +1,12 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    Sign in with the e-mail and password, or with a passkey (ADR 0059): the browser offers the person's
+    passkeys in the e-mail field's autofill, and Sign in with a passkey asks in a dialog of the browser
+    (passkey-sign-in controller). The passkey button waits hidden until the browser shows it can.
+    Each sign-in provider the owner turned on has its own button, a link that starts the trip to the
+    provider (ADR 0060). Forgot password? leads to the reset by e-mail, where the installation sends mail.
+    Variables: lastUsername, error, providers, passwordReset.
+#}
 {% extends '@Ui/layout/auth.html.twig' %}
 
 {% set form_invalid = error is not null %}
@@ -8,14 +16,48 @@
 {% block title %}{{ 'login.title'|trans }}{% endblock %}
 
 {% block content %}
-    {% if error %}
-        <twig:Ui:Alert tone="error" id="login-error" class="mb-4">{{ error.messageKey|trans(error.messageData, 'security') }}</twig:Ui:Alert>
-    {% endif %}
+    <div class="grid gap-3" data-controller="passkey-sign-in"
+        data-passkey-sign-in-options-url-value="{{ path('app_login_passkey_options') }}"
+        data-passkey-sign-in-cancelled-value="{{ 'passkeys.error.sign_in_cancelled'|trans }}">
+        {% for message in app.flashes('success') %}
+            <twig:Ui:Alert tone="success" data-login-flash>{{ message }}</twig:Ui:Alert>
+        {% endfor %}
+        {% if error %}
+            {# A passkey's and a provider's refusals are Foresi's own words; the password's are Symfony's. #}
+            <twig:Ui:Alert tone="error" id="login-error">{{ error.messageKey starts with 'passkeys.' or error.messageKey starts with 'providers.' ? error.messageKey|trans(error.messageData) : error.messageKey|trans(error.messageData, 'security') }}</twig:Ui:Alert>
+        {% endif %}
+        <twig:Ui:Alert tone="error" id="passkey-error" hidden data-passkey-sign-in-target="error"></twig:Ui:Alert>
 
-    <form method="post" action="{{ path('app_login') }}" class="grid gap-3" novalidate>
-        <twig:Ui:TextInput name="_username" id="username" type="email" :label="'login.email'|trans" :value="lastUsername" :errorRef="errorRef" required autocomplete="username" autofocus />
-        <twig:Ui:TextInput name="_password" id="password" type="password" :label="'login.password'|trans" :errorRef="errorRef" required autocomplete="current-password" />
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-        <twig:Ui:Button type="submit" variant="primary" class="w-full">{{ 'login.submit'|trans }}</twig:Ui:Button>
-    </form>
+        <form method="post" action="{{ path('app_login') }}" class="grid gap-3" novalidate>
+            <twig:Ui:TextInput name="_username" id="username" type="email" :label="'login.email'|trans" :value="lastUsername" :errorRef="errorRef" required autocomplete="username webauthn" autofocus />
+            <twig:Ui:TextInput name="_password" id="password" type="password" :label="'login.password'|trans" :errorRef="errorRef" required autocomplete="current-password" />
+            {% if passwordReset %}
+                <p class="m-0 text-right text-small"><a href="{{ path('app_password_forgot') }}" id="forgot-password">{{ 'login.forgot'|trans }}</a></p>
+            {% endif %}
+            {# Keep me signed in, for the password and the passkey alike: the passkey's form copies it. #}
+            <twig:Ui:Checkbox name="_remember_me" id="remember-me" value="1" :label="'login.remember'|trans" data-passkey-sign-in-target="remember" />
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <twig:Ui:Button type="submit" variant="primary" class="w-full">{{ 'login.submit'|trans }}</twig:Ui:Button>
+        </form>
+
+        {% if providers is not empty %}
+            <div class="grid gap-3" data-sign-in-providers>
+                <p class="m-0 text-center text-small text-muted">{{ 'login.or'|trans }}</p>
+                {% for provider in providers %}
+                    <twig:Ui:Button icon="log-in" class="w-full" :href="path('app_login_provider', {id: provider.id})" data-turbo="false" id="sign-in-provider-{{ loop.index }}">{{ 'login.provider'|trans({name: provider.name}) }}</twig:Ui:Button>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div hidden data-passkey-sign-in-target="button" class="grid gap-3">
+            {% if providers is empty %}
+                <p class="m-0 text-center text-small text-muted">{{ 'login.or'|trans }}</p>
+            {% endif %}
+            <twig:Ui:Button type="button" icon="fingerprint" class="w-full" id="passkey-sign-in" data-action="passkey-sign-in#start">{{ 'login.passkey'|trans }}</twig:Ui:Button>
+        </div>
+        <form method="post" action="{{ path('app_login_passkey') }}" hidden data-passkey-sign-in-target="form" data-turbo="false">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <input type="hidden" name="credential" value="" data-passkey-sign-in-target="credential">
+            <input type="hidden" name="_remember_me" value="" disabled data-passkey-sign-in-target="rememberCopy">
+        </form>
+    </div>
 {% endblock %}

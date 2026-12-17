@@ -28,7 +28,7 @@ use Foresi\Shared\Contract\Operation\Operation;
     tool: 'foresi_create_contact',
     scope: 'contacts:write',
     title: 'Create a contact',
-    description: 'Creates a contact in the address book: a person, a sole trader or a company, with its billing address. A company needs a registration number or a VAT id. If the organisation has a contact with the same registration number or VAT id already, it is refused with duplicate and existing_ids; then read that contact and update it instead. Search first with foresi_search_contacts, which also matches e-mails.',
+    description: 'Creates a contact in the address book: a person, a sole trader or a company, with its billing address. A company needs a registration number or a VAT id. If the organisation has a contact with the same registration number or VAT id already, it is refused with duplicate and existing_ids; then read that contact and update it instead. Give its tags by id (tag_ids, as foresi_list_tags lists them) or by name (tags), a name of no tag creating it. Search first with foresi_search_contacts, which also matches e-mails.',
     status: 201,
     response: 'ContactDetail',
 )]
@@ -37,6 +37,8 @@ final readonly class CreateContactInput
     /**
      * @param list<string>                 $roles
      * @param array<string, mixed>|Omitted $customFields
+     * @param list<string>|Omitted         $tagIds
+     * @param list<string>|Omitted         $tags
      */
     public function __construct(
         #[Field('What the contact is.', enum: ['person', 'sole_trader', 'company'])]
@@ -72,6 +74,10 @@ final readonly class CreateContactInput
         #[Field('The custom fields by key, as foresi_list_fields lists them for contacts; required ones need a value.', items: Field::ONE_OBJECT)]
         #[CustomFieldsOf(ContactExtension::RECORD)]
         public array|Omitted $customFields = new Omitted(),
+        #[Field('The tags of the contact, by id as foresi_list_tags gives them; not with tags.', items: 'string')]
+        public array|Omitted $tagIds = new Omitted(),
+        #[Field('The tags of the contact, by name whatever its case; a name of no tag creates it. Not with tag_ids.', items: 'string')]
+        public array|Omitted $tags = new Omitted(),
     ) {
     }
 }

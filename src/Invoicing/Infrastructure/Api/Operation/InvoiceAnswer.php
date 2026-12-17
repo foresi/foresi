@@ -9,9 +9,9 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Infrastructure\Api\Operation;
 
 use Foresi\Invoicing\Application\Api\InvoicingRefused;
-use Foresi\Invoicing\Application\IssueProblem;
 use Foresi\Invoicing\Application\IssueRefused;
 use Foresi\Invoicing\Application\Query\InvoiceDetails;
+use Foresi\Invoicing\Contract\IssueProblem;
 use Foresi\Invoicing\Infrastructure\Api\InvoiceApiController;
 use Foresi\Invoicing\Infrastructure\Api\InvoiceJson;
 use Foresi\Party\Application\InstanceFirm;

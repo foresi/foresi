@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Foresi\Shared\Infrastructure\Registry;
 
 use Psr\Log\LoggerInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -28,7 +27,7 @@ final readonly class PublicRegistryClient
 
     public function __construct(
         private HttpClientInterface $http,
-        private RateLimiterFactory $registryOutgoingLimiter,
+        private \Symfony\Component\RateLimiter\RateLimiterFactoryInterface $registryOutgoingLimiter,
         private LoggerInterface $logger,
     ) {
     }

@@ -9,7 +9,8 @@ declare(strict_types=1);
 use Foresi\Identity\Contract\GuestHome;
 use Foresi\Work\Application\CreateRecurringTasks;
 use Foresi\Work\Application\ManageComments;
-use Foresi\Work\Application\ManageLabels;
+use Foresi\Work\Application\ManageNotificationPreferences;
+use Foresi\Work\Application\ManageNotifications;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageRecurringTasks;
 use Foresi\Work\Application\ManageSections;
@@ -17,9 +18,9 @@ use Foresi\Work\Application\ManageSharing;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Application\ManageTaskStars;
 use Foresi\Work\Application\ManageWorkflow;
+use Foresi\Work\Application\NotificationQueries;
 use Foresi\Work\Application\PurgeDeletedComments;
 use Foresi\Work\Application\PurgeDeletedTasks;
-use Foresi\Work\Application\PurgeTrashedLabels;
 use Foresi\Work\Application\RecurringTasks;
 use Foresi\Work\Application\SharedWorkVisibility;
 use Foresi\Work\Application\TaskHistory;
@@ -32,6 +33,7 @@ use Foresi\Work\Contract\TaskIntake;
 use Foresi\Work\Contract\TaskPurge;
 use Foresi\Work\Infrastructure\Directory\WorkProjectDirectory;
 use Foresi\Work\Infrastructure\Directory\WorkTaskDirectory;
+use Foresi\Work\Infrastructure\Doctrine\DoctrineNotificationQueries;
 use Foresi\Work\Infrastructure\Doctrine\DoctrineRecurringTasks;
 use Foresi\Work\Infrastructure\Doctrine\DoctrineWorkQueries;
 use Foresi\Work\Infrastructure\Identity\SharedWorkGuestHome;
@@ -54,14 +56,21 @@ return static function (ContainerConfigurator $container): void {
     // What other modules keep of a task lets go of it before the task is deleted for good.
     $purgeTasks = $services->set(PurgeDeletedTasks::class)->arg('$purges', tagged_iterator(TaskPurge::TAG));
 
+    // The tables of the labels wait one release for their drop, mapped by no entity (spec 36.18).
+
     // A guest's first page is the work shared with them.
     $services->alias(GuestHome::class, SharedWorkGuestHome::class);
 
     if ('test' === $container->env()) {
+        // Only the screens use them, so without Ui the container drops them; the tests use them directly.
+        foreach ([ManageNotifications::class, ManageNotificationPreferences::class] as $service) {
+            $services->set($service)->public();
+        }
+        $services->alias(NotificationQueries::class, DoctrineNotificationQueries::class)->public();
         // The tests drive the work services directly; the screens come next.
         foreach ([
-            ManageProjects::class, ManageSections::class, ManageWorkflow::class, ManageTasks::class, ManageLabels::class,
-            TaskHistory::class, ManageComments::class, PurgeDeletedComments::class, PurgeTrashedLabels::class, ManageSharing::class,
+            ManageProjects::class, ManageSections::class, ManageWorkflow::class, ManageTasks::class,
+            TaskHistory::class, ManageComments::class, PurgeDeletedComments::class, ManageSharing::class,
             ManageTaskStars::class, ManageRecurringTasks::class, CreateRecurringTasks::class,
         ] as $service) {
             $services->set($service)->public();
@@ -81,7 +90,6 @@ return static function (ContainerConfigurator $container): void {
         $services->alias('e2e.manage_projects', ManageProjects::class)->public();
         $services->alias('e2e.manage_sections', ManageSections::class)->public();
         $services->alias('e2e.manage_tasks', ManageTasks::class)->public();
-        $services->alias('e2e.manage_labels', ManageLabels::class)->public();
         $services->alias('e2e.manage_comments', ManageComments::class)->public();
         $services->alias('e2e.manage_sharing', ManageSharing::class)->public();
     }

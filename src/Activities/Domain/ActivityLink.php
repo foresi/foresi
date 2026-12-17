@@ -25,7 +25,7 @@ class ActivityLink
     public function __construct(
         #[ORM\Id]
         #[ORM\ManyToOne(targetEntity: Activity::class)]
-        #[ORM\JoinColumn(name: 'activity_id', nullable: false, onDelete: 'CASCADE')]
+        #[ORM\JoinColumn(name: 'activity_id', onDelete: 'CASCADE')]
         private Activity $activity,
         #[ORM\Id]
         #[ORM\Column(type: 'string', length: self::MAX_KIND)]

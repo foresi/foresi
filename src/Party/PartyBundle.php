@@ -9,6 +9,10 @@ declare(strict_types=1);
 namespace Foresi\Party;
 
 use Foresi\Party\Application\RecheckRegistry;
+use Foresi\Party\Contract\FirmBankAccountRef;
+use Foresi\Party\Contract\PartyRef;
+use Foresi\Party\Domain\FirmBankAccount;
+use Foresi\Party\Domain\Party;
 use Foresi\Party\Infrastructure\Doctrine\VatIdType;
 use Foresi\Shared\Infrastructure\Module\ModuleBundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -25,6 +29,11 @@ final class PartyBundle extends ModuleBundle
             // Imported contacts are checked in the public registers later, at low priority.
             RecheckRegistry::class => 'registry',
         ];
+    }
+
+    protected function resolvedEntities(): array
+    {
+        return [PartyRef::class => Party::class, FirmBankAccountRef::class => FirmBankAccount::class];
     }
 
     protected function prepend(ContainerConfigurator $container, ContainerBuilder $builder): void

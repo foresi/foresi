@@ -97,7 +97,7 @@ final class InlineEditLogicTest extends TestCase
         yield 'unknown kind' => [static function (InlineEdit $edit): void { $edit->kind = 'text'; }];
         yield 'unsafe action' => [static function (InlineEdit $edit): void { $edit->action = 'javascript:alert(1)'; }];
         yield 'unknown icon' => [static function (InlineEdit $edit): void { $edit->emptyIcon = 'not-an-icon'; }];
-        yield 'unknown tone' => [static function (InlineEdit $edit): void { $edit->tone = 'purple'; }];
+        yield 'unknown tone' => [static function (InlineEdit $edit): void { $edit->tone = 'violet'; }];
         yield 'field name not a string' => [static function (InlineEdit $edit): void { $edit->fields = ['x']; }];
         yield 'field value not a string' => [static function (InlineEdit $edit): void { $edit->fields = ['return' => 5]; }];
         yield 'option not an array' => [static function (InlineEdit $edit): void { $edit->options = ['high']; }];

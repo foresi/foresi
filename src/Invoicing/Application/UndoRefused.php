@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application;
 
+use Foresi\Invoicing\Contract\UndoBlocker;
+
 /**
  * Rolls an undo back when what it takes along is blocked. Never leaves
  * UndoImportedDocuments.

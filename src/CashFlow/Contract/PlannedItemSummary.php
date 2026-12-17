@@ -14,7 +14,8 @@ namespace Foresi\CashFlow\Contract;
 final readonly class PlannedItemSummary
 {
     /**
-     * @param string $url where a person opens the planned item
+     * @param string|null $url where a person opens the planned item, null on an installation
+     *                         without the screens (since module API 4.0)
      */
     public function __construct(
         public string $id,
@@ -22,7 +23,7 @@ final readonly class PlannedItemSummary
         public FlowDirection $direction,
         public ?string $counterpartyId,
         public bool $recurring,
-        public string $url,
+        public ?string $url,
     ) {
     }
 }

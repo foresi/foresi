@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Tests\TaxesAndContributions\Integration\Country;
 
-use Foresi\ExchangeRate\Application\ExchangeRates;
+use Foresi\ExchangeRate\Contract\ExchangeRates;
 use Foresi\ExchangeRate\Contract\RateSource;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Domain\Currency;

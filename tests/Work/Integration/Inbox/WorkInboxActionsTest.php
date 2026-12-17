@@ -23,6 +23,7 @@ use Foresi\Tests\Inbox\Support\ItemViews;
 use Foresi\Tests\Inbox\Support\McpToolCalls;
 use Foresi\Tests\Inbox\Support\RebuiltServices;
 use Foresi\Tests\Shared\Infrastructure\Mcp\RecordingLogger;
+use Foresi\Tests\Shared\Support\ScreenAddress;
 use Foresi\Work\Application\ManageProjects;
 use Foresi\Work\Application\ManageTasks;
 use Foresi\Work\Domain\Project;
@@ -66,7 +67,7 @@ final class WorkInboxActionsTest extends WorkInboxTestCase
         self::assertCount(1, $outputs);
         $output = $outputs[0];
         self::assertIsArray($output);
-        self::assertSame(['task', $taskId, true, 'Answer the offer', '/tasks/'.$taskId], [$output['kind'], $output['id'], $output['available'], $output['label'], $output['url']]);
+        self::assertSame(['task', $taskId, true, 'Answer the offer', ScreenAddress::of('/tasks/'.$taskId)], [$output['kind'], $output['id'], $output['available'], $output['label'], $output['url']]);
         $activityId = $this->at('data', 'email_activity_id');
         self::assertIsString($activityId);
         self::assertEqualsCanonicalizing([['contact', $this->customerId], ['task', $taskId], ['project', $project->id()]], $this->linksOf($activityId));
@@ -414,10 +415,10 @@ final class WorkInboxActionsTest extends WorkInboxTestCase
             [$target->canSee('project', $open), $target->canSee('task', 'not-an-id')],
         ], $this->user);
 
-        self::assertSame([true, true, 'Open task', '/tasks/'.$open], $seen[0]);
+        self::assertSame([true, true, 'Open task', ScreenAddress::of('/tasks/'.$open)], $seen[0]);
         self::assertSame([false, false, null, null], $seen[1], 'A private task is not the member\'s to see.');
         self::assertSame([false, false, null, null], $seen[2], 'A task in the trash is gone.');
-        self::assertSame([true, false, 'Task of an archived project', '/tasks/'.$inArchived], $seen[3], 'Seen, but an archived project takes no new activity.');
+        self::assertSame([true, false, 'Task of an archived project', ScreenAddress::of('/tasks/'.$inArchived)], $seen[3], 'Seen, but an archived project takes no new activity.');
         self::assertSame([false, false], $seen[4]);
         $asOwner = $this->as(static fn (): array => [$target->canSee('task', $private), $target->label('task', $private)]);
         self::assertSame([true, 'Private task'], $asOwner, 'The owner sees every task.');

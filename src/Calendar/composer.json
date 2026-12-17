@@ -15,16 +15,15 @@
         "foresi/audit": "self.version",
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
-        "foresi/module-api": "^3.0",
+        "foresi/module-api": "^4.0",
         "foresi/shared": "self.version",
-        "foresi/ui": "self.version",
         "psr/log": "^3.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
-        "symfony/framework-bundle": "7.4.*",
-        "symfony/http-foundation": "^7.4 || ^8.0",
-        "symfony/http-kernel": "^7.4 || ^8.0",
+        "symfony/framework-bundle": "~7.4.27",
+        "symfony/http-foundation": "^7.4.27 || ^8.1.15",
+        "symfony/http-kernel": "^7.4.27 || ^8.1.15",
         "symfony/rate-limiter": "7.4.*",
-        "symfony/routing": "^7.4",
+        "symfony/routing": "^7.4.27",
         "symfony/translation-contracts": "^3.8",
         "zircote/swagger-php": "^7.5"
     },
@@ -42,7 +41,10 @@
             "kind": "module",
             "namespace": "Foresi\\Calendar\\",
             "bundle": "Foresi\\Calendar\\CalendarBundle",
-            "optional": [],
+            "optional": [
+                "privacy",
+                "ui"
+            ],
             "scopes": [
                 "calendar"
             ]

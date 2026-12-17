@@ -13,6 +13,7 @@ use Foresi\Tests\Ui\Support\TestColumns;
 use Foresi\Ui\Column\RegistryWorkingDisplay;
 use Foresi\Ui\Contract\Attribute;
 use Foresi\Ui\Contract\DataSource;
+use Foresi\Ui\Contract\QuickPins;
 use Foresi\Ui\Contract\ResolvedColumn;
 use PHPUnit\Framework\TestCase;
 
@@ -85,7 +86,7 @@ final class RegistryWorkingDisplayTest extends TestCase
         self::assertSame(['city'], $listed->pinned);
 
         self::assertSame(['city', 'kind'], $this->working()->read(self::LIST, [], null, ['pins' => 'city, kind'], pins: self::PINS)->pinned, 'A space around a name is no part of it.');
-        self::assertSame(['city', 'kind'], RegistryWorkingDisplay::pins([' city ', 'kind'], ['kind', 'city']));
+        self::assertSame(['city', 'kind'], QuickPins::names([' city ', 'kind'], ['kind', 'city']));
     }
 
     public function testTheViewsOwnQuickFiltersInTheAddressAreNoChange(): void

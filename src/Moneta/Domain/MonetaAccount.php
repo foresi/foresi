@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Foresi\Audit\Domain\Audited;
 use Foresi\Audit\Domain\AuditExcluded;
 use Foresi\Party\Domain\Iban;
+use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Id;
 
@@ -37,6 +38,7 @@ class MonetaAccount implements Audited
     private string $id;
 
     #[ORM\Column(type: 'string', length: 34)]
+    #[PersonalData]
     private string $iban;
 
     #[ORM\Column(name: 'sync_enabled', type: 'boolean', options: ['default' => false])]
@@ -45,6 +47,7 @@ class MonetaAccount implements Audited
     /** The IBAN while sync is on, else null: the unique index keeps one syncing account an IBAN. */
     #[AuditExcluded]
     #[ORM\Column(name: 'syncing_iban', type: 'string', length: 34, nullable: true)]
+    #[PersonalData]
     private ?string $syncingIban = null;
 
     #[ORM\Column(name: 'first_day', type: 'date_immutable', nullable: true)]
@@ -80,6 +83,7 @@ class MonetaAccount implements Audited
         #[ORM\Column(type: 'string', length: 255, nullable: true)]
         private ?string $product,
         #[ORM\Column(name: 'owner_name', type: 'string', length: 255, nullable: true)]
+        #[PersonalData]
         private ?string $owner,
     ) {
         if ('' === trim($monetaId)) {
@@ -122,6 +126,15 @@ class MonetaAccount implements Audited
     public function owner(): ?string
     {
         return $this->owner;
+    }
+
+    /**
+     * The holder's name as the erasure of a person leaves it (ADR 0058): the
+     * bank gave it once, at connecting, and never again.
+     */
+    public function renameOwner(?string $owner): void
+    {
+        $this->owner = null === $owner ? null : mb_substr($owner, 0, 255);
     }
 
     public function isSyncEnabled(): bool

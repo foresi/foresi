@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Shared\Fixtures;
 
 use Doctrine\ORM\Mapping as ORM;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
 use Foresi\Shared\Domain\Id;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyEmbeddable;
@@ -25,6 +26,7 @@ class TestPrice
     private string $id;
 
     #[ORM\Embedded(class: MoneyEmbeddable::class, columnPrefix: false)]
+    #[NotPersonalData]
     private MoneyEmbeddable $price;
 
     public function __construct(Money $price)

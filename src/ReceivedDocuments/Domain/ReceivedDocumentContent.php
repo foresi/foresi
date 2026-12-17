@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\ReceivedDocuments\Domain;
 
-use Foresi\Party\Domain\Party;
+use Foresi\Party\Contract\PartyRef;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 
@@ -32,7 +32,7 @@ final readonly class ReceivedDocumentContent
     public function __construct(
         public ReceivedDocumentKind $kind,
         public PurchaseTaxTreatment $treatment,
-        public ?Party $supplierParty,
+        public ?PartyRef $supplierParty,
         public SupplierSnapshot $supplier,
         public string $supplierNumber,
         public string $variableSymbol,

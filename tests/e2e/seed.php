@@ -30,9 +30,9 @@ use Foresi\Identity\Infrastructure\Security\SecurityUser;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Invoicing\Application\IssueInvoice;
 use Foresi\Invoicing\Application\LinkTokens;
-use Foresi\Invoicing\Application\MailSecrets;
 use Foresi\Invoicing\Application\RecordPayment;
 use Foresi\Invoicing\Application\SendInvoice;
+use Foresi\Invoicing\Contract\MailSecrets;
 use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
 use Foresi\Kernel;
 use Foresi\Party\Application\PartyInput;
@@ -104,6 +104,8 @@ const WORLDS = [
     'margin' => ['Example Margin', 'margin@example.com', 'Margin Example'],
     // A client and a deal for the inbox spec, which creates its own inbox address and receives its own mail.
     'inbox' => ['Example Inbox', 'inbox@example.com', 'Inbox Example'],
+    // The passkey spec adds a passkey on a virtual authenticator and signs in with it.
+    'passkeys' => ['Example Passkeys', 'passkeys@example.com', 'Passkeys Example'],
 ];
 
 if (\in_array('--worlds', $argv, true)) {

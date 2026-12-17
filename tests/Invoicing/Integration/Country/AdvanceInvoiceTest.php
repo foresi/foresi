@@ -9,19 +9,20 @@ declare(strict_types=1);
 namespace Foresi\Tests\Invoicing\Integration\Country;
 
 use Foresi\Invoicing\Application\DocumentOutputs;
-use Foresi\Invoicing\Application\InvoiceInput;
 use Foresi\Invoicing\Application\InvoicePdf;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
-use Foresi\Invoicing\Application\LineInput;
 use Foresi\Invoicing\Application\SendDraft;
 use Foresi\Invoicing\Contract\DocumentKind;
 use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoiceInput;
+use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Invoicing\Domain\DocumentParties;
 use Foresi\Invoicing\Domain\Invoice;
+use Foresi\Invoicing\Domain\InvoiceChange;
 use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\VatStatus;
@@ -97,7 +98,7 @@ final class AdvanceInvoiceTest extends InvoiceTestCase
         $copy = DocumentParties::ofCustomer($this->customer, new Address('Customer Street 2', 'Customer City', '200 00', 'CZ'), null);
 
         try {
-            $advance->change($this->input()->change($this->customer, $copy, DocumentKind::Invoice), new \DateTimeImmutable('2026-11-06 12:00'));
+            $advance->change(InvoiceChange::of($this->input(), $this->customer, $copy, DocumentKind::Invoice), new \DateTimeImmutable('2026-11-06 12:00'));
             self::fail('Expected the advance to refuse a tax point.');
         } catch (\DomainException $refused) {
             self::assertSame('A tax document has a tax point, and an advance invoice has none.', $refused->getMessage());
@@ -105,7 +106,7 @@ final class AdvanceInvoiceTest extends InvoiceTestCase
 
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessageIsOrContains('A tax document has a tax point, and an advance invoice has none.');
-        new Invoice($this->series, '20269999', VatRegime::Payer, TotalRounding::None, Currency::of('CZK'), $copy, $this->input()->change($this->customer, $copy, DocumentKind::Advance), null, new \DateTimeImmutable('2026-11-01'));
+        new Invoice($this->series, '20269999', VatRegime::Payer, TotalRounding::None, Currency::of('CZK'), $copy, InvoiceChange::of($this->input(), $this->customer, $copy, DocumentKind::Advance), null, new \DateTimeImmutable('2026-11-01'));
     }
 
     public function testTheAdvancePdfIsTitledAndSaysItIsNoTaxDocument(): void

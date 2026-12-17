@@ -22,6 +22,12 @@ interface TaskPurge
 {
     public const string TAG = 'foresi.work.task_purge';
 
+    /** How many days a task stays in the trash before it is purged for good (since module API 4.0). */
+    public const int DAYS = 30;
+
+    /** The hour of the instance's day from which the daily purge runs (since module API 4.0). */
+    public const int START_HOUR = 3;
+
     /**
      * @param list<string> $taskIds the task and its subtasks
      */

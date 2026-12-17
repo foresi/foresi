@@ -42,8 +42,10 @@ final class PartyRefused extends \DomainException implements Refused
     public const string LINKED = 'already_linked';
     /** The person is not linked to the company. */
     public const string NOT_LINKED = 'not_linked';
+    /** A write names tags where the Tags module is not installed (spec 36.18). */
+    public const string TAGS_UNAVAILABLE = 'tags_unavailable';
 
-    public const array REASONS = [self::REQUIRED, self::TOO_LONG, self::KIND, self::ROLE, self::COUNTRY, self::EMAIL, self::REGISTRATION_NUMBER, self::VAT_ID, self::COMPANY_IDENTIFIER, self::DUPLICATE, self::PERSON, self::LINKED, self::NOT_LINKED];
+    public const array REASONS = [self::REQUIRED, self::TOO_LONG, self::KIND, self::ROLE, self::COUNTRY, self::EMAIL, self::REGISTRATION_NUMBER, self::VAT_ID, self::COMPANY_IDENTIFIER, self::DUPLICATE, self::PERSON, self::LINKED, self::NOT_LINKED, self::TAGS_UNAVAILABLE];
 
     private const array MESSAGES = [
         self::REQUIRED => 'The field %s needs a value.',
@@ -59,6 +61,7 @@ final class PartyRefused extends \DomainException implements Refused
         self::PERSON => 'A contact person must be a person, and is linked to a company or a sole trader.',
         self::LINKED => 'The person is linked to the company already.',
         self::NOT_LINKED => 'The person is not linked to the company.',
+        self::TAGS_UNAVAILABLE => 'This Foresi has no tags; leave tag_ids, tags, add_tags and remove_tags out.',
     ];
 
     /**

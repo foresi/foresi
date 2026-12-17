@@ -55,6 +55,8 @@ final class ForecastAmountsMappingTest extends TestCase
             $this->flow(FlowDirection::In, FlowCategory::Other, FlowCertainty::Schedule, 'invoicing.recurring_invoices'),
             $this->flow(FlowDirection::Out, FlowCategory::Rent, FlowCertainty::Plan, 'cash-flow.planned_items'),
             $this->flow(FlowDirection::In, FlowCategory::Revenue, FlowCertainty::Deal, 'deals.billing_plan'),
+            // Unbilled time has no day, so a reader never gives it; were it to, it is no fact either.
+            $this->flow(FlowDirection::In, FlowCategory::Revenue, FlowCertainty::Work, 'timesheet.unbilled_time'),
         ]);
 
         $amounts = new ForecastAmounts($reader)->between(new \DateTimeImmutable('2026-11-20'), new \DateTimeImmutable('2026-12-31'));
