@@ -14,7 +14,8 @@ namespace Foresi\TaxesAndContributions\Contract;
  * kind, and the same split by certainty (document, schedule, plan). A
  * document splits into net and VAT in its own ratio and counts like an actual
  * amount: gross before the VAT-payer day, net from it. A schedule or a plan
- * counts as stated, with no VAT split. The flags say where a split was not
+ * with its VAT stated counts at its net, one without it as stated, with no
+ * VAT split. The flags say where a split was not
  * possible; the sources that failed or are restricted are listed.
  */
 final readonly class ForecastView

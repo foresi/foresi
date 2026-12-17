@@ -28,10 +28,11 @@ use Foresi\TaxesAndContributions\Contract\VatShare;
  * today to 31 December, counted the way the actual amounts are. An open
  * document splits into net and VAT in its own ratio, which the module that
  * issued or received it gives, and counts gross before the VAT-payer day and
- * net from it. A plan with its VAT stated counts at its net, the VAT being
- * stated only on the days the firm is a payer. A schedule or a plan without
- * it counts as stated, with no VAT split, and says so; so does a document
- * whose records the caller may not read.
+ * net from it. A recurring invoice or a plan with its VAT stated counts at
+ * its net: a recurring invoice states the VAT its next issue would hold, none
+ * when the firm issues without VAT, and a plan states it only on the days the
+ * firm is a payer. One without it counts as stated, with no VAT split, and
+ * says so; so does a document whose records the caller may not read.
  */
 final readonly class YearEndForecast
 {
