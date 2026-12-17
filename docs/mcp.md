@@ -159,11 +159,11 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_get_task` | One task with its description, watchers, subtasks and dates. A private task not shared with you is not found. |
 | `foresi_list_task_comments` | The comments of a task, oldest first, in Markdown, with whether each is internal. |
 | `foresi_search_time_entries` | Searches the time you see, newest first, by `project_id`, `task_id`, `person`, `from` and `until`; a running timer is in it. |
-| `foresi_create_task` | **Write.** Adds a task to a project (`project_id`, `title`), optionally a subtask (`parent_id`), with its description, section, status, responsible, due date, priority and tags: `tag_ids` as `foresi_list_tags` lists them, or `tags` by name, a name of no tag creating it. `foresi_update_task` replaces them the same way, or changes only some with `add_tags` and `remove_tags`. |
+| `foresi_create_task` | **Write.** Adds a task to a project (`project_id`, `title`), optionally a subtask (`parent_id`), with its description, section, status, responsible, due date, priority, estimate (`estimate_minutes`, which counts towards capacity) and tags: `tag_ids` as `foresi_list_tags` lists them, or `tags` by name, a name of no tag creating it. `foresi_update_task` replaces them the same way, or changes only some with `add_tags` and `remove_tags`. |
 | `foresi_star_task` | **Write.** Puts a task (`task_id`) on your My priorities, at the end or before `before_task_id`; only you see your stars, and a finished task is refused. |
 | `foresi_unstar_task` | **Write.** Takes your star off a task (`task_id`). |
 | `foresi_reorder_starred_tasks` | **Write.** Puts My priorities in a new order: `task_ids`, every task of the shortlist once. |
-| `foresi_update_task` | **Write.** Changes the fields given of a task (`task_id`); `responsible_id`, `due_on` and `section_id` sent as `null` are cleared. A `status_id` of type `done` or `closed` completes it. |
+| `foresi_update_task` | **Write.** Changes the fields given of a task (`task_id`); `responsible_id`, `due_on`, `section_id` and `estimate_minutes` sent as `null` are cleared. A `status_id` of type `done` or `closed` completes it. |
 | `foresi_trash_task` | **Write, destructive.** Moves a task (`task_id`) and its subtasks to the trash for 30 days. |
 | `foresi_restore_task` | **Write.** Brings a task (`task_id`) back from the trash. |
 | `foresi_add_task_comment` | **Write.** Comments on a task (`task_id`, `body` in Markdown); `internal: true` keeps it to the people of the organisation. |
