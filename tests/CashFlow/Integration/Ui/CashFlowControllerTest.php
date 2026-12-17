@@ -196,6 +196,25 @@ final class CashFlowControllerTest extends WebTestCase
         self::assertNotNull($closing->eq(1)->attr('data-cell-alert'));
     }
 
+    public function testTheRuleForUnbilledTimeIsSetInItsDialog(): void
+    {
+        $this->signedIn();
+        $this->dialogPost('/cash-flow/balance', ['amount' => '60000'] + $this->dialogForm('/cash-flow/balance', '#cash-flow-balance-form'));
+        $crawler = $this->client->request('GET', '/cash-flow');
+        self::assertCount(1, $crawler->filter('header [data-cash-flow-unbilled-time][data-dialog]'));
+
+        $form = $this->dialogForm('/cash-flow/unbilled-time', '#cash-flow-unbilled-time-form');
+        self::assertSame('none', $form['unbilledTimeDefault']);
+
+        $this->dialogPost('/cash-flow/unbilled-time', ['unbilledTimeDefault' => 'sometimes'] + $form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Choose one of the options.', (string) $this->client->getResponse()->getContent());
+
+        $this->dialogPost('/cash-flow/unbilled-time', ['unbilledTimeDefault' => 'end_of_month'] + $form);
+        self::assertSame('{"location":"\\/cash-flow"}', $this->client->getResponse()->getContent());
+        self::assertSame('end_of_month', $this->dialogForm('/cash-flow/unbilled-time', '#cash-flow-unbilled-time-form')['unbilledTimeDefault']);
+    }
+
     public function testACellOpensItsItemsInTheSheet(): void
     {
         $this->signedIn();

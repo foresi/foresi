@@ -543,7 +543,8 @@ shown once.
 
 ### Unbilled time in the cash flow
 
-- Where: no screen yet.
+- Where: Money > Cash flow, **Unbilled time** in the header menu
+  (`/cash-flow/unbilled-time`).
 - Who may change it: staff.
 - REST: `POST /api/v1/cash-flow/unbilled-time-default` (`cashflow:write`).
 - MCP: `foresi_set_unbilled_time_default`.

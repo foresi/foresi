@@ -17,10 +17,12 @@ use Foresi\CashFlow\Application\ForecastLine;
 use Foresi\CashFlow\Application\RecordCheckpointInput;
 use Foresi\CashFlow\Application\SetExpectedDateInput;
 use Foresi\CashFlow\Application\SetMinimumBalanceInput;
+use Foresi\CashFlow\Application\SetUnbilledTimeDefaultInput;
 use Foresi\CashFlow\Application\View\ForecastLists;
 use Foresi\CashFlow\Contract\FlowCategory;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\FlowFlag;
+use Foresi\CashFlow\Contract\UnbilledTimeDefault;
 use Foresi\CashFlow\Infrastructure\Screen\ExpectedDocumentsScreen;
 use Foresi\CashFlow\Infrastructure\Screen\ForecastScreen;
 use Foresi\CashFlow\Integration\Ui\Screen\ForecastTable;
@@ -52,6 +54,7 @@ final class CashFlowController extends AbstractController
     public const string BALANCE_TOKEN = 'cash_flow_balance';
     public const string MINIMUM_TOKEN = 'cash_flow_minimum';
     public const string EXPECTED_TOKEN = 'cash_flow_expected';
+    public const string UNBILLED_TIME_TOKEN = 'cash_flow_unbilled_time';
 
     public function __construct(
         private readonly ForecastScreen $screen,
@@ -175,6 +178,33 @@ final class CashFlowController extends AbstractController
             return $this->minimumForm($values, ['amount' => 'cash_flow.minimum.error.'.$refused->reason()], $current instanceof Money, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         $this->addFlash('success', $this->translator->trans($clear ? 'cash_flow.minimum.flash_cleared' : 'cash_flow.minimum.flash_saved'));
+
+        return $this->redirectToRoute(self::ROUTE);
+    }
+
+    /**
+     * When unbilled time of a project without its own invoicing day is assumed to be
+     * invoiced: never (undated, outside every balance) or at the end of the month.
+     */
+    #[Route('/cash-flow/unbilled-time', name: 'app_cash_flow_unbilled_time', methods: ['GET', 'POST'])]
+    public function unbilledTime(Request $request): Response
+    {
+        $forecast = $this->forecastOrNull() ?? throw new NotFoundHttpException();
+        $value = $forecast->unbilledTimeDefault->value;
+        if (!$request->isMethod('POST')) {
+            return $this->unbilledTimeForm($value, null, Response::HTTP_OK);
+        }
+
+        $this->checkToken($request, self::UNBILLED_TIME_TOKEN);
+        $value = $request->request->getString('unbilledTimeDefault');
+        try {
+            $this->balances->unbilledTimeDefault(new SetUnbilledTimeDefaultInput($value));
+        } catch (CashFlowRefused $refused) {
+            $this->denyIfForbidden($refused);
+
+            return $this->unbilledTimeForm($value, 'cash_flow.unbilled_time.error.'.$refused->reason(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $this->addFlash('success', $this->translator->trans('cash_flow.unbilled_time.flash_saved'));
 
         return $this->redirectToRoute(self::ROUTE);
     }
@@ -314,6 +344,19 @@ final class CashFlowController extends AbstractController
             'values' => $values,
             'errors' => array_map(fn (string $key): string => $this->translator->trans($key), $errors),
             'set' => $set,
+        ], new Response(status: $status));
+    }
+
+    private function unbilledTimeForm(string $value, ?string $error, int $status): Response
+    {
+        return $this->render('@CashFlow/unbilled_time.html.twig', [
+            'value' => $value,
+            'error' => null === $error ? null : $this->translator->trans($error),
+            'options' => array_map(fn (UnbilledTimeDefault $default): array => [
+                'value' => $default->value,
+                'label' => $this->translator->trans('cash_flow.unbilled_time.option.'.$default->value),
+                'text' => $this->translator->trans('cash_flow.unbilled_time.option.'.$default->value.'_help'),
+            ], UnbilledTimeDefault::cases()),
         ], new Response(status: $status));
     }
 
