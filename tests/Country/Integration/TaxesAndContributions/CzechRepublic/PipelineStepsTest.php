@@ -145,6 +145,22 @@ final class PipelineStepsTest extends TestCase
         self::assertSame('0.00', new SocialStep()->apply($secondary)->result);
         self::assertSame('117521.00', new SocialStep()->apply($secondary)->input['reduced_decisive_amount']);
         self::assertSame([], [...$main->unverified, ...$secondary->unverified]);
+        self::assertSame('No month takes part in social insurance: no main activity, and a secondary activity below the decisive amount (ČSSZ instructions to the overview of a sole trader (Přehled OSVČ), lines 20 to 27).', new SocialStep()->apply($secondary)->rule);
+        $month = new Month(new \DateTimeImmutable('2026-01-01'), Month::MAIN, false, false, null);
+        self::assertFalse($month->voluntaryPension || $month->benefitAllMonth, 'A month is neither voluntary nor with a benefit unless told.');
+    }
+
+    public function testSocialStepOfAYearWithABenefitEveryMonthCountsNothing(): void
+    {
+        $months = array_map(fn (int $number): Month => $this->month($number, Month::SECONDARY, benefit: true), range(1, 12));
+        $calculation = $this->calculation(new YearInputsView(2026), $months);
+        $calculation->profit = $this->minor(50_000);
+
+        $step = new SocialStep()->apply($calculation);
+
+        // 117,521 less 12 x 9,794 would be below zero.
+        self::assertSame(['12', '0.00', '0.00', '0.00', '0.00', 'no'], [$step->input['benefit_months'], $step->input['avg_monthly_base'], $step->input['main_base'], $step->input['secondary_base'], $step->input['reduced_decisive_amount'], $step->input['secondary_takes_part']]);
+        self::assertSame('0.00', $step->result);
     }
 
     public function testSocialStepCountsTheMonthsOfAVoluntarySecondaryActivityBelowTheDecisiveAmount(): void

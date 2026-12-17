@@ -33,7 +33,7 @@ test.describe('taxes and contributions', () => {
     const sheet = page.locator('dialog#sheet');
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('heading', { name: 'Sociální pojištění · Skutečné výdaje' })).toBeVisible();
-    await expect(sheet.locator('[data-taxes-step="social"] [data-taxes-step-rule]')).toContainText('Podíl ze zisku');
+    await expect(sheet.locator('[data-taxes-step="social"] [data-taxes-step-rule]')).toContainText('Zisk se rozdělí na hlavní a vedlejší činnost');
     await expect(sheet.getByRole('link', { name: /Zdroj pravidla/ })).toHaveAttribute('href', /^https:\/\//);
 
     await sheet.getByRole('button', { name: 'Zavřít' }).first().click();

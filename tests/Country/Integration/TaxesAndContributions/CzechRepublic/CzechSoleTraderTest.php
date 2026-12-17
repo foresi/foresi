@@ -135,18 +135,35 @@ final class CzechSoleTraderTest extends TestCase
         self::assertNotContains('2026-01', array_map(static fn (DuePayment $payment): string => $payment->period, array_filter($result->payments, static fn (DuePayment $payment): bool => Authority::Social === $payment->authority)));
     }
 
+    public function testASecondaryMonthWithASocialAdvanceOrInTheFlatRateKeepsItsSmallestSocialAdvance(): void
+    {
+        $profile = new ProfileView([
+            new StatusPeriod('a', StatusKind::Activity, 'secondary', new \DateTimeImmutable('2026-01-01')),
+            new StatusPeriod('f', StatusKind::FlatRateBand, '1', new \DateTimeImmutable('2026-12-01')),
+        ], [2026 => new YearInputsView(2026, [ExpenseMethod::Actual], previousSocialBase: Money::of('120000', Currency::of('CZK')), previousActivityMonths: 12)], []);
+
+        $result = $this->compute(2026, $profile, 60_000, 0, [ExpenseMethod::Actual]);
+
+        // From the month after the overview of 2025 a base from it brings a secondary advance, at least 11 % of 48,967 x 29.2 %; before it none was entered.
+        self::assertSame(0, $this->czk($result->months[0]->minimumSocialAdvance));
+        self::assertSame(1_574, $this->czk($result->months[6]->minimumSocialAdvance));
+        self::assertGreaterThan(0, $this->czk($result->months[11]->minimumSocialAdvance), 'A flat-rate month keeps the social part of its band.');
+    }
+
     public function testTheMonthsReadAVoluntarySecondaryActivityAndOnlyAClaimThatLastsAllMonth(): void
     {
         $profile = new ProfileView([
             new StatusPeriod('a', StatusKind::Activity, 'secondary', new \DateTimeImmutable('2026-01-01')),
             new StatusPeriod('v', StatusKind::VoluntaryPension, 'yes', new \DateTimeImmutable('2026-01-01')),
             new StatusPeriod('c', StatusKind::BenefitClaim, 'yes', new \DateTimeImmutable('2026-02-01')),
-            new StatusPeriod('d', StatusKind::BenefitClaim, 'no', new \DateTimeImmutable('2026-03-20')),
+            new StatusPeriod('e', StatusKind::BenefitClaim, 'yes', new \DateTimeImmutable('2026-02-10')),
+            new StatusPeriod('s', StatusKind::SicknessInsurance, 'off', new \DateTimeImmutable('2026-02-15')),
+            new StatusPeriod('d', StatusKind::BenefitClaim, 'no', new \DateTimeImmutable('2026-03-31')),
         ], [], []);
 
         $social = $this->compute(2026, $profile, 50_000, 0, [ExpenseMethod::Actual])->method(ExpenseMethod::Actual)->step(Step::SOCIAL);
 
-        // February has the claim all month, March only until the 19th.
+        // February has the claim all month, whatever else changes in it; March until the 30th only.
         self::assertSame('1', $social->input['benefit_months']);
         self::assertSame('voluntary', $social->input['secondary_takes_part']);
         self::assertSame(Czk::text(11 * 5_387 * 100), $social->input['minimum_base_secondary']);
