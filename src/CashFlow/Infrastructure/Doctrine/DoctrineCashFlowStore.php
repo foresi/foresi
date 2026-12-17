@@ -15,6 +15,7 @@ use Foresi\CashFlow\Contract\PairingState;
 use Foresi\CashFlow\Domain\Checkpoint;
 use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\ExpectedDate;
+use Foresi\CashFlow\Domain\ForecastSetting;
 use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\CashFlow\Domain\Scenario;
@@ -65,7 +66,7 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
         return $this->plannedItems;
     }
 
-    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void
+    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|ForecastSetting|DocumentPairing|Scenario $record): void
     {
         $this->entityManager->persist($record);
         $this->forget($record);
@@ -134,6 +135,13 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
         $minimum = $this->entityManager->getRepository(MinimumBalance::class)->findOneBy([]);
 
         return $minimum instanceof MinimumBalance ? $minimum : null;
+    }
+
+    public function forecastSetting(): ?ForecastSetting
+    {
+        $setting = $this->entityManager->getRepository(ForecastSetting::class)->findOneBy([]);
+
+        return $setting instanceof ForecastSetting ? $setting : null;
     }
 
     public function pairing(string $subjectType, string $subjectId): ?DocumentPairing

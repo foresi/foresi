@@ -44,6 +44,18 @@ final readonly class DoctrineProjectTimeSettings implements ProjectTimeSettingSt
         $this->entityManager->persist($setting);
     }
 
+    public function unbilledExpectedDates(): array
+    {
+        /** @var list<array{projectId: string, on: \DateTimeImmutable}> $rows */
+        $rows = $this->entityManager->createQuery('SELECT IDENTITY(s.project) AS projectId, s.unbilledExpectedOn AS on FROM '.ProjectTimeSetting::class.' s WHERE s.unbilledExpectedOn IS NOT NULL')->getResult();
+        $dates = [];
+        foreach ($rows as $row) {
+            $dates[$row['projectId']] = $row['on'];
+        }
+
+        return $dates;
+    }
+
     public function billsByDefault(ProjectRef $project): bool
     {
         return true === $this->entityManager->find(ProjectTimeFields::class, $project->id())?->billsByDefault();

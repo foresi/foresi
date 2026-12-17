@@ -33,6 +33,13 @@ interface ProjectTimeSettingStore
     public function add(ProjectTimeSetting $setting): void;
 
     /**
+     * The days the unbilled time of projects is to be invoiced, in one read.
+     *
+     * @return array<string, \DateTimeImmutable> by project id; a project without a day is missing
+     */
+    public function unbilledExpectedDates(): array;
+
+    /**
      * Whether time logged on the project is billable unless said otherwise.
      */
     public function billsByDefault(ProjectRef $project): bool;

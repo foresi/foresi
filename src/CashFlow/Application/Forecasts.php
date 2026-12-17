@@ -15,6 +15,7 @@ use Foresi\CashFlow\Contract\CashFlowSource;
 use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\CashFlow\Contract\FlowDirection;
 use Foresi\CashFlow\Contract\ForecastPeriod;
+use Foresi\CashFlow\Contract\UnbilledTimeDefault;
 use Foresi\CashFlow\Domain\Checkpoint;
 use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\CashFlow\Domain\Scenario;
@@ -181,6 +182,7 @@ final class Forecasts
             $this->undated($collected->undated),
             $scenarioId,
             $comparisons,
+            $this->store->forecastSetting()?->unbilledTimeDefault() ?? UnbilledTimeDefault::None,
         );
     }
 
