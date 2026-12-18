@@ -195,7 +195,7 @@ cash_flow:
       none: Neplánovat
       none_help: Čas zůstane ve sloupci Bez data a do zůstatku se nepočítá.
       end_of_month: Na konci měsíce
-      end_of_month_help: Čas se vyfakturuje poslední den tohoto měsíce, peníze přijdou podle splatnosti klienta.
+      end_of_month_help: Poslední den měsíce; peníze podle splatnosti klienta.
     error:
       unbilled_time_default_invalid: Vyberte jednu z možností.
   expected:

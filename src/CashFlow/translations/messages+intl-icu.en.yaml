@@ -195,7 +195,7 @@ cash_flow:
       none: Do not plan
       none_help: The time stays under No date and is in no balance.
       end_of_month: At the end of the month
-      end_of_month_help: The time is invoiced on the last day of this month; the money comes in the client's due days.
+      end_of_month_help: The last day of the month; money in the client's due days.
     error:
       unbilled_time_default_invalid: Choose one of the options.
   expected:
