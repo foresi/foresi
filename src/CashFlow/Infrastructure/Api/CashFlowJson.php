@@ -17,6 +17,8 @@ use Foresi\CashFlow\Application\ScenarioSeries;
 use Foresi\CashFlow\Application\UndatedLine;
 use Foresi\CashFlow\Contract\FlowCertainty;
 use Foresi\CashFlow\Contract\FlowFlag;
+use Foresi\CashFlow\Contract\PlannedInvoice;
+use Foresi\CashFlow\Contract\UnbilledTimeDefault;
 use Foresi\CashFlow\Domain\Checkpoint;
 use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\ExpectedDate;
@@ -141,6 +143,14 @@ final class CashFlowJson
     /**
      * @return array<string, mixed>
      */
+    public static function settings(string $firmId, UnbilledTimeDefault $unbilledTimeDefault): array
+    {
+        return ['firm_id' => $firmId, 'unbilled_time_default' => $unbilledTimeDefault->value];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public static function minimumBalance(string $firmId, ?Money $amount): array
     {
         return ['firm_id' => $firmId, 'amount' => $amount instanceof Money ? JsonValues::money($amount) : null];
@@ -177,6 +187,7 @@ final class CashFlowJson
             ],
             'lowest' => ['amount' => JsonValues::money($forecast->lowest), 'on' => JsonValues::date($forecast->lowestOn)],
             'minimum_balance' => $forecast->minimum instanceof Money ? JsonValues::money($forecast->minimum) : null,
+            'unbilled_time_default' => $forecast->unbilledTimeDefault->value,
             'shortfall_on' => JsonValues::date($forecast->shortfallOn),
             'incomplete' => $forecast->isIncomplete(),
             'unavailable_sources' => $forecast->unavailableSources,
@@ -275,7 +286,19 @@ final class CashFlowJson
             'amount' => JsonValues::money($flow->amount),
             'amount_czk' => JsonValues::money($line->amount),
             'counterparty_id' => $flow->counterpartyId,
+            ...self::plannedInvoice($flow->plannedInvoice),
         ];
+    }
+
+    /**
+     * The invoice a flow waits for, on the flows that wait for one, such as of unbilled time: its day and
+     * where the day comes from (project, default or none).
+     *
+     * @return array<string, mixed>
+     */
+    private static function plannedInvoice(?PlannedInvoice $invoice): array
+    {
+        return $invoice instanceof PlannedInvoice ? ['planned_invoice_on' => JsonValues::date($invoice->on), 'planned_invoice_on_source' => $invoice->source->value] : [];
     }
 
     /**
@@ -327,6 +350,7 @@ final class CashFlowJson
             'amount' => JsonValues::money($flow->amount),
             'amount_czk' => JsonValues::money($line->amount),
             'counterparty_id' => $flow->counterpartyId,
+            ...self::plannedInvoice($flow->plannedInvoice),
         ];
     }
 }

@@ -124,6 +124,32 @@ final class ProjectTimeSettingsControllerTest extends WebTestCase
         self::assertSame([null, null], $this->rate($id));
     }
 
+    public function testAnOwnerPlansTheDayTheUnbilledTimeIsInvoiced(): void
+    {
+        $this->signIn();
+        $id = $this->createProject('Website');
+
+        $crawler = $this->client->request('GET', '/projects/'.$id.'/settings');
+        self::assertSame('', $crawler->filter('#invoice-on')->attr('value'));
+
+        $this->client->submit($crawler->filter('[data-settings-time] form')->form(['invoiceOn' => '31.1.2027']));
+        self::assertResponseRedirects('/projects/'.$id.'/settings', 303);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main', 'Enter the date as YYYY-MM-DD.');
+        self::assertNull($this->invoiceOn($id));
+
+        $this->client->submit($crawler->filter('[data-settings-time] form')->form(['invoiceOn' => '2027-01-31']));
+        $crawler = $this->client->followRedirect();
+        self::assertSame('2027-01-31', $crawler->filter('#invoice-on')->attr('value'));
+        self::assertSame('2027-01-31', $this->invoiceOn($id));
+        // The rate stays as it was: none.
+        self::assertSame([null, null], $this->rate($id));
+
+        // An empty field takes the day away, so the cash flow's rule applies again.
+        $this->client->submit($crawler->filter('[data-settings-time] form')->form(['invoiceOn' => '']));
+        self::assertNull($this->invoiceOn($id));
+    }
+
     public function testATeamMemberNeitherSeesNorChangesTheHourlyRate(): void
     {
         $this->signIn(Role::Member);
@@ -160,6 +186,13 @@ final class ProjectTimeSettingsControllerTest extends WebTestCase
     private function billable(string $project): bool
     {
         return (bool) $this->em->getConnection()->fetchOne('SELECT billable_by_default FROM project_time_field WHERE id = ?', [$project]);
+    }
+
+    private function invoiceOn(string $project): ?string
+    {
+        $day = $this->em->getConnection()->fetchOne('SELECT unbilled_expected_on FROM project_time_setting WHERE project_id = ?', [$project]);
+
+        return \is_string($day) ? substr($day, 0, 10) : null;
     }
 
     /**

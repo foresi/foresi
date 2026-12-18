@@ -1,7 +1,8 @@
 {# SPDX-License-Identifier: AGPL-3.0-only #}
 {#
     The time of a project in its settings (Work's ProjectSlots::SETTINGS), for an owner only: the project's own
-    hourly rate, which comes before the rate of its client and of the person who worked; empty for none.
+    hourly rate, which comes before the rate of its client and of the person who worked; empty for none; and the
+    day its unbilled time is to be invoiced, which the cash-flow forecast dates the time by; empty for none.
     Whether its time is billable by default is a custom field of the general settings.
 #}
 <twig:Ui:Card :title="'timesheet.project.settings.title'|trans" icon="clock-3" data-settings-time>
@@ -11,6 +12,7 @@
             <twig:Ui:TextInput name="rate" id="rate" inputmode="decimal" maxlength="20" :label="'timesheet.project.field.rate'|trans" :help="'timesheet.project.field.rate_help'|trans" :value="rate" autocomplete="off" />
             <twig:Ui:Select name="rateCurrency" id="rate-currency" :label="'timesheet.project.field.rate_currency'|trans" :options="currencies" :value="rateCurrency" />
         </div>
+        <twig:Ui:TextInput type="date" name="invoiceOn" id="invoice-on" :label="'timesheet.project.field.invoice_on'|trans" :help="'timesheet.project.field.invoice_on_help'|trans" :value="invoiceOn" data-project-invoice-on />
         <div><twig:Ui:Button type="submit" variant="primary">{{ 'work.save'|trans }}</twig:Ui:Button></div>
     </form>
 </twig:Ui:Card>

@@ -6,8 +6,10 @@
 
 declare(strict_types=1);
 
+use Foresi\CashFlow\Application\BalanceWrites;
 use Foresi\CashFlow\Application\ForecastReads;
 use Foresi\CashFlow\Application\Forecasts;
+use Foresi\CashFlow\Application\ForecastSettings;
 use Foresi\CashFlow\Application\Pairing;
 use Foresi\CashFlow\Application\PairingReads;
 use Foresi\CashFlow\Application\PlannedItemWrites;
@@ -16,9 +18,11 @@ use Foresi\CashFlow\Application\RuleMovements;
 use Foresi\CashFlow\Contract\ActualFlowSource;
 use Foresi\CashFlow\Contract\BalanceCheckpoints;
 use Foresi\CashFlow\Contract\BalanceSource;
+use Foresi\CashFlow\Contract\CashFlowSettings;
 use Foresi\CashFlow\Contract\CashFlowSource;
 use Foresi\CashFlow\Contract\DocumentPairer;
 use Foresi\CashFlow\Contract\DocumentPairings;
+use Foresi\CashFlow\Contract\ExpectedDateKeeper;
 use Foresi\CashFlow\Contract\ForecastReader;
 use Foresi\CashFlow\Contract\MovementFinder;
 use Foresi\CashFlow\Contract\PairableDocumentSource;
@@ -48,6 +52,11 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$sources', tagged_iterator(CashFlowSource::TAG))
         ->arg('$balanceSources', tagged_iterator(BalanceSource::TAG))
         ->arg('$actualSources', tagged_iterator(ActualFlowSource::ACTUAL_TAG));
+    // A module that keeps the expected day of its subjects itself takes them from foresi_set_expected_date.
+    $services->set(BalanceWrites::class)
+        ->arg('$keepers', tagged_iterator(ExpectedDateKeeper::TAG));
+    // The sources read the firm's forecast settings.
+    $services->alias(CashFlowSettings::class, ForecastSettings::class)->public();
     // Other modules read the forecast's flows through Foresi\CashFlow\Contract\ForecastReader, asked the same way.
     $services->set(ForecastReads::class)
         ->arg('$sources', tagged_iterator(CashFlowSource::TAG))

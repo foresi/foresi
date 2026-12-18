@@ -3924,7 +3924,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "0bbb617e2efd9fc63cc58d3cb922cf4a49c5cd51"
+                "reference": "1fb3dfc9ba4b15296391864749ef6b06b030979b"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -4005,7 +4005,7 @@
                 "symfony/validator": "<7.4.26 || >=8.0,<8.1.14 || >=8.2,<8.2.1"
             },
             "provide": {
-                "foresi/module-api": "4.4.0"
+                "foresi/module-api": "4.5.0"
             },
             "type": "foresi-module",
             "extra": {
@@ -4200,7 +4200,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Timesheet",
-                "reference": "f41c544bdac56200d40263533ef6bad22799bb9b"
+                "reference": "c93367de090879bc929adfecd139428a2fcf7876"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -4222,6 +4222,7 @@
                 "symfony/http-kernel": "^7.4.27 || ^8.1.15",
                 "symfony/routing": "^7.4.27",
                 "symfony/serializer": "~7.4.27",
+                "symfony/service-contracts": "^3.8",
                 "symfony/translation-contracts": "^3.8",
                 "symfony/validator": "~7.4.26",
                 "twig/twig": "^3.30",

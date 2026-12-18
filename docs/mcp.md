@@ -148,8 +148,8 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_pair_document` | **Write.** Says a document (`subject_type`, `subject_id`) belongs to an occurrence (`occurrence_on`) of a planned item (`planned_item_id`); the forecast then leaves that occurrence out. The occurrence chosen is always among the row's `candidates`. |
 | `foresi_unpair_document` | **Write.** Says a document belongs to none of the occurrences it was paired or proposed with; Cash flow never pairs it on its own again. Both writes record the event `cash-flow.document_pairing.changed`. |
 | `foresi_record_balance_checkpoint` | **Write.** Records the balance of a firm bank account (`bank_account_id`, from `balance.accounts` of the forecast) at the end of a day. |
-| `foresi_set_expected_date` | **Write.** Sets the day a document is expected to be paid, which replaces its due date in the forecast. |
-| `foresi_clear_expected_date` | **Write.** Removes the expected day of a document. |
+| `foresi_set_expected_date` | **Write.** Sets the day a document is expected to be paid, which replaces its due date in the forecast; with `subject_type` `project_unbilled_time` and a project's id, the day its unbilled time is to be invoiced. |
+| `foresi_clear_expected_date` | **Write.** Removes the expected day of a document, or of a project's unbilled time, which then follows `unbilled_time_default`. |
 | `foresi_search_projects` | Searches the projects you see, newest first, by `query`, `archived`, `client_id` and `tag` (a list of ids or names), through a saved view of `work.projects` (`view_id`) or conditions (`filter`), the task counts among them (`open_tasks`, `overdue_tasks`, `unassigned_tasks`, `next_due`); each project says its counts and nearest due date. |
 | `foresi_get_project` | One project with its statuses (id, name, type, position), the sections you see and its custom fields. A status of type `done` or `closed` completes a task. Its time budget is `foresi_get_project_budget`. |
 | `foresi_get_project_budget` | The time budget of a project (`project_id`): budget, used and left in hours and minutes, `counting` (`all` or `billable`), the sum of the task estimates, and the changes, the latest first, with their notes; `changes` is `null` for a guest. Over budget is a negative left, never a refusal. |
@@ -196,6 +196,7 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_trash_time_entry` | **Write, destructive.** Puts a time entry in the trash for 30 days (`entry_id`); a running timer is stopped first. Yours, or anyone's for an owner; not once invoiced. Ask the person first. |
 | `foresi_restore_time_entry` | **Write.** Takes a time entry out of the trash (`entry_id`), once its task is out of the trash. |
 | `foresi_set_minimum_balance` | **Write.** Sets the minimum balance of the firm in CZK, or removes it with `null`. |
+| `foresi_set_unbilled_time_default` | **Write.** Sets when the unbilled time of a project without its own invoicing day is assumed to be invoiced: `none` (undated) or `end_of_month`. |
 | `foresi_get_tax_profile` | The owner profile the taxes and contributions are estimated from: the dated statuses, the inputs of each year and the authority accounts. Owner only. |
 | `foresi_tax_amounts` | The actual income and costs of a year to date (`year`, this one by default), in CZK, by month, kind and source, with net, VAT and what the records count. Owner only. |
 | `foresi_tax_estimate` | The estimate of a year (`year`, this one by default): to date and year end apart, the expense methods with their steps, and the payments of the year by due day with their state, expected, paid by a bank movement or overdue. Owner only. |

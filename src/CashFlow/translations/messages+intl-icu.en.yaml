@@ -185,6 +185,19 @@ cash_flow:
     error:
       amount_required: Enter the minimum balance, or clear it.
       amount_invalid: Enter an amount with at most two decimals, such as 50000.
+  unbilled_time:
+    open: Unbilled time
+    title: Unbilled time
+    description: When the forecast assumes the time of a project without its own day is invoiced. A day set on the project comes first.
+    field: Invoice time without a day
+    flash_saved: The unbilled time setting is saved.
+    option:
+      none: Do not plan
+      none_help: The time stays under No date and is in no balance.
+      end_of_month: At the end of the month
+      end_of_month_help: The last day of the month; money in the client's due days.
+    error:
+      unbilled_time_default_invalid: Choose one of the options.
   expected:
     dialog_title: Expected day
     description: '{document}, due {due}: the forecast counts it on the day you set instead.'

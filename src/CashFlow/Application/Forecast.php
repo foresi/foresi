@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\CashFlow\Application;
 
 use Foresi\CashFlow\Contract\FlowCertainty;
+use Foresi\CashFlow\Contract\UnbilledTimeDefault;
 use Foresi\Shared\Domain\Money;
 
 /**
@@ -50,6 +51,7 @@ final readonly class Forecast
         public UndatedForecast $undated = new UndatedForecast(),
         public ?string $scenarioId = null,
         public array $comparisons = [],
+        public UnbilledTimeDefault $unbilledTimeDefault = UnbilledTimeDefault::None,
     ) {
     }
 

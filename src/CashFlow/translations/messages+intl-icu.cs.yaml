@@ -185,6 +185,19 @@ cash_flow:
     error:
       amount_required: Zadejte minimální zůstatek, nebo ho zrušte.
       amount_invalid: Zadejte částku s nejvýš dvěma desetinnými místy, třeba 50000.
+  unbilled_time:
+    open: Nevyfakturovaný čas
+    title: Nevyfakturovaný čas
+    description: Kdy předpověď počítá s fakturací času projektu, který nemá vlastní den. Den nastavený na projektu má přednost.
+    field: Fakturovat čas bez dne
+    flash_saved: Nastavení nevyfakturovaného času je uložené.
+    option:
+      none: Neplánovat
+      none_help: Čas zůstane ve sloupci Bez data a do zůstatku se nepočítá.
+      end_of_month: Na konci měsíce
+      end_of_month_help: Poslední den měsíce; peníze podle splatnosti klienta.
+    error:
+      unbilled_time_default_invalid: Vyberte jednu z možností.
   expected:
     dialog_title: Očekávaný den
     description: '{document}, splatnost {due}: předpověď s ním bude počítat v den, který zadáte.'

@@ -20,8 +20,9 @@ use Foresi\Work\Contract\ProjectRef;
  * How the time of a project is billed and budgeted, kept beside the project
  * under its id: the project's own hourly rate, which comes before the rate of
  * its client and of the person who worked, and which of its time uses its time
- * budget (ProjectBudgetChange). A project without a row has no rate of its own
- * and counts all its time. Audited under the project, so a change shows in its
+ * budget (ProjectBudgetChange), and the day its unbilled time is to be invoiced
+ * in the cash-flow forecast. A project without a row has no rate of its own,
+ * counts all its time and has no such day. Audited under the project, so a change shows in its
  * history. Whether new time is billable is a custom field of the project
  * (ProjectTimeFields), not kept here.
  */
@@ -41,6 +42,9 @@ class ProjectTimeSetting implements Audited, AuditRooted
 
     #[ORM\Column(name: 'budget_counting', type: 'string', length: 16, enumType: BudgetCounting::class, options: ['default' => 'all'])]
     private BudgetCounting $budgetCounting = BudgetCounting::All;
+
+    #[ORM\Column(name: 'unbilled_expected_on', type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $unbilledExpectedOn = null;
 
     public function __construct(
         #[ORM\OneToOne(targetEntity: ProjectRef::class)]
@@ -86,6 +90,21 @@ class ProjectTimeSetting implements Audited, AuditRooted
     public function budgetCounting(): BudgetCounting
     {
         return $this->budgetCounting;
+    }
+
+    /**
+     * The day the project's unbilled time is to be invoiced, null for none: the
+     * cash-flow forecast counts the time as money its client's due days later.
+     * It stays after an invoice, for the time logged since, until it changes.
+     */
+    public function planInvoiceOn(?\DateTimeImmutable $on): void
+    {
+        $this->unbilledExpectedOn = $on;
+    }
+
+    public function unbilledExpectedOn(): ?\DateTimeImmutable
+    {
+        return $this->unbilledExpectedOn;
     }
 
     public function auditRoot(): object

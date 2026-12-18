@@ -99,6 +99,11 @@ components:
             properties:
                 firm_id: { type: string, format: uuid }
                 amount: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+        CashFlowSettings:
+            type: object
+            properties:
+                firm_id: { type: string, format: uuid }
+                unbilled_time_default: { type: string, enum: [none, end_of_month], description: 'When unbilled time of a project without its own invoicing day is assumed to be invoiced: none keeps it undated; end_of_month on the last day of the current month.' }
         CashFlowTotals:
             type: object
             properties:
@@ -126,6 +131,8 @@ components:
                 amount: { $ref: '#/components/schemas/Money' }
                 amount_czk: { $ref: '#/components/schemas/Money' }
                 counterparty_id: { type: string, format: uuid, nullable: true }
+                planned_invoice_on: { type: string, format: date, nullable: true, description: 'Only on an item that waits for an invoice not issued yet, such as unbilled time (timesheet.unbilled_time): the day it is planned to be invoiced; expected_on is that day and the client''s due days.' }
+                planned_invoice_on_source: { type: string, enum: [project, default, none], description: 'Only with planned_invoice_on: where the day comes from: set on the project, the firm''s unbilled_time_default, or none (undated).' }
         CashFlowForecast:
             type: object
             description: The forecast of a firm in CZK at today's ČNB rate, by ISO weeks until the end of next month, then by calendar months.
@@ -174,6 +181,7 @@ components:
                         amount: { $ref: '#/components/schemas/Money' }
                         'on': { type: string, format: date }
                 minimum_balance: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+                unbilled_time_default: { type: string, enum: [none, end_of_month], description: 'The firm''s rule for unbilled time of a project without its own invoicing day (foresi_set_unbilled_time_default).' }
                 shortfall_on: { type: string, format: date, nullable: true }
                 incomplete: { type: boolean }
                 unavailable_sources: { type: array, items: { type: string } }

@@ -27,8 +27,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The time card of a project's settings, for an owner only: the project's own
- * hourly rate, a plain form that comes back to the settings, where a refusal
- * is told. An empty rate takes the project's own away.
+ * hourly rate and the day its unbilled time is to be invoiced, a plain form
+ * that comes back to the settings, where a refusal is told. An empty rate
+ * takes the project's own away, an empty day the day.
  */
 final class ProjectTimeSettingsController extends AbstractController
 {
@@ -58,7 +59,16 @@ final class ProjectTimeSettingsController extends AbstractController
 
             return $this->back($id);
         }
+        $invoiceOn = trim($request->request->getString('invoiceOn'));
+        $day = '' === $invoiceOn ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $invoiceOn);
+        if (false === $day || ($day instanceof \DateTimeImmutable && $day->format('Y-m-d') !== $invoiceOn)) {
+            $this->addFlash('error', $this->translator->trans('timesheet.refused.date'));
+
+            return $this->back($id);
+        }
         try {
+            // The day first: an archived project refuses a rate, but its time may still wait for an invoice.
+            $this->settings->planInvoiceOn($id, $day);
             $this->settings->setHourlyRate($id, $rate);
             $this->addFlash('success', $this->translator->trans('timesheet.project.settings.saved'));
         } catch (Refused $refused) {

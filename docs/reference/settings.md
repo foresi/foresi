@@ -30,7 +30,7 @@ explains the feature. Settings of the installation are not here; they are
 - **In their own areas**: [Project settings](#project-settings), [Meeting series](#meeting-series),
   [VAT payment details](#vat-payment-details),
   [Taxes and contributions profile](#taxes-and-contributions-profile),
-  [Minimum balance](#minimum-balance), [Saved views](#saved-views)
+  [Minimum balance](#minimum-balance), [Unbilled time in the cash flow](#unbilled-time-in-the-cash-flow), [Saved views](#saved-views)
 - [What has no screen](#what-has-no-screen)
 
 ## Settings: Firm
@@ -477,6 +477,7 @@ shown once.
 | Statuses | Names of at most 80 characters, each Open, Active, Done or Closed |
 | Workflow template | Replaces the statuses with those of a template |
 | Hourly rate, Currency | Owners only |
+| Invoice unbilled time on | Owners only on this screen; staff over `POST /api/v1/cash-flow/expected-dates` and `foresi_set_expected_date` (`project_unbilled_time`). A day, or empty for none; see [Unbilled time](../cash-flow.md#unbilled-time) |
 
 ### Meeting series
 
@@ -539,6 +540,19 @@ shown once.
 | Setting | Values |
 | --- | --- |
 | Minimum balance | An amount in CZK with at most two decimals; Clear removes it |
+
+### Unbilled time in the cash flow
+
+- Where: Money > Cash flow, **Unbilled time** in the header menu
+  (`/cash-flow/unbilled-time`).
+- Who may change it: staff.
+- REST: `POST /api/v1/cash-flow/unbilled-time-default` (`cashflow:write`).
+- MCP: `foresi_set_unbilled_time_default`.
+- More: [Unbilled time](../cash-flow.md#unbilled-time).
+
+| Setting | Values |
+| --- | --- |
+| Unbilled time default | `none` (the default): undated; `end_of_month`: invoiced on the last day of the current month |
 
 ### Saved views
 

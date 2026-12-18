@@ -195,6 +195,8 @@ timesheet:
       rate: Hodinová sazba
       rate_help: Má přednost před sazbou klienta i člověka.
       rate_currency: Měna
+      invoice_on: Fakturovat nevyfakturovaný čas dne
+      invoice_on_help: 'Prázdné: platí výchozí pravidlo v cash flow.'
     error:
       rate: Zadejte sazbu, třeba 1500 nebo 1500,50.
     settings:

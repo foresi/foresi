@@ -12,6 +12,7 @@ use Foresi\CashFlow\Contract\PairingState;
 use Foresi\CashFlow\Domain\Checkpoint;
 use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\ExpectedDate;
+use Foresi\CashFlow\Domain\ForecastSetting;
 use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\CashFlow\Domain\Scenario;
@@ -29,7 +30,7 @@ interface CashFlowStore
      */
     public function plannedItems(): array;
 
-    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void;
+    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|ForecastSetting|DocumentPairing|Scenario $record): void;
 
     public function remove(PlannedItem|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void;
 
@@ -55,6 +56,11 @@ interface CashFlowStore
     public function expectedDates(): array;
 
     public function minimumBalance(): ?MinimumBalance;
+
+    /**
+     * The forecast settings of the firm; null when never set.
+     */
+    public function forecastSetting(): ?ForecastSetting;
 
     public function pairing(string $subjectType, string $subjectId): ?DocumentPairing;
 

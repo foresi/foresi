@@ -20,9 +20,10 @@ use Foresi\Shared\Domain\Money;
 final readonly class UndatedFlow
 {
     /**
-     * @param string      $source         the key of the source that gave it
-     * @param string      $label          what a person reads, such as a deal's title
-     * @param string|null $counterpartyId the contact the money comes from or goes to
+     * @param string              $source         the key of the source that gave it
+     * @param string              $label          what a person reads, such as a deal's title
+     * @param string|null         $counterpartyId the contact the money comes from or goes to
+     * @param PlannedInvoice|null $plannedInvoice the invoice the money waits for, without a day (PlannedInvoiceSource::None); null for any other flow (since module API 4.5)
      */
     public function __construct(
         public string $source,
@@ -33,6 +34,7 @@ final readonly class UndatedFlow
         public FlowCertainty $certainty,
         public string $label,
         public ?string $counterpartyId = null,
+        public ?PlannedInvoice $plannedInvoice = null,
     ) {
         if ($amount->isNegative()) {
             throw new \InvalidArgumentException('An undated flow has a positive amount; its direction says which way it goes.');

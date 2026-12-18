@@ -195,6 +195,8 @@ timesheet:
       rate: Hourly rate
       rate_help: Comes before the rate of the client and of the person.
       rate_currency: Currency
+      invoice_on: Invoice unbilled time on
+      invoice_on_help: 'Empty: the default rule of the cash flow applies.'
     error:
       rate: Enter a rate, such as 1500 or 1500.50.
     settings:

@@ -77,6 +77,33 @@ final readonly class ProjectTimeSettings
     }
 
     /**
+     * The day the project's unbilled time is to be invoiced, null for none.
+     *
+     * @throws Refused unknown for a project the person does not see
+     */
+    public function unbilledExpectedOn(string $projectId): ?\DateTimeImmutable
+    {
+        return $this->settings->setting($this->work->project($projectId))?->unbilledExpectedOn();
+    }
+
+    /**
+     * Plans the day the project's unbilled time is invoiced, or removes it with
+     * null, on a project the person manages, archived or not: its time may
+     * still wait for an invoice.
+     *
+     * @throws Refused
+     */
+    public function planInvoiceOn(string $projectId, ?\DateTimeImmutable $on): void
+    {
+        $project = $this->work->managedProject($projectId);
+        $setting = $this->settings->setting($project);
+        if (!$on instanceof \DateTimeImmutable && !$setting instanceof ProjectTimeSetting) {
+            return;
+        }
+        $this->unit->run(fn () => $this->of($project)->planInvoiceOn($on));
+    }
+
+    /**
      * The settings of the project to change, added when it had none.
      */
     public function of(ProjectRef $project): ProjectTimeSetting

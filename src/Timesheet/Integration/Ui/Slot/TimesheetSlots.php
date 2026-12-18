@@ -35,7 +35,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * page of a member; on a task the timer as its main action and the time logged
  * on it under its subtasks, with the total against the estimate (Teamwork);
  * on a project "Log time" in its header; for an owner the project's own
- * hourly rate as a card of its settings; and in the dialog of a new project the
+ * hourly rate and the day its unbilled time is invoiced as a card of its settings; and in the dialog of a new project the
  * billable box that follows the client. Work offers the slots and shows the
  * task's to the people of the organisation only.
  */
@@ -162,6 +162,7 @@ final readonly class TimesheetSlots implements SlotProvider
             'rateCurrency' => ($rate?->currency() ?? Currency::of('CZK'))->code(),
             'currencies' => array_combine($currencies, $currencies),
             'archived' => $project->isArchived(),
+            'invoiceOn' => $this->settings->unbilledExpectedOn($projectId)?->format('Y-m-d') ?? '',
         ], 10)];
     }
 }

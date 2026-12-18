@@ -15,6 +15,7 @@ use Foresi\CashFlow\Contract\PairingState;
 use Foresi\CashFlow\Domain\Checkpoint;
 use Foresi\CashFlow\Domain\DocumentPairing;
 use Foresi\CashFlow\Domain\ExpectedDate;
+use Foresi\CashFlow\Domain\ForecastSetting;
 use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\CashFlow\Domain\PlannedItem;
 use Foresi\CashFlow\Domain\Scenario;
@@ -36,6 +37,9 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
     /** @var list<Scenario>|null */
     private ?array $scenarios = null;
 
+    /** The forecast settings, read once a request: false before they are read. */
+    private ForecastSetting|false|null $forecastSetting = false;
+
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {
     }
@@ -44,6 +48,7 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
     {
         $this->plannedItems = null;
         $this->scenarios = null;
+        $this->forecastSetting = false;
     }
 
     public function plannedItem(string $id): ?PlannedItem
@@ -65,7 +70,7 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
         return $this->plannedItems;
     }
 
-    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|DocumentPairing|Scenario $record): void
+    public function add(PlannedItem|Checkpoint|ExpectedDate|MinimumBalance|ForecastSetting|DocumentPairing|Scenario $record): void
     {
         $this->entityManager->persist($record);
         $this->forget($record);
@@ -134,6 +139,16 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
         $minimum = $this->entityManager->getRepository(MinimumBalance::class)->findOneBy([]);
 
         return $minimum instanceof MinimumBalance ? $minimum : null;
+    }
+
+    public function forecastSetting(): ?ForecastSetting
+    {
+        if (false === $this->forecastSetting) {
+            $setting = $this->entityManager->getRepository(ForecastSetting::class)->findOneBy([]);
+            $this->forecastSetting = $setting instanceof ForecastSetting ? $setting : null;
+        }
+
+        return $this->forecastSetting;
     }
 
     public function pairing(string $subjectType, string $subjectId): ?DocumentPairing
@@ -213,6 +228,9 @@ final class DoctrineCashFlowStore implements CashFlowStore, ResetInterface
     {
         if ($record instanceof PlannedItem) {
             $this->plannedItems = null;
+        }
+        if ($record instanceof ForecastSetting) {
+            $this->forecastSetting = $record;
         }
         if ($record instanceof Scenario) {
             $this->scenarios = null;

@@ -8,8 +8,11 @@ declare(strict_types=1);
 
 namespace Foresi\CashFlow\Application;
 
+use Foresi\CashFlow\Contract\ExpectedDateKeeper;
+use Foresi\CashFlow\Contract\UnbilledTimeDefault;
 use Foresi\CashFlow\Domain\Checkpoint;
 use Foresi\CashFlow\Domain\ExpectedDate;
+use Foresi\CashFlow\Domain\ForecastSetting;
 use Foresi\CashFlow\Domain\MinimumBalance;
 use Foresi\Instance\Application\InstanceClock;
 use Foresi\Shared\Application\TransactionalWork;
@@ -28,6 +31,8 @@ final readonly class BalanceWrites
         private TransactionalWork $transaction,
         private InstanceClock $instanceClock,
         private RecordBalanceCheckpoint $checkpoints,
+        /** @var iterable<ExpectedDateKeeper> */
+        private iterable $keepers = [],
     ) {
     }
 
@@ -58,6 +63,13 @@ final readonly class BalanceWrites
         $this->access->denyUnlessStaff();
         [$type, $id] = $this->subject($input->subjectType, $input->subjectId);
         $on = PlannedItemRules::day($input->expectedOn, $this->instanceClock->timezone(), 'expectedOn');
+        $keeper = $this->keeper($type);
+        if ($keeper instanceof ExpectedDateKeeper) {
+            $keeper->expect($id, $on);
+
+            // Kept by its module, not here: the answer only tells the day, never stored as such.
+            return new ExpectedDate($type, $id, $on);
+        }
 
         return $this->transaction->run(function () use ($type, $id, $on): ExpectedDate {
             $expected = $this->store->expectedDate($type, $id);
@@ -81,6 +93,12 @@ final readonly class BalanceWrites
     {
         $this->access->denyUnlessStaff();
         [$type, $id] = $this->subject($input->subjectType, $input->subjectId);
+        $keeper = $this->keeper($type);
+        if ($keeper instanceof ExpectedDateKeeper) {
+            $keeper->clear($id);
+
+            return [$type, $id];
+        }
         $this->transaction->run(function () use ($type, $id): void {
             $expected = $this->store->expectedDate($type, $id);
             if ($expected instanceof ExpectedDate) {
@@ -117,6 +135,41 @@ final readonly class BalanceWrites
 
             return $minimum;
         });
+    }
+
+    /**
+     * @throws CashFlowRefused
+     */
+    public function unbilledTimeDefault(SetUnbilledTimeDefaultInput $input): UnbilledTimeDefault
+    {
+        $this->access->denyUnlessStaff();
+        $default = UnbilledTimeDefault::tryFrom($input->unbilledTimeDefault)
+            ?? throw CashFlowRefused::invalid('unbilled_time_default_invalid', 'unbilledTimeDefault', 'The rule is none or end_of_month.');
+
+        return $this->transaction->run(function () use ($default): UnbilledTimeDefault {
+            $setting = $this->store->forecastSetting();
+            if (!$setting instanceof ForecastSetting) {
+                $setting = new ForecastSetting();
+                $this->store->add($setting);
+            }
+            $setting->defaultUnbilledTimeTo($default);
+
+            return $default;
+        });
+    }
+
+    /**
+     * The module that keeps the expected day of a subject type itself, if one does.
+     */
+    private function keeper(string $type): ?ExpectedDateKeeper
+    {
+        foreach ($this->keepers as $keeper) {
+            if ($keeper->subjectType() === $type) {
+                return $keeper;
+            }
+        }
+
+        return null;
     }
 
     /**
