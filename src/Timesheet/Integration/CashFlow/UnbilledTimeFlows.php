@@ -64,8 +64,8 @@ final class UnbilledTimeFlows implements UndatedFlowSource, ResetInterface
     private const int DUE_DAYS = 14;
 
     /**
-     * @var array{string, list<UnbilledTimePart>}|null the parts flows() read, for the undatedFlows() the
-     *                                                 forecast asks for next, so one forecast reads the time once
+     * @var list<UnbilledTimePart>|null the parts flows() read, for the undatedFlows() the forecast asks
+     *                                  for next, so one forecast reads the time once
      */
     private ?array $pending = null;
 
@@ -98,9 +98,8 @@ final class UnbilledTimeFlows implements UndatedFlowSource, ResetInterface
     public function flows(\DateTimeImmutable $from, \DateTimeImmutable $to, \DateTimeImmutable $today): iterable
     {
         $last = $to->format('Y-m-d');
-        $parts = $this->parts($today);
-        $this->pending = [$today->format('Y-m-d'), $parts];
-        foreach ($parts as $part) {
+        $this->pending = $this->parts($today);
+        foreach ($this->pending as $part) {
             $invoiceOn = $part->invoice->on;
             if (!$invoiceOn instanceof \DateTimeImmutable) {
                 continue;
@@ -123,8 +122,8 @@ final class UnbilledTimeFlows implements UndatedFlowSource, ResetInterface
      */
     public function undatedFlows(\DateTimeImmutable $today): iterable
     {
-        // The parts the flows of the same forecast just read, else read now; never kept longer.
-        $parts = null !== $this->pending && $today->format('Y-m-d') === $this->pending[0] ? $this->pending[1] : $this->parts($today);
+        // The parts the flows of the same forecast just read, else read now; used once.
+        $parts = $this->pending ?? $this->parts($today);
         $this->pending = null;
         foreach ($parts as $part) {
             if ($part->invoice->on instanceof \DateTimeImmutable) {
@@ -144,7 +143,7 @@ final class UnbilledTimeFlows implements UndatedFlowSource, ResetInterface
     }
 
     /**
-     * The unbilled time split by the day it is to be invoiced, in the order of the projects' names.
+     * The unbilled time split by the day it is to be invoiced; the forecast orders its lines.
      *
      * @return list<UnbilledTimePart>
      */
@@ -153,12 +152,13 @@ final class UnbilledTimeFlows implements UndatedFlowSource, ResetInterface
         $set = $this->settings->unbilledExpectedDates();
         $default = $this->cashFlow->unbilledTimeDefault()->invoiceDay($today);
         $default = $default instanceof \DateTimeImmutable ? new \DateTimeImmutable($default->format('Y-m-d'), $today->getTimezone()) : null;
-        /** @var array<string, array<string, array{PlannedInvoice, bool, list<ValuedTime>}>> $groups by project, then by invoice */
+        /** @var array<string, array<string, array{PlannedInvoice, bool, list<ValuedTime>}>> $groups by project, then by invoice source */
         $groups = [];
         foreach ($this->unbilled->entries(new TimeReportFilter(null, null)) as $time) {
             $projectId = $time->entry->projectId;
             [$invoice, $late] = $this->invoiceOf($set[$projectId] ?? null, $time, $default, $today);
-            $group = $invoice->source->value.':'.$invoice->on?->format('Y-m-d');
+            // A project's time waits for one invoice of each source: its day, late, beside the rule's or none.
+            $group = $invoice->source->value;
             $groups[$projectId][$group] ??= [$invoice, $late, []];
             $groups[$projectId][$group][2][] = $time;
         }
@@ -180,11 +180,6 @@ final class UnbilledTimeFlows implements UndatedFlowSource, ResetInterface
                 $parts[] = new UnbilledTimePart($projectId, $first->projectName, $client, UnbilledValue::of($times), $invoice, $late, null === $client ? self::DUE_DAYS : ($dueDays[$client] ?? self::DUE_DAYS));
             }
         }
-        usort($parts, static function (UnbilledTimePart $a, UnbilledTimePart $b): int {
-            $byName = strnatcasecmp($a->projectName, $b->projectName);
-
-            return 0 === $byName ? strcmp($a->projectId, $b->projectId) : $byName;
-        });
 
         return $parts;
     }

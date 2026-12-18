@@ -26,7 +26,7 @@ enum UnbilledTimeDefault: string
     {
         return match ($this) {
             self::None => null,
-            self::EndOfMonth => $today->modify('last day of this month')->setTime(0, 0),
+            self::EndOfMonth => $today->modify('midnight last day of this month'),
         };
     }
 }

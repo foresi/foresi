@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Timesheet\Integration\CashFlow;
 
 use Foresi\CashFlow\Application\BalanceWrites;
+use Foresi\CashFlow\Application\CashFlowStore;
 use Foresi\CashFlow\Application\ClearExpectedDateInput;
 use Foresi\CashFlow\Application\Forecast;
 use Foresi\CashFlow\Application\ForecastLine;
@@ -25,6 +26,10 @@ use Foresi\CashFlow\Infrastructure\Api\CashFlowJson;
 use Foresi\Identity\Application\ApiTokenGrant;
 use Foresi\Identity\Domain\ApiScope;
 use Foresi\Identity\Infrastructure\Security\SecurityApiTokenContext;
+use Foresi\Invoicing\Contract\DocumentLanguage;
+use Foresi\Invoicing\Contract\InvoicingDefaults;
+use Foresi\Invoicing\Contract\PartyInvoicingDefaults;
+use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Integration\CashFlow\InvoiceFlows;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\AddressType;
@@ -112,8 +117,51 @@ final class PlannedUnbilledTimeTest extends WorkTestCase
         self::assertSame('2027-02-14', $item['expected_on']);
         self::assertSame('2027-01-31', $item['planned_invoice_on']);
         self::assertSame('project', $item['planned_invoice_on_source']);
-        // The project's settings keep the day.
+        // The project's settings keep the day, and the cash flow keeps no expected date of its own.
         self::assertSame('2027-01-31', self::getContainer()->get(ProjectTimeSettings::class)->unbilledExpectedOn($this->website->id())?->format('Y-m-d'));
+        self::assertNull(self::getContainer()->get(CashFlowStore::class)->expectedDate(UnbilledTimeFlows::SUBJECT, $this->website->id()));
+    }
+
+    public function testTheDueDaysOfTheClientDateTheMoney(): void
+    {
+        self::getContainer()->get(PartyInvoicingDefaults::class)->change($this->customer->id(), new InvoicingDefaults(30, Currency::of('CZK'), DocumentLanguage::Czech, PaymentMethod::BankTransfer, false));
+        $this->em->flush();
+        $this->writes->expect(new SetExpectedDateInput(UnbilledTimeFlows::SUBJECT, $this->website->id(), '2027-01-31'));
+
+        [$line] = $this->unbilledLines($this->forecast());
+        self::assertSame('2027-03-02', $line->flow->expectedOn->format('Y-m-d'));
+    }
+
+    public function testADayThatIsTodayIsNotLate(): void
+    {
+        $this->writes->expect(new SetExpectedDateInput(UnbilledTimeFlows::SUBJECT, $this->website->id(), '2026-12-17'));
+
+        [$line] = $this->unbilledLines($this->forecast());
+        self::assertSame([], $line->flow->flags);
+        self::assertSame('2026-12-31', $line->flow->expectedOn->format('Y-m-d'));
+    }
+
+    public function testOneForecastReadsTheTimeOnceForItsDatedAndUndatedFlows(): void
+    {
+        $flows = self::getContainer()->get(UnbilledTimeFlows::class);
+        $today = new \DateTimeImmutable('2026-12-17');
+        iterator_to_array($flows->flows($today, new \DateTimeImmutable('2027-12-31'), $today), false);
+        $this->logged('2026-12-16', 60);
+
+        // The undated flows of the same forecast are those the dated flows read, once.
+        self::assertSame([1_000_000], array_map(static fn ($flow): int => $flow->amount->minor(), iterator_to_array($flows->undatedFlows($today), false)));
+        self::assertSame([1_100_000], array_map(static fn ($flow): int => $flow->amount->minor(), iterator_to_array($flows->undatedFlows($today), false)));
+    }
+
+    public function testOnlyTheStaffSetTheRule(): void
+    {
+        $this->signIn($this->guest);
+        try {
+            $this->writes->unbilledTimeDefault(new SetUnbilledTimeDefaultInput('end_of_month'));
+            self::fail('A guest sets no rule of the cash flow.');
+        } catch (Refused $refused) {
+            self::assertSame('forbidden', $refused->reason());
+        }
     }
 
     public function testTheRuleOfTheFirmInvoicesAtTheEndOfTheMonth(): void
@@ -143,13 +191,14 @@ final class PlannedUnbilledTimeTest extends WorkTestCase
     public function testTimeStillNotInvoicedAfterItsDayIsOverdueAndTheTimeAfterTheDayWaitsForTheNext(): void
     {
         $this->writes->expect(new SetExpectedDateInput(UnbilledTimeFlows::SUBJECT, $this->website->id(), '2026-12-10'));
-        // 2 h logged after the day: the next invoice's, without a rule undated.
+        // 1 h logged on the day itself is late too; 2 h logged after it are the next invoice's, without a rule undated.
+        $this->logged('2026-12-10', 60);
         $this->logged('2026-12-15', 120);
 
         $forecast = $this->forecast();
         [$line] = $this->unbilledLines($forecast);
         self::assertSame([FlowFlag::Overdue], $line->flow->flags);
-        self::assertSame(1_000_000, $line->amount->minor());
+        self::assertSame(1_100_000, $line->amount->minor());
         self::assertSame($forecast->periods[0], $this->periodOf($forecast, $line));
         self::assertSame('2026-12-10', $line->flow->plannedInvoice?->on?->format('Y-m-d'));
         self::assertSame([200_000], array_map(static fn (UndatedLine $undated): int => $undated->amount->minor(), $forecast->undated->lines));
@@ -157,7 +206,7 @@ final class PlannedUnbilledTimeTest extends WorkTestCase
         // With the rule, the time after the day is invoiced at the end of the month.
         $this->writes->unbilledTimeDefault(new SetUnbilledTimeDefaultInput('end_of_month'));
         $lines = $this->unbilledLines($this->forecast());
-        self::assertSame([['2026-12-10', 'project', 1_000_000], ['2027-01-14', 'default', 200_000]], array_map(static fn (ForecastLine $dated): array => [$dated->flow->expectedOn->format('Y-m-d'), $dated->flow->plannedInvoice?->source->value, $dated->amount->minor()], $lines));
+        self::assertSame([['2026-12-10', 'project', 1_100_000], ['2027-01-14', 'default', 200_000]], array_map(static fn (ForecastLine $dated): array => [$dated->flow->expectedOn->format('Y-m-d'), $dated->flow->plannedInvoice?->source->value, $dated->amount->minor()], $lines));
     }
 
     public function testInvoicedTimeLeavesTheSourceAndOnlyTheInvoiceIsCounted(): void

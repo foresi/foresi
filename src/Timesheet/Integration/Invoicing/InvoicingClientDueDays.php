@@ -24,6 +24,6 @@ final readonly class InvoicingClientDueDays implements ClientDueDays
 
     public function dueDays(array $clientIds): array
     {
-        return [] === $clientIds ? [] : array_map(static fn (InvoicingDefaults $defaults): int => $defaults->dueDays, $this->defaults->ofParties($clientIds));
+        return array_map(static fn (InvoicingDefaults $defaults): int => $defaults->dueDays, $this->defaults->ofParties($clientIds));
     }
 }

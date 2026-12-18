@@ -143,7 +143,7 @@ final readonly class BalanceWrites
     public function unbilledTimeDefault(SetUnbilledTimeDefaultInput $input): UnbilledTimeDefault
     {
         $this->access->denyUnlessStaff();
-        $default = UnbilledTimeDefault::tryFrom(trim($input->unbilledTimeDefault))
+        $default = UnbilledTimeDefault::tryFrom($input->unbilledTimeDefault)
             ?? throw CashFlowRefused::invalid('unbilled_time_default_invalid', 'unbilledTimeDefault', 'The rule is none or end_of_month.');
 
         return $this->transaction->run(function () use ($default): UnbilledTimeDefault {
