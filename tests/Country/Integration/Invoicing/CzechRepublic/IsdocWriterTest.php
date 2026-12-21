@@ -305,8 +305,8 @@ final class IsdocWriterTest extends InvoiceTestCase
         self::assertSame('403.33', $this->text($path, $total.'/i:TaxInclusiveAmountCurr'));
         self::assertSame('10139.72', $this->text($path, $total.'/i:PayableAmount'));
         self::assertSame('403.33', $this->text($path, $total.'/i:PayableAmountCurr'));
-        // The customer pays the document's own currency to its account.
-        self::assertSame('403.33', $this->text($path, '//i:PaymentMeans/i:Payment/i:PaidAmount'));
+        // In crowns as PayableAmount: the schema has no PaidAmountCurr.
+        self::assertSame('10139.72', $this->text($path, '//i:PaymentMeans/i:Payment/i:PaidAmount'));
     }
 
     /**

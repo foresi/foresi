@@ -132,8 +132,8 @@ final readonly class IsdocWriter
         }
         $this->deposits($root, $document, $rate);
         $home = $this->taxTotal($root, $document, $supply, $sign, $rate);
-        $this->monetaryTotal($root, $document, $supply, $sign, $rate, $home);
-        $this->payment($root, $document, $sign);
+        $payable = $this->monetaryTotal($root, $document, $supply, $sign, $rate, $home);
+        $this->payment($root, $document, $payable);
 
         $xml = $dom->saveXML();
         \assert(false !== $xml);
@@ -462,8 +462,10 @@ final readonly class IsdocWriter
      *
      * @param list<DocumentLine>        $supply
      * @param array<string, Money>|null $home   the crowns of the subtotals added up
+     *
+     * @return Money the payable in crowns, as PayableAmount states it
      */
-    private function monetaryTotal(\DOMElement $root, IssuedDocument $document, array $supply, int $sign, ?string $rate, ?array $home): void
+    private function monetaryTotal(\DOMElement $root, IssuedDocument $document, array $supply, int $sign, ?string $rate, ?array $home): Money
     {
         $total = $this->add($root, 'LegalMonetaryTotal');
         $taxed = $this->taxedDeductions($document);
@@ -490,7 +492,10 @@ final readonly class IsdocWriter
         $this->pair($total, 'DifferenceTaxInclusiveAmount', $supplyGross->minus($claimedGross), $rate, $local['differenceGross'] ?? null, false);
         $this->pair($total, 'PayableRoundingAmount', $rounding, $rate, $local['rounding'] ?? null, false);
         $this->pair($total, 'PaidDepositsAmount', $paid, $rate, $local['paid'] ?? null, false);
-        $this->pair($total, 'PayableAmount', $this->signed($document->payable, $sign), $rate, $local['payable'] ?? null, false);
+        $payable = $this->signed($document->payable, $sign);
+        $this->pair($total, 'PayableAmount', $payable, $rate, $local['payable'] ?? null, false);
+
+        return $local['payable'] ?? $payable;
     }
 
     /**
@@ -546,14 +551,14 @@ final readonly class IsdocWriter
     /**
      * Rule A.13: PaymentMeans tell the recipient to pay, which only a bank account asks of them.
      */
-    private function payment(\DOMElement $root, IssuedDocument $document, int $sign): void
+    private function payment(\DOMElement $root, IssuedDocument $document, Money $payable): void
     {
         if (PaymentMethod::BankTransfer !== $document->paymentMethod) {
             return;
         }
         $payment = $this->add($this->add($root, 'PaymentMeans'), 'Payment');
-        // What the customer pays, to the account of the document: in its own currency, which may not be crowns.
-        $this->add($payment, 'PaidAmount', $this->amount($this->signed($document->payable, $sign)));
+        // In crowns, as every amount without a twin ending in Curr is (XSD 6.0.2): the schema has no PaidAmountCurr.
+        $this->add($payment, 'PaidAmount', $this->amount($payable));
         $this->add($payment, 'PaymentMeansCode', self::BANK_TRANSFER);
 
         $iban = $document->bankAccount ?? '';
