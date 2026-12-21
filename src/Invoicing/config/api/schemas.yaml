@@ -69,6 +69,7 @@ components:
                 vat: { $ref: '#/components/schemas/Money' }
                 total: { $ref: '#/components/schemas/Money' }
                 payment_state: { type: string, enum: [unpaid, partly_paid, paid, overpaid, to_refund] }
+                paid_note: { type: boolean, description: 'Whether the document says "Do not pay, the document is already paid" and shows no account or QR code to pay by, whatever payments are recorded.' }
                 sent: { type: boolean, description: 'Whether it was sent to the customer: by e-mail, or marked sent by hand.' }
                 sent_at: { type: string, format: date-time, nullable: true, description: 'When it was first sent; null while it was not.' }
                 delivered: { type: boolean, deprecated: true, description: 'Deprecated: the older name of sent, with the same value.' }

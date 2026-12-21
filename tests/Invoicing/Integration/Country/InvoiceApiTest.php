@@ -93,6 +93,7 @@ final class InvoiceApiTest extends ApiTestCase
             'vat' => ['amount_minor' => 42000, 'currency' => 'CZK', 'minor_units' => 2],
             'total' => ['amount_minor' => 242000, 'currency' => 'CZK', 'minor_units' => 2],
             'payment_state' => 'partly_paid',
+            'paid_note' => false,
             'sent' => false,
             'sent_at' => null,
             'delivered' => false,

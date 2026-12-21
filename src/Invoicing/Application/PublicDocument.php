@@ -62,6 +62,8 @@ final readonly class PublicDocument
         public int $correctionsMinor,
         /** Of a corrective document: its invoice is now paid above what is due, so the difference goes back. */
         public bool $originalToRefund,
+        /** The invoice says it is paid already, whatever is recorded: as its PDF, the page asks for nothing. */
+        public bool $paidNote = false,
     ) {
     }
 
@@ -79,10 +81,14 @@ final readonly class PublicDocument
     }
 
     /**
-     * Whether the document asks for money: a payable kind, or a debit note.
+     * Whether the document asks for money: a payable kind, or a debit note, unless it says it is paid already.
      */
     public function asksForPayment(): bool
     {
+        if ($this->paidNote) {
+            return false;
+        }
+
         return $this->kind->isPayable() || ($this->isCorrection() && 0 < $this->amountMinor);
     }
 

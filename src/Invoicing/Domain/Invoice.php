@@ -200,6 +200,10 @@ class Invoice implements Audited
     #[ORM\Column(name: 'deducts_advances', type: 'boolean', options: ['default' => false])]
     private bool $deductsAdvances = false;
 
+    /** It says it is paid already and asks for no payment, whatever is recorded, as Fakturoid's "Neplaťte, již uhrazeno". */
+    #[ORM\Column(name: 'paid_note', type: 'boolean', options: ['default' => false])]
+    private bool $paidNote;
+
     // Only a corrective tax document names the document it corrects, why, how and the day of the fact.
     #[ORM\Column(name: 'corrected_invoice_id', type: 'guid', nullable: true)]
     private ?string $correctedInvoiceId = null;
@@ -558,6 +562,11 @@ class Invoice implements Audited
         return $this->deductsAdvances;
     }
 
+    public function paidNote(): bool
+    {
+        return $this->paidNote;
+    }
+
     /**
      * The invoice that deducts this tax document or advance invoice.
      */
@@ -864,6 +873,8 @@ class Invoice implements Audited
         $this->textAfter = $content->textAfter;
         $this->language = $content->language;
         $this->taxOnReceipt = DocumentKind::Advance === $this->kind ? $content->taxOnReceipt : null;
+        // Only a document that asks for a payment can say there is none to make.
+        $this->paidNote = $this->kind->isPayable() && $content->paidNote;
     }
 
     private function keepDay(\DateTimeImmutable $stored, \DateTimeImmutable $given): \DateTimeImmutable

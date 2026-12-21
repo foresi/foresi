@@ -373,6 +373,64 @@ final class InvoicePdfTest extends InvoiceTestCase
         VeraPdf::assertConforms($rendered->bytes, '3a');
     }
 
+    /**
+     * As Fakturoid's "Neplaťte, již uhrazeno": a choice of the document, with nothing to pay by on it.
+     */
+    public function testADocumentThatSaysItIsPaidAsksForNothing(): void
+    {
+        $rendered = $this->render($this->issued([$this->line('1260.00')], ['paidNote' => true]));
+        $text = PdfTools::text($rendered->bytes);
+
+        foreach (['Neplaťte, doklad je již uhrazen', 'Celkem uhrazeno: 1 525,00 Kč', 'Datum splatnosti', '20260001'] as $expected) {
+            self::assertStringContainsString($expected, $text);
+        }
+        foreach (['QR Platba+F', 'CZ6508000000192000145399', '19-2000145399/0800', 'Celkem k úhradě'] as $absent) {
+            self::assertStringNotContainsString($absent, $text);
+        }
+    }
+
+    public function testADocumentThatSaysItIsPaidHasNoPaymentCode(): void
+    {
+        $document = $this->issued([$this->line()], ['paidNote' => true]);
+
+        self::assertTrue($document->paidNote);
+        self::assertFalse($document->asksForPayment());
+        self::assertSame([], self::getContainer()->get(DocumentOutputs::class)->paymentCodes($document));
+        self::assertNotSame([], self::getContainer()->get(DocumentOutputs::class)->paymentCodes($this->issued([$this->line()])));
+    }
+
+    public function testADocumentThatSaysItIsPaidConforms(): void
+    {
+        VeraPdf::assertConforms($this->render($this->issued([$this->line('1260.00')], ['paidNote' => true]))->bytes, '3a');
+    }
+
+    public function testADocumentThatDoesNotSayItIsPaidAsksForPayment(): void
+    {
+        $text = $this->textOf($this->issued([$this->line('1260.00')]));
+
+        self::assertStringNotContainsString('Neplaťte', $text);
+        self::assertStringContainsString('Celkem k úhradě', $text);
+    }
+
+    public function testAnEnglishDocumentThatSaysItIsPaidSaysItInEnglish(): void
+    {
+        $text = $this->textOf($this->issued([$this->line()], ['paidNote' => true, 'language' => DocumentLanguage::English]));
+
+        self::assertStringContainsString('Do not pay, the document is already paid', $text);
+        self::assertStringContainsString('Total paid', $text);
+    }
+
+    /**
+     * What a correction asks for follows the invoice it corrects: it never says it is paid itself.
+     */
+    public function testACorrectionNeverSaysItIsPaid(): void
+    {
+        [, $debit] = $this->corrected([$this->line('100.00')], paidNote: true);
+
+        self::assertFalse($debit->paidNote);
+        self::assertTrue($debit->asksForPayment());
+    }
+
     public function testSixtyLongLinesWithDiacriticsSpanPagesAndConform(): void
     {
         $lines = [];
@@ -749,7 +807,7 @@ final class InvoicePdfTest extends InvoiceTestCase
      *
      * @return array{IssuedDocument, IssuedDocument}
      */
-    private function corrected(array $lines, DocumentLanguage $language = DocumentLanguage::Czech): array
+    private function corrected(array $lines, DocumentLanguage $language = DocumentLanguage::Czech, bool $paidNote = false): array
     {
         $original = $this->issue->issue($this->input([$this->line()], ['variableSymbol' => '', 'language' => $language]));
         $correction = $this->issue->issue($this->input($lines, [
@@ -761,6 +819,7 @@ final class InvoicePdfTest extends InvoiceTestCase
             'variableSymbol' => '',
             'language' => $language,
             'correction' => new CorrectionInput($original->id(), 'Returned goods', CorrectionType::Change, new \DateTimeImmutable('2026-11-20')),
+            'paidNote' => $paidNote,
         ]));
 
         return [$this->of($original->id()), $this->of($correction->id())];

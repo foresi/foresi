@@ -3924,7 +3924,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "1fb3dfc9ba4b15296391864749ef6b06b030979b"
+                "reference": "db636b5954ef10a716583719d1592818fa1f8301"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -4005,7 +4005,7 @@
                 "symfony/validator": "<7.4.26 || >=8.0,<8.1.14 || >=8.2,<8.2.1"
             },
             "provide": {
-                "foresi/module-api": "4.5.0"
+                "foresi/module-api": "4.6.0"
             },
             "type": "foresi-module",
             "extra": {

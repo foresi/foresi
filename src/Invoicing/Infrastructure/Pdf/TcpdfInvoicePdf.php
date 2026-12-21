@@ -172,12 +172,13 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
             // Paid by the payment it taxes, as iDoklad says on it.
             'payableLabel' => $this->trans(match (true) {
                 $credit => 'invoice.pdf.to_return',
-                $document->kind->isPayable() || $correction => 'invoice.pdf.payable',
+                ($document->kind->isPayable() && !$document->paidNote) || $correction => 'invoice.pdf.payable',
                 default => 'invoice.pdf.total_paid',
             }),
             'dueDate' => $this->format->date($document->dueDate, $document->language),
-            'account' => $country->domesticAccount($document->bankAccount ?? ''),
-            'iban' => $document->bankAccount,
+            // A document that says it is paid shows no account to pay to.
+            'account' => $document->paidNote ? null : $country->domesticAccount($document->bankAccount ?? ''),
+            'iban' => $document->paidNote ? null : $document->bankAccount,
             'paymentMethod' => $this->trans('invoice.payment.'.$document->paymentMethod->value),
             'variableSymbol' => $document->variableSymbol,
             'constantSymbol' => $document->constantSymbol,
@@ -201,7 +202,7 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
             'toPayLabel' => $this->trans(match (true) {
                 $credit => 'invoice.pdf.to_return',
                 $correction => 'invoice.pdf.payable',
-                !$document->kind->isPayable() => 'invoice.pdf.do_not_pay',
+                !$document->kind->isPayable(), $document->paidNote => 'invoice.pdf.do_not_pay',
                 $document->deductsAdvances && $document->payable->isNegative() => 'invoice.pdf.to_refund',
                 $document->deductsAdvances && $document->payable->isZero() => 'invoice.pdf.settled_by_advances',
                 $document->leftToPay instanceof Money => 'invoice.pdf.left_to_pay',

@@ -34,6 +34,7 @@ final readonly class DoctrinePublicDocuments implements PublicDocuments
             (SELECT i.payable_minor FROM invoice i WHERE i.id = s.invoice_id) AS payable_minor,
             (SELECT i.kind FROM invoice i WHERE i.id = s.invoice_id) AS kind,
             (SELECT i.deducts_advances FROM invoice i WHERE i.id = s.invoice_id) AS deducts_advances,
+            (SELECT i.paid_note FROM invoice i WHERE i.id = s.invoice_id) AS paid_note,
             (SELECT i.net_minor FROM invoice i WHERE i.id = s.invoice_id) AS net_minor,
             (SELECT i.vat_minor FROM invoice i WHERE i.id = s.invoice_id) AS vat_minor,
             (SELECT i.correction_reason FROM invoice i WHERE i.id = s.invoice_id) AS correction_reason,
@@ -110,6 +111,8 @@ final readonly class DoctrinePublicDocuments implements PublicDocuments
             (int) $this->text($row, 'vat_minor'),
             $corrections,
             $originalToRefund,
+            // A boolean of PostgreSQL, an integer of SQLite.
+            \in_array($row['paid_note'], [true, 1, '1', 't', 'true'], true),
         );
     }
 

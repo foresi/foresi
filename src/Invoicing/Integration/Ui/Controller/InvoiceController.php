@@ -777,7 +777,8 @@ final class InvoiceController extends AbstractController
             || $values['constantSymbol'] !== $settings->constantSymbol()
             || $values['textBefore'] !== $settings->textBefore()
             || $values['textAfter'] !== $settings->textAfter()
-            || DocumentLanguage::Czech->value !== $values['language'];
+            || DocumentLanguage::Czech->value !== $values['language']
+            || '1' === ($values['paidNote'] ?? '');
     }
 
     /**

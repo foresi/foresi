@@ -70,6 +70,8 @@ final readonly class UpdateInvoiceInput
         public ?string $textAfter = null,
         #[Field('The language of the document.', enum: ['cs', 'en'])]
         public ?string $language = null,
+        #[Field('Whether the document says "Do not pay, the document is already paid" and shows no account or QR code to pay by, as for a card payment taken already; it records no payment, which foresi_record_payment does. A tax document on payment and a corrective tax document never say it.')]
+        public ?bool $paidNote = null,
     ) {
     }
 }
