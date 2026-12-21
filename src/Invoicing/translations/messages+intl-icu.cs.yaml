@@ -670,7 +670,7 @@ invoice:
     textBefore: Text nad položkami
     textAfter: Text pod položkami
     paidNote: 'Uvést na dokladu „Neplaťte, doklad je již uhrazen“'
-    paidNote_help: Doklad neukáže účet ani QR kód k platbě. Úhradu tím nezapíšete.
+    paidNote_help: Doklad neukáže účet ani QR kód. Úhradu tím nezapíšete.
     issueDate: Datum vystavení
     taxPointDate: Datum zdanitelného plnění
     supplyDate: Datum uskutečnění
