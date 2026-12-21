@@ -38,6 +38,7 @@ final class DecimalsTest extends TestCase
     {
         self::assertSame('25.140', Decimals::withPlaces('25.14', 3));
         self::assertSame('25.1234', Decimals::withPlaces('25.1234', 3));
+        self::assertSame('25.140', Decimals::withPlaces('25.140', 3), 'As many places as asked stay as they are.');
     }
 
     public function testANonNumberIsRefused(): void

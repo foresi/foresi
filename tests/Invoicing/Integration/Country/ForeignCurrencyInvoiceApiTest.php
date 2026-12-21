@@ -81,6 +81,9 @@ final class ForeignCurrencyInvoiceApiTest extends ApiTestCase
         $this->send('POST', '/api/v1/invoices', ['kind' => 'advance'] + $this->fields());
         $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'currency', 'reason' => 'currency_advance']);
 
+        $this->send('POST', '/api/v1/invoices', ['kind' => 'advance', 'exchange_rate' => '-1'] + $this->fields());
+        $this->assertProblem(400, 'invalid_parameter', ['parameter' => 'currency', 'reason' => 'currency_advance', 'problems' => ['currency: currency_advance', 'exchange_rate: exchange_rate_invalid']]);
+
         $this->get('/api/v1/invoices', secret: $this->writer);
         self::assertSame([], $this->ids());
     }
