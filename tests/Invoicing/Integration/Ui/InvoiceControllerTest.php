@@ -45,6 +45,8 @@ final class InvoiceControllerTest extends WebTestCase
     /** Refused while saving, under the "version" or "form" field, kept for a later step, by the tax document on a payment, or by an import. */
     /** CorrectionRules refuses these, on the form of a corrective tax document only. */
     private const array REFUSED_FOR_CORRECTIONS = ['invoice.problem.correction_kind', 'invoice.problem.correction_link_missing', 'invoice.problem.correction_link_locked', 'invoice.problem.correction_original_invalid', 'invoice.problem.correction_firm', 'invoice.problem.correction_customer', 'invoice.problem.correction_reason_missing', 'invoice.problem.correction_type_missing', 'invoice.problem.correction_decisive_date_missing', 'invoice.problem.correction_tax_point', 'invoice.problem.correction_rate_unknown', 'invoice.problem.correction_over_original', 'invoice.problem.correction_deducted', 'invoice.problem.correction_payment_change'];
+    /** Refused by the currency and rate of a document, walked by ForeignCurrencyInvoiceApiTest and CorrectionDocumentTest. */
+    private const array REFUSED_FOR_CURRENCIES = ['invoice.problem.currency_locked', 'invoice.problem.currency_of_corrected', 'invoice.problem.currency_advance', 'invoice.problem.exchange_rate_invalid', 'invoice.problem.exchange_rate_unavailable', 'invoice.problem.exchange_rate_of_corrected'];
     private const array REFUSED_ELSEWHERE = ['invoice.problem.changed_meanwhile', 'invoice.problem.numbers_exhausted', 'invoice.problem.tax_document_exists', 'invoice.problem.no_tax_on_receipt', 'invoice.problem.payment_unknown', 'invoice.problem.already_deducted', 'invoice.problem.import_kind_unsupported', 'invoice.problem.tax_document_with_vat', 'invoice.problem.billed_work_gone'];
     private const string IBAN = 'CZ6508000000192000145399';
 
@@ -128,7 +130,7 @@ final class InvoiceControllerTest extends WebTestCase
         $messages = Yaml::parseFile(\dirname(__DIR__, 4).'/src/Invoicing/translations/messages+intl-icu.en.yaml');
         $translated = array_map(static fn (string $key): string => 'invoice.problem.'.$key, array_keys($messages['invoice']['problem']));
 
-        self::assertSame([], array_values(array_diff($translated, $keys, self::REFUSED_ELSEWHERE, self::REFUSED_FOR_CORRECTIONS)));
+        self::assertSame([], array_values(array_diff($translated, $keys, self::REFUSED_ELSEWHERE, self::REFUSED_FOR_CORRECTIONS, self::REFUSED_FOR_CURRENCIES)));
     }
 
     public function testNoFirmExplainsWhatIsNeeded(): void

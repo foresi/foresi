@@ -22,6 +22,7 @@ use Foresi\Party\Application\InstanceFirm;
 use Foresi\Party\Domain\InvalidVatId;
 use Foresi\Party\Domain\VatId;
 use Foresi\Party\Domain\VatStatus;
+use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 
 /**
@@ -101,10 +102,11 @@ final readonly class LineRules
      *
      * @param list<LineInput> $lines
      * @param string|null     $customerVatId the VAT id the customer is invoiced under
+     * @param Currency|null   $currency      the currency of the document; null for the firm's, as a recurring template is in
      *
      * @return list<IssueProblem>
      */
-    public function lines(array $lines, VatRegime $regime, InvoicingCountry $country, ?string $customerVatId, string $issuerCountry, ?\DateTimeImmutable $taxPoint): array
+    public function lines(array $lines, VatRegime $regime, InvoicingCountry $country, ?string $customerVatId, string $issuerCountry, ?\DateTimeImmutable $taxPoint, ?Currency $currency = null): array
     {
         if ([] === $lines) {
             return [new IssueProblem('lines', 'invoice.problem.no_lines')];
@@ -121,8 +123,11 @@ final readonly class LineRules
             if (mb_strlen($line->unit) > InvoiceLine::MAX_UNIT_LENGTH) {
                 $problems[] = new IssueProblem($field.'.unit', 'invoice.problem.too_long');
             }
-            if ($line->price->currency() !== $country->homeCurrency()) {
+            $expected = $currency ?? $country->homeCurrency();
+            if ($line->price->currency() !== $expected && $expected === $country->homeCurrency()) {
                 $problems[] = new IssueProblem($field.'.price', 'invoice.problem.currency_not_home');
+            } elseif ($line->price->currency() !== $expected) {
+                $problems[] = new IssueProblem($field.'.price', 'invoice.problem.currency_not_document');
             }
             if (TaxTreatment::ReverseCharge === $line->treatment) {
                 $problems = [...$problems, ...$this->reverseCharge($line, $field, $regime, $country, $customerVatId, $issuerCountry, $taxPoint)];

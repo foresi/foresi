@@ -387,7 +387,8 @@ final readonly class DoctrineInvoiceStore implements InvoiceStore, InvoiceQuerie
         foreach ($rows as $row) {
             $key = $row['treatment']->value.'|'.$row['rate'];
             $line = $lines[$key] ?? ['net' => $zero, 'vat' => $zero, 'gross' => $zero];
-            $home = static fn (int|string $minor): Money => Money::ofMinor((int) $minor, Currency::of('CZK'))->multipliedBy($row['exchangeRate']);
+            // In the document's own minor units, as VatRecap converts a document's summaries when it is saved.
+            $home = static fn (int|string $minor): Money => Money::ofMinor((int) $minor, $row['currency'])->convertedTo(Currency::of('CZK'), $row['exchangeRate']);
             $lines[$key] = ['treatment' => $row['treatment'], 'rate' => $row['rate'], 'net' => $line['net']->plus($home($row['net'])), 'vat' => $line['vat']->plus($home($row['vat'])), 'gross' => $line['gross']->plus($home($row['gross']))];
             $net = $net->plus($home($row['net']));
             $vat = $vat->plus($home($row['vat']));

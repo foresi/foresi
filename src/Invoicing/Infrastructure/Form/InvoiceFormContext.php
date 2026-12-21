@@ -55,6 +55,22 @@ final readonly class InvoiceFormContext
     }
 
     /**
+     * A new document in the currency it asks for; a stored one keeps its own.
+     */
+    public function withCurrency(Currency $currency): self
+    {
+        return $this->invoice instanceof Invoice ? $this : new self(null, $this->country, $this->regime, $this->rounding, $currency, $this->kind);
+    }
+
+    /**
+     * Whether the document is in a currency other than the firm's.
+     */
+    public function isForeign(): bool
+    {
+        return $this->currency !== $this->country->homeCurrency();
+    }
+
+    /**
      * Whether the document has a tax point: an advance invoice has none, and its
      * rates are those of its issue date.
      */

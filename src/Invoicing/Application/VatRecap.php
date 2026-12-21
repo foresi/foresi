@@ -9,14 +9,16 @@ declare(strict_types=1);
 namespace Foresi\Invoicing\Application;
 
 use Foresi\Invoicing\Contract\IssuedDocument;
+use Foresi\Invoicing\Contract\RateSummary;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 
 /**
  * The VAT of tax documents per treatment and rate, from the rate summaries of their
- * stored lines, in the home currency: each summary is converted at the rate of its
- * document. An advance invoice is no tax document and adds nothing.
+ * stored lines, in the home currency: a document in another currency gives the
+ * summaries it fixed in the home currency when it was saved. An advance invoice is
+ * no tax document and adds nothing.
  */
 final class VatRecap
 {
@@ -33,11 +35,9 @@ final class VatRecap
             if (!$document->kind->isTaxDocument()) {
                 continue;
             }
-            foreach ($document->summaries as $summary) {
+            foreach (self::homeSummaries($document, $home) as $summary) {
                 $key = implode('|', [$summary->treatment->value, $summary->rate?->basisPoints()]);
-                $base = self::converted($summary->base, $document->exchangeRate, $home);
-                $vat = self::converted($summary->vat, $document->exchangeRate, $home);
-                $gross = self::converted($summary->gross, $document->exchangeRate, $home);
+                [$base, $vat, $gross] = [$summary->base, $summary->vat, $summary->gross];
                 $line = $lines[$key] ?? null;
                 $lines[$key] = null === $line
                     ? new VatRecapLine($summary->treatment, $summary->rate, $base, $vat, $gross)
@@ -65,8 +65,44 @@ final class VatRecap
         return $total;
     }
 
-    private static function converted(Money $amount, string $rate, Currency $home): Money
+    /**
+     * The summaries of one document in the home currency, each amount of each summary
+     * times the rate, rounded half up to the minor unit: how a document in another
+     * currency fixes them when it is saved, which is read from then on.
+     *
+     * @param list<RateSummary> $summaries
+     *
+     * @return list<RateSummary>
+     */
+    public static function converted(array $summaries, string $rate, Currency $home): array
     {
-        return Money::ofMinor($amount->minor(), $home)->multipliedBy($rate);
+        return array_map(static fn (RateSummary $summary): RateSummary => new RateSummary(
+            $summary->treatment,
+            $summary->rate,
+            self::amount($summary->base, $rate, $home),
+            self::amount($summary->vat, $rate, $home),
+            self::amount($summary->gross, $rate, $home),
+        ), $summaries);
+    }
+
+    /**
+     * @return list<RateSummary>
+     */
+    private static function homeSummaries(IssuedDocument $document, Currency $home): array
+    {
+        if ($document->currency === $home) {
+            return $document->summaries;
+        }
+        $stored = $document->homeSummaries;
+        if (null !== $stored && ([] === $stored || $stored[0]->base->currency() === $home)) {
+            return $stored;
+        }
+
+        return self::converted($document->summaries, $document->exchangeRate, $home);
+    }
+
+    private static function amount(Money $amount, string $rate, Currency $home): Money
+    {
+        return $amount->convertedTo($home, $rate);
     }
 }

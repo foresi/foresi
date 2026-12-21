@@ -18,10 +18,14 @@ use Foresi\Invoicing\Contract\DocumentLanguage;
 use Foresi\Invoicing\Contract\DocumentParty;
 use Foresi\Invoicing\Contract\NumberKey;
 use Foresi\Invoicing\Contract\PaymentMethod;
+use Foresi\Invoicing\Contract\Percent;
+use Foresi\Invoicing\Contract\RateSummary;
 use Foresi\Invoicing\Contract\TaxOnReceiptChoice;
+use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\TotalRounding;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Party\Contract\PartyRef;
+use Foresi\Shared\Contract\Privacy\NotPersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalData;
 use Foresi\Shared\Contract\Privacy\PersonalDataKind;
 use Foresi\Shared\Domain\Currency;
@@ -106,8 +110,24 @@ class Invoice implements Audited
     #[ORM\Embedded(class: DocumentParty::class, columnPrefix: 'customer_')]
     private DocumentParty $customer;
 
+    /** One unit of the currency in the firm's currency; 1 for a document in the firm's currency. */
     #[ORM\Column(name: 'exchange_rate', type: 'string', length: 32)]
     private string $exchangeRate = '1';
+
+    /** The day the rate was published on; null for the firm's currency and for a typed rate. */
+    #[ORM\Column(name: 'exchange_rate_date', type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $exchangeRateDate = null;
+
+    /**
+     * The rate summaries in the firm's currency, fixed when the rate or the lines are
+     * saved, so a document's VAT in the firm's currency never changes on read. Null for
+     * a document in the firm's currency, whose own summaries are those.
+     *
+     * @var array{currency: string, summaries: list<array{treatment: string, rate: ?string, base: int, vat: int, gross: int}>}|null
+     */
+    #[NotPersonalData]
+    #[ORM\Column(name: 'home_summaries', type: 'json', nullable: true)]
+    private ?array $homeSummaries = null;
 
     #[ORM\Column(name: 'issue_date', type: 'date_immutable')]
     private \DateTimeImmutable $issueDate;
@@ -689,6 +709,73 @@ class Invoice implements Audited
     public function exchangeRate(): string
     {
         return $this->exchangeRate;
+    }
+
+    public function exchangeRateDate(): ?\DateTimeImmutable
+    {
+        return $this->exchangeRateDate;
+    }
+
+    /**
+     * Fixes the rate of a document in another currency and its summaries in the
+     * firm's currency; a document in the firm's currency keeps the rate 1 and has none.
+     *
+     * @param list<RateSummary> $homeSummaries
+     *
+     * @throws \DomainException for an invoice in the trash
+     */
+    public function fixRate(string $rate, ?\DateTimeImmutable $publishedOn, Currency $home, array $homeSummaries): void
+    {
+        $this->refuseTrashed();
+        if ($home === $this->currency) {
+            $this->exchangeRate = '1';
+            $this->exchangeRateDate = null;
+            $this->homeSummaries = null;
+
+            return;
+        }
+        $this->exchangeRate = $rate;
+        // A new object for the same day would count as a change and reach the audit log.
+        $this->exchangeRateDate = $publishedOn instanceof \DateTimeImmutable && $this->exchangeRateDate instanceof \DateTimeImmutable
+            ? $this->keepDay($this->exchangeRateDate, $publishedOn)
+            : $publishedOn;
+        $this->homeSummaries = [
+            'currency' => $home->code(),
+            'summaries' => array_map(static fn (RateSummary $summary): array => [
+                'treatment' => $summary->treatment->value,
+                'rate' => $summary->rate?->decimal(),
+                'base' => $summary->base->minor(),
+                'vat' => $summary->vat->minor(),
+                'gross' => $summary->gross->minor(),
+            ], $homeSummaries),
+        ];
+    }
+
+    /**
+     * The currency of the firm the document was issued by.
+     */
+    public function homeCurrency(): Currency
+    {
+        return null === $this->homeSummaries ? $this->currency : Currency::of($this->homeSummaries['currency']);
+    }
+
+    /**
+     * @return list<RateSummary>|null null for a document in the firm's currency
+     */
+    public function homeSummaries(): ?array
+    {
+        if (null === $this->homeSummaries) {
+            return null;
+        }
+        $home = $this->homeCurrency();
+
+        return array_map(static fn (array $row): RateSummary => new RateSummary(
+            TaxTreatment::from($row['treatment']),
+            null === $row['rate'] ? null : Percent::fromString($row['rate']),
+            Money::ofMinor($row['base'], $home),
+            Money::ofMinor($row['vat'], $home),
+            Money::ofMinor($row['gross'], $home),
+        ), $this->homeSummaries['summaries']);
     }
 
     public function customerParty(): PartyRef

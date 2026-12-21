@@ -67,6 +67,30 @@ final class VatRecapTest extends TestCase
         self::assertSame(['standard', null, 'EUR', 0, 0, 0], $this->row(VatRecap::total($lines, Currency::of('EUR'))));
     }
 
+    public function testADocumentInAnotherCurrencyAddsTheCrownsItStored(): void
+    {
+        $euro = Currency::of('EUR');
+        $crowns = Currency::of('CZK');
+        $invoice = [$this->summary(TaxTreatment::Standard, '21.00', '100.00', '21.00', '121.00')];
+        // Not 2430.00 / 510.30 at the rate: what the document fixed when it was saved wins.
+        $stored = [$this->summary(TaxTreatment::Standard, '21.00', '2431.00', '510.51', '2941.51')];
+
+        self::assertSame([['standard', 2100, 'CZK', 243_100, 51_051, 294_151]], array_map($this->row(...), VatRecap::of([$this->document(DocumentKind::Invoice, $euro, '24.3', $invoice, $stored)], $crowns)));
+        self::assertSame([], VatRecap::of([$this->document(DocumentKind::Invoice, $euro, '24.3', $invoice, [])], $crowns), 'A document that stored no summaries adds none.');
+        self::assertSame([['standard', 2100, 'CZK', 243_000, 51_030, 294_030]], array_map($this->row(...), VatRecap::of([$this->document(DocumentKind::Invoice, $euro, '24.3', $invoice)], $crowns)), 'Without stored crowns it is converted at its rate.');
+    }
+
+    public function testStoredSummariesInAnotherCurrencyThanTheHomeOneAreConvertedInstead(): void
+    {
+        $euro = Currency::of('EUR');
+        $invoice = [$this->summary(TaxTreatment::Standard, '21.00', '100.00', '21.00', '121.00')];
+        $stored = [$this->summary(TaxTreatment::Standard, '21.00', '2431.00', '510.51', '2941.51')];
+
+        // Asked in euro, a crown document converts at its rate and its crowns are of no use.
+        self::assertSame([['standard', 2100, 'EUR', 400, 84, 484]], array_map($this->row(...), VatRecap::of([$this->document(DocumentKind::Invoice, Currency::of('CZK'), '0.04', $invoice, $stored)], $euro)));
+        self::assertSame([['standard', 2100, 'EUR', 10_000, 2_100, 12_100]], array_map($this->row(...), VatRecap::of([$this->document(DocumentKind::Invoice, $euro, '2', $invoice, $stored)], $euro)), 'A document in the home currency adds its own summaries, whatever its rate says.');
+    }
+
     /**
      * @return array{0: string, 1: ?int, 2: string, 3: int, 4: int, 5: int}
      */
@@ -81,14 +105,15 @@ final class VatRecapTest extends TestCase
     }
 
     /**
-     * @param list<RateSummary> $summaries in CZK, read as amounts of the document's currency
+     * @param list<RateSummary>      $summaries     in CZK, read as amounts of the document's currency
+     * @param list<RateSummary>|null $homeSummaries as stored, in their own currency
      */
-    private function document(DocumentKind $kind, Currency $currency, string $exchangeRate, array $summaries): IssuedDocument
+    private function document(DocumentKind $kind, Currency $currency, string $exchangeRate, array $summaries, ?array $homeSummaries = null): IssuedDocument
     {
         $zero = Money::ofMinor(0, $currency);
         $party = new DocumentParty('Example Customer a.s.', '87654320', 'CZ87654320', new Address('Street 1', 'City', '100 00', 'CZ'), '', null, '', '', null, null);
         $summaries = array_map(static fn (RateSummary $summary): RateSummary => new RateSummary($summary->treatment, $summary->rate, Money::ofMinor($summary->base->minor(), $currency), Money::ofMinor($summary->vat->minor(), $currency), Money::ofMinor($summary->gross->minor(), $currency)), $summaries);
 
-        return new IssuedDocument('019a0000-0000-7000-8000-000000000001', $kind, '20260001', VatRegime::Payer, TotalRounding::WholeUnit, $currency, $exchangeRate, $party, $party, new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-15'), PaymentMethod::BankTransfer, null, '20260001', '', '', '', '', '', DocumentLanguage::Czech, [], $summaries, $zero, $zero, $zero, $zero, $zero);
+        return new IssuedDocument('019a0000-0000-7000-8000-000000000001', $kind, '20260001', VatRegime::Payer, TotalRounding::WholeUnit, $currency, $exchangeRate, $party, $party, new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-01'), new \DateTimeImmutable('2026-11-15'), PaymentMethod::BankTransfer, null, '20260001', '', '', '', '', '', DocumentLanguage::Czech, [], $summaries, $zero, $zero, $zero, $zero, $zero, homeSummaries: $homeSummaries);
     }
 }

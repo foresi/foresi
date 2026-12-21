@@ -10,6 +10,7 @@ namespace Foresi\Tests\Invoicing\Integration\Country\Ui;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Foresi\Audit\Domain\AuditEntry;
+use Foresi\ExchangeRate\Contract\RateSource;
 use Foresi\Identity\Domain\Role;
 use Foresi\Invoicing\Application\AdvanceDocuments;
 use Foresi\Invoicing\Application\AllocationRequest;
@@ -67,6 +68,7 @@ use Foresi\Shared\Application\View\Condition;
 use Foresi\Shared\Application\View\ViewFilter;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
+use Foresi\Tests\ExchangeRate\Support\FakeRateSource;
 use Foresi\Tests\Identity\Support\SignedInBrowser;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -79,7 +81,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * @phpstan-type Form array{lines: list<array<string, string>>, customer: array<string, string>, kind: string, numberPeek: string, seriesId: string, customerId: string, customerQuery: string, issueDate: string, taxPointDate: string, dueDate: string, paymentMethod: string, bankAccount: string, variableSymbol: string, language: string, description: string, orderNumber: string, dueDateSet: string, ...}
+ * @phpstan-type Form array{lines: list<array<string, string>>, customer: array<string, string>, kind: string, numberPeek: string, seriesId: string, customerId: string, customerQuery: string, issueDate: string, taxPointDate: string, dueDate: string, paymentMethod: string, bankAccount: string, variableSymbol: string, language: string, description: string, orderNumber: string, dueDateSet: string, currency?: string, exchangeRate?: string, rateShown?: string, ...}
  * @phpstan-type Figures array{lines: list<array{total: string, discount: string}>, summaries: list<array{label: string, base: string, vat: string}>, net: string, vat: ?string, rounding: ?string, payable: string}
  */
 final class InvoiceControllerTest extends WebTestCase
@@ -1336,6 +1338,53 @@ final class InvoiceControllerTest extends WebTestCase
         $actions = $crawler->filter('main table [href]')->each(static fn ($link): string => (string) $link->attr('href'));
         self::assertNotContains('/invoices/'.$document->id().'/copy', $actions);
         self::assertNotContains('/invoices/'.$document->id().'/pay', $actions);
+    }
+
+    public function testAnotherCurrencyShowsTheRateOfTheTaxPointAndKeepsItAfterTheSave(): void
+    {
+        $this->signedIn();
+        // A day after the tax point: no rate is published ahead.
+        Clock::set(new MockClock('2026-11-09 12:00:00', 'UTC'));
+        self::getContainer()->set(RateSource::class, new FakeRateSource());
+        $values = $this->filled(['currency' => 'EUR', 'issueDate' => '2026-11-08', 'taxPointDate' => '2026-11-08', 'dueDate' => '2026-11-22']);
+        self::assertSelectorExists('select#currency option[value="EUR"]');
+
+        $this->client->request('POST', '/invoices/new', array_merge($values, ['_action' => 'refresh']));
+
+        $shown = $this->currentValues();
+        self::assertSame('EUR', $shown['currency'] ?? null);
+        self::assertSame('24.3', $shown['exchangeRate'] ?? null, 'Sunday has the rate published on Friday.');
+        self::assertSame('24.3', $shown['rateShown'] ?? null);
+        self::assertSelectorTextContains('#exchangeRate-help', '2026-11-06');
+        $this->save($shown);
+        self::assertResponseRedirects('/invoices');
+        $invoice = $this->onlyInvoice();
+        self::assertSame('EUR', $invoice->currency()->code());
+        self::assertSame('24.3', $invoice->exchangeRate());
+        self::assertSame('2026-11-06', $invoice->exchangeRateDate()?->format('Y-m-d'));
+        self::assertSame(121_000, $invoice->payable()->minor());
+
+        $edit = $this->openEdit($invoice);
+        self::assertSelectorNotExists('select#currency', 'An issued document keeps its currency.');
+        self::assertSame('EUR', $edit['currency'] ?? null);
+        self::assertSame('24.3', $edit['exchangeRate'] ?? null);
+    }
+
+    public function testATypedRateOnTheFormIsKept(): void
+    {
+        $this->signedIn();
+        // A day after the tax point: no rate is published ahead.
+        Clock::set(new MockClock('2026-11-09 12:00:00', 'UTC'));
+        self::getContainer()->set(RateSource::class, new FakeRateSource());
+        $values = $this->filled(['currency' => 'EUR', 'issueDate' => '2026-11-08', 'taxPointDate' => '2026-11-08', 'dueDate' => '2026-11-22']);
+        $this->client->request('POST', '/invoices/new', array_merge($values, ['_action' => 'refresh']));
+
+        $this->save(['exchangeRate' => '25,1'] + $this->currentValues());
+
+        self::assertResponseRedirects('/invoices');
+        $invoice = $this->onlyInvoice();
+        self::assertSame('25.1', $invoice->exchangeRate());
+        self::assertNull($invoice->exchangeRateDate());
     }
 
     public function testTheInvoiceFormDeductsAPaidAdvance(): void

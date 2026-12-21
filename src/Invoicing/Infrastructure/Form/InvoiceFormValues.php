@@ -72,6 +72,9 @@ final readonly class InvoiceFormValues
             'textBefore' => $draft->textBefore,
             'textAfter' => $draft->textAfter,
             'paidNote' => '',
+            'currency' => $draft->currency->code(),
+            'exchangeRate' => '',
+            'rateShown' => '',
             'lines' => array_map($this->lineOfDraft(...), $draft->lines),
             'correctedInvoiceId' => $draft->correctedInvoiceId ?? '',
             'correctionReason' => '',
@@ -112,6 +115,8 @@ final readonly class InvoiceFormValues
         }
         // A corrective tax document is no copy: it says so with its link instead.
         $values['copyOf'] = $copy ? $source->id() : '';
+        // Both keep the currency; a copy looks the rate up again, a correction keeps its original's.
+        $values['currency'] = $source->currency()->code();
 
         return $this->withoutHiddenCodes($values, $this->instanceFirm->get()->address()->countryCode);
     }
@@ -145,6 +150,10 @@ final readonly class InvoiceFormValues
             'textBefore' => $invoice->textBefore(),
             'textAfter' => $invoice->textAfter(),
             'paidNote' => $invoice->paidNote() ? '1' : '',
+            'currency' => $invoice->currency()->code(),
+            'exchangeRate' => $invoice->currency() === $invoice->homeCurrency() ? '' : $invoice->exchangeRate(),
+            // A published rate counts as shown, so saving it unchanged keeps it published.
+            'rateShown' => $invoice->exchangeRateDate() instanceof \DateTimeImmutable ? $invoice->exchangeRate() : '',
             'lines' => array_map($this->lineOfInvoice(...), $this->store->lines($invoice)),
             'correctedInvoiceId' => $invoice->correctedInvoiceId() ?? '',
             'correctionReason' => $invoice->correctionReason() ?? '',

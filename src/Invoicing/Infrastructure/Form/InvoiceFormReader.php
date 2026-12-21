@@ -138,10 +138,29 @@ final readonly class InvoiceFormReader
             $correction,
             '' === $values['billedWork'] ? null : $values['billedWork'],
             '1' === $values['paidNote'],
+            $currency,
+            $this->typedRate($values, $kind),
         );
         $version = $this->text($post, 'version');
 
         return new InvoiceSubmission($values, $errors, $input, ctype_digit($version) ? (int) $version : 0);
+    }
+
+    /**
+     * The rate the person typed; null for an empty field, for the published rate the
+     * form showed, and for a corrective tax document, which has the rate of the
+     * invoice it corrects.
+     *
+     * The save then looks the published one up for its rate day, which is the one
+     * shown, or that of a new day when the person changed it since.
+     *
+     * @param array{exchangeRate: string, rateShown: string} $values
+     */
+    private function typedRate(array $values, DocumentKind $kind): ?string
+    {
+        $typed = $values['exchangeRate'];
+
+        return '' === $typed || $typed === $values['rateShown'] || DocumentKind::CorrectionDocument === $kind ? null : $typed;
     }
 
     /**
@@ -201,7 +220,7 @@ final readonly class InvoiceFormReader
      * @param list<array<string, string>> $rows
      * @param array<string, string>       $customer
      *
-     * @return array{kind: string, taxOnReceipt: string, seriesId: string, number: string, numberPeek: string, customerId: string, customerQuery: string, customerEdit: string, dueDateSet: string, issueDate: string, taxPointDate: string, dueDate: string, paymentMethod: string, bankAccount: string, variableSymbol: string, constantSymbol: string, orderNumber: string, description: string, textBefore: string, textAfter: string, language: string, paidNote: string, correctedInvoiceId: string, correctionReason: string, correctionType: string, decisiveDate: string, billedWork: string, customer: array<string, string>, lines: list<array<string, string>>}
+     * @return array{kind: string, taxOnReceipt: string, seriesId: string, number: string, numberPeek: string, customerId: string, customerQuery: string, customerEdit: string, dueDateSet: string, issueDate: string, taxPointDate: string, dueDate: string, paymentMethod: string, bankAccount: string, variableSymbol: string, constantSymbol: string, orderNumber: string, description: string, textBefore: string, textAfter: string, language: string, paidNote: string, currency: string, exchangeRate: string, rateShown: string, correctedInvoiceId: string, correctionReason: string, correctionType: string, decisiveDate: string, billedWork: string, customer: array<string, string>, lines: list<array<string, string>>}
      */
     private function values(array $post, array $rows, array $customer): array
     {
@@ -213,6 +232,7 @@ final readonly class InvoiceFormReader
             'issueDate' => $field('issueDate'), 'taxPointDate' => $field('taxPointDate'), 'dueDate' => $field('dueDate'), 'paymentMethod' => $field('paymentMethod'), 'bankAccount' => $field('bankAccount'),
             'variableSymbol' => $field('variableSymbol'), 'constantSymbol' => $field('constantSymbol'), 'orderNumber' => $field('orderNumber'), 'description' => $field('description'),
             'textBefore' => $field('textBefore'), 'textAfter' => $field('textAfter'), 'language' => $field('language'), 'paidNote' => '1' === $field('paidNote') ? '1' : '',
+            'currency' => strtoupper($field('currency')), 'exchangeRate' => $field('exchangeRate'), 'rateShown' => $field('rateShown'),
             'correctedInvoiceId' => $field('correctedInvoiceId'), 'correctionReason' => $field('correctionReason'), 'correctionType' => $field('correctionType'), 'decisiveDate' => $field('decisiveDate'),
             'billedWork' => $field('billedWork'),
             'customer' => $customer, 'lines' => $rows,

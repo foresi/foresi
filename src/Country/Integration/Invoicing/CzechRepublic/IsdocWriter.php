@@ -25,6 +25,7 @@ use Foresi\Invoicing\Contract\SummaryLine;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Shared\Domain\Countries;
+use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Domain\MoneyFormat;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -47,6 +48,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * invoice) stays negative: its quantity is written positive and its unit price
  * carries the sign, so quantity times unit price is still the amount. A debit note
  * (type 3) is positive as stored. The PDF prints the signed amounts.
+ *
+ * A document in another currency has crowns as its local currency and its own as the
+ * foreign one, and every amount twice: in its currency in the …Curr element, in crowns
+ * in the plain one (the Schematron of the standard). The crowns of a subtotal are the
+ * summary the document fixed in crowns when it was saved, so the file states the VAT
+ * the firm reports; any other amount is itself times the rate, rounded half up. The
+ * unit prices and the VAT of a line have no …Curr element and are in crowns.
  */
 final readonly class IsdocWriter
 {
@@ -60,6 +68,7 @@ final readonly class IsdocWriter
     private const string REVERSE_CHARGE_WORDS = 'daň odvede zákazník';
     private const string EXEMPT_WORDS = 'Plnění je osvobozeno od daně.';
     private const string COUNTRY_NAME_LOCALE = 'cs';
+    private const string HOME_CURRENCY = 'CZK';
     /** Everything XML 1.0 allows; anything else in a text would leave the file unreadable. */
     private const string NOT_XML = '/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u';
 
@@ -95,8 +104,15 @@ final readonly class IsdocWriter
         if ('' !== $note) {
             $this->add($root, 'Note', $note);
         }
-        $this->add($root, 'LocalCurrencyCode', $document->currency->code());
-        $this->add($root, 'CurrRate', '1');
+        $rate = $this->foreignRate($document);
+        if (null === $rate) {
+            $this->add($root, 'LocalCurrencyCode', $document->currency->code());
+            $this->add($root, 'CurrRate', '1');
+        } else {
+            $this->add($root, 'LocalCurrencyCode', self::HOME_CURRENCY);
+            $this->add($root, 'ForeignCurrencyCode', $document->currency->code());
+            $this->add($root, 'CurrRate', $rate);
+        }
         $this->add($root, 'RefCurrRate', '1');
         $this->party($this->add($root, 'AccountingSupplierParty'), $document->issuer);
         $this->party($this->add($root, 'AccountingCustomerParty'), $document->customer);
@@ -112,12 +128,12 @@ final readonly class IsdocWriter
         $supply = array_values(array_filter($document->lines, static fn (DocumentLine $line): bool => null === $line->deducts()));
         $lines = $this->add($root, 'InvoiceLines');
         foreach ($supply as $index => $line) {
-            $this->line($lines, $line, $index + 1, $applicable, DocumentKind::CorrectionDocument === $document->kind, $sign);
+            $this->line($lines, $line, $index + 1, $applicable, DocumentKind::CorrectionDocument === $document->kind, $sign, $rate);
         }
-        $this->deposits($root, $document);
-        $this->taxTotal($root, $document, $supply, $sign);
-        $this->monetaryTotal($root, $document, $supply, $sign);
-        $this->payment($root, $document, $sign);
+        $this->deposits($root, $document, $rate);
+        $home = $this->taxTotal($root, $document, $supply, $sign, $rate);
+        $payable = $this->monetaryTotal($root, $document, $supply, $sign, $rate, $home);
+        $this->payment($root, $document, $payable);
 
         $xml = $dom->saveXML();
         \assert(false !== $xml);
@@ -228,7 +244,7 @@ final readonly class IsdocWriter
      * @param bool $correction a corrective document writes its quantities positive and its unit prices signed
      * @param int  $sign       -1 for a credit note and a correction of a tax document on payment (§A.6)
      */
-    private function line(\DOMElement $parent, DocumentLine $line, int $number, bool $documentApplicable, bool $correction, int $sign): void
+    private function line(\DOMElement $parent, DocumentLine $line, int $number, bool $documentApplicable, bool $correction, int $sign, ?string $rate): void
     {
         $element = $this->add($parent, 'InvoiceLine');
         $this->add($element, 'ID', (string) $number);
@@ -238,11 +254,11 @@ final readonly class IsdocWriter
         if ('' !== $line->unit()) {
             $quantity->setAttribute('unitCode', $this->clean($line->unit()));
         }
-        $this->add($element, 'LineExtensionAmount', $this->amount($this->signed($line->net(), $sign)));
-        $this->add($element, 'LineExtensionAmountTaxInclusive', $this->amount($this->signed($line->gross(), $sign)));
-        $this->add($element, 'LineExtensionTaxAmount', $this->amount($this->signed($line->vat(), $sign)));
-        $this->add($element, 'UnitPrice', $this->amount($this->signed($line->unitNet(), $unitSign)));
-        $this->add($element, 'UnitPriceTaxInclusive', $this->amount($this->signed($this->unitGross($line), $unitSign)));
+        $this->pair($element, 'LineExtensionAmount', $this->signed($line->net(), $sign), $rate);
+        $this->pair($element, 'LineExtensionAmountTaxInclusive', $this->signed($line->gross(), $sign), $rate);
+        $this->add($element, 'LineExtensionTaxAmount', $this->amount($this->local($this->signed($line->vat(), $sign), $rate)));
+        $this->add($element, 'UnitPrice', $this->amount($this->local($this->signed($line->unitNet(), $unitSign), $rate)));
+        $this->add($element, 'UnitPriceTaxInclusive', $this->amount($this->local($this->signed($this->unitGross($line), $unitSign), $rate)));
 
         $category = $this->add($element, 'ClassifiedTaxCategory');
         $this->add($category, 'Percent', $line->rate()?->decimal() ?? '0.00');
@@ -276,7 +292,7 @@ final readonly class IsdocWriter
      * A paid advance without VAT once per advance; a tax document on payment once
      * per rate of it. Amounts are positive, though they are subtracted (§A.6).
      */
-    private function deposits(\DOMElement $root, IssuedDocument $document): void
+    private function deposits(\DOMElement $root, IssuedDocument $document, ?string $exchangeRate): void
     {
         $untaxed = [];
         $taxed = [];
@@ -297,7 +313,7 @@ final readonly class IsdocWriter
                 $deposit = $this->add($element, 'NonTaxedDeposit');
                 $this->add($deposit, 'ID', $document->deposits[$id]['number']);
                 $this->add($deposit, 'VariableSymbol', $document->deposits[$id]['variableSymbol']);
-                $this->add($deposit, 'DepositAmount', $this->amount($this->negated($this->sum($lines, 'gross', $document))));
+                $this->pair($deposit, 'DepositAmount', $this->negated($this->sum($lines, 'gross', $document)), $exchangeRate);
             }
         }
         if ([] !== $taxed) {
@@ -308,8 +324,8 @@ final readonly class IsdocWriter
                         $deposit = $this->add($element, 'TaxedDeposit');
                         $this->add($deposit, 'ID', $document->deposits[$id]['number']);
                         $this->add($deposit, 'VariableSymbol', $document->deposits[$id]['variableSymbol']);
-                        $this->add($deposit, 'TaxableDepositAmount', $this->amount($this->negated($this->sum($lines, 'net', $document))));
-                        $this->add($deposit, 'TaxInclusiveDepositAmount', $this->amount($this->negated($this->sum($lines, 'gross', $document))));
+                        $this->pair($deposit, 'TaxableDepositAmount', $this->negated($this->sum($lines, 'net', $document)), $exchangeRate);
+                        $this->pair($deposit, 'TaxInclusiveDepositAmount', $this->negated($this->sum($lines, 'gross', $document)), $exchangeRate);
                         $category = $this->add($deposit, 'ClassifiedTaxCategory');
                         $this->add($category, 'Percent', '' === $rate ? '0.00' : $rate);
                         $this->add($category, 'VATCalculationMethod', '1');
@@ -325,8 +341,10 @@ final readonly class IsdocWriter
      * the difference on which VAT is due now (§37a).
      *
      * @param list<DocumentLine> $supply
+     *
+     * @return array<string, Money>|null the crowns of the subtotals added up, for the totals of a document in another currency
      */
-    private function taxTotal(\DOMElement $root, IssuedDocument $document, array $supply, int $sign): void
+    private function taxTotal(\DOMElement $root, IssuedDocument $document, array $supply, int $sign, ?string $rate): ?array
     {
         $total = $this->add($root, 'TaxTotal');
         $domestic = array_any($document->lines, static fn (DocumentLine $line): bool => null !== $line->supplyCode());
@@ -336,38 +354,83 @@ final readonly class IsdocWriter
         foreach ($this->summaries($this->taxedDeductions($document), $zero) as $summary) {
             $claimed[$this->key($summary)] = $summary;
         }
+        $fixed = null === $rate ? [] : $this->homeSummaries($document, $rate);
+        $home = null;
         $supplied = $this->summaries($supply, $zero);
         foreach ($supplied as $summary) {
-            $this->subtotal($total, $summary, $claimed[$this->key($summary)] ?? null, $applicable, $domestic, $sign);
+            $home = $this->subtotal($total, $summary, $claimed[$this->key($summary)] ?? null, $applicable, $domestic, $sign, $rate, $fixed[$this->key($summary)] ?? null, $home);
             unset($claimed[$this->key($summary)]);
         }
         // An advance at a rate the supply no longer has: all of it claimed, a difference below zero.
         foreach ($claimed as $summary) {
-            $this->subtotal($total, new RateSummary($summary->treatment, $summary->rate, $zero, $zero, $zero), $summary, $applicable, $domestic, $sign);
+            $home = $this->subtotal($total, new RateSummary($summary->treatment, $summary->rate, $zero, $zero, $zero), $summary, $applicable, $domestic, $sign, $rate, $fixed[$this->key($summary)] ?? null, $home);
         }
-        $this->add($total, 'TaxAmount', $this->amount($this->signed($document->vat, $sign)));
+        $this->pair($total, 'TaxAmount', $this->signed($document->vat, $sign), $rate, $home['differenceVat'] ?? null);
+
+        return $home;
     }
 
     /**
-     * @param RateSummary|null $claimed the deduction lines at the rate, negative as they are stored
+     * The summaries the document fixed in crowns, by treatment and rate; converted
+     * here only for a document saved before it fixed them.
+     *
+     * @return array<string, RateSummary>
      */
-    private function subtotal(\DOMElement $total, RateSummary $stored, ?RateSummary $claimed, bool $documentApplicable, bool $domesticReverseCharge, int $sign): void
+    private function homeSummaries(IssuedDocument $document, string $rate): array
+    {
+        $stored = $document->homeSummaries;
+        $summaries = null !== $stored && ([] === $stored || Currency::of(self::HOME_CURRENCY) === $stored[0]->base->currency())
+            ? $stored
+            : array_map(fn (RateSummary $summary): RateSummary => new RateSummary($summary->treatment, $summary->rate, $this->local($summary->base, $rate), $this->local($summary->vat, $rate), $this->local($summary->gross, $rate)), $document->summaries);
+        $keyed = [];
+        foreach ($summaries as $summary) {
+            $keyed[$this->key($summary)] = $summary;
+        }
+
+        return $keyed;
+    }
+
+    /**
+     * The crowns of a document in another currency: the difference is the summary fixed
+     * in crowns, what was claimed is converted, and the supply is the two added up, so
+     * the subtotal adds up in crowns as it does in its own currency.
+     *
+     * @param RateSummary|null          $claimed the deduction lines at the rate, negative as they are stored
+     * @param RateSummary|null          $fixed   the summary of the rate in crowns, as the document stores it
+     * @param array<string, Money>|null $home    the crowns of the subtotals so far
+     *
+     * @return array<string, Money>|null the crowns of the subtotals with this one added
+     */
+    private function subtotal(\DOMElement $total, RateSummary $stored, ?RateSummary $claimed, bool $documentApplicable, bool $domesticReverseCharge, int $sign, ?string $rate, ?RateSummary $fixed, ?array $home): ?array
     {
         $summary = new RateSummary($stored->treatment, $stored->rate, $this->signed($stored->base, $sign), $this->signed($stored->vat, $sign), $this->signed($stored->gross, $sign));
         $element = $this->add($total, 'TaxSubTotal');
         $zero = '0.00';
-        $base = $claimed instanceof RateSummary ? $this->negated($claimed->base) : null;
-        $vat = $claimed instanceof RateSummary ? $this->negated($claimed->vat) : null;
-        $gross = $claimed instanceof RateSummary ? $this->negated($claimed->gross) : null;
-        $this->add($element, 'TaxableAmount', $this->amount($summary->base));
-        $this->add($element, 'TaxAmount', $this->amount($summary->vat));
-        $this->add($element, 'TaxInclusiveAmount', $this->amount($summary->gross));
-        $this->add($element, 'AlreadyClaimedTaxableAmount', $base instanceof Money ? $this->amount($base) : $zero);
-        $this->add($element, 'AlreadyClaimedTaxAmount', $vat instanceof Money ? $this->amount($vat) : $zero);
-        $this->add($element, 'AlreadyClaimedTaxInclusiveAmount', $gross instanceof Money ? $this->amount($gross) : $zero);
-        $this->add($element, 'DifferenceTaxableAmount', $this->amount($base instanceof Money ? $summary->base->minus($base) : $summary->base));
-        $this->add($element, 'DifferenceTaxAmount', $this->amount($vat instanceof Money ? $summary->vat->minus($vat) : $summary->vat));
-        $this->add($element, 'DifferenceTaxInclusiveAmount', $this->amount($gross instanceof Money ? $summary->gross->minus($gross) : $summary->gross));
+        $none = Money::ofMinor(0, $summary->base->currency());
+        $supplied = ['Taxable' => $summary->base, 'Tax' => $summary->vat, 'TaxInclusive' => $summary->gross];
+        $claims = $claimed instanceof RateSummary
+            ? ['Taxable' => $this->negated($claimed->base), 'Tax' => $this->negated($claimed->vat), 'TaxInclusive' => $this->negated($claimed->gross)]
+            : ['Taxable' => $none, 'Tax' => $none, 'TaxInclusive' => $none];
+        $difference = ['Taxable' => $summary->base->minus($claims['Taxable']), 'Tax' => $summary->vat->minus($claims['Tax']), 'TaxInclusive' => $summary->gross->minus($claims['TaxInclusive'])];
+        $amounts = ['supplied' => $supplied, 'claimed' => $claims, 'difference' => $difference];
+        $local = null;
+        if (null !== $rate) {
+            $claimedLocal = array_map(fn (Money $amount): Money => $this->local($amount, $rate), $claims);
+            $differenceLocal = $fixed instanceof RateSummary
+                ? ['Taxable' => $this->signed($fixed->base, $sign), 'Tax' => $this->signed($fixed->vat, $sign), 'TaxInclusive' => $this->signed($fixed->gross, $sign)]
+                : array_map(fn (Money $amount): Money => $this->local($amount, $rate), $difference);
+            $local = [
+                'supplied' => ['Taxable' => $differenceLocal['Taxable']->plus($claimedLocal['Taxable']), 'Tax' => $differenceLocal['Tax']->plus($claimedLocal['Tax']), 'TaxInclusive' => $differenceLocal['TaxInclusive']->plus($claimedLocal['TaxInclusive'])],
+                'claimed' => $claimedLocal,
+                'difference' => $differenceLocal,
+            ];
+        }
+        // The order of the XSD: the supply, what was claimed, the difference, each as base, VAT and total.
+        foreach (['' => 'supplied', 'AlreadyClaimed' => 'claimed', 'Difference' => 'difference'] as $prefix => $part) {
+            foreach ($amounts[$part] as $name => $amount) {
+                $this->pair($element, $prefix.$name.'Amount', $amount, $rate, $local[$part][$name] ?? null);
+            }
+        }
 
         $category = $this->add($element, 'TaxCategory');
         $this->add($category, 'Percent', $summary->rate?->decimal() ?? $zero);
@@ -375,14 +438,34 @@ final readonly class IsdocWriter
         if ($domesticReverseCharge && TaxTreatment::ReverseCharge === $summary->treatment) {
             $this->add($category, 'LocalReverseChargeFlag', 'true');
         }
+        if (null === $local) {
+            return null;
+        }
+        $sums = [
+            'suppliedNet' => $local['supplied']['Taxable'], 'suppliedGross' => $local['supplied']['TaxInclusive'],
+            'claimedNet' => $local['claimed']['Taxable'], 'claimedGross' => $local['claimed']['TaxInclusive'],
+            'differenceNet' => $local['difference']['Taxable'], 'differenceVat' => $local['difference']['Tax'], 'differenceGross' => $local['difference']['TaxInclusive'],
+        ];
+
+        foreach ($home ?? [] as $name => $sum) {
+            $sums[$name] = $sum->plus($sums[$name]);
+        }
+
+        return $sums;
     }
 
     /**
      * DifferenceTaxInclusiveAmount + PayableRoundingAmount - PaidDepositsAmount = PayableAmount (§A.6 b).
      *
-     * @param list<DocumentLine> $supply
+     * In crowns the same equation holds: the totals are the crowns of the subtotals
+     * added up, and the payable follows from them.
+     *
+     * @param list<DocumentLine>        $supply
+     * @param array<string, Money>|null $home   the crowns of the subtotals added up
+     *
+     * @return Money the payable in crowns, as PayableAmount states it
      */
-    private function monetaryTotal(\DOMElement $root, IssuedDocument $document, array $supply, int $sign): void
+    private function monetaryTotal(\DOMElement $root, IssuedDocument $document, array $supply, int $sign, ?string $rate, ?array $home): Money
     {
         $total = $this->add($root, 'LegalMonetaryTotal');
         $taxed = $this->taxedDeductions($document);
@@ -391,15 +474,28 @@ final readonly class IsdocWriter
         $supplyNet = $this->signed($this->sum($supply, 'net', $document), $sign);
         $supplyGross = $this->signed($this->sum($supply, 'gross', $document), $sign);
         $untaxed = array_values(array_filter($document->lines, static fn (DocumentLine $line): bool => null !== $line->deducts() && !($document->deposits[$line->deducts()]['taxed'] ?? false)));
-        $this->add($total, 'TaxExclusiveAmount', $this->amount($supplyNet));
-        $this->add($total, 'TaxInclusiveAmount', $this->amount($supplyGross));
-        $this->add($total, 'AlreadyClaimedTaxExclusiveAmount', $this->amount($claimedNet));
-        $this->add($total, 'AlreadyClaimedTaxInclusiveAmount', $this->amount($claimedGross));
-        $this->add($total, 'DifferenceTaxExclusiveAmount', $this->amount($supplyNet->minus($claimedNet)));
-        $this->add($total, 'DifferenceTaxInclusiveAmount', $this->amount($supplyGross->minus($claimedGross)));
-        $this->add($total, 'PayableRoundingAmount', $this->amount($this->signed($document->rounding, $sign)));
-        $this->add($total, 'PaidDepositsAmount', $this->amount($this->negated($this->sum($untaxed, 'gross', $document))));
-        $this->add($total, 'PayableAmount', $this->amount($this->signed($document->payable, $sign)));
+        $rounding = $this->signed($document->rounding, $sign);
+        $paid = $this->negated($this->sum($untaxed, 'gross', $document));
+        $local = null;
+        if (null !== $rate) {
+            $zero = Money::ofMinor(0, Currency::of(self::HOME_CURRENCY));
+            $local = $home ?? ['suppliedNet' => $zero, 'suppliedGross' => $zero, 'claimedNet' => $zero, 'claimedGross' => $zero, 'differenceNet' => $zero, 'differenceGross' => $zero];
+            $local['rounding'] = $this->local($rounding, $rate);
+            $local['paid'] = $this->local($paid, $rate);
+            $local['payable'] = $local['differenceGross']->plus($local['rounding'])->minus($local['paid']);
+        }
+        $this->pair($total, 'TaxExclusiveAmount', $supplyNet, $rate, $local['suppliedNet'] ?? null, false);
+        $this->pair($total, 'TaxInclusiveAmount', $supplyGross, $rate, $local['suppliedGross'] ?? null, false);
+        $this->pair($total, 'AlreadyClaimedTaxExclusiveAmount', $claimedNet, $rate, $local['claimedNet'] ?? null, false);
+        $this->pair($total, 'AlreadyClaimedTaxInclusiveAmount', $claimedGross, $rate, $local['claimedGross'] ?? null, false);
+        $this->pair($total, 'DifferenceTaxExclusiveAmount', $supplyNet->minus($claimedNet), $rate, $local['differenceNet'] ?? null, false);
+        $this->pair($total, 'DifferenceTaxInclusiveAmount', $supplyGross->minus($claimedGross), $rate, $local['differenceGross'] ?? null, false);
+        $this->pair($total, 'PayableRoundingAmount', $rounding, $rate, $local['rounding'] ?? null, false);
+        $this->pair($total, 'PaidDepositsAmount', $paid, $rate, $local['paid'] ?? null, false);
+        $payable = $this->signed($document->payable, $sign);
+        $this->pair($total, 'PayableAmount', $payable, $rate, $local['payable'] ?? null, false);
+
+        return $local['payable'] ?? $payable;
     }
 
     /**
@@ -455,13 +551,14 @@ final readonly class IsdocWriter
     /**
      * Rule A.13: PaymentMeans tell the recipient to pay, which only a bank account asks of them.
      */
-    private function payment(\DOMElement $root, IssuedDocument $document, int $sign): void
+    private function payment(\DOMElement $root, IssuedDocument $document, Money $payable): void
     {
         if (PaymentMethod::BankTransfer !== $document->paymentMethod) {
             return;
         }
         $payment = $this->add($this->add($root, 'PaymentMeans'), 'Payment');
-        $this->add($payment, 'PaidAmount', $this->amount($this->signed($document->payable, $sign)));
+        // In crowns, as every amount without a twin ending in Curr is (XSD 6.0.2): the schema has no PaidAmountCurr.
+        $this->add($payment, 'PaidAmount', $this->amount($payable));
         $this->add($payment, 'PaymentMeansCode', self::BANK_TRANSFER);
 
         $iban = $document->bankAccount ?? '';
@@ -479,6 +576,51 @@ final readonly class IsdocWriter
         if ('' !== $document->constantSymbol) {
             $this->add($details, 'ConstantSymbol', $document->constantSymbol);
         }
+    }
+
+    /**
+     * The rate of a document in another currency, null for one in crowns.
+     */
+    private function foreignRate(IssuedDocument $document): ?string
+    {
+        return Currency::of(self::HOME_CURRENCY) === $document->currency ? null : $document->exchangeRate;
+    }
+
+    /**
+     * An amount of a document in crowns as it is, and of one in another currency twice:
+     * in that currency in the …Curr element, in crowns in the plain one. The XSD puts
+     * the …Curr element first, except in the monetary total.
+     *
+     * @param Money|null $local the crowns where they are fixed or added up; the amount times the rate otherwise
+     */
+    private function pair(\DOMElement $parent, string $name, Money $amount, ?string $rate, ?Money $local = null, bool $foreignFirst = true): void
+    {
+        if (null === $rate) {
+            $this->add($parent, $name, $this->amount($amount));
+
+            return;
+        }
+        $local ??= $this->local($amount, $rate);
+        if ($foreignFirst) {
+            $this->add($parent, $name.'Curr', $this->amount($amount));
+            $this->add($parent, $name, $this->amount($local));
+        } else {
+            $this->add($parent, $name, $this->amount($local));
+            $this->add($parent, $name.'Curr', $this->amount($amount));
+        }
+    }
+
+    /**
+     * An amount in crowns: itself times the rate, rounded half up to the haléř, as the
+     * document fixed its summaries; an amount of a document in crowns stays as it is.
+     */
+    private function local(Money $amount, ?string $rate): Money
+    {
+        if (null === $rate) {
+            return $amount;
+        }
+
+        return $amount->convertedTo(Currency::of(self::HOME_CURRENCY), $rate);
     }
 
     private function add(\DOMElement $parent, string $name, ?string $value = null): \DOMElement

@@ -192,3 +192,4 @@ its status says so.
 - [0063. Keeping records to the end of their period](adr/0063-keeping-records-to-the-end-of-their-period.md)
 - [0064. Erasures outlive a restore](adr/0064-erasures-outlive-a-restore.md)
 - [0065. A person asks about their data from their profile](adr/0065-a-person-asks-from-their-profile.md)
+- [0066. Issued documents in another currency](adr/0066-foreign-currency-issued-documents.md)

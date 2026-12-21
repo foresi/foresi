@@ -68,6 +68,7 @@
                 <th width="{{ recap.label }}" align="left" style="{{ s.th }}">{{ 'invoice.pdf.recap_rate'|trans }}</th>
                 <th width="{{ recap.base }}" align="right" style="{{ s.th }}">{{ 'invoice.pdf.base'|trans }}</th>
                 <th width="{{ recap.vat }}" align="right" style="{{ s.th }}">{{ 'invoice.pdf.vat'|trans }}</th>
+                {% if doc.homeVatHead %}<th width="{{ recap.home }}" align="right" style="{{ s.th }}">{{ doc.homeVatHead }}</th>{% endif %}
                 <th width="{{ recap.total }}" align="right" style="{{ s.th }}">{{ 'invoice.pdf.total'|trans }}</th>
             </tr>
             {% for row in doc.recap %}
@@ -75,6 +76,7 @@
                     <td width="{{ recap.label }}" style="{{ s.td }}">{{ row.label }}</td>
                     <td width="{{ recap.base }}" align="right" style="{{ s.td }}white-space:nowrap;">{{ row.base }}</td>
                     <td width="{{ recap.vat }}" align="right" style="{{ s.td }}white-space:nowrap;">{{ row.vat }}</td>
+                    {% if doc.homeVatHead %}<td width="{{ recap.home }}" align="right" style="{{ s.td }}white-space:nowrap;">{{ row.home }}</td>{% endif %}
                     <td width="{{ recap.total }}" align="right" style="{{ s.td }}white-space:nowrap;">{{ row.total }}</td>
                 </tr>
             {% endfor %}
@@ -82,6 +84,7 @@
                 <td width="{{ recap.label }}" style="{{ s.sum }}">{{ 'invoice.pdf.recap_total'|trans }}</td>
                 <td width="{{ recap.base }}" align="right" style="{{ s.sum }}white-space:nowrap;">{{ doc.net }}</td>
                 <td width="{{ recap.vat }}" align="right" style="{{ s.sum }}white-space:nowrap;">{{ doc.vat }}</td>
+                {% if doc.homeVatHead %}<td width="{{ recap.home }}" align="right" style="{{ s.sum }}white-space:nowrap;">{{ doc.homeVat }}</td>{% endif %}
                 <td width="{{ recap.total }}" align="right" style="{{ s.sum }}white-space:nowrap;">{{ doc.gross }}</td>
             </tr>
         </table>

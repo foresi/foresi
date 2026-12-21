@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application\Api;
 
+use Foresi\Invoicing\Application\DocumentRate;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Shared\Contract\Operation\Field;
 use Foresi\Shared\Contract\Operation\Operation;
@@ -28,7 +29,7 @@ use Foresi\Shared\Contract\Operation\Operation;
         .'The customer must be a contact with a billing address: find it with foresi_search_contacts, or create it with foresi_create_contact. '
         .'Without series_id the default series of the kind is used, and without number the next number of its counter; a typed number must fit the series and be free. '
         .'Left out, the dates, payment method, bank account, symbols, texts and language take the defaults the invoice form offers for the customer; the variable symbol then follows the number. '
-        .'A line is {text, unit_price, quantity, unit, price_type, vat, discount}; prices are decimals in the currency, such as "1500.00"; vat is base, reduced, second_reduced, reverse_charge, exempt or none (a firm that is no VAT payer uses none). '
+        .'A line is {text, unit_price, quantity, unit, price_type, vat, discount}; prices are decimals in the currency of the invoice, such as "1500.00"; vat is base, reduced, second_reduced, reverse_charge, exempt or none (a firm that is no VAT payer uses none). '
         .'A refusal lists every problem in details.problems as "parameter: reason". Change it later with foresi_update_invoice.',
     status: 201,
     response: 'InvoiceDetail',
@@ -55,8 +56,10 @@ final readonly class CreateInvoiceInput
         public ?string $taxPointDate = null,
         #[Field('The due date, YYYY-MM-DD; the issue date plus the due days of the customer when left out.', format: 'date')]
         public ?string $dueDate = null,
-        #[Field('The currency, an ISO 4217 code such as EUR (GET /api/v1/currencies lists them); the currency of the firm when left out.', pattern: Field::CURRENCY)]
+        #[Field('The currency, an ISO 4217 code such as EUR (GET /api/v1/currencies lists them); the currency of the firm when left out. Agree it with the person: the lines are priced in it, and the VAT is also stated in the currency of the firm, at exchange_rate. An advance invoice is in the currency of the firm.', pattern: Field::CURRENCY)]
         public ?string $currency = null,
+        #[Field('For a currency other than the firm\'s: one unit of it in the currency of the firm, a decimal such as "25.14". Left out, the firm\'s rate source (ČNB or ECB) gives the rate of the tax point, the previous publication on a weekend, a holiday or before the day\'s fixing; when it has none, the invoice is refused with exchangeRate: exchange_rate_unavailable and needs one here.', maxLength: DocumentRate::MAX_TYPED_LENGTH)]
+        public ?string $exchangeRate = null,
         #[Field('How it is paid; the default of the customer when left out.', enum: ['bank_transfer', 'cash', 'card'])]
         public ?string $paymentMethod = null,
         #[Field('The IBAN of the firm\'s account to pay to; the primary account of the firm when left out.', maxLength: 34)]

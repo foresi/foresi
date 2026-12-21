@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Integration\Ui\Controller;
 
+use Foresi\ExchangeRate\Contract\ExchangeRates;
+use Foresi\ExchangeRate\Contract\RateNotAvailable;
 use Foresi\Identity\Application\OwnerCheck;
 use Foresi\Identity\Contract\StaffCheck;
 use Foresi\Instance\Application\InstanceClock;
@@ -22,6 +24,7 @@ use Foresi\Invoicing\Application\CustomerOption;
 use Foresi\Invoicing\Application\CustomerPicker;
 use Foresi\Invoicing\Application\DeductibleAdvances;
 use Foresi\Invoicing\Application\DocumentChain;
+use Foresi\Invoicing\Application\DocumentRate;
 use Foresi\Invoicing\Application\EditInvoice;
 use Foresi\Invoicing\Application\FirmInvoicingSettings;
 use Foresi\Invoicing\Application\InvoiceHistory;
@@ -71,6 +74,8 @@ use Foresi\Party\Application\PartyQuery;
 use Foresi\Party\Domain\LegalEntity;
 use Foresi\Party\Domain\Party;
 use Foresi\Shared\Domain\Countries;
+use Foresi\Shared\Domain\Currencies;
+use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Infrastructure\Http\SubmissionTokens;
 use Foresi\Ui\Contract\Dialog\DialogRequest;
 use Psr\Clock\ClockInterface;
@@ -149,6 +154,7 @@ final class InvoiceController extends AbstractController
         private readonly CorrectInvoice $corrections,
         private readonly CorrectPaymentTaxDocument $taxCorrections,
         private readonly BilledWork $billedWork,
+        private readonly ExchangeRates $rates,
     ) {
     }
 
@@ -232,7 +238,7 @@ final class InvoiceController extends AbstractController
             throw new NotFoundHttpException('A document that follows another one is not copied.');
         }
         try {
-            $context = $this->newContext($source->kind());
+            $context = $this->newContext($source->kind())->withCurrency($source->currency());
             $draft = $this->copies->valuesFrom($source);
         } catch (UnsupportedCountry) {
             return $this->render('@Invoicing/form.html.twig', ['blocked' => 'country']);
@@ -260,7 +266,7 @@ final class InvoiceController extends AbstractController
             return $this->redirectToRoute('app_invoice_edit', ['id' => $source->id()]);
         }
         try {
-            $context = $this->newContext(DocumentKind::CorrectionDocument);
+            $context = $this->newContext(DocumentKind::CorrectionDocument)->withCurrency($source->currency());
             $draft = $this->corrections->valuesFrom($source);
         } catch (UnsupportedCountry) {
             return $this->render('@Invoicing/form.html.twig', ['blocked' => 'country']);
@@ -318,6 +324,7 @@ final class InvoiceController extends AbstractController
         } catch (UnsupportedCountry) {
             return $this->json(['errors' => ['firm']], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
+        $context = $this->chosenCurrency($request->request->getString('currency'), $request->request->getString('correctedInvoiceId'), $context);
 
         $lines = $this->reader->lines($request, $context->currency);
         $errors = $lines->errors;
@@ -406,6 +413,7 @@ final class InvoiceController extends AbstractController
         }
         $matches = $this->typedCustomers($request, $action);
         $this->correctionTaxPoint($request, $context);
+        $context = $this->chosenCurrency($request->request->getString('currency'), $request->request->getString('correctedInvoiceId'), $context);
         $submission = $this->reader->read($request, $context->currency);
         $values = $this->values->withoutHiddenCodes($this->withFormFields($submission->values, $context), $this->issuerCountry($context));
         $values['copyOf'] = $request->request->getString('copyOf');
@@ -468,6 +476,7 @@ final class InvoiceController extends AbstractController
     private function refused(IssueRefused $refused, ?string $invoiceId, array $values, array $candidates, string $token, int $version): Response
     {
         $context = null === $invoiceId ? $this->newContext(InvoiceFormReader::kind(\is_string($values['kind'] ?? null) ? $values['kind'] : '')) : $this->storedContext($this->invoice($invoiceId));
+        $context = $this->chosenCurrency(\is_string($values['currency'] ?? null) ? $values['currency'] : '', \is_string($values['correctedInvoiceId'] ?? null) ? $values['correctedInvoiceId'] : '', $context);
         $stale = array_any($refused->problems, static fn (IssueProblem $problem): bool => 'version' === $problem->field);
 
         return $this->form($context, $values, $stale ? [] : $this->messages([], $refused->problems), $candidates, $token, $version, $stale ? Response::HTTP_CONFLICT : Response::HTTP_UNPROCESSABLE_ENTITY, $stale);
@@ -639,6 +648,7 @@ final class InvoiceController extends AbstractController
         $firm = $this->firm();
         $invoice = $context->invoice;
         $taxPoint = $this->taxPoint($values, $context);
+        [$values, $rateDate] = $this->withShownRate($values, $context, $taxPoint);
         $errorFields = [];
         foreach ($errors as $error) {
             $errorFields[$error['id']] = $error['message'];
@@ -691,6 +701,11 @@ final class InvoiceController extends AbstractController
             'issuerCountry' => $this->issuerCountry($context),
             'issuerName' => $invoice?->issuer()->name ?? $firm->name(),
             'currency' => $context->currency->code(),
+            'homeCurrency' => $context->country->homeCurrency()->code(),
+            'foreign' => $context->isForeign(),
+            // A stored document keeps its currency, and a correction that of the invoice it corrects.
+            'currencies' => $invoice instanceof Invoice || DocumentKind::CorrectionDocument === $context->kind || DocumentKind::Advance === $context->kind ? [] : Currencies::choices($context->country->homeCurrency()),
+            'rateDate' => $rateDate?->format($this->translator->trans('format.date')),
             'dueDays' => $this->dueDays($values),
             'vatOptions' => $this->options->vat($context, $taxPoint),
             'priceTypes' => $this->options->priceTypes(),
@@ -1025,6 +1040,70 @@ final class InvoiceController extends AbstractController
         } catch (UnknownSeries) {
             throw new NotFoundHttpException();
         }
+    }
+
+    /**
+     * A new document in the currency the form chose; a correction in that of the
+     * invoice it corrects. A stored document keeps its own, and an unknown code
+     * leaves the one the context has.
+     */
+    private function chosenCurrency(string $code, string $correctedId, InvoiceFormContext $context): InvoiceFormContext
+    {
+        if ($context->invoice instanceof Invoice) {
+            return $context;
+        }
+        if (DocumentKind::CorrectionDocument === $context->kind && '' !== $correctedId) {
+            try {
+                return $context->withCurrency($this->store->get($correctedId)->currency());
+            } catch (UnknownInvoice) {
+                return $context;
+            }
+        }
+        $currency = Currencies::isKnown(strtoupper($code)) ? Currency::of(strtoupper($code)) : null;
+
+        return $currency instanceof Currency && DocumentKind::Advance !== $context->kind ? $context->withCurrency($currency) : $context;
+    }
+
+    /**
+     * The rate field of a document in another currency shows the rate a save would
+     * take: the stored one while the rate day stays, else the one published for it.
+     * A rate the person typed stays as typed. A correction shows that of its invoice.
+     *
+     * @param array<string, mixed> $values
+     *
+     * @return array{array<string, mixed>, ?\DateTimeImmutable} the values, and the day the shown rate was published on
+     */
+    private function withShownRate(array $values, InvoiceFormContext $context, \DateTimeImmutable $taxPoint): array
+    {
+        if (!$context->isForeign()) {
+            return [['exchangeRate' => '', 'rateShown' => ''] + $values, null];
+        }
+        $typed = \is_string($values['exchangeRate'] ?? null) ? $values['exchangeRate'] : '';
+        $shown = \is_string($values['rateShown'] ?? null) ? $values['rateShown'] : '';
+        $corrected = \is_string($values['correctedInvoiceId'] ?? null) ? $values['correctedInvoiceId'] : '';
+        $source = $context->invoice;
+        if (DocumentKind::CorrectionDocument === $context->kind && '' !== $corrected) {
+            try {
+                $source = $this->store->get($corrected);
+            } catch (UnknownInvoice) {
+                $source = null;
+            }
+        }
+        if ('' !== $typed && $typed !== $shown && DocumentKind::CorrectionDocument !== $context->kind) {
+            return [$values, null];
+        }
+        $stored = $source?->exchangeRateDate();
+        if ($source instanceof Invoice && (DocumentKind::CorrectionDocument === $context->kind || ($stored instanceof \DateTimeImmutable && ($source->taxPointDate() ?? $source->issueDate())->format('Y-m-d') === $taxPoint->format('Y-m-d')))) {
+            return [['exchangeRate' => $source->exchangeRate(), 'rateShown' => $stored instanceof \DateTimeImmutable ? $source->exchangeRate() : ''] + $values, $stored];
+        }
+        try {
+            $published = $this->rates->rateOn($context->currency->code(), $taxPoint);
+        } catch (RateNotAvailable) {
+            return [['exchangeRate' => '', 'rateShown' => ''] + $values, null];
+        }
+        $rate = DocumentRate::published($published->rate, $published->amount, $published->publishedOn);
+
+        return [['exchangeRate' => $rate->rate, 'rateShown' => $rate->rate] + $values, $rate->publishedOn];
     }
 
     private function newContext(DocumentKind $kind = DocumentKind::Invoice): InvoiceFormContext

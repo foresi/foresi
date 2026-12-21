@@ -231,9 +231,27 @@
                         <div class="grid gap-3{% if values.paymentMethod != 'bank_transfer' %} hidden{% endif %}" data-invoice-form-target="bankRow">
                             {{ include('@Invoicing/_bank_account.html.twig') }}
                         </div>
-                        <twig:Ui:Field id="currency" :row="true" :plain="true" :label="'invoice.field.currency'|trans">
+                        {# Another currency sends the form back once chosen, so it shows the rate of the tax point, as on a received document. #}
+                        {% if currencies is not empty %}
+                        <twig:Ui:Select name="currency" id="currency" :row="true" width="short" :label="'invoice.field.currency'|trans" :options="currencies" :value="currency" :error="errorFields.currency|default(null)" data-controller="autosubmit" data-action="change->autosubmit#submit" />
+                        {% else %}
+                        <input type="hidden" name="currency" value="{{ currency }}">
+                        <twig:Ui:Field id="currency" :row="true" :plain="true" :label="'invoice.field.currency'|trans" :error="errorFields.currency|default(null)">
                             <p class="m-0 flex items-center text-ink md:min-h-control">{{ currency }}</p>
                         </twig:Ui:Field>
+                        {% endif %}
+                        <input type="hidden" name="rateShown" value="{{ values.rateShown|default('') }}">
+                        {% if foreign and kind == 'correction_document' %}
+                        <input type="hidden" name="exchangeRate" value="">
+                        <twig:Ui:Field id="exchangeRate" :row="true" :plain="true" :label="'invoice.field.exchangeRate'|trans({currency: currency, home: homeCurrency})" :help="'invoice.field.exchangeRate_corrected'|trans">
+                            <p class="m-0 flex items-center text-ink num md:min-h-control">{{ values.exchangeRate }}</p>
+                        </twig:Ui:Field>
+                        {% elseif foreign %}
+                        {% set rateHelp = rateDate and values.exchangeRate == values.rateShown ? 'invoice.field.exchangeRate_published'|trans({date: rateDate}) : 'invoice.field.exchangeRate_help'|trans %}
+                        <twig:Ui:TextInput name="exchangeRate" id="exchangeRate" :row="true" width="medium" :label="'invoice.field.exchangeRate'|trans({currency: currency, home: homeCurrency})" :help="rateHelp" :value="values.exchangeRate" :error="errorFields.exchangeRate|default(null)" inputmode="decimal" autocomplete="off" class="num text-right" />
+                        {% else %}
+                        <input type="hidden" name="exchangeRate" value="">
+                        {% endif %}
                     </twig:Ui:FieldGroup>
                 </twig:Ui:FormBand>
 

@@ -109,7 +109,10 @@ final readonly class IssueRules
         // A correction takes the rates of the invoice it corrects, never those of today.
         $rateDate = DocumentKind::CorrectionDocument === $kind ? $this->corrections->rateDate($input, $existing) : $input->rateDate($kind);
         $problems = [...$problems, ...$this->corrections->check($input, $existing, $regime, $country)];
-        $problems = [...$problems, ...$this->shared->lines($input->lines, $regime, $country, $copy?->vatId, $this->issuerCountry($existing, $import), $rateDate)];
+        $corrected = $this->corrections->corrected($input, $existing);
+        $currency = DocumentCurrency::of($input, $existing, $corrected, $country->homeCurrency());
+        $problems = [...$problems, ...DocumentCurrency::problems($input, $existing, $corrected, $country->homeCurrency())];
+        $problems = [...$problems, ...$this->shared->lines($input->lines, $regime, $country, $copy?->vatId, $this->issuerCountry($existing, $import), $rateDate, $currency)];
         if ([] !== $problems || !$rateDate instanceof \DateTimeImmutable) {
             return $problems;
         }

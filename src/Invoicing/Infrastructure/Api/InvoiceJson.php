@@ -12,10 +12,12 @@ use Foresi\Invoicing\Application\InvoicePaymentLine;
 use Foresi\Invoicing\Application\PaymentState;
 use Foresi\Invoicing\Application\Query\InvoiceDetail;
 use Foresi\Invoicing\Application\Query\InvoiceListItem;
+use Foresi\Invoicing\Contract\RateSummary;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Invoicing\Domain\InvoiceLine;
 use Foresi\Party\Domain\Address;
 use Foresi\Party\Domain\LegalEntity;
+use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Infrastructure\Api\JsonValues;
 
 /**
@@ -79,6 +81,8 @@ final class InvoiceJson
             'due_date' => JsonValues::date($invoice->dueDate()),
             'tax_point_date' => JsonValues::date($invoice->taxPointDate()),
             'currency' => $invoice->currency()->code(),
+            'exchange_rate' => $invoice->exchangeRate(),
+            'exchange_rate_date' => JsonValues::date($invoice->exchangeRateDate()),
             'variable_symbol' => $invoice->variableSymbol(),
             'order_number' => $invoice->orderNumber(),
             'description' => $invoice->description(),
@@ -86,6 +90,7 @@ final class InvoiceJson
             'net' => JsonValues::money($invoice->net()),
             'vat' => JsonValues::money($invoice->vat()),
             'total' => JsonValues::money($invoice->payable()),
+            'home' => self::home($invoice),
             'payment_state' => PaymentState::ofDocument($invoice->kind(), $invoice->payable(), $detail->paid, $detail->corrections)->value,
             'paid_note' => $invoice->paidNote(),
             'sent' => $invoice->isDelivered(),
@@ -104,6 +109,38 @@ final class InvoiceJson
                 'remaining' => JsonValues::money($detail->remaining),
                 'to_refund' => JsonValues::money($detail->toRefund),
             ],
+        ];
+    }
+
+    /**
+     * The amounts in the currency of the firm, as the document fixed them: the same
+     * as net, vat and total for a document in it. A document in another currency
+     * gives them per VAT rate as well, without the rounding of the total.
+     *
+     * @return array<string, mixed>
+     */
+    private static function home(Invoice $invoice): array
+    {
+        $summaries = $invoice->homeSummaries();
+        if (null === $summaries) {
+            return ['net' => JsonValues::money($invoice->net()), 'vat' => JsonValues::money($invoice->vat()), 'total' => JsonValues::money($invoice->payable()), 'vat_rates' => []];
+        }
+        $zero = Money::ofMinor(0, $invoice->homeCurrency());
+        [$net, $vat, $gross] = [$zero, $zero, $zero];
+        foreach ($summaries as $summary) {
+            [$net, $vat, $gross] = [$net->plus($summary->base), $vat->plus($summary->vat), $gross->plus($summary->gross)];
+        }
+
+        return [
+            'net' => JsonValues::money($net),
+            'vat' => JsonValues::money($vat),
+            'total' => JsonValues::money($gross),
+            'vat_rates' => array_map(static fn (RateSummary $summary): array => [
+                'vat_treatment' => $summary->treatment->value,
+                'vat_rate_percent' => $summary->rate?->decimal(),
+                'base' => JsonValues::money($summary->base),
+                'vat' => JsonValues::money($summary->vat),
+            ], $summaries),
         ];
     }
 

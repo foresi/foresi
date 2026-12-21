@@ -797,7 +797,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.6.0), and `"provide": {"foresi/module-api": "4.6.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.7.0), and `"provide": {"foresi/module-api": "4.7.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^4.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 5.0` |
 
@@ -848,6 +848,7 @@ What each version brought:
 | 4.4 | A list's data without the screens: `Foresi\Shared\Contract\View\ListAttribute` with `ListAttributeSource` (`foresi.shared.list_attribute_source`), and `ListRelation` with `ListRelationSource` (`foresi.shared.list_relation_source`) and `ListRelationTarget` (`foresi.shared.list_relation_target`). The fields, filters, sorts, default views and API columns of a list are made of them, with or without Ui; how a column looks is Ui's `ColumnPresentation` (`foresi.ui.column_presentation`) with `ColumnLook`. Ui's `DataSource`, `RelationSource` and `RelationTarget` still work and feed the same lists, with the screens only. A module that declares list attributes requires `^4.2`. |
 | 4.5 | Planned invoices in the cash flow ([cash flow](cash-flow.md)): `Foresi\CashFlow\Contract\ExpectedDateKeeper` (tag `foresi.cash_flow.expected_date_keeper`), a module that keeps the expected day of its subject type itself, which `foresi_set_expected_date` and `foresi_clear_expected_date` hand to it; `PlannedInvoice` with `PlannedInvoiceSource`, the invoice a flow waits for (`ExpectedFlow::$plannedInvoice`, `UndatedFlow::$plannedInvoice`); `CashFlowSettings` with `UnbilledTimeDefault`, the firm's rule for the day of unbilled time. A module that uses them requires `^4.5`. |
 | 4.6 | An invoice that says it is paid already ([invoicing](invoicing.md#what-is-supported)): `InvoiceInput::$paidNote` and `IssuedDocument::$paidNote`; such a document asks for no payment (`IssuedDocument::asksForPayment()` is false), so it has no payment code. A module that sets or reads it requires `^4.6`. |
+| 4.7 | Issued documents in another currency ([invoicing](invoicing.md#what-is-supported)): `InvoiceInput::$currency` and `::$exchangeRate` (null: the firm's currency, the published rate of the tax point); `IssuedDocument::$exchangeRateDate`, the day its rate was published on (null for the home currency and a typed rate), and `::$homeSummaries`, the base, VAT and total of each rate in the home currency, null for a document in the home currency; `Foresi\Shared\Domain\Money::convertedTo()`, an amount in another currency at a rate, each currency in its own minor units, and `Foresi\Shared\Domain\Decimals`, decimal text without a math library. A module that uses them requires `^4.7`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 

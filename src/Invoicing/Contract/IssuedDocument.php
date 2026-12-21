@@ -21,13 +21,15 @@ final readonly class IssuedDocument
     /**
      * @param list<DocumentLine>                                                        $lines
      * @param list<RateSummary>                                                         $summaries
-     * @param string|null                                                               $advanceNumber   the advance invoice a tax document on payment taxes a payment of
-     * @param array<string, array{number: string, variableSymbol: string, taxed: bool}> $deposits        what deduction lines deduct, by id:
-     *                                                                                                   a tax document is taxed, an advance invoice is not
-     * @param string|null                                                               $correctedNumber the document a corrective tax document corrects
-     * @param CorrectedDocument|null                                                    $corrected       the same document, for the electronic file
-     * @param string|null                                                               $customerId      the contact the document was issued to, since module API 3.5; customer is its frozen copy
-     * @param bool                                                                      $paidNote        it says it is paid already and asks for no payment, whatever is recorded, since module API 4.6
+     * @param string|null                                                               $advanceNumber    the advance invoice a tax document on payment taxes a payment of
+     * @param array<string, array{number: string, variableSymbol: string, taxed: bool}> $deposits         what deduction lines deduct, by id:
+     *                                                                                                    a tax document is taxed, an advance invoice is not
+     * @param string|null                                                               $correctedNumber  the document a corrective tax document corrects
+     * @param CorrectedDocument|null                                                    $corrected        the same document, for the electronic file
+     * @param string|null                                                               $customerId       the contact the document was issued to, since module API 3.5; customer is its frozen copy
+     * @param bool                                                                      $paidNote         it says it is paid already and asks for no payment, whatever is recorded, since module API 4.6
+     * @param \DateTimeImmutable|null                                                   $exchangeRateDate the day the rate was published on; null for the firm's currency and a typed rate, since module API 4.7
+     * @param list<RateSummary>|null                                                    $homeSummaries    the summaries in the firm's currency, fixed when the document was saved; null for a document in the firm's currency, since module API 4.7
      */
     public function __construct(
         public string $id,
@@ -69,6 +71,8 @@ final readonly class IssuedDocument
         public ?CorrectedDocument $corrected = null,
         public ?string $customerId = null,
         public bool $paidNote = false,
+        public ?\DateTimeImmutable $exchangeRateDate = null,
+        public ?array $homeSummaries = null,
     ) {
     }
 

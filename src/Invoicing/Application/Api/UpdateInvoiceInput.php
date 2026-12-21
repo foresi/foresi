@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Application\Api;
 
+use Foresi\Invoicing\Application\DocumentRate;
 use Foresi\Invoicing\Domain\Invoice;
 use Foresi\Shared\Contract\Operation\Field;
 use Foresi\Shared\Contract\Operation\Operation;
@@ -72,6 +73,8 @@ final readonly class UpdateInvoiceInput
         public ?string $language = null,
         #[Field('Whether the document says "Do not pay, the document is already paid" and shows no account or QR code to pay by, as for a card payment taken already; it records no payment, which foresi_record_payment does. A tax document on payment and a corrective tax document never say it.')]
         public ?bool $paidNote = null,
+        #[Field('For an invoice in a currency other than the firm\'s: one unit of it in the currency of the firm, a decimal such as "25.14". Left out, the invoice keeps its rate, unless a new tax point takes the rate published for it; a corrective tax document always has the rate of the invoice it corrects. The currency itself never changes.', maxLength: DocumentRate::MAX_TYPED_LENGTH)]
+        public ?string $exchangeRate = null,
     ) {
     }
 }

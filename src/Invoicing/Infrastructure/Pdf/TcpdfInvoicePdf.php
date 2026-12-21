@@ -30,6 +30,8 @@ use Foresi\Invoicing\Contract\VatRegime;
 use Foresi\Invoicing\Infrastructure\Form\AmountText;
 use Foresi\Party\Application\FirmImages;
 use Foresi\Shared\Domain\Countries;
+use Foresi\Shared\Domain\Currency;
+use Foresi\Shared\Domain\Decimals;
 use Foresi\Shared\Domain\Money;
 use Foresi\Shared\Infrastructure\Pdf\EmbeddedFile;
 use Foresi\Shared\Infrastructure\Pdf\PdfEngine;
@@ -47,6 +49,10 @@ use Twig\Environment;
  * discount column it would read as discounted twice. So a discounted line shows the
  * stored price, without VAT by the rule the line was priced with, and a line without
  * a discount shows the stored unit net.
+ *
+ * A document in another currency than the firm's keeps its lines and totals in its
+ * own currency. Its recap adds the VAT of each rate in the firm's currency, as the
+ * document fixed it when it was saved, and a line under it states the rate.
  */
 final readonly class TcpdfInvoicePdf implements InvoicePdf
 {
@@ -61,6 +67,10 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
     private const array PAYER_COLUMNS = ['quantity' => 12.6, 'unit' => 9.0, 'price' => 19.8, 'discount' => 10.8, 'rate' => 10.8, 'base' => 19.8, 'vat' => 18.0, 'total' => 19.8];
     private const array PLAIN_COLUMNS = ['quantity' => 16.2, 'unit' => 10.8, 'price' => 25.2, 'discount' => 12.6, 'total' => 25.2];
     private const array RECAP_COLUMNS = ['base' => 21.9, 'vat' => 21.9, 'total' => 23.0];
+    /** A fourth column, for the VAT in the firm's currency, in the same width. */
+    private const array FOREIGN_RECAP_COLUMNS = ['base' => 18.0, 'vat' => 18.0, 'home' => 18.0, 'total' => 19.0];
+    /** A rate prints at least this many decimals, and every one it has beyond them. */
+    private const int RATE_DECIMALS = 3;
     /** The items table shrinks its type before a value would break. */
     private const array TABLE_SIZES = [8.0, 7.5, 7.0, 6.5, 6.0];
     private const float SMALLEST_TABLE_SIZE = 6.0;
@@ -137,11 +147,16 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
             'amount' => $this->amount($document->rounding),
             'zero' => $this->amount(Money::ofMinor(0, $document->currency)),
         ];
-        $recap = array_map($this->recapRow(...), $document->summaries);
+        $home = null === $document->homeSummaries ? null : $country->homeCurrency();
+        $recap = array_map(fn (RateSummary $summary): array => $this->recapRow($summary, $document), $document->summaries);
         $totals = ['base' => $this->amount($document->net), 'vat' => $this->hasCharge($document) ? $this->amount($document->vat) : '', 'total' => $this->amount($document->gross)];
-        [$columns, $size] = $this->columns($payer, $hasDiscount, $lines, $rounding);
         $recapHeads = ['base' => $this->trans('invoice.pdf.base'), 'vat' => $this->trans('invoice.pdf.vat'), 'total' => $this->trans('invoice.pdf.total')];
-        [$recapColumns, $recapSize] = $payer ? $this->fitted(self::RECAP_COLUMNS, [...$recap, $totals], 'label', self::RECAP_WIDTH_MM, self::LEAST_LABEL_MM, $size, $recapHeads) : [[], $size];
+        if ($home instanceof Currency) {
+            $totals['home'] = $this->hasCharge($document) ? $this->amount($this->homeVat($document, $home)) : '';
+            $recapHeads['home'] = $this->trans('invoice.pdf.vat_home', ['currency' => $home->code()]);
+        }
+        [$columns, $size] = $this->columns($payer, $hasDiscount, $lines, $rounding);
+        [$recapColumns, $recapSize] = $payer ? $this->fitted($home instanceof Currency ? self::FOREIGN_RECAP_COLUMNS : self::RECAP_COLUMNS, [...$recap, $totals], 'label', self::RECAP_WIDTH_MM, self::LEAST_LABEL_MM, $size, $recapHeads) : [[], $size];
 
         return [
             'trashed' => $document->trashed,
@@ -158,6 +173,9 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
             'creditNote' => $credit,
             // Martin's iDoklad advances carry the recap with this line: they are no tax document.
             'recapNote' => DocumentKind::Advance === $document->kind && $payer ? $this->trans('invoice.pdf.advance_recap_note') : null,
+            'homeVatHead' => $recapHeads['home'] ?? null,
+            'homeVat' => $totals['home'] ?? null,
+            'exchangeRate' => $home instanceof Currency ? $this->exchangeRate($document, $home) : null,
             'number' => $document->number,
             'issuer' => $this->party($document->issuer, $payer),
             'customer' => $this->party($document->customer, $payer),
@@ -408,14 +426,14 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
 
     /**
      * A row is named by its rate, or by the treatment where there is no rate to name.
+     * A document in another currency adds the VAT of the row in the firm's currency.
      *
      * @return array<string, string>
      */
-    private function recapRow(RateSummary $summary): array
+    private function recapRow(RateSummary $summary, IssuedDocument $document): array
     {
         $charged = $summary->rate instanceof Percent;
-
-        return [
+        $row = [
             'label' => $charged
                 ? $this->trans('invoice.rate', ['rate' => $this->amounts->trimmed($summary->rate->decimal())])
                 : $this->trans('invoice.pdf.recap.'.$summary->treatment->value),
@@ -423,6 +441,52 @@ final readonly class TcpdfInvoicePdf implements InvoicePdf
             'vat' => $charged ? $this->amount($summary->vat) : '',
             'total' => $this->amount($summary->gross),
         ];
+        if (null !== $document->homeSummaries) {
+            $home = array_find($document->homeSummaries, static fn (RateSummary $fixed): bool => $fixed->treatment === $summary->treatment && $fixed->rate?->basisPoints() === $summary->rate?->basisPoints());
+            $row['home'] = $charged && $home instanceof RateSummary ? $this->amount($home->vat) : '';
+        }
+
+        return $row;
+    }
+
+    /**
+     * The VAT of the document in the firm's currency: its fixed summaries added up.
+     */
+    private function homeVat(IssuedDocument $document, Currency $home): Money
+    {
+        $vat = Money::ofMinor(0, $home);
+        foreach ($document->homeSummaries ?? [] as $summary) {
+            $vat = $vat->plus($summary->vat);
+        }
+
+        return $vat;
+    }
+
+    /**
+     * "Kurz: 1 EUR = 25,140 CZK, vyhlášený 21. 12. 2026"; a typed rate names no day.
+     * The source of the rate is not stored, so the line names none.
+     */
+    private function exchangeRate(IssuedDocument $document, Currency $home): string
+    {
+        $published = $document->exchangeRateDate;
+
+        return $this->trans('invoice.pdf.exchange_rate', [
+            'currency' => $document->currency->code(),
+            'rate' => $this->rate($document->exchangeRate),
+            'home' => $home->code(),
+            'date' => $published instanceof \DateTimeImmutable ? $this->format->date($published, $document->language) : 'none',
+        ]);
+    }
+
+    /**
+     * "25.14" gives "25,140" in Czech and "25.140" in English; "25.1234" keeps its four places.
+     */
+    private function rate(string $rate): string
+    {
+        $decimal = Decimals::withPlaces($rate, self::RATE_DECIMALS);
+        $separator = new \NumberFormatter($this->locales->getLocale(), \NumberFormatter::DECIMAL)->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL);
+
+        return str_replace('.', $separator, $decimal);
     }
 
     private function hasCharge(IssuedDocument $document): bool
