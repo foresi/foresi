@@ -179,6 +179,7 @@
                     sum: 'font-weight:bold;background-color:#f4f2ec;',
                 }) }}
                 {% if doc.recapNote %}<p style="{{ s.label }}text-align:right;margin:3pt 0 0 0;">{{ doc.recapNote }}</p>{% endif %}
+                {% if doc.exchangeRate %}<p style="{{ s.label }}text-align:right;margin:3pt 0 0 0;">{{ doc.exchangeRate }}</p>{% endif %}
                 <p style="font-family:intertnum;font-weight:bold;font-size:11pt;text-align:right;color:#2f4a3a;margin:6pt 0 0 0;">{{ doc.payableLabel }}: {{ doc.payable }}</p>
             </td>
         </tr>

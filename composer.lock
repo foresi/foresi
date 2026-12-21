@@ -3332,7 +3332,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Invoicing",
-                "reference": "1f4f55f21550717665054a8e05b91dcca9eac1f3"
+                "reference": "8a1c5fc295a5aca3464500f1882371bfa29e8480"
             },
             "require": {
                 "doctrine/dbal": "^4.5",
@@ -3340,6 +3340,7 @@
                 "doctrine/migrations": "^3.9",
                 "doctrine/orm": "^3.7.5",
                 "foresi/audit": "self.version",
+                "foresi/exchange-rate": "self.version",
                 "foresi/identity": "self.version",
                 "foresi/instance": "self.version",
                 "foresi/module-api": "^4.0",
@@ -3924,7 +3925,7 @@
             "dist": {
                 "type": "path",
                 "url": "src/Shared",
-                "reference": "db636b5954ef10a716583719d1592818fa1f8301"
+                "reference": "e6789a568807db5f2b3df894d31f7653ad5b71ce"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -4005,7 +4006,7 @@
                 "symfony/validator": "<7.4.26 || >=8.0,<8.1.14 || >=8.2,<8.2.1"
             },
             "provide": {
-                "foresi/module-api": "4.6.0"
+                "foresi/module-api": "4.7.0"
             },
             "type": "foresi-module",
             "extra": {

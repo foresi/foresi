@@ -86,6 +86,8 @@ final readonly class IssuedDocumentFactory
             $corrected instanceof Invoice ? new CorrectedDocument($corrected->id(), $corrected->kind(), $corrected->number(), $corrected->issueDate()) : null,
             $invoice->customerParty()->id(),
             $invoice->paidNote(),
+            $invoice->exchangeRateDate(),
+            $invoice->homeSummaries(),
         );
     }
 

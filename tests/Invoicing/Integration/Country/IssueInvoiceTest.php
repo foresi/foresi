@@ -694,6 +694,7 @@ final class IssueInvoiceTest extends InvoiceTestCase
             $container->get(\Foresi\Invoicing\Application\CorrectionRules::class),
             $container->get(\Foresi\Invoicing\Application\BilledWork::class),
             $container->get(\Foresi\Shared\Contract\Event\EventRecorder::class),
+            $container->get(\Foresi\Invoicing\Application\DocumentRates::class),
         );
 
         try {

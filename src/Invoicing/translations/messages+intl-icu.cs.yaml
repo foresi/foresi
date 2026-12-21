@@ -383,6 +383,8 @@ invoice:
     rounding: Zaokrouhlení
     recap_rate: Sazba DPH
     recap_total: Celkem
+    vat_home: 'DPH v {currency}'
+    exchange_rate: 'Kurz: 1 {currency} = {rate} {home}{date, select, none {} other {, vyhlášený {date}}}'
     recap:
       reverse_charge: Přenesení daňové povinnosti
       exempt: Osvobozeno
@@ -671,6 +673,10 @@ invoice:
     textAfter: Text pod položkami
     paidNote: 'Uvést na dokladu „Neplaťte, doklad je již uhrazen“'
     paidNote_help: Doklad neukáže účet ani QR kód. Úhradu tím nezapíšete.
+    exchangeRate: 'Kurz (1 {currency} v {home})'
+    exchangeRate_help: Zadaný kurz zůstane, jak jste ho napsali.
+    exchangeRate_published: Vyhlášený {date} pro den DUZP
+    exchangeRate_corrected: Kurz faktury, kterou doklad opravuje
     issueDate: Datum vystavení
     taxPointDate: Datum zdanitelného plnění
     supplyDate: Datum uskutečnění
@@ -866,6 +872,13 @@ invoice:
     bank_account_foreign: Vyberte bankovní účet firmy.
     changed_meanwhile: Někdo tuto fakturu mezitím uložil, takže vaše změny se neuložily.
     currency_not_home: Cena musí být v měně firmy.
+    currency_not_document: Cena musí být v měně dokladu.
+    currency_locked: Měna vystaveného dokladu se nemění.
+    currency_of_corrected: Opravný daňový doklad je v měně faktury, kterou opravuje.
+    currency_advance: Zálohová faktura je v měně firmy.
+    exchange_rate_invalid: Zadejte kurz jako kladné číslo, třeba 25,14.
+    exchange_rate_unavailable: Pro tento den není vyhlášený kurz. Zadejte kurz.
+    exchange_rate_of_corrected: Opravný daňový doklad má kurz faktury, kterou opravuje.
     customer_address_incomplete: Odběratel potřebuje úplnou fakturační adresu.
     customer_archived: Tento kontakt je archivovaný.
     customer_unknown: Vyberte odběratele.

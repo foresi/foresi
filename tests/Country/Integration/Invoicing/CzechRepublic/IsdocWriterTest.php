@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Foresi\Tests\Country\Integration\Invoicing\CzechRepublic;
 
 use Foresi\Country\Integration\Invoicing\CzechRepublic\IsdocWriter;
+use Foresi\Country\Integration\ReceivedDocuments\CzechRepublic\IsdocReader;
 use Foresi\Invoicing\Application\DocumentOutputs;
 use Foresi\Invoicing\Application\IssuedDocumentFactory;
 use Foresi\Invoicing\Contract\IssuedDocument;
@@ -26,6 +27,9 @@ use Foresi\Party\Domain\PartyAddress;
 use Foresi\Party\Domain\PartyKind;
 use Foresi\Party\Domain\RegistrationNumber;
 use Foresi\Party\Domain\VatStatus;
+use Foresi\ReceivedDocuments\Contract\Reading\DocumentFile;
+use Foresi\ReceivedDocuments\Contract\Reading\ReadField;
+use Foresi\ReceivedDocuments\Infrastructure\Reading\SmalotPdfFiles;
 use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Invoicing\Application\InvoiceTestCase;
@@ -41,7 +45,7 @@ final class IsdocWriterTest extends InvoiceTestCase
      */
     public static function documents(): iterable
     {
-        foreach (['transfer21', 'mixed', 'grossPrice', 'domesticReverseCharge', 'crossBorderReverseCharge', 'zeroValue', 'nonPayer', 'personCustomer', 'rounding', 'orderNumber', 'noOrderNumber', 'awkwardText', 'exempt', 'cash', 'discount', 'negativeLine'] as $scenario) {
+        foreach (['transfer21', 'mixed', 'grossPrice', 'domesticReverseCharge', 'crossBorderReverseCharge', 'zeroValue', 'nonPayer', 'personCustomer', 'rounding', 'orderNumber', 'noOrderNumber', 'awkwardText', 'exempt', 'cash', 'discount', 'negativeLine', 'foreign', 'foreignMixed', 'foreignReverseCharge'] as $scenario) {
             yield $scenario => [$scenario];
         }
     }
@@ -257,6 +261,122 @@ final class IsdocWriterTest extends InvoiceTestCase
         self::assertSame(0, $this->nodes($path, '//*[substring(local-name(), string-length(local-name()) - 3) = "Curr"]'));
     }
 
+    public function testAForeignDocumentHasCrownsAsLocalAndItsCurrencyAsForeign(): void
+    {
+        $path = $this->path(new IsdocWriter()->write($this->scenario('foreign')));
+
+        self::assertSame('CZK', $this->text($path, '/i:Invoice/i:LocalCurrencyCode'));
+        self::assertSame('EUR', $this->text($path, '/i:Invoice/i:ForeignCurrencyCode'));
+        self::assertSame('25.14', $this->text($path, '/i:Invoice/i:CurrRate'));
+        self::assertSame('1', $this->text($path, '/i:Invoice/i:RefCurrRate'));
+    }
+
+    /**
+     * 333.33 EUR at 21 %: 70.00 EUR of VAT, 403.33 EUR in all; in crowns each times 25.14, rounded half up.
+     */
+    public function testAForeignDocumentStatesEveryAmountInBothCurrencies(): void
+    {
+        $document = $this->scenario('foreign');
+        $path = $this->path(new IsdocWriter()->write($document));
+
+        $line = '//i:InvoiceLine';
+        self::assertSame('333.33', $this->text($path, $line.'/i:LineExtensionAmountCurr'));
+        self::assertSame('8379.92', $this->text($path, $line.'/i:LineExtensionAmount'));
+        self::assertSame('403.33', $this->text($path, $line.'/i:LineExtensionAmountTaxInclusiveCurr'));
+        self::assertSame('10139.72', $this->text($path, $line.'/i:LineExtensionAmountTaxInclusive'));
+        self::assertSame('1759.80', $this->text($path, $line.'/i:LineExtensionTaxAmount'));
+        self::assertSame('8379.92', $this->text($path, $line.'/i:UnitPrice'));
+
+        $home = $document->homeSummaries[0] ?? null;
+        self::assertNotNull($home);
+        $subtotal = '/i:Invoice/i:TaxTotal/i:TaxSubTotal';
+        self::assertSame('333.33', $this->text($path, $subtotal.'/i:TaxableAmountCurr'));
+        self::assertSame($this->decimal($home->base), $this->text($path, $subtotal.'/i:TaxableAmount'));
+        self::assertSame('70.00', $this->text($path, $subtotal.'/i:TaxAmountCurr'));
+        self::assertSame($this->decimal($home->vat), $this->text($path, $subtotal.'/i:TaxAmount'));
+        self::assertSame($this->decimal($home->vat), $this->text($path, $subtotal.'/i:DifferenceTaxAmount'));
+        self::assertSame('1759.80', $this->text($path, '/i:Invoice/i:TaxTotal/i:TaxAmount'));
+        self::assertSame('70.00', $this->text($path, '/i:Invoice/i:TaxTotal/i:TaxAmountCurr'));
+
+        $total = '/i:Invoice/i:LegalMonetaryTotal';
+        self::assertSame('8379.92', $this->text($path, $total.'/i:TaxExclusiveAmount'));
+        self::assertSame('333.33', $this->text($path, $total.'/i:TaxExclusiveAmountCurr'));
+        self::assertSame('10139.72', $this->text($path, $total.'/i:TaxInclusiveAmount'));
+        self::assertSame('403.33', $this->text($path, $total.'/i:TaxInclusiveAmountCurr'));
+        self::assertSame('10139.72', $this->text($path, $total.'/i:PayableAmount'));
+        self::assertSame('403.33', $this->text($path, $total.'/i:PayableAmountCurr'));
+        // The customer pays the document's own currency to its account.
+        self::assertSame('403.33', $this->text($path, '//i:PaymentMeans/i:Payment/i:PaidAmount'));
+    }
+
+    /**
+     * The crowns of each subtotal are the summary the document fixed, and the totals
+     * add them up, so the file reports the VAT the firm's own recap does.
+     */
+    public function testTheCrownsOfTheSubtotalsAreTheFixedSummaries(): void
+    {
+        $document = $this->scenario('foreignMixed');
+        $path = $this->path(new IsdocWriter()->write($document));
+
+        $homes = $document->homeSummaries ?? [];
+        self::assertCount(2, $homes);
+        $vat = 0;
+        foreach ($homes as $index => $home) {
+            $subtotal = '/i:Invoice/i:TaxTotal/i:TaxSubTotal['.($index + 1).']';
+            self::assertSame($this->decimal($home->base), $this->text($path, $subtotal.'/i:TaxableAmount'));
+            self::assertSame($this->decimal($home->vat), $this->text($path, $subtotal.'/i:TaxAmount'));
+            self::assertSame($this->decimal($home->gross), $this->text($path, $subtotal.'/i:TaxInclusiveAmount'));
+            $vat += $home->vat->minor();
+        }
+        self::assertSame($this->decimal(Money::ofMinor($vat, Currency::of('CZK'))), $this->text($path, '/i:Invoice/i:TaxTotal/i:TaxAmount'));
+    }
+
+    /**
+     * The Schematron of the standard: a document with ForeignCurrencyCode has the …Curr
+     * twin of every amount it states, and one without has none.
+     */
+    #[DataProvider('foreignDocuments')]
+    public function testEveryAmountOfAForeignDocumentHasItsCurrTwin(string $scenario): void
+    {
+        $path = $this->path(new IsdocWriter()->write($this->scenario($scenario)));
+
+        foreach (['LineExtensionAmount', 'LineExtensionAmountTaxInclusive', 'DepositAmount', 'TaxableDepositAmount', 'TaxInclusiveDepositAmount', 'TaxAmount', 'TaxableAmount', 'TaxInclusiveAmount', 'AlreadyClaimedTaxableAmount', 'AlreadyClaimedTaxAmount', 'AlreadyClaimedTaxInclusiveAmount', 'DifferenceTaxableAmount', 'DifferenceTaxAmount', 'DifferenceTaxInclusiveAmount', 'TaxExclusiveAmount', 'AlreadyClaimedTaxExclusiveAmount', 'DifferenceTaxExclusiveAmount', 'PayableRoundingAmount', 'PaidDepositsAmount', 'PayableAmount'] as $name) {
+            self::assertSame(
+                $this->nodes($path, '//*[i:'.$name.']'),
+                $this->nodes($path, '//*[i:'.$name.'Curr]'),
+                $name.' has no Curr twin somewhere',
+            );
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function foreignDocuments(): iterable
+    {
+        foreach (['foreign', 'foreignMixed', 'foreignReverseCharge'] as $scenario) {
+            yield $scenario => [$scenario];
+        }
+    }
+
+    /**
+     * The repository's own reader of received ISDOC takes the file for what it is: a
+     * document in euros, with its total and recap in euros.
+     */
+    public function testTheReaderReadsAForeignDocumentBackInItsCurrency(): void
+    {
+        $xml = new IsdocWriter()->write($this->scenario('foreignMixed'));
+        $reading = new IsdocReader(new SmalotPdfFiles())->read(new DocumentFile('invoice.isdoc', 'application/xml', $xml));
+
+        self::assertNotNull($reading);
+        self::assertSame('EUR', $reading->get(ReadField::Currency)?->value);
+        self::assertSame(133_320, $reading->get(ReadField::Total)?->value);
+        self::assertSame([
+            ['rate' => '21', 'baseMinor' => 100_000, 'vatMinor' => 21_000],
+            ['rate' => '12', 'baseMinor' => 11_000, 'vatMinor' => 1_320],
+        ], $reading->get(ReadField::VatRecap)?->value);
+    }
+
     public function testAPersonWithoutARegistrationNumberHasAnEmptyIdentification(): void
     {
         $path = $this->path(new IsdocWriter()->write($this->scenario('personCustomer')));
@@ -392,6 +512,9 @@ final class IsdocWriterTest extends InvoiceTestCase
             'cash' => $this->issued([$this->line()], ['paymentMethod' => PaymentMethod::Cash, 'bankAccount' => null]),
             'discount' => $this->issued([new LineInput('Work', Quantity::fromString('2'), 'h', Money::of('1000.00', Currency::of('CZK')), PriceType::WithoutVat, TaxTreatment::Standard, VatRateKind::Base, null, Percent::fromString('10'))]),
             'negativeLine' => $this->issued([$this->line('1000.00'), $this->line('-100.00')]),
+            'foreign' => $this->inEuros([$this->euros('333.33')]),
+            'foreignMixed' => $this->inEuros([$this->euros('1000.00'), $this->euros('110.00', VatRateKind::Reduced)]),
+            'foreignReverseCharge' => $this->inEuros([$this->euros('1000.00', null, TaxTreatment::ReverseCharge)], ['customerId' => $this->foreignCustomer()->id()]),
             default => throw new \LogicException('No scenario '.$name),
         };
     }
@@ -405,6 +528,22 @@ final class IsdocWriterTest extends InvoiceTestCase
         $invoice = $this->issue->issue($this->input($lines, $overrides));
 
         return self::getContainer()->get(IssuedDocumentFactory::class)->of($invoice->id());
+    }
+
+    /**
+     * A document in euros at a typed rate of 25.14 CZK.
+     *
+     * @param list<LineInput>      $lines
+     * @param array<string, mixed> $overrides
+     */
+    private function inEuros(array $lines, array $overrides = []): IssuedDocument
+    {
+        return $this->issued($lines, [...['currency' => Currency::of('EUR'), 'exchangeRate' => '25.14'], ...$overrides]);
+    }
+
+    private function euros(string $price, ?VatRateKind $kind = VatRateKind::Base, TaxTreatment $treatment = TaxTreatment::Standard): LineInput
+    {
+        return new LineInput('Work', Quantity::fromString('1'), 'h', Money::of($price, Currency::of('EUR')), PriceType::WithoutVat, $treatment, $kind, null, Percent::fromString('0'));
     }
 
     private function issuedByNonPayer(): IssuedDocument

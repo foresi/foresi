@@ -51,6 +51,7 @@ final readonly class EditInvoice
         private CorrectionRules $corrections,
         private ClockInterface $clock,
         private BilledWorkRelease $billed,
+        private DocumentRates $rates,
     ) {
     }
 
@@ -101,6 +102,9 @@ final readonly class EditInvoice
 
     private function save(Invoice $invoice, InvoiceInput $input, InvoiceChange $change): void
     {
+        $home = $this->countries->for($invoice->issuer()->address->countryCode)->homeCurrency();
+        // The stored rate day is compared before the change gives the invoice its new one.
+        $rate = $this->rates->of($input, $invoice->currency(), $home, $invoice, $this->corrections->corrected($input, $invoice), $this->corrections->rateDate($input, $invoice) ?? $change->rateDate());
         $invoice->change($input->variableSymbolFollowsNumber ? $change->withVariableSymbol(VariableSymbol::fromNumber($invoice->number())) : $change, \DateTimeImmutable::createFromInterface($this->clock->now()));
         $country = $this->countries->for($invoice->issuer()->address->countryCode);
         $regime = $invoice->vatRegime();
@@ -137,7 +141,9 @@ final readonly class EditInvoice
         if ([] !== $moved) {
             $this->billed->revised($invoice, $moved);
         }
-        $invoice->assignTotals($this->pricing->totals($lines, $regime, $invoice->rounding(), $country));
+        $totals = $this->pricing->totals($lines, $regime, $invoice->rounding(), $country);
+        $invoice->assignTotals($totals);
+        $invoice->fixRate($rate->rate, $rate->publishedOn, $home, VatRecap::converted($totals->summaries, $rate->rate, $home));
         $this->deductions->claim($invoice, AdvanceDeductions::deducted($input->lines));
     }
 

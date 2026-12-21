@@ -14,6 +14,7 @@
         "doctrine/migrations": "^3.9",
         "doctrine/orm": "^3.7.5",
         "foresi/audit": "self.version",
+        "foresi/exchange-rate": "self.version",
         "foresi/identity": "self.version",
         "foresi/instance": "self.version",
         "foresi/module-api": "^4.0",

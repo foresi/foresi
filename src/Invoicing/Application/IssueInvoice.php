@@ -30,6 +30,7 @@ use Foresi\Party\Domain\PartyRole;
 use Foresi\Shared\Application\ConflictRetry;
 use Foresi\Shared\Application\TransactionalWork;
 use Foresi\Shared\Contract\Event\EventRecorder;
+use Foresi\Shared\Domain\Currency;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -67,6 +68,7 @@ final readonly class IssueInvoice
         private CorrectionRules $corrections,
         private BilledWork $billedWork,
         private EventRecorder $events,
+        private DocumentRates $rates,
     ) {
     }
 
@@ -96,6 +98,10 @@ final readonly class IssueInvoice
             $issuer = DocumentParties::ofIssuer($firm, $settings);
             $content = InvoiceChange::of($input, $party, $customer, $series->kind());
             $rateDate = $this->corrections->rateDate($input) ?? $content->rateDate();
+            $home = $this->countries->for($firm->address()->countryCode)->homeCurrency();
+            $corrected = $this->corrections->corrected($input);
+            $currency = DocumentCurrency::of($input, null, $corrected, $home);
+            $rate = $this->rates->of($input, $currency, $home, null, $corrected, $rateDate);
             // A person's corrective tax document names what it corrects in the same transaction, a form of billed work what it bills.
             $origin ??= match (true) {
                 $input->correction instanceof CorrectionInput => new CorrectionOrigin($input->correction),
@@ -103,8 +109,8 @@ final readonly class IssueInvoice
                 default => null,
             };
 
-            return $this->work->run(function () use ($input, $firm, $series, $regime, $settings, $issuer, $content, $party, $origin, $rateDate): Invoice {
-                [$invoice, $lines] = $this->write($input, $series, $regime, $settings->rounding(), $issuer, $content, $origin, $rateDate);
+            return $this->work->run(function () use ($input, $firm, $series, $regime, $settings, $issuer, $content, $party, $origin, $rateDate, $currency, $rate): Invoice {
+                [$invoice, $lines] = $this->write($input, $series, $regime, $settings->rounding(), $issuer, $content, $origin, $rateDate, $currency, $rate);
                 $party->addRole(PartyRole::Customer);
                 $origin?->recordIn($invoice, $lines);
                 $this->corrections->claim($input, null, $regime, $this->countries->for($firm->address()->countryCode));
@@ -130,7 +136,7 @@ final readonly class IssueInvoice
     /**
      * @return array{Invoice, list<InvoiceLine>} the invoice and its lines, in the order of the input's
      */
-    private function write(InvoiceInput $input, Series $series, VatRegime $regime, TotalRounding $rounding, DocumentParty $issuer, InvoiceChange $content, ?IssueOrigin $origin, \DateTimeImmutable $rateDate): array
+    private function write(InvoiceInput $input, Series $series, VatRegime $regime, TotalRounding $rounding, DocumentParty $issuer, InvoiceChange $content, ?IssueOrigin $origin, \DateTimeImmutable $rateDate, Currency $currency, DocumentRate $rate): array
     {
         // A default series that is not stored yet goes first: the counter refers to it.
         if (null === $input->seriesId) {
@@ -150,7 +156,7 @@ final readonly class IssueInvoice
         $country = $this->countries->for($firm->address()->countryCode);
         $home = $country->homeCurrency();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $invoice = new Invoice($series, $number, $regime, $rounding, $home, $issuer, $content, $this->actor->userId(), $now);
+        $invoice = new Invoice($series, $number, $regime, $rounding, $currency, $issuer, $content, $this->actor->userId(), $now);
         $this->store->add($invoice);
         $lines = $this->pricing->priced($input->lines, $regime, $country, $rateDate);
         $written = [];
@@ -158,7 +164,9 @@ final readonly class IssueInvoice
             $written[] = $stored = new InvoiceLine($invoice, $position, $text($line->input->text), $line->input->unit, $line->input->rateKind, $line->input->supplyCode, $line->values, $line->amounts, $line->input->deducts, $line->input->sourceLineId);
             $this->store->addLine($stored);
         }
-        $invoice->assignTotals($this->pricing->totals($lines, $regime, $rounding, $country));
+        $totals = $this->pricing->totals($lines, $regime, $rounding, $country);
+        $invoice->assignTotals($totals);
+        $invoice->fixRate($rate->rate, $rate->publishedOn, $home, VatRecap::converted($totals->summaries, $rate->rate, $home));
         $this->deductions->claim($invoice, AdvanceDeductions::deducted($input->lines));
 
         return [$invoice, $written];

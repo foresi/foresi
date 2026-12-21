@@ -102,6 +102,19 @@ final readonly class CorrectionRules
         return (DocumentKind::Invoice === $original->kind() && !$original->isTrashed()) || CorrectPaymentTaxDocument::corrects($original);
     }
 
+    /**
+     * The invoice a correction corrects, whose currency and rate it takes; null for
+     * any other document, or when the invoice is unknown.
+     */
+    public function corrected(InvoiceInput $input, ?Invoice $existing = null): ?Invoice
+    {
+        if (DocumentKind::CorrectionDocument !== ($existing?->kind() ?? $input->kind)) {
+            return null;
+        }
+
+        return $this->original($input);
+    }
+
     private function original(InvoiceInput $input): ?Invoice
     {
         $id = $input->correction->correctedInvoiceId ?? '';

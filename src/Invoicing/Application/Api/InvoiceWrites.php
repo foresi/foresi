@@ -116,6 +116,8 @@ final readonly class InvoiceWrites
             null === $input->variableSymbol,
             $kind,
             paidNote: $input->paidNote,
+            currency: $currency,
+            exchangeRate: $input->exchangeRate,
         ))->id();
     }
 
@@ -210,6 +212,7 @@ final readonly class InvoiceWrites
             $invoice->taxOnReceipt(),
             $this->correction($invoice),
             paidNote: $input->paidNote ?? $invoice->paidNote(),
+            exchangeRate: $input->exchangeRate,
         ), $invoice->version());
 
         return $invoice->id();

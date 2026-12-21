@@ -16,6 +16,24 @@ use PHPUnit\Framework\TestCase;
 
 final class MoneyTest extends TestCase
 {
+    public function testConvertedToKeepsTheMinorUnitsOfEachCurrencyAndRoundsHalfUp(): void
+    {
+        $crowns = Currency::of('CZK');
+
+        self::assertSame(294_030, Money::of('121.00', Currency::of('EUR'))->convertedTo($crowns, '24.3')->minor());
+        self::assertSame(1_500, Money::of('100', Currency::of('JPY'))->convertedTo($crowns, '0.15')->minor(), 'A yen has no minor unit.');
+        self::assertSame(1, Money::ofMinor(1, Currency::of('EUR'))->convertedTo($crowns, '0.5')->minor(), 'Half a haléř rounds up.');
+        self::assertSame(-1, Money::ofMinor(-1, Currency::of('EUR'))->convertedTo($crowns, '0.5')->minor(), 'Away from zero.');
+        self::assertSame($crowns, Money::of('1', Currency::of('EUR'))->convertedTo($crowns, '24.3')->currency());
+    }
+
+    public function testConvertedToRefusesARateThatIsNoNumber(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        Money::of('1', Currency::of('EUR'))->convertedTo(Currency::of('CZK'), 'x');
+    }
+
     /**
      * @param list<int> $ratios
      * @param list<int> $expectedParts

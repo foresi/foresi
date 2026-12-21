@@ -1779,6 +1779,7 @@ deptrac:
       - contacts_contract
       - country
       - country_contract
+      - exchange_rate_contract
       - invoicing_contract
       - party
       - party_contract
@@ -2704,6 +2705,7 @@ deptrac:
     invoicing:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2716,6 +2718,7 @@ deptrac:
     invoicing_contract:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2729,6 +2732,7 @@ deptrac:
       - audit
       - audit_contract
       - cash_flow_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2743,6 +2747,7 @@ deptrac:
       - audit
       - audit_contract
       - cash_flow_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2760,6 +2765,7 @@ deptrac:
       - audit
       - audit_contract
       - contacts_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2774,6 +2780,7 @@ deptrac:
       - audit
       - audit_contract
       - contacts_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2791,6 +2798,7 @@ deptrac:
       - audit
       - audit_contract
       - deals_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2805,6 +2813,7 @@ deptrac:
       - audit
       - audit_contract
       - deals_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2821,6 +2830,7 @@ deptrac:
     invoicing_integration_margin:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2835,6 +2845,7 @@ deptrac:
     invoicing_integration_margin_ui:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2852,6 +2863,7 @@ deptrac:
     invoicing_integration_privacy:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2866,6 +2878,7 @@ deptrac:
     invoicing_integration_privacy_ui:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2883,6 +2896,7 @@ deptrac:
     invoicing_integration_taxes_and_contributions:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2897,6 +2911,7 @@ deptrac:
     invoicing_integration_taxes_and_contributions_ui:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2914,6 +2929,7 @@ deptrac:
     invoicing_integration_ui:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2928,6 +2944,7 @@ deptrac:
     invoicing_integration_vat:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance
@@ -2942,6 +2959,7 @@ deptrac:
     invoicing_integration_vat_ui:
       - audit
       - audit_contract
+      - exchange_rate_contract
       - identity
       - identity_contract
       - instance

@@ -10,6 +10,7 @@ namespace Foresi\Tests\Invoicing\Integration\Country;
 
 use Foresi\Invoicing\Application\CorrectInvoice;
 use Foresi\Invoicing\Application\CorrectionRules;
+use Foresi\Invoicing\Application\DocumentRates;
 use Foresi\Invoicing\Application\EditInvoice;
 use Foresi\Invoicing\Application\InvoiceFilter;
 use Foresi\Invoicing\Application\InvoicePage;
@@ -27,6 +28,7 @@ use Foresi\Invoicing\Contract\LineInput;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
+use Foresi\Invoicing\Contract\RateSummary;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Domain\AbandonedNumber;
@@ -37,6 +39,7 @@ use Foresi\Shared\Domain\Currency;
 use Foresi\Shared\Domain\Money;
 use Foresi\Tests\Invoicing\Application\InvoiceTestCase;
 use Foresi\Tests\Party\Support\FirmAccounts;
+use Foresi\Tests\ReceivedDocuments\Support\FixedExchangeRates;
 
 /**
  * Credit and debit notes of an invoice of 1 000 at 21 % and 500 at 12 %, taxed on
@@ -86,6 +89,25 @@ final class CorrectionDocumentTest extends InvoiceTestCase
         $original = $this->original();
 
         $this->assertRefusedFor('invoice.problem.correction_tax_point', fn (): Invoice => $this->issue->issue($this->correction($original, [$this->credit('100.00')], taxPoint: '2026-11-01')));
+    }
+
+    public function testACorrectionInAnotherCurrencyHasTheRateOfTheInvoiceItCorrects(): void
+    {
+        $rates = new FixedExchangeRates();
+        $rates->set('EUR', '24.300', publishedOn: '2026-10-30');
+        $issue = $this->built(IssueInvoice::class, ['rates' => new DocumentRates($rates)]);
+        $euro = Currency::of('EUR');
+        $original = $issue->issue($this->input([$this->priced('100.00', $euro)], ['variableSymbol' => '', 'currency' => $euro]));
+        $rates->set('EUR', '25.000', publishedOn: '2026-11-19');
+
+        $credit = $issue->issue($this->correction($original, [$this->priced('-10.00', $euro)]));
+
+        self::assertSame($euro, $credit->currency());
+        self::assertSame('24.3', $credit->exchangeRate(), 'Not the rate of its own tax point (§42(7)).');
+        self::assertSame('2026-10-30', $credit->exchangeRateDate()?->format('Y-m-d'));
+        self::assertSame(-5_103, array_sum(array_map(static fn (RateSummary $summary): int => $summary->vat->minor(), $credit->homeSummaries() ?? [])));
+        $this->assertRefusedFor('invoice.problem.currency_of_corrected', fn (): Invoice => $issue->issue($this->correction($original, [$this->priced('-10.00', $euro)], overrides: ['currency' => Currency::of('USD')])));
+        $this->assertRefusedFor('invoice.problem.exchange_rate_of_corrected', fn (): Invoice => $issue->issue($this->correction($original, [$this->priced('-10.00', $euro)], overrides: ['exchangeRate' => '26'])));
     }
 
     public function testTheLinkIsRequired(): void
@@ -404,6 +426,13 @@ final class CorrectionDocumentTest extends InvoiceTestCase
     private function original(): Invoice
     {
         return $this->issue->issue($this->input([$this->line('1000.00'), $this->line('500.00', kind: VatRateKind::Reduced)], ['variableSymbol' => '']));
+    }
+
+    private function priced(string $price, Currency $currency): LineInput
+    {
+        $negative = str_starts_with($price, '-');
+
+        return new LineInput('Work', Quantity::fromString($negative ? '-1' : '1'), 'h', Money::of(ltrim($price, '-'), $currency), PriceType::WithoutVat, TaxTreatment::Standard, VatRateKind::Base, null, Percent::fromString('0'));
     }
 
     private function credit(string $price, VatRateKind $kind = VatRateKind::Base): LineInput

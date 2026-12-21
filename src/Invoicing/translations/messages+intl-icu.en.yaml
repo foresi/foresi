@@ -383,6 +383,8 @@ invoice:
     rounding: Rounding
     recap_rate: VAT rate
     recap_total: Total
+    vat_home: 'VAT in {currency}'
+    exchange_rate: 'Exchange rate: 1 {currency} = {rate} {home}{date, select, none {} other {, published on {date}}}'
     recap:
       reverse_charge: Reverse charge
       exempt: Exempt
@@ -671,6 +673,10 @@ invoice:
     textAfter: Text below the lines
     paidNote: 'Say on it: "Do not pay, the document is already paid"'
     paidNote_help: It shows no account or QR code. It records no payment.
+    exchangeRate: 'Rate (1 {currency} in {home})'
+    exchangeRate_help: The rate you type is kept as typed.
+    exchangeRate_published: Published on {date} for the tax point
+    exchangeRate_corrected: The rate of the invoice it corrects
     issueDate: Issue date
     taxPointDate: Tax point
     supplyDate: Date of supply
@@ -866,6 +872,13 @@ invoice:
     bank_account_foreign: Choose a bank account of the firm.
     changed_meanwhile: Someone saved this invoice meanwhile, so yours was not saved.
     currency_not_home: The price must be in the currency of the firm.
+    currency_not_document: The price must be in the currency of the document.
+    currency_locked: The currency of an issued document does not change.
+    currency_of_corrected: A corrective tax document is in the currency of the invoice it corrects.
+    currency_advance: An advance invoice is in the currency of the firm.
+    exchange_rate_invalid: Enter the rate as a positive number, such as 25.14.
+    exchange_rate_unavailable: No rate is published for this day. Enter the rate.
+    exchange_rate_of_corrected: A corrective tax document has the rate of the invoice it corrects.
     customer_address_incomplete: The customer needs a complete billing address.
     customer_archived: This contact is archived.
     customer_unknown: Choose a customer.

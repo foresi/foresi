@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Foresi\Shared\Domain;
 
+use Brick\Math\BigDecimal;
 use Brick\Math\Exception\IntegerOverflowException;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
@@ -96,6 +97,22 @@ final readonly class Money
     public function dividedBy(string $divisor): self
     {
         return self::wrap(fn (): BrickMoney => $this->amount->dividedBy($divisor, RoundingMode::HalfUp), $this->currency);
+    }
+
+    /**
+     * The amount in another currency at a rate of that currency per unit of this
+     * one, such as "24.3" crowns for a euro, rounded half up to the minor unit of
+     * the other currency. Each currency keeps its own minor units: 100 JPY at
+     * "0.15" is 15.00 CZK.
+     *
+     * Since module API 4.7.
+     *
+     * @throws \InvalidArgumentException if $rate is not a number
+     * @throws \OverflowException        if the result does not fit a 64-bit integer of minor units
+     */
+    public function convertedTo(Currency $currency, string $rate): self
+    {
+        return self::wrap(fn (): BrickMoney => BrickMoney::of(BigDecimal::ofUnscaledValue($this->minor(), $this->currency->minorUnits())->multipliedBy($rate), $currency->code(), roundingMode: RoundingMode::HalfUp), $currency);
     }
 
     /**

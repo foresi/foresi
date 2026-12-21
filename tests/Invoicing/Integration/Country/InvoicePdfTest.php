@@ -24,6 +24,7 @@ use Foresi\Invoicing\Contract\PaymentMethod;
 use Foresi\Invoicing\Contract\Percent;
 use Foresi\Invoicing\Contract\PriceType;
 use Foresi\Invoicing\Contract\Quantity;
+use Foresi\Invoicing\Contract\RateSummary;
 use Foresi\Invoicing\Contract\TaxTreatment;
 use Foresi\Invoicing\Contract\VatRateKind;
 use Foresi\Invoicing\Infrastructure\Form\AmountText;
@@ -344,6 +345,7 @@ final class InvoicePdfTest extends InvoiceTestCase
         yield 'English' => ['english'];
         yield 'reverse charge and rounding' => ['reverseCharge'];
         yield 'logo and stamp' => ['images'];
+        yield 'in euros' => ['foreign'];
     }
 
     #[DataProvider('conforming')]
@@ -359,10 +361,58 @@ final class InvoicePdfTest extends InvoiceTestCase
             'nonPayer' => $this->issuedByNonPayer(),
             'english' => $this->issued([$this->line()], ['language' => DocumentLanguage::English]),
             'reverseCharge' => $this->issued([$this->reverseCharge('4'), $this->line('1260.00')]),
+            'foreign' => $this->published($this->inEuros([$this->euros('333.33'), $this->euros('110.00', VatRateKind::Reduced)])),
             default => $this->issued([$this->line()]),
         };
 
         VeraPdf::assertConforms($this->render($document)->bytes, '3a');
+    }
+
+    /**
+     * 333.33 EUR at 21 % and 110.00 EUR at 12 % at 25.14 CZK: the lines and totals stay
+     * in euros, the recap adds the VAT in crowns the document fixed, and a line states the rate.
+     */
+    public function testAForeignDocumentAddsTheVatInCrownsAndStatesTheRate(): void
+    {
+        $document = $this->published($this->inEuros([$this->euros('333.33'), $this->euros('110.00', VatRateKind::Reduced)]));
+        $text = $this->textOf($document);
+
+        self::assertSame([175_980, 33_185], array_map(static fn (RateSummary $summary): int => $summary->vat->minor(), $document->homeSummaries ?? []));
+        self::assertMatchesRegularExpression('/Základ\s+DPH\s+DPH v CZK\s+Celkem/', $text);
+        self::assertMatchesRegularExpression('/21 %\s+333,33\s+70,00\s+1 759,80\s+403,33/', $text);
+        self::assertMatchesRegularExpression('/12 %\s+110,00\s+13,20\s+331,85\s+123,20/', $text);
+        self::assertMatchesRegularExpression('/Celkem\s+443,33\s+83,20\s+2 091,65\s+526,53/', $text);
+        self::assertStringContainsString('Kurz: 1 EUR = 25,140 CZK, vyhlášený 21. 12. 2026', $text);
+        self::assertStringContainsString('526,53 EUR', $text);
+    }
+
+    public function testAnEnglishForeignDocumentStatesTheRateInEnglish(): void
+    {
+        $text = $this->textOf($this->published($this->inEuros([$this->euros('333.33')], ['language' => DocumentLanguage::English])));
+
+        self::assertMatchesRegularExpression('/Base\s+VAT\s+VAT in CZK\s+Total/', $text);
+        self::assertMatchesRegularExpression('/21%\s+333\.33\s+70\.00\s+1,759\.80\s+403\.33/', $text);
+        self::assertStringContainsString('Exchange rate: 1 EUR = 25.140 CZK, published on 21 Dec 2026', $text);
+        self::assertStringNotContainsString('Kurz', $text);
+    }
+
+    /**
+     * A typed rate has no day of publication to name, and keeps every place it was typed with.
+     */
+    public function testATypedRateNamesNoDay(): void
+    {
+        $text = $this->textOf($this->inEuros([$this->euros('333.33')], ['exchangeRate' => '25.1234']));
+
+        self::assertStringContainsString('Kurz: 1 EUR = 25,1234 CZK', $text);
+        self::assertStringNotContainsString('vyhlášený', $text);
+    }
+
+    public function testADocumentInCrownsHasNeitherTheColumnNorTheRate(): void
+    {
+        $text = $this->textOf($this->issued([$this->line('1260.00')]));
+
+        self::assertStringNotContainsString('DPH v CZK', $text);
+        self::assertStringNotContainsString('Kurz', $text);
     }
 
     public function testACashDocumentHasNoCodeAndConforms(): void
@@ -836,6 +886,31 @@ final class InvoicePdfTest extends InvoiceTestCase
             [$this->line($price, treatment: TaxTreatment::NotApplicable, kind: null)],
             [...['seriesId' => null], ...$overrides],
         );
+    }
+
+    /**
+     * A document in euros at a typed rate of 25.14 CZK.
+     *
+     * @param list<LineInput>      $lines
+     * @param array<string, mixed> $overrides
+     */
+    private function inEuros(array $lines, array $overrides = []): IssuedDocument
+    {
+        return $this->issued($lines, [...['currency' => Currency::of('EUR'), 'exchangeRate' => '25.14'], ...$overrides]);
+    }
+
+    /**
+     * The same document as if its rate had been published on 21 December 2026: the
+     * test has no rate source to ask.
+     */
+    private function published(IssuedDocument $document): IssuedDocument
+    {
+        return new \ReflectionClass(IssuedDocument::class)->newInstanceArgs([...get_object_vars($document), 'exchangeRateDate' => new \DateTimeImmutable('2026-12-21')]);
+    }
+
+    private function euros(string $price, VatRateKind $kind = VatRateKind::Base): LineInput
+    {
+        return new LineInput('Work', Quantity::fromString('1'), 'h', Money::of($price, Currency::of('EUR')), PriceType::WithoutVat, TaxTreatment::Standard, $kind, null, Percent::fromString('0'));
     }
 
     private function credit(string $price): LineInput

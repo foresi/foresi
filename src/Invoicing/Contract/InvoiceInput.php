@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Foresi\Invoicing\Contract;
 
+use Foresi\Shared\Domain\Currency;
+
 /**
  * What a save asks for, on a new invoice and on an edit alike. Dates are calendar
  * dates: the day as written counts, in whatever time zone the object holds. Without
@@ -34,6 +36,12 @@ final readonly class InvoiceInput
      *                                                          refers to it; its lines name their part of it by their source
      * @param bool                 $paidNote                    the document says it is paid already and asks for no payment,
      *                                                          whatever is recorded (since module API 4.6)
+     * @param Currency|null        $currency                    the currency of a new document; null for the firm's. A correction
+     *                                                          takes that of the invoice it corrects, and an edit keeps its own
+     *                                                          (since module API 4.7)
+     * @param string|null          $exchangeRate                a typed rate of one unit of the currency in the firm's currency, such
+     *                                                          as "25.14"; null takes the published rate of the rate day
+     *                                                          (since module API 4.7)
      */
     public function __construct(
         public ?string $seriesId,
@@ -59,6 +67,8 @@ final readonly class InvoiceInput
         public ?CorrectionInput $correction = null,
         public ?string $billedWork = null,
         public bool $paidNote = false,
+        public ?Currency $currency = null,
+        public ?string $exchangeRate = null,
     ) {
         $this->lines = array_values($lines);
     }

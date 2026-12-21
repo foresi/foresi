@@ -61,6 +61,8 @@ components:
                 due_date: { type: string, format: date }
                 tax_point_date: { type: string, format: date, nullable: true }
                 currency: { type: string }
+                exchange_rate: { type: string, example: '25.14', description: 'One unit of the currency in the currency of the firm; "1" for a document in it.' }
+                exchange_rate_date: { type: string, format: date, nullable: true, description: 'The day the rate was published on by the firm''s rate source; null for the currency of the firm and for a typed rate.' }
                 variable_symbol: { type: string }
                 order_number: { type: string }
                 description: { type: string }
@@ -68,6 +70,22 @@ components:
                 net: { $ref: '#/components/schemas/Money' }
                 vat: { $ref: '#/components/schemas/Money' }
                 total: { $ref: '#/components/schemas/Money' }
+                home:
+                    type: object
+                    description: 'The amounts in the currency of the firm, fixed when the document was saved: the same as net, vat and total for a document in it. In another currency, total is without the rounding of the total, and vat_rates gives the VAT per rate that the document states in the currency of the firm.'
+                    properties:
+                        net: { $ref: '#/components/schemas/Money' }
+                        vat: { $ref: '#/components/schemas/Money' }
+                        total: { $ref: '#/components/schemas/Money' }
+                        vat_rates:
+                            type: array
+                            items:
+                                type: object
+                                properties:
+                                    vat_treatment: { type: string }
+                                    vat_rate_percent: { type: string, nullable: true, example: '21.00' }
+                                    base: { $ref: '#/components/schemas/Money' }
+                                    vat: { $ref: '#/components/schemas/Money' }
                 payment_state: { type: string, enum: [unpaid, partly_paid, paid, overpaid, to_refund] }
                 paid_note: { type: boolean, description: 'Whether the document says "Do not pay, the document is already paid" and shows no account or QR code to pay by, whatever payments are recorded.' }
                 sent: { type: boolean, description: 'Whether it was sent to the customer: by e-mail, or marked sent by hand.' }
