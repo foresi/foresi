@@ -214,7 +214,7 @@
     },
     "require-dev": {
         "brianium/paratest": "^7.29",
-        "cyclonedx/cyclonedx-php-composer": "^6.2",
+        "cyclonedx/cyclonedx-php-composer": "^7.0",
         "deptrac/deptrac": "^4.7.2",
         "friendsofphp/php-cs-fixer": "^3.95.32",
         "infection/infection": "^0.35.12",
