@@ -17,6 +17,6 @@ final readonly class InvoicingMcpInstructions implements ServerInstructions
 {
     public function instructions(): string
     {
-        return 'Invoices: there are no drafts. Creating an invoice issues it with its next number, so agree the customer, dates, currency and lines with the person first; in another currency the VAT is also stated in the currency of the firm, at the rate of the tax point. Marking one sent cannot be undone. Preview a recurring invoice first. Record a payment only when the person says it was received; e-mail an invoice only when they ask, naming the recipients. Send an idempotency_key with both, the same on retry.';
+        return 'Invoices: there are no drafts. Creating an invoice issues it with its next number, so agree the customer, dates, currency and lines with the person first. Marking one sent cannot be undone. Preview a recurring invoice first. Record a payment only when the person says it was received; e-mail an invoice only when they ask, naming the recipients. Send an idempotency_key with both, the same on retry.';
     }
 }
