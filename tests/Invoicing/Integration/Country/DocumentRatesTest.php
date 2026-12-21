@@ -84,10 +84,10 @@ final class DocumentRatesTest extends InvoiceTestCase
     public function testRefusalsNameTheRateField(): void
     {
         $rates = new DocumentRates($this->published);
-        $refused = $this->refusalOf(fn () => $rates->of($this->euro(['exchangeRate' => 'x']), Currency::of('EUR'), Currency::of('CZK'), null, null, new \DateTimeImmutable('2026-11-01')));
+        $refused = $this->refusalOf(fn (): \Foresi\Invoicing\Application\DocumentRate => $rates->of($this->euro(['exchangeRate' => 'x']), Currency::of('EUR'), Currency::of('CZK'), null, null, new \DateTimeImmutable('2026-11-01')));
         self::assertSame(['invoice.problem.exchange_rate_invalid'], $refused);
 
-        $refused = $this->refusalOf(fn () => $rates->of($this->euro(), Currency::of('USD'), Currency::of('CZK'), null, null, new \DateTimeImmutable('2026-11-01')));
+        $refused = $this->refusalOf(fn (): \Foresi\Invoicing\Application\DocumentRate => $rates->of($this->euro(), Currency::of('USD'), Currency::of('CZK'), null, null, new \DateTimeImmutable('2026-11-01')));
         self::assertSame(['invoice.problem.exchange_rate_unavailable'], $refused);
     }
 
