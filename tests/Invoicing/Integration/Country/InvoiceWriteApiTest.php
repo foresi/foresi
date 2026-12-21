@@ -89,6 +89,31 @@ final class InvoiceWriteApiTest extends ApiTestCase
         self::assertSame('PO-7', $this->at('data', 'order_number'));
     }
 
+    /**
+     * A card payment taken before the invoice: it says so on itself, and an update that leaves it out keeps it.
+     */
+    public function testAnInvoiceSaysItIsPaidAlreadyUntilAnUpdateSaysOtherwise(): void
+    {
+        $this->send('POST', '/api/v1/invoices', ['paid_note' => true, 'payment_method' => 'card'] + $this->fields());
+        self::assertResponseStatusCodeSame(201);
+        self::assertTrue($this->at('data', 'paid_note'));
+        self::assertSame('unpaid', $this->at('data', 'payment_state'));
+        $id = $this->at('data', 'id');
+        self::assertIsString($id);
+
+        $this->send('PATCH', '/api/v1/invoices/'.$id, ['order_number' => 'PO-9']);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->at('data', 'paid_note'));
+
+        $call = $this->tool('foresi_update_invoice', ['invoice_id' => $id, 'paid_note' => false]);
+        self::assertFalse($call['isError'] ?? false);
+        $this->get('/api/v1/invoices/'.$id, secret: $this->writer);
+        self::assertFalse($this->at('data', 'paid_note'));
+
+        $this->send('POST', '/api/v1/invoices', $this->fields());
+        self::assertFalse($this->at('data', 'paid_note'));
+    }
+
     public function testADeliveredInvoiceKeepsItsNumberButTakesOtherChanges(): void
     {
         $id = $this->created();

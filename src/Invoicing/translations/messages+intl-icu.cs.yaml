@@ -572,6 +572,7 @@ invoice:
       textBefore: Text před položkami
       textAfter: Text za položkami
       language: Jazyk
+      paidNote: Neplaťte, již uhrazeno
       payableMinor: Celkem
       text: Text
       quantity: Množství
@@ -668,6 +669,8 @@ invoice:
     language: Jazyk dokladu
     textBefore: Text nad položkami
     textAfter: Text pod položkami
+    paidNote: 'Uvést na dokladu „Neplaťte, doklad je již uhrazen“'
+    paidNote_help: Doklad neukáže účet ani QR kód. Úhradu tím nezapíšete.
     issueDate: Datum vystavení
     taxPointDate: Datum zdanitelného plnění
     supplyDate: Datum uskutečnění

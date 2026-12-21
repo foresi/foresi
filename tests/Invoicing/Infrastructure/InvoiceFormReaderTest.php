@@ -63,6 +63,13 @@ final class InvoiceFormReaderTest extends TestCase
         self::assertSame('10.00', $line->discount->decimal());
     }
 
+    public function testThePaidNoteIsOnOnlyWhenTicked(): void
+    {
+        self::assertFalse($this->read([])->input->paidNote);
+        self::assertTrue($this->read(['paidNote' => '1'])->input->paidNote);
+        self::assertFalse($this->read(['paidNote' => 'yes'])->input->paidNote);
+    }
+
     /**
      * @return iterable<string, array{string, int}>
      */

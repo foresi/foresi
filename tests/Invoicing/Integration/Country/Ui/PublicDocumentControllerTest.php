@@ -59,6 +59,7 @@ use Foresi\Tests\Invoicing\Support\SentPaymentCodes;
 use Foresi\Tests\Party\Support\FirmAccounts;
 use Foresi\Tests\Support\Mail\RecordingMailGateway;
 use Foresi\Tests\Support\Messenger\RunMessages;
+use Foresi\Tests\Support\PdfTools;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -384,6 +385,24 @@ final class PublicDocumentControllerTest extends WebTestCase
         }
     }
 
+    /**
+     * As its PDF, an invoice that says it is paid already asks for nothing, with no payment recorded.
+     */
+    public function testAnInvoiceThatSaysItIsPaidAsksForNothing(): void
+    {
+        $sent = $this->sentDocument(paidNote: true);
+
+        $crawler = $this->client->request('GET', '/d/'.$sent['token']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-paid-note]', 'Neplaťte, doklad je již uhrazen');
+        self::assertSame(['Celkem uhrazeno'], $crawler->filter('main dl dt')->each(static fn ($dt): string => $dt->text()), 'no amount to pay and no due date');
+        self::assertSelectorNotExists('#payment-title');
+        self::assertSelectorNotExists('figure svg');
+        self::assertSame('Stáhnout fakturu (uhrazená)', $crawler->filter('a[href$="/download"]')->text());
+        self::assertStringContainsString('Neplaťte, doklad je již uhrazen', PdfTools::text($this->storedPdf($sent['send'])), 'the PDF sent says it too');
+    }
+
     public function testAPartPaymentShowsWhatRemainsWithoutTheQrCode(): void
     {
         $sent = $this->sentDocument();
@@ -647,9 +666,9 @@ final class PublicDocumentControllerTest extends WebTestCase
      *
      * @return array{send: string, invoice: string, token: string, copyToken: ?string}
      */
-    private function sentDocument(DocumentLanguage $language = DocumentLanguage::Czech, bool $copy = false, PaymentMethod $method = PaymentMethod::BankTransfer): array
+    private function sentDocument(DocumentLanguage $language = DocumentLanguage::Czech, bool $copy = false, PaymentMethod $method = PaymentMethod::BankTransfer, bool $paidNote = false): array
     {
-        $sent = $this->queuedDocument($language, $copy, $method);
+        $sent = $this->queuedDocument($language, $copy, $method, $paidNote);
         $this->scoped(static function (): void {
             $mail = self::getContainer()->get('messenger.transport.mail');
             self::assertInstanceOf(InMemoryTransport::class, $mail);
@@ -662,14 +681,14 @@ final class PublicDocumentControllerTest extends WebTestCase
     /**
      * @return array{send: string, invoice: string, token: string, copyToken: ?string}
      */
-    private function queuedDocument(DocumentLanguage $language = DocumentLanguage::Czech, bool $copy = false, PaymentMethod $method = PaymentMethod::BankTransfer): array
+    private function queuedDocument(DocumentLanguage $language = DocumentLanguage::Czech, bool $copy = false, PaymentMethod $method = PaymentMethod::BankTransfer, bool $paidNote = false): array
     {
-        return $this->scoped(function () use ($language, $copy, $method): array {
+        return $this->scoped(function () use ($language, $copy, $method, $paidNote): array {
             $container = self::getContainer();
             [, $series, $customer] = $this->firm ??= $this->newFirm();
             $day = new \DateTimeImmutable('2026-11-01');
             $line = new LineInput('Work', Quantity::fromString('1'), 'h', Money::of('1000.00', Currency::of('CZK')), PriceType::WithoutVat, TaxTreatment::Standard, VatRateKind::Base, null, Percent::fromString('0'));
-            $invoice = $container->get(IssueInvoice::class)->issue(new InvoiceInput($series, null, $customer, null, $day, $day, new \DateTimeImmutable('2026-11-15'), $method, PaymentMethod::BankTransfer === $method ? self::IBAN : null, '20260001', '', '', 'Consulting', '', '', $language, [$line]));
+            $invoice = $container->get(IssueInvoice::class)->issue(new InvoiceInput($series, null, $customer, null, $day, $day, new \DateTimeImmutable('2026-11-15'), $method, PaymentMethod::BankTransfer === $method ? self::IBAN : null, '20260001', '', '', 'Consulting', '', '', $language, [$line], paidNote: $paidNote));
             $send = $container->get(SendInvoice::class)->send(new SendRequest($invoice->id(), ['billing@example.com'], [], $copy, 'Invoice 20260001', "Invoice 20260001\n{link}"));
             $tokens = $container->get(LinkTokens::class);
 

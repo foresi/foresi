@@ -39,6 +39,7 @@ final readonly class InvoiceChange
         public string $textAfter,
         public DocumentLanguage $language,
         public ?TaxOnReceiptChoice $taxOnReceipt = null,
+        public bool $paidNote = false,
     ) {
     }
 
@@ -66,6 +67,7 @@ final readonly class InvoiceChange
             $input->textAfter,
             $input->language,
             $input->taxOnReceipt,
+            $input->paidNote,
         );
     }
 
@@ -99,6 +101,7 @@ final readonly class InvoiceChange
             $text($this->textAfter),
             $this->language,
             $this->taxOnReceipt,
+            $this->paidNote,
         );
     }
 
@@ -120,6 +123,7 @@ final readonly class InvoiceChange
             $this->textAfter,
             $this->language,
             $this->taxOnReceipt,
+            $this->paidNote,
         );
     }
 }

@@ -75,6 +75,8 @@ final readonly class CreateInvoiceInput
         public ?string $textAfter = null,
         #[Field('The language of the document; the customer\'s when left out.', enum: ['cs', 'en'])]
         public ?string $language = null,
+        #[Field('Whether the document says "Do not pay, the document is already paid" and shows no account or QR code to pay by, as for a card payment taken already; it records no payment, which foresi_record_payment does. False when left out.')]
+        public bool $paidNote = false,
     ) {
     }
 }

@@ -110,7 +110,7 @@ final class PublicDocumentController extends AbstractController
         $byAdvances = $document->isSettledByAdvances();
         $credit = $document->isCreditNote();
         // What a correction asks for follows the invoice it corrects, so it is never paid itself.
-        $settled = !$document->isCorrection() && ($document->payment->isSettled() || $byAdvances);
+        $settled = !$document->isCorrection() && ($document->payment->isSettled() || $byAdvances || $document->paidNote);
         // A correction changes what is left as a part payment does: the page and no stored code tell it.
         $partly = PaymentState::PartlyPaid === $document->payment || (0 !== $document->correctionsMinor && !$settled);
         $iban = PaymentMethod::BankTransfer === $document->paymentMethod && !$settled && !$credit ? $document->bankAccount : null;
@@ -129,7 +129,7 @@ final class PublicDocumentController extends AbstractController
             'amountLabel' => match (true) {
                 $credit => 'invoice.public.to_return',
                 $document->isCorrection() => 'invoice.public.amount',
-                !$document->kind->isPayable() => 'invoice.public.amount_paid',
+                !$document->kind->isPayable(), $document->paidNote => 'invoice.public.amount_paid',
                 $byAdvances && $document->amountMinor < 0 => 'invoice.public.to_refund',
                 $byAdvances => 'invoice.public.settled_by_advances_note',
                 default => 'invoice.public.amount',

@@ -87,6 +87,7 @@ final class InvoiceJson
             'vat' => JsonValues::money($invoice->vat()),
             'total' => JsonValues::money($invoice->payable()),
             'payment_state' => PaymentState::ofDocument($invoice->kind(), $invoice->payable(), $detail->paid, $detail->corrections)->value,
+            'paid_note' => $invoice->paidNote(),
             'sent' => $invoice->isDelivered(),
             'sent_at' => JsonValues::timestamp($invoice->deliveredAt()),
             // Deprecated: the same as "sent", kept for the clients that read it.

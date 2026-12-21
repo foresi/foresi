@@ -797,7 +797,7 @@ Give a module of your own an id that starts with your vendor, such as `acme-flee
 
 | What | Where |
 | --- | --- |
-| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.5.0), and `"provide": {"foresi/module-api": "4.5.0"}` of `foresi/shared` |
+| The version that Foresi provides | `Foresi\Shared\Contract\ModuleApi::VERSION` (4.6.0), and `"provide": {"foresi/module-api": "4.6.0"}` of `foresi/shared` |
 | The range a module works with | `"require": {"foresi/module-api": "^4.0"}` of the module |
 | What blocks an upgrade | `composer why-not foresi/module-api 5.0` |
 
@@ -847,6 +847,7 @@ What each version brought:
 | 4.3 | Work after an upgrade: `Foresi\Instance\Contract\UpgradeStep` (tag `foresi.instance.upgrade_step`), which `app:upgrade` runs once the database is migrated, after every deploy and after a restore, such as the Privacy module applying again the erasures a restored database lacks ([ADR 0064](adr/0064-erasures-outlive-a-restore.md)). A step does nothing when there is nothing to do; one that throws fails the upgrade. `PersonalDataSource::erase()` reports a found record that is no longer there as deleted. A module that uses them requires `^4.3`. |
 | 4.4 | A list's data without the screens: `Foresi\Shared\Contract\View\ListAttribute` with `ListAttributeSource` (`foresi.shared.list_attribute_source`), and `ListRelation` with `ListRelationSource` (`foresi.shared.list_relation_source`) and `ListRelationTarget` (`foresi.shared.list_relation_target`). The fields, filters, sorts, default views and API columns of a list are made of them, with or without Ui; how a column looks is Ui's `ColumnPresentation` (`foresi.ui.column_presentation`) with `ColumnLook`. Ui's `DataSource`, `RelationSource` and `RelationTarget` still work and feed the same lists, with the screens only. A module that declares list attributes requires `^4.2`. |
 | 4.5 | Planned invoices in the cash flow ([cash flow](cash-flow.md)): `Foresi\CashFlow\Contract\ExpectedDateKeeper` (tag `foresi.cash_flow.expected_date_keeper`), a module that keeps the expected day of its subject type itself, which `foresi_set_expected_date` and `foresi_clear_expected_date` hand to it; `PlannedInvoice` with `PlannedInvoiceSource`, the invoice a flow waits for (`ExpectedFlow::$plannedInvoice`, `UndatedFlow::$plannedInvoice`); `CashFlowSettings` with `UnbilledTimeDefault`, the firm's rule for the day of unbilled time. A module that uses them requires `^4.5`. |
+| 4.6 | An invoice that says it is paid already ([invoicing](invoicing.md#what-is-supported)): `InvoiceInput::$paidNote` and `IssuedDocument::$paidNote`; such a document asks for no payment (`IssuedDocument::asksForPayment()` is false), so it has no payment code. A module that sets or reads it requires `^4.6`. |
 
 When the container is built, the kernel checks the range of every installed module. A module whose range the provided version does not satisfy, or that has no range, stops the boot with one message:
 

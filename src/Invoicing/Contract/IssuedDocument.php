@@ -27,6 +27,7 @@ final readonly class IssuedDocument
      * @param string|null                                                               $correctedNumber the document a corrective tax document corrects
      * @param CorrectedDocument|null                                                    $corrected       the same document, for the electronic file
      * @param string|null                                                               $customerId      the contact the document was issued to, since module API 3.5; customer is its frozen copy
+     * @param bool                                                                      $paidNote        it says it is paid already and asks for no payment, whatever is recorded, since module API 4.6
      */
     public function __construct(
         public string $id,
@@ -67,6 +68,7 @@ final readonly class IssuedDocument
         public ?\DateTimeImmutable $decisiveDate = null,
         public ?CorrectedDocument $corrected = null,
         public ?string $customerId = null,
+        public bool $paidNote = false,
     ) {
     }
 
@@ -80,10 +82,14 @@ final readonly class IssuedDocument
 
     /**
      * Whether the document asks the customer to pay it: a payable kind, or a
-     * corrective tax document that adds to what is owed.
+     * corrective tax document that adds to what is owed, unless it says it is paid already.
      */
     public function asksForPayment(): bool
     {
+        if ($this->paidNote) {
+            return false;
+        }
+
         return $this->kind->isPayable() || (DocumentKind::CorrectionDocument === $this->kind && 0 < $this->payable->minor());
     }
 

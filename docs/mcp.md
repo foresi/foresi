@@ -24,7 +24,7 @@ A connection lists only the tools its token's [scopes](api.md#scopes) allow: a t
 | `foresi_get_firm` | The firm of the instance: id, name, registration number, VAT ID, the VAT status of today, its VAT statuses over time (`vat_statuses`), register entry and address. An instance holds one firm ([ADR 0039](adr/0039-one-firm-per-instance.md)), so no other tool takes a firm. Needs `firm:read`. |
 | `foresi_search_invoices` | Searches sales documents, newest first, with filters such as state, customer and issue dates, through a saved view (`view_id`) or conditions (`filter`). |
 | `foresi_get_invoice` | One document with its lines, payments, corrections and balances. |
-| `foresi_create_invoice` | **Write.** Issues an invoice or advance invoice to a customer (`customer_id`) with its `lines`; it gets the next number of its series, or a `number` typed by hand. Foresi has no drafts. |
+| `foresi_create_invoice` | **Write.** Issues an invoice or advance invoice to a customer (`customer_id`) with its `lines`; it gets the next number of its series, or a `number` typed by hand. Foresi has no drafts. With `paid_note` true it says "Do not pay, the document is already paid" and shows no account or QR code, as for a card payment taken already; record the payment with `foresi_record_payment` too. |
 | `foresi_update_invoice` | **Write.** Changes the fields given of an invoice (`invoice_id`); `lines` replaces every line. The number is locked once the document was sent, by e-mail or marked by hand, or queued to be sent. |
 | `foresi_trash_invoice` | **Write, destructive.** Moves an invoice (`invoice_id`) that was not sent to the trash with a `reason`. |
 | `foresi_restore_invoice` | **Write.** Brings an invoice (`invoice_id`) back from the trash. |

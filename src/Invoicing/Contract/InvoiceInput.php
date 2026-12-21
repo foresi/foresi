@@ -32,6 +32,8 @@ final readonly class InvoiceInput
      * @param CorrectionInput|null $correction                  what a corrective tax document corrects; other kinds have none
      * @param string|null          $billedWork                  the work of another module a new invoice bills, as BilledWork
      *                                                          refers to it; its lines name their part of it by their source
+     * @param bool                 $paidNote                    the document says it is paid already and asks for no payment,
+     *                                                          whatever is recorded (since module API 4.6)
      */
     public function __construct(
         public ?string $seriesId,
@@ -56,6 +58,7 @@ final readonly class InvoiceInput
         public ?TaxOnReceiptChoice $taxOnReceipt = null,
         public ?CorrectionInput $correction = null,
         public ?string $billedWork = null,
+        public bool $paidNote = false,
     ) {
         $this->lines = array_values($lines);
     }

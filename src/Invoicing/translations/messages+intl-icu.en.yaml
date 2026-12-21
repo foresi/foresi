@@ -572,6 +572,7 @@ invoice:
       textBefore: Text before the lines
       textAfter: Text after the lines
       language: Language
+      paidNote: Do not pay, already paid
       payableMinor: Total
       text: Text
       quantity: Quantity
@@ -668,6 +669,8 @@ invoice:
     language: Document language
     textBefore: Text above the lines
     textAfter: Text below the lines
+    paidNote: 'Say on it: "Do not pay, the document is already paid"'
+    paidNote_help: It shows no account or QR code. It records no payment.
     issueDate: Issue date
     taxPointDate: Tax point
     supplyDate: Date of supply

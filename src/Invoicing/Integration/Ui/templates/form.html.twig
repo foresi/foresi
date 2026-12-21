@@ -243,6 +243,10 @@
                     <twig:Ui:Select name="language" id="language" :row="true" width="medium" :label="'invoice.field.language'|trans" :options="languages" :value="values.language" :error="errorFields.language|default(null)" data-invoice-form-target="language" />
                     <twig:Ui:Textarea name="textBefore" id="textBefore" :row="true" width="long" :label="'invoice.field.textBefore'|trans" :value="values.textBefore" :error="errorFields.textBefore|default(null)" :rows="2" />
                     <twig:Ui:Textarea name="textAfter" id="textAfter" :row="true" width="long" :label="'invoice.field.textAfter'|trans" :value="values.textAfter" :error="errorFields.textAfter|default(null)" :rows="2" />
+                    {# As Fakturoid's "Neplaťte, již uhrazeno" among its further options: a choice of the document, not its payments. #}
+                    {% if values.kind|default('') not in ['correction_document', 'payment_tax_document'] %}
+                        <div class="{{ offset }}"><twig:Ui:Checkbox name="paidNote" id="paidNote" :label="'invoice.field.paidNote'|trans" :help="'invoice.field.paidNote_help'|trans" value="1" :checked="values.paidNote|default('') == '1'" /></div>
+                    {% endif %}
                 </twig:Ui:Disclosure>
 
 
