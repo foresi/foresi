@@ -128,7 +128,8 @@ final class RemainingBudgetForecastTest extends WorkTestCase
         $archived = $this->projects->create('Archived', $this->customer->id(), WorkflowTemplate::Simple);
         self::getContainer()->get(ProjectTimeSettings::class)->setHourlyRate($archived->id(), Money::of('1000', Currency::of('CZK')));
         $this->budgets->add($archived->id(), 600);
-        self::assertCount(1, $this->lines($this->forecast(), RemainingBudgetFlows::KEY));
+        $before = $this->forecast();
+        self::assertSame(['Archived'], array_column($this->lines($before, RemainingBudgetFlows::KEY), 1));
         $this->projects->archive($archived->id());
         self::assertSame([], $this->lines($this->forecast(), RemainingBudgetFlows::KEY));
     }
