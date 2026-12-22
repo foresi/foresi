@@ -83,7 +83,9 @@ final class PageQueryCountTest extends WebTestCase
         // Its planned items and scenarios are read once a request (DoctrineCashFlowStore).
         // The unbilled time is dated by the days set on projects, the firm's rule (read once a
         // request) and its clients' due days, one read each; its entries are read once a forecast.
-        'cash flow' => 77,
+        // The remaining budgets are a source (ADR 0067): the budgets of the projects seen, the
+        // time logged on them and their time settings, one read each.
+        'cash flow' => 80,
         // The tags of the contacts of the answer, in one query (spec 36.18).
         'api contacts' => 11,
         'api invoices' => 9,
