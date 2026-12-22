@@ -29,4 +29,15 @@ interface TimeRates
      * @return array<string, array<string, Money>> the rates per hour by project id and membership id; a pair without one, or unknown, is missing
      */
     public function rates(array $people): array;
+
+    /**
+     * The rate of each project whoever works on it, as for hours of a budget
+     * nobody has logged yet: the rate a module sets for the project, its own or
+     * its client's, never a person's. In a few reads whatever their number.
+     *
+     * @param list<string> $projectIds
+     *
+     * @return array<string, Money> the rates per hour by project id; a project without one, or unknown, is missing
+     */
+    public function projectRates(array $projectIds): array;
 }

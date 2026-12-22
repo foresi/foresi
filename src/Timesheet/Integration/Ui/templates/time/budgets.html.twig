@@ -1,0 +1,25 @@
+{# SPDX-License-Identifier: AGPL-3.0-only #}
+{#
+    The time budgets of the projects side by side (ADR 0067), the third view of time next to the week and the
+    report, as Harvest's Project Budget report sits next to its Uninvoiced report. A list with views: All (not
+    archived), Over budget and Archived, the search and the Filter and Settings icons. A row opens the project's
+    Budget tab, where its budget is changed; the page has no actions of its own. An owner sees the project's
+    rate and what the hours left are worth, with the sums under the table.
+#}
+{% extends '@Ui/layout/app.html.twig' %}
+
+{% set title = 'timesheet.budgets.title'|trans %}
+{% set crumbs = [{label: 'nav.group.work'|trans}, {label: 'timesheet.time.title'|trans, href: path('app_time')}, {label: title}] %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    {{ include('@Work/_flashes.html.twig') }}
+    <div class="grid grid-cols-1 gap-4" data-time-budgets>
+        {{ include('@Timesheet/time/_tabs.html.twig', {active: 'budgets'}) }}
+        {% set noBudgets %}
+            <twig:Ui:EmptyState icon="clock-3" data-time-budgets-none :title="'timesheet.budgets.empty.title'|trans" :text="'timesheet.budgets.empty.text'|trans" />
+        {% endset %}
+        {{ include('@Ui/components/_list_table.html.twig', {t: budgets, caption: title, rowStyle: 'lines', totals: totals, empty: noBudgets}) }}
+    </div>
+{% endblock %}

@@ -44,6 +44,7 @@ timesheet:
     tab:
       week: Week
       report: Report
+      budgets: Budgets
     views: Views of time
     previous_week: Previous week
     next_week: Next week
@@ -164,6 +165,38 @@ timesheet:
       billable_help: Non-billable time, such as flat-fee work, does not count.
       saved: The budget counts the chosen time.
     tab: Budget
+  budgets:
+    title: Project budgets
+    search: Search projects
+    no_rate: No rate
+    view:
+      all: All
+      over: Over budget
+      archived: Archived
+    field:
+      over: Over budget
+      archived: Archived
+    column:
+      project: Project
+      client: Client
+      budget: Budget
+      used: Used
+      left: Left
+      used_percent: Used
+      state: State
+      rate: Rate
+      left_amount: Left to invoice
+      counting: Counts
+      archived: Archived
+    state:
+      within: Within budget
+      over: Over budget
+    counting:
+      all: All time
+      billable: Billable time
+    empty:
+      title: No project has a budget
+      text: Add a time budget on a project's Budget tab. Here you then see how much of it is left.
   refused:
     duration: Enter the time as 1:30, 1,5 or 1h 30m, at least a minute and at most a day, or a start and an end after it.
     time_note: A note can have at most 2,000 characters.

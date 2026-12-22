@@ -71,8 +71,8 @@ final readonly class ForecastAmounts implements ForecastAmountSource
             FlowCertainty::Schedule => ForecastCertainty::Schedule,
             // A won deal's planned invoice is planned income until it is issued.
             FlowCertainty::Deal, FlowCertainty::Plan => ForecastCertainty::Plan,
-            // Estimates are the taxes themselves; unbilled time has no day and never reaches the reader.
-            FlowCertainty::Estimate, FlowCertainty::Work => null,
+            // Estimates are the taxes themselves; unbilled time and remaining budgets have no day and never reach the reader.
+            FlowCertainty::Estimate, FlowCertainty::Work, FlowCertainty::Budget => null,
         };
     }
 

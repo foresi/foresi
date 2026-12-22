@@ -94,6 +94,7 @@ cash_flow:
     work: Nevyfakturovaný čas
     schedule: Opakované faktury
     deal: Vyhrané obchody
+    budget: Zbývající rozpočty
     plan: Plánované položky
     estimate: Odhad daní, pojištění a DPH
   flag:

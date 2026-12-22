@@ -75,4 +75,7 @@ interface RecordedWork
 
     /** The tasks seen, on the alias of the task in the query. */
     public function seenTasks(string $task): SeenDql;
+
+    /** The projects seen, the archived ones too, on the alias of the project in the query (since module API 4.8). */
+    public function seenProjects(string $project): SeenDql;
 }

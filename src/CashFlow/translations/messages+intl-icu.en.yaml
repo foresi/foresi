@@ -94,6 +94,7 @@ cash_flow:
     work: Unbilled time
     schedule: Recurring invoices
     deal: Won deals
+    budget: Remaining budgets
     plan: Planned items
     estimate: Tax, insurance and VAT estimate
   flag:

@@ -39,4 +39,15 @@ final readonly class CollectedTimeRates implements TimeRates
 
         return $rates;
     }
+
+    public function projectRates(array $projectIds): array
+    {
+        $rates = [];
+        foreach ($this->rates as $source) {
+            // The first rate given wins.
+            $rates += $source->projectRates($projectIds);
+        }
+
+        return $rates;
+    }
 }
