@@ -74,9 +74,9 @@ final readonly class ProjectBudgetListApi
         return [
             'projects' => array_map(fn (RemainingBudget $budget): array => $this->budget($budget, $money), $budgets),
             'total' => [
-                'hours' => self::hours($total['minutes']),
-                'used_hours' => self::hours($total['used_minutes']),
-                'left_hours' => self::hours($total['left_minutes']),
+                'hours' => $this->hours($total['minutes']),
+                'used_hours' => $this->hours($total['used_minutes']),
+                'left_hours' => $this->hours($total['left_minutes']),
                 ...$total,
             ] + ($money ? ['left_amounts' => array_values(array_map(JsonValues::money(...), $totals))] : []),
         ];
@@ -96,9 +96,9 @@ final readonly class ProjectBudgetListApi
             'client_name' => $budget->clientName,
             'archived' => $budget->archived,
             'counting' => $budget->counting->value,
-            'hours' => self::hours($budget->budgetMinutes),
-            'used_hours' => self::hours($budget->usedMinutes),
-            'left_hours' => self::hours($budget->leftMinutes()),
+            'hours' => $this->hours($budget->budgetMinutes),
+            'used_hours' => $this->hours($budget->usedMinutes),
+            'left_hours' => $this->hours($budget->leftMinutes()),
             'minutes' => $budget->budgetMinutes,
             'used_minutes' => $budget->usedMinutes,
             'left_minutes' => $budget->leftMinutes(),
@@ -110,7 +110,7 @@ final readonly class ProjectBudgetListApi
         ] : []);
     }
 
-    private static function hours(int $minutes): float
+    private function hours(int $minutes): float
     {
         return round($minutes / 60, 2);
     }

@@ -57,13 +57,13 @@ final class ProjectBudgetListApiTest extends WorkApiTestCase
         $this->get('/api/v1/project-budgets', secret: $token);
         self::assertResponseIsSuccessful();
 
-        $projects = $this->at('data', 'projects');
-        self::assertIsArray($projects);
-        self::assertSame(['Dashboard', 'Pilot'], array_column($projects, 'project_name'));
-        self::assertEquals([100, 100, 0, 100, false], [$projects[0]['hours'], $projects[0]['used_hours'], $projects[0]['left_hours'], $projects[0]['used_percent'], $projects[0]['over_budget']]);
-        self::assertSame(['amount_minor' => 0, 'currency' => 'CZK', 'minor_units' => 2], $projects[0]['left_amount']);
-        self::assertSame(['amount_minor' => 95_000, 'currency' => 'CZK', 'minor_units' => 2], $projects[1]['rate']);
-        self::assertSame(['amount_minor' => 4_750_000, 'currency' => 'CZK', 'minor_units' => 2], $projects[1]['left_amount']);
+        self::assertSame(['Dashboard', 'Pilot'], array_column((array) $this->at('data', 'projects'), 'project_name'));
+        $dashboard = $this->budget(0);
+        self::assertEquals([100, 100, 0, 100, false], [$dashboard['hours'], $dashboard['used_hours'], $dashboard['left_hours'], $dashboard['used_percent'], $dashboard['over_budget']]);
+        self::assertSame(['amount_minor' => 0, 'currency' => 'CZK', 'minor_units' => 2], $dashboard['left_amount']);
+        $pilot = $this->budget(1);
+        self::assertSame(['amount_minor' => 95_000, 'currency' => 'CZK', 'minor_units' => 2], $pilot['rate']);
+        self::assertSame(['amount_minor' => 4_750_000, 'currency' => 'CZK', 'minor_units' => 2], $pilot['left_amount']);
         self::assertSame([['amount_minor' => 4_750_000, 'currency' => 'CZK', 'minor_units' => 2]], $this->at('data', 'total', 'left_amounts'));
         self::assertEquals(150, $this->at('data', 'total', 'hours'));
 
@@ -78,13 +78,12 @@ final class ProjectBudgetListApiTest extends WorkApiTestCase
         foreach ([$this->ownerToken([ApiScope::from('projects:read')]), $this->secret] as $token) {
             $this->get('/api/v1/project-budgets', secret: $token);
             self::assertResponseIsSuccessful();
-            $projects = $this->at('data', 'projects');
-            self::assertIsArray($projects);
-            self::assertCount(2, $projects);
-            self::assertArrayNotHasKey('rate', $projects[1]);
-            self::assertArrayNotHasKey('left_amount', $projects[1]);
+            self::assertCount(2, (array) $this->at('data', 'projects'));
+            $pilot = $this->budget(1);
+            self::assertArrayNotHasKey('rate', $pilot);
+            self::assertArrayNotHasKey('left_amount', $pilot);
             self::assertArrayNotHasKey('left_amounts', (array) $this->at('data', 'total'));
-            self::assertEquals(50, $projects[1]['left_hours']);
+            self::assertEquals(50, $pilot['left_hours']);
         }
     }
 
@@ -106,6 +105,19 @@ final class ProjectBudgetListApiTest extends WorkApiTestCase
         self::assertResponseStatusCodeSame(400);
         $this->get('/api/v1/project-budgets', ['over' => 'maybe'], $token);
         self::assertResponseStatusCodeSame(400);
+    }
+
+    /**
+     * The budget of the answer at a position, by the projects' names.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function budget(int $position): array
+    {
+        $budget = $this->at('data', 'projects', $position);
+        self::assertIsArray($budget);
+
+        return $budget;
     }
 
     /**

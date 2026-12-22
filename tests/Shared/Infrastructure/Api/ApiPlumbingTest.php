@@ -357,6 +357,7 @@ final class ApiPlumbingTest extends ApiTestCase
                 '/api/v1/projects/{projectId}/archive' => ['post' => '200'],
                 '/api/v1/projects/{projectId}/restore' => ['post' => '200'],
                 '/api/v1/projects/{projectId}/budget' => ['get' => '200'],
+                '/api/v1/project-budgets' => ['get' => '200'],
                 '/api/v1/projects/{projectId}/budget-changes' => ['post' => '201'],
                 '/api/v1/projects/{projectId}/budget-changes/{changeId}' => ['delete' => '200'],
                 '/api/v1/projects/{projectId}/budget-counting' => ['put' => '200'],
