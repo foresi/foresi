@@ -111,6 +111,41 @@ final readonly class RateResolver
     }
 
     /**
+     * The rates of projects whoever works on them, as the value of a budget's
+     * hours nobody has logged needs them: the levels of the project, never a person's.
+     *
+     * @param list<string> $projectIds
+     *
+     * @return array<string, ResolvedRate> by project id; a project without a rate, or unknown, is missing
+     */
+    public function resolveProjects(array $projectIds): array
+    {
+        if ([] === $projectIds) {
+            return [];
+        }
+        $projects = $this->projects->findMany($projectIds);
+        $settings = $this->settings->settingsOf(array_values($projects));
+        $clients = [];
+        foreach ($projects as $project) {
+            $client = $project->client()?->id();
+            if (null !== $client) {
+                $clients[$client] = $client;
+            }
+        }
+        $defaults = [] === $clients ? [] : $this->partyDefaults->ofParties(array_values($clients));
+        $rates = [];
+        foreach ($projects as $projectId => $project) {
+            $client = $project->client()?->id();
+            $rate = $this->projectRate($project, $settings[$projectId] ?? null, null === $client ? null : $defaults[$client] ?? null);
+            if ($rate instanceof ResolvedRate) {
+                $rates[$projectId] = $rate;
+            }
+        }
+
+        return $rates;
+    }
+
+    /**
      * The rate of the project, whoever worked: its deal line's, else its own, else its client's.
      */
     private function projectRate(ProjectRef $project, ?ProjectTimeSetting $setting, ?InvoicingDefaults $clientDefaults): ?ResolvedRate

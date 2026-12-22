@@ -28,4 +28,9 @@ final readonly class InvoicingTimeRates implements TimeRates
             $this->resolver->resolveMany($people),
         );
     }
+
+    public function projectRates(array $projectIds): array
+    {
+        return array_map(static fn (ResolvedRate $rate): Money => $rate->rate, $this->resolver->resolveProjects($projectIds));
+    }
 }

@@ -90,6 +90,11 @@ final readonly class WorkRecordedWork implements RecordedWork
         return $this->seen(ScopedDql::tasks($this->visibility->scope(), $task));
     }
 
+    public function seenProjects(string $project): SeenDql
+    {
+        return $this->seen(ScopedDql::projects($this->visibility->scope(), $project));
+    }
+
     private function seen(ScopedDql $scoped): SeenDql
     {
         $parameters = [];

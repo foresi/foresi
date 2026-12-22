@@ -689,6 +689,7 @@
                     "work",
                     "schedule",
                     "deal",
+                    "budget",
                     "plan",
                     "estimate"
                 ],
@@ -840,6 +841,7 @@
                     "work": "cash_flow.certainty.work",
                     "schedule": "cash_flow.certainty.schedule",
                     "deal": "cash_flow.certainty.deal",
+                    "budget": "cash_flow.certainty.budget",
                     "plan": "cash_flow.certainty.plan",
                     "estimate": "cash_flow.certainty.estimate"
                 },
@@ -16378,6 +16380,226 @@
             },
             {
                 "key": "author",
+                "aliases": [],
+                "expression": null,
+                "within": null,
+                "scale": 1,
+                "source": null,
+                "option_labels": [],
+                "group": null
+            }
+        ],
+        "unavailable": [],
+        "unavailable_views": []
+    },
+    "timesheet.project_budgets": {
+        "module": "Foresi\\Timesheet",
+        "key": "timesheet.project_budgets",
+        "fields": [
+            {
+                "key": "project",
+                "type": "text",
+                "label": "Project",
+                "operators": [
+                    "contains",
+                    "does_not_contain",
+                    "is",
+                    "is_not",
+                    "is_empty",
+                    "is_not_empty"
+                ],
+                "options": [],
+                "quick_pick": "sheet",
+                "multi_pick": false
+            },
+            {
+                "key": "client",
+                "type": "text",
+                "label": "Client",
+                "operators": [
+                    "contains",
+                    "does_not_contain",
+                    "is",
+                    "is_not",
+                    "is_empty",
+                    "is_not_empty"
+                ],
+                "options": [],
+                "quick_pick": "sheet",
+                "multi_pick": false
+            },
+            {
+                "key": "left",
+                "type": "number",
+                "label": "Left",
+                "operators": [
+                    "eq",
+                    "ne",
+                    "lt",
+                    "le",
+                    "gt",
+                    "ge",
+                    "between",
+                    "is_empty",
+                    "is_not_empty"
+                ],
+                "options": [],
+                "quick_pick": "sheet",
+                "multi_pick": false
+            },
+            {
+                "key": "over",
+                "type": "boolean",
+                "label": "Over budget",
+                "operators": [
+                    "is"
+                ],
+                "options": [],
+                "quick_pick": "values",
+                "multi_pick": false
+            },
+            {
+                "key": "archived",
+                "type": "boolean",
+                "label": "Archived",
+                "operators": [
+                    "is"
+                ],
+                "options": [],
+                "quick_pick": "values",
+                "multi_pick": false
+            }
+        ],
+        "columns": [
+            {
+                "key": "project",
+                "label": "Project",
+                "sortable": false,
+                "default": true,
+                "locked": true
+            },
+            {
+                "key": "client",
+                "label": "Client",
+                "sortable": false,
+                "default": true,
+                "locked": false
+            },
+            {
+                "key": "budget",
+                "label": "Budget",
+                "sortable": false,
+                "default": true,
+                "locked": false
+            },
+            {
+                "key": "used",
+                "label": "Used",
+                "sortable": false,
+                "default": true,
+                "locked": false
+            },
+            {
+                "key": "left",
+                "label": "Left",
+                "sortable": false,
+                "default": true,
+                "locked": false
+            },
+            {
+                "key": "used_percent",
+                "label": "Used",
+                "sortable": false,
+                "default": true,
+                "locked": false
+            },
+            {
+                "key": "state",
+                "label": "State",
+                "sortable": false,
+                "default": true,
+                "locked": false
+            },
+            {
+                "key": "rate",
+                "label": "Rate",
+                "sortable": false,
+                "default": true,
+                "locked": false
+            },
+            {
+                "key": "left_amount",
+                "label": "Left to invoice",
+                "sortable": false,
+                "default": true,
+                "locked": false
+            },
+            {
+                "key": "counting",
+                "label": "Counts",
+                "sortable": false,
+                "default": false,
+                "locked": false
+            },
+            {
+                "key": "archived",
+                "label": "Archived",
+                "sortable": false,
+                "default": false,
+                "locked": false
+            }
+        ],
+        "pinned": [
+            "client"
+        ],
+        "default_views": [
+            "timesheet.project_budgets.all",
+            "timesheet.project_budgets.over_budget",
+            "timesheet.project_budgets.archived"
+        ],
+        "compiled": [
+            {
+                "key": "project",
+                "aliases": [],
+                "expression": null,
+                "within": null,
+                "scale": 1,
+                "source": null,
+                "option_labels": [],
+                "group": null
+            },
+            {
+                "key": "client",
+                "aliases": [],
+                "expression": null,
+                "within": null,
+                "scale": 1,
+                "source": null,
+                "option_labels": [],
+                "group": null
+            },
+            {
+                "key": "left",
+                "aliases": [],
+                "expression": null,
+                "within": null,
+                "scale": 1,
+                "source": null,
+                "option_labels": [],
+                "group": null
+            },
+            {
+                "key": "over",
+                "aliases": [],
+                "expression": null,
+                "within": null,
+                "scale": 1,
+                "source": null,
+                "option_labels": [],
+                "group": null
+            },
+            {
+                "key": "archived",
                 "aliases": [],
                 "expression": null,
                 "within": null,

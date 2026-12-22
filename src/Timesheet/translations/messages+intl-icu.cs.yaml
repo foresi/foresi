@@ -44,6 +44,7 @@ timesheet:
     tab:
       week: Týden
       report: Výkaz
+      budgets: Rozpočty
     views: Pohledy na čas
     previous_week: Předchozí týden
     next_week: Další týden
@@ -164,6 +165,38 @@ timesheet:
       billable_help: Nefakturovatelný čas, třeba práce za paušál, se nepočítá.
       saved: Rozpočet počítá zvolený čas.
     tab: Rozpočet
+  budgets:
+    title: Rozpočty projektů
+    search: Hledat projekty
+    no_rate: Bez sazby
+    view:
+      all: Vše
+      over: Přečerpané
+      archived: Archivované
+    field:
+      over: Přečerpáno
+      archived: Archivovaný
+    column:
+      project: Projekt
+      client: Klient
+      budget: Rozpočet
+      used: Čerpáno
+      left: Zbývá
+      used_percent: Čerpání
+      state: Stav
+      rate: Sazba
+      left_amount: Zbývá k fakturaci
+      counting: Čerpá
+      archived: Archivovaný
+    state:
+      within: V rozpočtu
+      over: Přečerpáno
+    counting:
+      all: Veškerý čas
+      billable: Fakturovatelný čas
+    empty:
+      title: Žádný projekt nemá rozpočet
+      text: Časový rozpočet přidáte na záložce Rozpočet u projektu. Tady pak uvidíte, kolik z něj zbývá.
   refused:
     duration: Zadejte čas jako 1:30, 1,5 nebo 1h 30m, alespoň minutu a nejvýš den, nebo začátek a konec po něm.
     time_note: Poznámka může mít nejvýš 2 000 znaků.

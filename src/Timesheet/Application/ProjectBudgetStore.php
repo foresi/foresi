@@ -43,6 +43,14 @@ interface ProjectBudgetStore
     public function usedMinutes(ProjectRef $project, bool $billableOnly): int;
 
     /**
+     * The budgets of every project the person sees that has one, the archived
+     * ones too, with the time logged on each, in two reads whatever their number.
+     *
+     * @return list<BudgetSums> in no order
+     */
+    public function seenBudgets(): array;
+
+    /**
      * The sum of the estimates of the project's tasks not in the trash.
      */
     public function estimateMinutes(ProjectRef $project): int;

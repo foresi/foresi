@@ -48,7 +48,7 @@ final readonly class CashFlowForecastTool implements ReadTool
             .'It starts from the latest balance of each bank account (balance, with stale when it is older than 7 days) and adds every expected flow: planned items and whatever the installed modules expect, such as open invoices. '
             .'Each period has opening, inflows and outflows by category, closing and its items; an item keeps its own amount and currency, and one still open before today is counted in the first period with the flag overdue, or with the flag awaited and not overdue when it is past its date but not late, such as a tax estimate. '
             .'It also answers the lowest balance and its day, the first day below the minimum balance (shortfall_on), and incomplete with the sources or rates that failed. '
-            .'certainty keeps only the flows of the certainties listed (document, work, schedule, deal, plan, estimate); the balances, lowest and shortfall_on then follow those flows, and inflows and outflows hold by_certainty too. '
+            .'certainty keeps only the flows of the certainties listed (document, work, schedule, deal, budget, plan, estimate); the balances, lowest and shortfall_on then follow those flows, and inflows and outflows hold by_certainty too. '
             .'Planned items count only in the scenarios they belong to: the main scenario unless scenario names another (foresi_list_scenarios); compare adds other scenarios as comparisons with their closing balance in each period, lowest point, shortfall_on and end. '
             .'The ids of the bank accounts for foresi_record_balance_checkpoint are in balance.accounts.';
     }
