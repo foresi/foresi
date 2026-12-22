@@ -60,7 +60,7 @@
         "foresi/webhooks": "dev-main",
         "foresi/work": "dev-main",
         "guzzlehttp/psr7": "^3.6",
-        "league/commonmark": "^2.10.12",
+        "league/commonmark": "^2.11.1",
         "nelmio/api-doc-bundle": "^5.14",
         "openspout/openspout": "^5.15.3",
         "scheb/2fa-backup-code": "^8.10",
