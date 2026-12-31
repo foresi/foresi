@@ -19,7 +19,7 @@
 # They are written in the FROM lines, not in build arguments, so that Dependabot (docker)
 # proposes the new digests.
 
-FROM dunglas/frankenphp:1.14.1-php8.4-trixie@sha256:055ee96d7d3dc72e7017bdb0e538bb8f979420e166343528b11af6c53183dd2f AS php
+FROM dunglas/frankenphp:1.14.2-php8.4-trixie@sha256:50b1f31c3e88c9e5fb76e7e3892fe0bb2e40fc5262fbb45de81d678b865a5e6b AS php
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
@@ -99,7 +99,7 @@ RUN <<-'EOF'
 EOF
 
 
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS prod
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS prod
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
